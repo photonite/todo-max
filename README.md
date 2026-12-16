@@ -44,6 +44,8 @@ On a shared todo, the owner picks how the note looks and everyone sees the same.
 
 Each note has an **Activity** section: who created, renamed, joined, started, finished or left it, and when. Everyone on the todo sees the same activity, including from before they joined, except that the addresses you invite are shown only to you.
 
+Everyone on a note can **comment** on it, in the same timeline as the activity. New comments notify the others in the app, grouped per note, and by email once until they have looked. A small set of emoji is drawn by hand, from [OpenMoji](https://openmoji.org) (CC BY-SA 4.0, see `public/emoji/LICENSE.txt`).
+
 The privacy policy is at `/privacy`. Its contact address is a placeholder (`CONTACT` in `src/app/privacy/page.tsx`): fill it in before deploying.
 
 ## Sharing a todo

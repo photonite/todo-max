@@ -8,7 +8,8 @@ export type NotificationKind =
   | "done_by_owner"
   | "reopened_by_owner"
   | "revoked"
-  | "deleted";
+  | "deleted"
+  | "commented";
 
 export type Notification = {
   id: number;
@@ -19,9 +20,12 @@ export type Notification = {
   todo_title: string;
   created_at: string;
   read_at: string | null;
+  /** For `commented`: how many comments it covers, and who wrote them. */
+  comment_count: number;
+  actor_names: string[];
 };
 
-const phrases: Record<NotificationKind, (actor: string, title: string) => string> = {
+const phrases: Record<Exclude<NotificationKind, "commented">, (actor: string, title: string) => string> = {
   accepted: (a, t) => `${a} joined “${t}”`,
   left: (a, t) => `${a} left “${t}”`,
   invite_declined: (a, t) => `${a} declined your invite to “${t}”`,
@@ -34,6 +38,17 @@ const phrases: Record<NotificationKind, (actor: string, title: string) => string
   deleted: (a, t) => `${a} deleted “${t}”`,
 };
 
-export function describeNotification(n: Pick<Notification, "kind" | "actor_name" | "todo_title">): string {
+type Described = Pick<Notification, "kind" | "actor_name" | "todo_title"> & Partial<Pick<Notification, "comment_count" | "actor_names">>;
+
+function commented(n: Described): string {
+  const names = n.actor_names?.length ? n.actor_names : [n.actor_name];
+  const count = n.comment_count ?? 1;
+  if (count <= 1) return `${n.actor_name} commented on “${n.todo_title}”`;
+  const who = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]} and ${names.length - 1} others`;
+  return `${who} left ${count} comments on “${n.todo_title}”`;
+}
+
+export function describeNotification(n: Described): string {
+  if (n.kind === "commented") return commented(n);
   return phrases[n.kind](n.actor_name, n.todo_title);
 }

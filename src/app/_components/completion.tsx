@@ -1,5 +1,7 @@
 "use client";
 
+import { quiet } from "./buttons";
+
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { setStatus, undoComplete } from "../actions";
 import { reopenTarget, type Todo } from "@/lib/todos/view";
@@ -80,7 +82,7 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
           {toast.kind === "undo" ? (
             <>
               <span className="min-w-0 truncate">Finished “{toast.title}”</span>
-              <button type="button" onClick={() => undo(toast.id)} className="min-h-11 shrink-0 rounded-lg px-3 font-semibold underline">Undo</button>
+              <button type="button" onClick={() => undo(toast.id)} className={`${quiet} !min-h-11 underline`}>Undo</button>
             </>
           ) : (
             <span className="py-2 pr-3">{toast.text}</span>

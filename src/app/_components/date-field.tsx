@@ -1,5 +1,10 @@
 "use client";
 
+import { quiet, smallIconButton } from "./buttons";
+
+const chip = `${quiet} max-sm:min-h-11`;
+const arrow = `${smallIconButton} max-sm:!size-11 max-sm:before:!inset-1.5 !text-lg`;
+
 import { useId, useRef, useState } from "react";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -14,8 +19,6 @@ const addDays = (n: number) => {
   return d;
 };
 
-const chip = "flex min-h-9 max-sm:min-h-11 items-center rounded-full px-3 text-sm hover:bg-foreground/10";
-const arrow = "flex size-9 max-sm:size-11 items-center justify-center rounded-full text-lg hover:bg-foreground/10";
 
 /** A due date written on the note: pick from a small calendar, or one of the usual answers. */
 export function DateField({ name, initial }: { name: string; initial: string }) {

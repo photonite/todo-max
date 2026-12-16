@@ -21,6 +21,7 @@ import {
   acceptShare, createTodo, deleteTodo, invitePeople, leaveTodo, removeMember, replaceLink, turnOffLink, withdrawInvite, markAllNotificationsRead, removeSuggestion,
   rejectShare, undoComplete,
   setLook, setPinned, setStatus, updateDescription, updateTodo,
+  addComment, deleteComment, editComment,
 } from "./actions";
 
 const form = (values: Record<string, string>) => {
@@ -285,5 +286,37 @@ describe("pins", () => {
     expect(remove).toHaveBeenCalled();
     expect(eq).toHaveBeenCalledWith("user_id", "user-a");
     expect(eq).toHaveBeenCalledWith("todo_id", "1");
+  });
+});
+
+describe("comments", () => {
+  test.each(["", "   ", "\n\n", "\u200B", " \u2060\uFEFF "])("%j is not posted", async (body) => {
+    expect((await addComment("t1", body)).error).toBeTruthy();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  test("over the limit is not posted, and says the limit", async () => {
+    expect((await addComment("t1", "a".repeat(2001))).error).toContain("2000");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  test("the limit counts characters, not UTF-16 units", async () => {
+    expect(await addComment("t1", "🎉".repeat(2000))).toEqual({});
+  });
+
+  test("posts through the database function, which sets the author", async () => {
+    expect(await addComment("t1", "which day?")).toEqual({});
+    expect(rpc).toHaveBeenCalledWith("add_comment", { p_todo_id: "t1", p_body: "which day?" });
+  });
+
+  test("a failed call returns an error instead of throwing, so the text survives", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "nope" } });
+    expect((await addComment("t1", "which day?")).error).toMatch(/Couldn't post/);
+  });
+
+  test("an edit or delete the database refuses is reported", async () => {
+    rpc.mockResolvedValue({ data: false, error: null });
+    expect((await editComment(1, "mine now")).error).toBeTruthy();
+    expect((await deleteComment(1)).error).toBeTruthy();
   });
 });

@@ -3,7 +3,8 @@ export type ActivityKind =
   | "started" | "done" | "reopened" | "undone"
   | "accepted" | "joined" | "left" | "removed"
   | "invited" | "withdrew" | "declined"
-  | "link_on" | "link_replaced" | "link_off";
+  | "link_on" | "link_replaced" | "link_off"
+  | "comment_edited" | "comment_deleted";
 
 export type ActivityRow = {
   id: number;
@@ -52,16 +53,31 @@ export function sentence(row: ActivityRow, viewerId: string): string {
     case "link_on": return `${who} turned on the invite link`;
     case "link_replaced": return `${who} replaced the invite link`;
     case "link_off": return `${who} turned off the invite link`;
+    case "comment_edited": return `${who} edited a comment`;
+    case "comment_deleted": {
+      if (!row.subject_name || row.subject_id === row.actor_id) return `${who} deleted a comment`;
+      return `${who} deleted ${row.subject_id === viewerId ? "your" : `${row.subject_name}’s`} comment`;
+    }
   }
 }
 
 /** The before and after text, for the kinds that have one worth showing. */
 export function changedText(row: ActivityRow): { previous: string; next: string } | null {
+  // A comment edit has no text once the comment has been deleted.
+  if (row.kind === "comment_edited") return row.previous !== null && row.next !== null ? { previous: row.previous, next: row.next } : null;
   if (row.kind !== "renamed" && row.kind !== "description") return null;
   return { previous: row.previous ?? "(empty)", next: row.next ?? "(empty)" };
 }
 
 /** Whether people who join would be able to read text that has since been changed. */
-export function hasEarlierText(rows: Pick<ActivityRow, "kind">[]) {
-  return rows.some((r) => r.kind === "renamed" || r.kind === "description");
+export function hasEarlierText(rows: Pick<ActivityRow, "kind" | "previous">[]) {
+  return rows.some((r) => r.kind === "renamed" || r.kind === "description" || (r.kind === "comment_edited" && r.previous !== null));
+}
+
+/** What the owner is told before letting someone in, or null if there is nothing to warn about. */
+export function sharingWarning(earlierText: boolean, comments: boolean) {
+  if (earlierText && comments) return "Anyone who joins can see earlier comments and past edits, including deleted text.";
+  if (comments) return "Anyone who joins can see the earlier comments.";
+  if (earlierText) return "Anyone who joins can see past edits, including deleted text.";
+  return null;
 }

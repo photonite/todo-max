@@ -1,8 +1,15 @@
 "use client";
 
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { primary, secondary } from "./buttons";
+import { CloseTodo, RESET_TODO } from "./close-todo";
 import { CompletionProvider } from "./completion";
+import { Sheet, useSheet } from "./sheet";
+import { hasUnsaved } from "./unsaved";
+
+/** As long as the closing animation in globals.css. */
+const CLOSING_MS = 200;
 
 /**
  * The board, and the open todo if there is one: its note lifted over the board when
@@ -11,6 +18,27 @@ import { CompletionProvider } from "./completion";
 export function AppFrame({ list, children }: { list: React.ReactNode; children: React.ReactNode }) {
   const router = useRouter();
   const open = useSelectedLayoutSegment() === "t";
+  const [asking, setAsking] = useSheet();
+  const [closing, setClosing] = useState(false);
+  if (closing && !open) setClosing(false);
+
+  const leave = useCallback(() => {
+    setAsking(false);
+    window.dispatchEvent(new Event(RESET_TODO));
+    const go = () => router.push("/", { scroll: false });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
+    setClosing(true);
+    setTimeout(go, CLOSING_MS);
+  }, [router, setAsking]);
+  const close = useCallback(() => (hasUnsaved() ? setAsking(true) : leave()), [leave, setAsking]);
+
+  useEffect(() => {
+    function onBeforeUnload(e: BeforeUnloadEvent) {
+      if (hasUnsaved()) e.preventDefault();
+    }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -19,11 +47,13 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
       // Escape belongs to a sheet, a menu or a field first.
       if (document.querySelector("dialog[open], :popover-open:not([data-tooltip-layer])")) return;
       if (e.target instanceof Element && e.target.closest("input:not([type=checkbox]), textarea")) return;
-      router.push("/", { scroll: false });
+      // Or this same keypress would go on to dismiss the question it opens.
+      e.preventDefault();
+      close();
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, router]);
+  }, [open, close]);
 
   return (
     <CompletionProvider>
@@ -33,12 +63,21 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
       <aside
         data-testid="detail"
         onClick={(e) => {
-          if (e.target === e.currentTarget) router.push("/", { scroll: false });
+          if (e.target === e.currentTarget) close();
         }}
-        className={open ? "fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-background lg:flex lg:items-start lg:justify-center lg:bg-black/45 lg:px-4 lg:py-16" : "hidden"}
+        className={open ? `${closing ? "detail-closing " : ""}fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-background lg:flex lg:items-start lg:justify-center lg:bg-black/45 lg:px-4 lg:py-16` : "hidden"}
       >
-        {children}
+        <CloseTodo value={close}>{children}</CloseTodo>
       </aside>
+      {asking && (
+        <Sheet title="Leave without saving?" onClose={() => setAsking(false)}>
+          <p className="mb-4 text-sm">You have changes here that haven’t been saved. Closing this todo will discard them.</p>
+          <div className="flex justify-end gap-2">
+            <button type="button" className={`${secondary} text-danger`} onClick={leave}>Discard</button>
+            <button type="button" className={primary} autoFocus onClick={() => setAsking(false)}>Keep editing</button>
+          </div>
+        </Sheet>
+      )}
     </CompletionProvider>
   );
 }

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { ACTIVITY_COLUMNS, type ActivityRow } from "@/lib/todos/activity";
 import { TODO_COLUMNS } from "@/lib/todos/query";
+import { COMMENT_COLUMNS, type CommentRow } from "@/lib/todos/timeline";
 import { toProfiles, toTodo, type TodoRow } from "@/lib/todos/view";
 import { TodoScreen } from "../../../_components/todo-screen";
 
@@ -25,20 +26,21 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, user } = await requireUser();
   if (!UUID.test(id)) return <NotAvailable />;
 
-  const [{ data, error }, profiles, contacts, activity] = await Promise.all([
+  const [{ data, error }, profiles, contacts, activity, comments] = await Promise.all([
     supabase.from("todos").select(TODO_COLUMNS).eq("id", id).maybeSingle(),
     supabase.from("profiles").select("id, display_name, avatar_url"),
     supabase.from("invite_contacts").select("canonical, email").order("last_invited_at", { ascending: false }),
     supabase.from("todo_activity").select(ACTIVITY_COLUMNS).eq("todo_id", id).order("id", { ascending: false }),
+    supabase.from("todo_entries").select(COMMENT_COLUMNS).eq("todo_id", id).is("deleted_at", null),
   ]);
-  if (error || profiles.error || contacts.error || activity.error) throw new Error("Couldn't load this todo.");
+  if (error || profiles.error || contacts.error || activity.error || comments.error) throw new Error("Couldn't load this todo.");
   if (!data) return <NotAvailable />;
 
   const people = toProfiles(profiles.data);
   const todo = toTodo(data as TodoRow, user.id, people);
   // Without generated types the client assumes an embed is a list; this one is to-one.
   const rows = activity.data as unknown as ActivityRow[];
-  return <TodoScreen key={id} todo={todo} activity={rows} avatars={people} suggestions={contacts.data} user={{ id: user.id, email: user.email ?? "" }} />;
+  return <TodoScreen key={id} todo={todo} activity={rows} comments={comments.data as CommentRow[]} avatars={people} suggestions={contacts.data} user={{ id: user.id, email: user.email ?? "" }} />;
 }
 
 export default function TodoPage({ params }: { params: Promise<{ id: string }> }) {

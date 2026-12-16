@@ -9,6 +9,7 @@ import { Avatar } from "./avatar";
 import { Checkbox } from "./checkbox";
 import { useCompletion } from "./completion";
 import { DueDate } from "./due-date";
+import { Rich } from "./rich";
 
 const statusIcons = { accepted: "🤝", in_progress: "✍️" } as const;
 
@@ -59,11 +60,11 @@ export function TodoNote({ todo, userId }: { todo: Todo; userId: string }) {
             <span data-testid="note-owner" className="flex shrink-0" data-tooltip={todo.owner.id === userId ? "You (owner)" : `${todo.owner.name} (owner)`}>
               <Avatar name={todo.owner.name} url={todo.owner.avatar} size={26} />
             </span>
-            <span className={`min-w-0 font-hand text-xl leading-7 break-words ${struck ? "line-through decoration-2" : ""}`}>{todo.title}</span>
+            <span className={`min-w-0 font-hand text-xl leading-7 break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></span>
           </span>
-          {todo.description && <span className="note-muted line-clamp-2 text-xs">{todo.description}</span>}
+          {todo.description && <span className="note-muted line-clamp-2 text-xs"><Rich text={todo.description} /></span>}
         </Link>
-        <div className="flex flex-wrap items-center pr-3">
+        <div className="flex items-center pr-3">
           <label data-testid="complete" className="flex size-12 shrink-0 cursor-pointer items-center justify-center">
             <Checkbox
               aria-label={done ? `Reopen ${todo.title}` : `Mark ${todo.title} as done`}
@@ -82,8 +83,8 @@ export function TodoNote({ todo, userId }: { todo: Todo; userId: string }) {
             </span>
           )}
           {todo.due_date && (
-            <span className="note-muted ml-auto min-w-0 pl-1 text-right text-xs">
-              <DueDate date={todo.due_date} status={todo.status} />
+            <span data-testid="note-due" className="note-muted ml-auto shrink-0 pl-1 text-xs leading-none whitespace-nowrap">
+              <DueDate date={todo.due_date} status={todo.status} compact />
             </span>
           )}
         </div>

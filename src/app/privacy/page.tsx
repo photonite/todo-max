@@ -12,7 +12,7 @@ const sections: { title: string; items: string[] }[] = [
     title: "What todo-max stores",
     items: [
       "From your Google account when you sign in: your name, email address and the address of your profile photo.",
-      "What you write: todo titles, descriptions, due dates, and each note's color and paper.",
+      "What you write: todo titles, descriptions, comments, due dates, and each note's color and paper.",
       "What happens on a todo: its status, who is on it, what you have pinned, and notifications for you.",
       "Invitations you create, including the email address you invite. Invite links are stored only as a one-way hash.",
       "When you send an invitation email, a record that you sent one, so we can limit how many are sent per day.",
@@ -24,6 +24,7 @@ const sections: { title: string; items: string[] }[] = [
       "A todo is private to you until you invite someone or give them a link.",
       "Everyone who joins a todo can see its title, description and due date, and the names and profile photos of everyone on it. They cannot see your email address or who else you have invited.",
       "Everyone on a todo can see its activity: who created it, joined, left, was removed, started or finished it, and when. It keeps earlier titles and descriptions, including text that was since deleted. This includes people who join later, who will also see the names of people who left before them.",
+      "Everyone on a todo can see its comments, including people who join later. You can edit or delete your own comments, and the todo's owner can delete any of them. When a comment is edited, what it said before stays visible in the activity until the comment is deleted.",
       "Activity shows that an invitation was sent or declined, but only the todo's owner sees the address it was sent to.",
       "Anyone who opens an active invite link can see the todo's title and the owner's name before signing in, and its description and due date after signing in.",
       "An invitation email contains your name and the invite link.",
@@ -32,7 +33,7 @@ const sections: { title: string; items: string[] }[] = [
   {
     title: "How long it is kept",
     items: [
-      "A todo and its activity are kept until its owner deletes it. Removing someone from a todo, or leaving it, does not erase what they wrote.",
+      "A todo and its activity are kept until its owner deletes it. Removing someone from a todo, or leaving it, does not erase what they wrote, including their comments. Deleting a comment removes its text, including earlier versions.",
       "Notifications keep the todo's title and the name of the person who acted, as they were at the time, even after the todo is renamed or deleted.",
       "Addresses you have invited are remembered so they can be suggested to you next time, including after the todo is deleted. You can remove any of them from the suggestions.",
     ],
@@ -45,6 +46,10 @@ const sections: { title: string; items: string[] }[] = [
       "Searching your Google contacts is optional and asks for your permission first. Your browser asks Google directly. Your contacts and the access token are not sent to or stored by todo-max; only an address you choose to invite is.",
       "todo-max's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. It is not sold, used for advertising, or used to train models.",
     ],
+  },
+  {
+    title: "Credits",
+    items: ["The hand-drawn emoji are from OpenMoji (openmoji.org), the open-source emoji and icon project, used under the CC BY-SA 4.0 license."],
   },
   {
     title: "Cookies and your device",

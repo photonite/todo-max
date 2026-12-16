@@ -28,6 +28,14 @@ The system SHALL serve a privacy policy at `/privacy` without requiring a sessio
 - **WHEN** a reader looks for what happens to their Google contacts
 - **THEN** the policy says contacts are read in the browser only when they ask, and are not sent to or stored by todo-max
 
+#### Scenario: Comments
+- **WHEN** a reader looks for what happens to their comments
+- **THEN** the policy says comments are visible to everyone on the todo including people who join later, stay after their author leaves, keep their earlier versions when edited, and have all of their text removed when deleted
+
+#### Scenario: Emoji credit
+- **WHEN** a reader opens the privacy policy
+- **THEN** it credits OpenMoji for the drawn emoji and names the license
+
 ### Requirement: Footer
 The sign-in page, the privacy page and the board SHALL have a footer linking to the privacy policy, at the bottom of the screen when the content is shorter than the screen and after the content otherwise.
 

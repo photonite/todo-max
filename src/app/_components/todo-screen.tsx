@@ -1,14 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { CloseTodo, RESET_TODO } from "./close-todo";
+import { hasUnsaved } from "./unsaved";
 import { deleteTodo, leaveTodo, setLook, setPinned, setStatus, updateDescription, updateTodo } from "../actions";
 import { COLORS, PAPERS } from "@/lib/todos/notes";
-import { hasEarlierText, type ActivityRow } from "@/lib/todos/activity";
+import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
 import { statusLabels, type Profiles, type Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
-import { Activity } from "./activity";
+import { Rich } from "./rich";
+import { Timeline } from "./timeline";
+import type { CommentRow } from "@/lib/todos/timeline";
 import { Avatar } from "./avatar";
+import { iconButton, secondary } from "./buttons";
 import { Checkbox } from "./checkbox";
 import { useCompletion } from "./completion";
 import { DueDate } from "./due-date";
@@ -16,8 +21,6 @@ import { PeoplePanel } from "./people-panel";
 import { useSheet } from "./sheet";
 import { TodoForm } from "./todo-form";
 
-// A bare emoji that leans in when you reach for it.
-const sticker = "flex size-11 shrink-0 items-center justify-center rounded-full text-xl motion-safe:transition hover:-rotate-6 hover:scale-110 hover:bg-foreground/10 active:scale-95 disabled:opacity-50";
 // Narrower than it is tall, so all ten choices and the delete button share a line on a phone.
 const swatch = "flex h-11 w-7 items-center justify-center motion-safe:transition hover:scale-110 active:scale-95 disabled:opacity-50";
 // The real paper patterns are too fine to read at swatch size, so each gets a drawing of itself.
@@ -27,17 +30,40 @@ const paperMarks = {
   grid: "M7 3v14M13 3v14M3 7h14M3 13h14",
   dotted: "M5.5 5.5h.01M10 5.5h.01M14.5 5.5h.01M5.5 10h.01M10 10h.01M14.5 10h.01M5.5 14.5h.01M10 14.5h.01M14.5 14.5h.01",
 };
-const icon = "flex size-11 items-center justify-center rounded-lg hover:bg-foreground/10 disabled:opacity-50";
 
-export function TodoScreen({
+/**
+ * Remounted to put its forms away when it is opened again after being closed. Not while it is
+ * closing: it stays on screen until the board has loaded, and would be seen snapping back.
+ */
+export function TodoScreen(props: React.ComponentProps<typeof OpenTodo>) {
+  const [round, setRound] = useState(0);
+  const shown = useRef(false);
+  const discarded = useRef(false);
+  useLayoutEffect(() => {
+    const discard = () => {
+      discarded.current = true;
+    };
+    // Effects run again when Next un-hides the route. Leaving by the browser's back button keeps a draft.
+    if (shown.current && (discarded.current || !hasUnsaved())) setRound((n) => n + 1);
+    discarded.current = false;
+    shown.current = true;
+    window.addEventListener(RESET_TODO, discard);
+    return () => window.removeEventListener(RESET_TODO, discard);
+  }, []);
+  return <OpenTodo key={round} {...props} />;
+}
+
+function OpenTodo({
   todo,
   activity,
+  comments,
   avatars,
   suggestions,
   user,
 }: {
   todo: Todo;
   activity: ActivityRow[];
+  comments: CommentRow[];
   avatars: Profiles;
   suggestions: Suggestion[];
   user: { id: string; email: string };
@@ -47,6 +73,7 @@ export function TodoScreen({
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const { crossing, toggle } = useCompletion();
+  const closeTodo = useContext(CloseTodo);
   const close = useCallback(() => setMode("view"), []);
   const closePeople = useCallback(() => setPeople(false), [setPeople]);
   useEffect(() => {
@@ -92,7 +119,7 @@ export function TodoScreen({
       className="note note-lift flex min-h-dvh w-full flex-col gap-6 !rounded-none px-4 pb-10 lg:min-h-0 lg:max-w-lg lg:!rounded-[3px] lg:px-6"
     >
       <div className="-mx-2 flex items-start gap-1 pt-2">
-        <Link href="/" scroll={false} className={icon} aria-label="Back to your todos" data-tooltip="Back">
+        <Link href="/" scroll={false} onNavigate={(e) => { e.preventDefault(); closeTodo(); }} className={iconButton} aria-label="Back to your todos" data-tooltip="Back">
           <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
         </Link>
         {mode !== "edit" && (
@@ -106,9 +133,9 @@ export function TodoScreen({
             />
           </label>
         )}
-        <h2 hidden={mode === "edit" && owner} className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${struck && mode !== "edit" ? "line-through decoration-2" : ""}`}>{todo.title}</h2>
+        <h2 hidden={mode === "edit" && owner} className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${struck && mode !== "edit" ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></h2>
         {mode === "edit" && owner && <span className="flex-1" />}
-        <button type="button" className={icon} disabled={pending} aria-label={todo.pinned ? "Unpin" : "Pin"} data-tooltip={todo.pinned ? "Unpin" : "Pin"} onClick={() => run(() => setPinned(todo.id, !todo.pinned))}>
+        <button type="button" className={iconButton} disabled={pending} aria-label={todo.pinned ? "Unpin" : "Pin"} data-tooltip={todo.pinned ? "Unpin" : "Pin"} onClick={() => run(() => setPinned(todo.id, !todo.pinned))}>
           <span aria-hidden className={`text-xl ${todo.pinned ? "drop-shadow" : "opacity-40 grayscale"}`}>📌</span>
         </button>
       </div>
@@ -136,12 +163,12 @@ export function TodoScreen({
             )}
             <div className="min-w-0 flex-1 pt-2">
               {todo.description ? (
-                <p data-testid="description" className="text-xl leading-8 break-words whitespace-pre-wrap">{todo.description}</p>
+                <p data-testid="description" className="text-xl leading-8 break-words whitespace-pre-wrap"><Rich text={todo.description} /></p>
               ) : (
                 <p className="note-muted text-lg">No description</p>
               )}
             </div>
-            <button type="button" className={sticker} disabled={pending} aria-label={owner ? "Edit" : "Edit description"} data-tooltip={owner ? "Edit" : "Edit description"} onClick={() => setMode("edit")}>
+            <button type="button" className={iconButton} disabled={pending} aria-label={owner ? "Edit" : "Edit description"} data-tooltip={owner ? "Edit" : "Edit description"} onClick={() => setMode("edit")}>
               <span aria-hidden>✏️</span>
             </button>
           </div>
@@ -163,7 +190,7 @@ export function TodoScreen({
               })}
             </ul>
             {owner && (
-              <button type="button" className={sticker} aria-label="Share" aria-expanded={people} data-tooltip="Share" onClick={() => setPeople(!people)}>
+              <button type="button" className={iconButton} aria-label="Share" aria-expanded={people} data-tooltip="Share" onClick={() => setPeople(!people)}>
                 <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="10" cy="8" r="3.6" />
                   <path d="M3.5 20c.4-3.6 3-5.6 6.5-5.6s6.1 2 6.500 5.600M19 7.500v6M16 10.500h6" />
@@ -176,7 +203,7 @@ export function TodoScreen({
           {people && (
             <section aria-label="People" className="note-drop rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] p-3">
               {owner ? (
-                <PeoplePanel todo={todo} earlierText={hasEarlierText(activity)} suggestions={suggestions} user={user.email} onClose={closePeople} />
+                <PeoplePanel todo={todo} warning={sharingWarning(hasEarlierText(activity), comments.some((c) => !c.deleted_at))} suggestions={suggestions} user={user.email} onClose={closePeople} />
               ) : (
                 <ul data-testid="people-details" className="flex flex-col gap-3 text-sm">
                   {[todo.owner, ...todo.members].map((person, i) => (
@@ -193,15 +220,15 @@ export function TodoScreen({
             </section>
           )}
 
-          <Activity rows={activity} userId={user.id} avatars={avatars}>
+          <Timeline todoId={todo.id} activity={activity} comments={comments} userId={user.id} owner={owner} avatars={avatars}>
             {/* The activity says how the todo got here; this is for screen readers. */}
             <p data-testid="status" className="sr-only">{statusLabels[todo.status]}</p>
             {!owner && todo.status === "accepted" && (
-              <button type="button" className={`${sticker} mb-3 !w-auto gap-2 px-3 !text-sm font-medium`} disabled={pending} onClick={() => run(() => setStatus(todo.id, "in_progress"))}>
+              <button type="button" className={`${secondary} mb-3`} disabled={pending} onClick={() => run(() => setStatus(todo.id, "in_progress"))}>
                 <span aria-hidden className="text-xl">✍️</span> Start
               </button>
             )}
-          </Activity>
+          </Timeline>
 
           <div className="flex items-center justify-between gap-1">
             {owner && mode === "view" && (
@@ -229,15 +256,15 @@ export function TodoScreen({
             {mode === "delete" || mode === "leave" ? (
               <div className="flex flex-wrap items-center justify-end gap-3">
                 <span className="text-sm">{mode === "delete" ? "Delete permanently?" : "Leave this todo?"}</span>
-                <button type="button" className={sticker} disabled={pending} aria-label="Confirm" data-tooltip={mode === "delete" ? "Yes, delete" : "Yes, leave"} onClick={() => run(() => (mode === "delete" ? deleteTodo : leaveTodo)(todo.id))}>
+                <button type="button" className={iconButton} disabled={pending} aria-label="Confirm" data-tooltip={mode === "delete" ? "Yes, delete" : "Yes, leave"} onClick={() => run(() => (mode === "delete" ? deleteTodo : leaveTodo)(todo.id))}>
                   <span aria-hidden>✅</span>
                 </button>
-                <button type="button" className={sticker} disabled={pending} aria-label="Cancel" data-tooltip="Cancel" onClick={close}>
+                <button type="button" className={iconButton} disabled={pending} aria-label="Cancel" data-tooltip="Cancel" onClick={close}>
                   <span aria-hidden>✖️</span>
                 </button>
               </div>
             ) : (
-              <button type="button" className={sticker} disabled={pending} aria-label={owner ? "Delete todo" : "Leave todo"} data-tooltip={owner ? "Delete todo" : "Leave todo"} onClick={() => setMode(owner ? "delete" : "leave")}>
+              <button type="button" className={iconButton} disabled={pending} aria-label={owner ? "Delete todo" : "Leave todo"} data-tooltip={owner ? "Delete todo" : "Leave todo"} onClick={() => setMode(owner ? "delete" : "leave")}>
                 <span aria-hidden>{owner ? "🗑️" : "👋"}</span>
               </button>
             )}

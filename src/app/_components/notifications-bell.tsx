@@ -1,8 +1,10 @@
 "use client";
 
+import { iconButton, smallIconButton } from "./buttons";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { markAllNotificationsRead } from "../actions";
 import { createClient } from "@/lib/supabase/client";
 import { describeNotification, type Notification } from "@/lib/notifications/copy";
@@ -49,6 +51,13 @@ export function NotificationsBell({
     });
   }, [open, unread]);
 
+  // How many comments each grouped notification covered when last seen, to tell "one more" from any other update.
+  const counts = useRef(new Map<number, number>());
+  useEffect(() => {
+    // Only for rows not seen yet: a refresh can bring the new count before Realtime does, and that must still toast.
+    for (const n of notifications) if (!counts.current.has(n.id)) counts.current.set(n.id, n.comment_count);
+  }, [notifications]);
+
   useEffect(() => {
     const supabase = createClient();
     let cancelled = false;
@@ -56,7 +65,19 @@ export function NotificationsBell({
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
       (payload) => {
-        setToast(payload.new as Notification);
+        const n = payload.new as Notification;
+        counts.current.set(n.id, n.comment_count);
+        setToast(n);
+        router.refresh();
+      },
+    ).on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+      (payload) => {
+        const n = payload.new as Notification;
+        if (n.kind !== "commented") return;
+        if (!n.read_at && n.comment_count > (counts.current.get(n.id) ?? 0)) setToast(n);
+        counts.current.set(n.id, n.comment_count);
         router.refresh();
       },
     );
@@ -91,7 +112,7 @@ export function NotificationsBell({
         aria-expanded={open}
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
         data-tooltip="Notifications"
-        className="relative flex size-11 items-center justify-center rounded-md hover:bg-foreground/10"
+        className={`${iconButton} relative`}
       >
         <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
@@ -135,7 +156,7 @@ export function NotificationsBell({
       {toast && (
         <div role="status" data-testid="toast" className="fixed right-4 bottom-24 z-40 flex max-w-xs items-start gap-3 rounded-xl bg-foreground px-4 py-3 text-sm text-background shadow-lg">
           <span className="break-words">{describeNotification(toast)}</span>
-          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" data-tooltip="Dismiss">✕</button>
+          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" data-tooltip="Dismiss" className={`${smallIconButton} -m-2`}>✕</button>
         </div>
       )}
     </div>

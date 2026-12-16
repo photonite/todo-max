@@ -8,6 +8,7 @@ import { sendInviteEmail, type InviteEmailOutcome } from "@/lib/sharing/invite-e
 import { hashToken, newToken } from "@/lib/sharing/token";
 import { validateTodo } from "@/lib/todos/validation";
 import { isColor, isPaper } from "@/lib/todos/notes";
+import { COMMENT_MAX, isBlank } from "@/lib/todos/timeline";
 import type { Status } from "@/lib/todos/view";
 
 export type FormState = {
@@ -267,6 +268,51 @@ export async function markAllNotificationsRead() {
     .is("read_at", null);
   if (error) throw new Error("Couldn't update the notifications.");
   revalidatePath("/", "layout");
+}
+
+export type CommentResult = { error?: string };
+
+function commentProblem(body: string, failure: string): CommentResult | null {
+  const length = [...body.replace(/\r\n/g, "\n").trim()].length;
+  if (isBlank(body)) return { error: "Write something first." };
+  if (length > COMMENT_MAX) return { error: `Keep a comment to ${COMMENT_MAX} characters or fewer.` };
+  return failure ? { error: failure } : null;
+}
+
+/** Errors are returned rather than thrown, so the input can keep what was typed. */
+export async function addComment(todoId: string, body: string): Promise<CommentResult> {
+  const { supabase } = await requireUser();
+  const invalid = commentProblem(body, "");
+  if (invalid) return invalid;
+  const { error } = await supabase.rpc("add_comment", { p_todo_id: todoId, p_body: body });
+  if (error) return { error: "Couldn't post your comment. Please try again." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function editComment(id: number, body: string): Promise<CommentResult> {
+  const { supabase } = await requireUser();
+  const invalid = commentProblem(body, "");
+  if (invalid) return invalid;
+  const { data, error } = await supabase.rpc("edit_comment", { p_id: id, p_body: body });
+  if (error || !data) return { error: "Couldn't save your comment. Please try again." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function deleteComment(id: number): Promise<CommentResult> {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("delete_comment", { p_id: id });
+  if (error || !data) return { error: "Couldn't delete the comment. Please try again." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Called while the todo is on screen: its comment notification counts as read. */
+export async function markCommentsRead(todoId: string) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("mark_comments_read", { p_todo_id: todoId });
+  if (!error && data) revalidatePath("/", "layout");
 }
 
 export async function signOut() {

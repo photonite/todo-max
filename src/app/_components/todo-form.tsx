@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { FormState } from "../actions";
 import { primary, secondary } from "./buttons";
 import { DateField } from "./date-field";
+import { EmojiPicker } from "./emoji-picker";
+import { useUnsaved } from "./unsaved";
 import { COLORS, PAPERS, randomColor, type Color, type Paper } from "@/lib/todos/notes";
 
 type Values = { title: string; description: string; dueDate: string; color?: Color; paper?: Paper };
@@ -39,21 +41,42 @@ export function TodoForm({
   const values = state.values ?? opened;
   const base = state.conflict ?? { version: opened.version, description: opened.description };
 
+  const form = useRef<HTMLFormElement>(null);
+  const title = useRef<HTMLInputElement>(null);
+  const description = useRef<HTMLTextAreaElement>(null);
+  useUnsaved(() => {
+    if (!form.current || state.saved) return false;
+    const data = new FormData(form.current);
+    // Browsers submit a textarea's line breaks as CRLF.
+    const now = (name: string) => String(data.get(name) ?? "").replace(/\r\n/g, "\n");
+    if (now("description") !== opened.description.replace(/\r\n/g, "\n")) return true;
+    return !descriptionOnly && (now("title") !== opened.title || now("dueDate") !== opened.dueDate);
+  });
+
   useEffect(() => {
     if (state.saved) onSaved?.();
   }, [state.saved, onSaved]);
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-3">
+    <form ref={form} action={formAction} noValidate className="flex flex-col gap-3">
       <input type="hidden" name="baseVersion" value={base.version} />
       <input type="hidden" name="baseDescription" value={base.description} />
       {descriptionOnly ? (
-        <textarea name="description" aria-label="Description" placeholder="Description (optional)" rows={4} defaultValue={values.description} className={`${inline} text-xl leading-8`} />
+        <div className="flex items-end gap-1">
+          <textarea ref={description} name="description" aria-label="Description" placeholder="Description (optional)" rows={4} defaultValue={values.description} className={`${inline} text-xl leading-8`} />
+          <EmojiPicker input={description} />
+        </div>
       ) : (
         <>
           <div {...(pickers && { "data-testid": "note-preview", "data-color": color, "data-paper": paper })} className={pickers ? "note flex flex-col gap-2 p-3" : "flex flex-col gap-2"}>
-            <input name="title" aria-label="Title" placeholder="What needs doing?" defaultValue={values.title} className={pickers ? `${field} border-transparent font-hand text-xl` : `${inline} font-hand text-2xl`} />
-            <textarea name="description" aria-label="Description" placeholder="Description (optional)" rows={3} defaultValue={values.description} className={pickers ? `${field} border-transparent` : `${inline} text-xl leading-8`} />
+            <div className="flex items-end gap-1">
+              <input ref={title} name="title" aria-label="Title" placeholder="What needs doing?" defaultValue={values.title} className={pickers ? `${field} min-w-0 border-transparent font-hand text-xl` : `${inline} min-w-0 font-hand text-2xl`} />
+              <EmojiPicker input={title} />
+            </div>
+            <div className="flex items-end gap-1">
+              <textarea ref={description} name="description" aria-label="Description" placeholder="Description (optional)" rows={3} defaultValue={values.description} className={pickers ? `${field} min-w-0 border-transparent` : `${inline} min-w-0 text-xl leading-8`} />
+              <EmojiPicker input={description} />
+            </div>
             <div className={pickers ? "px-3" : ""}>
               <DateField name="dueDate" initial={values.dueDate} />
             </div>

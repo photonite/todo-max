@@ -46,3 +46,17 @@ describe.each(["invite_declined", "done_by_recipient", "reopened_by_owner"] as c
     expect(JSON.stringify(renderEmail(withDescription, "http://x"))).not.toContain("4912");
   });
 });
+
+describe("comment notifications", () => {
+  const line = (count: number, names: string[]) =>
+    renderEmail({ kind: "commented", actor_name: names.at(-1)!, actor_names: names, comment_count: count, todo_title: "trip", todo_id: "t1" }, "http://app").subject;
+  test.each([
+    [1, ["Sam"], "Sam commented on “trip”"],
+    [2, ["Sam"], "Sam left 2 comments on “trip”"],
+    [3, ["Sam", "Mia"], "Sam and Mia left 3 comments on “trip”"],
+    [4, ["Sam", "Mia", "Jo"], "Sam and 2 others left 4 comments on “trip”"],
+    [1, ["Sam", "Mia"], "Mia commented on “trip”"],
+  ])("%i from %j", (count, names, expected) => {
+    expect(line(count, names)).toBe(expected);
+  });
+});

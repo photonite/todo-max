@@ -3,7 +3,7 @@ import { createTransport } from "@/lib/mail";
 import type { NotificationKind } from "./copy";
 import { renderEmail } from "./email";
 
-type Claimed = { id: number; kind: NotificationKind; actor_name: string; todo_id: string; todo_title: string; email: string };
+type Claimed = { id: number; kind: NotificationKind; actor_name: string; todo_id: string; todo_title: string; email: string; comment_count: number; actor_names: string[] };
 
 /**
  * Sends the notification emails that are due. This is the only code that uses the

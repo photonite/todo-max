@@ -1,5 +1,9 @@
 "use client";
 
+import { useUnsaved } from "./unsaved";
+
+import { primary, quiet, secondary, smallIconButton } from "./buttons";
+
 import { useActionState, useState, useTransition } from "react";
 import {
   invitePeople, removeMember, replaceLink, turnOffLink, withdrawInvite,
@@ -12,10 +16,7 @@ import { Checkbox } from "./checkbox";
 import { EmailCombobox } from "./email-combobox";
 
 // Small controls in a tight space: the plain font, and all the same height as the text fields.
-const base = "inline-flex h-10 shrink-0 items-center justify-center rounded-lg text-sm disabled:pointer-events-none disabled:opacity-40";
-const solid = `${base} min-w-20 bg-foreground/85 px-4 font-medium text-[var(--note)] hover:bg-foreground`;
-const button = `${base} bg-foreground/[0.07] px-3 hover:bg-foreground/[0.14]`;
-const icon = `${base} w-10 opacity-60 hover:bg-foreground/10 hover:opacity-100`;
+
 const field = "h-10 w-full min-w-0 rounded-lg border border-foreground/20 bg-transparent px-3 text-sm";
 
 function resultMessage(r: InviteResult) {
@@ -50,7 +51,7 @@ function LinkField({ path, label }: { path: string; label: string }) {
   return (
     <div className="flex gap-2">
       <input readOnly value={url} aria-label={label} onFocus={(e) => e.target.select()} className={field} />
-      <button type="button" className={button} onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => setCopied(false))}>
+      <button type="button" className={secondary} onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => setCopied(false))}>
         {copied ? "Copied" : "Copy"}
       </button>
     </div>
@@ -59,14 +60,14 @@ function LinkField({ path, label }: { path: string; label: string }) {
 
 export function PeoplePanel({
   todo,
-  earlierText,
+  warning,
   suggestions,
   user,
   onClose,
 }: {
   todo: Todo;
   /** Whether the activity holds titles or descriptions that have since changed. */
-  earlierText: boolean;
+  warning: string | null;
   suggestions: Suggestion[];
   user: string;
   onClose: () => void;
@@ -78,6 +79,7 @@ export function PeoplePanel({
   const [link, setLink] = useState<string>();
   const [removing, setRemoving] = useState<string>();
   const [busy, startTransition] = useTransition();
+  useUnsaved(() => chips.length > 0 || draft.trim() !== "");
   const [state, action, pending] = useActionState(async (prev: InviteState, form: FormData) => {
     const next = await invitePeople(todo.id, prev, form);
     if (!next.error) {
@@ -122,11 +124,11 @@ export function PeoplePanel({
             <span className="flex min-w-0 items-center gap-2"><Avatar name={m.name} url={m.avatar} /><span className="min-w-0 truncate">{m.name}</span></span>
             {removing === m.id ? (
               <span className="flex items-center gap-1">
-                <button type="button" className={`${button} text-danger`} disabled={busy} onClick={() => run(() => removeMember(todo.id, m.id))}>Remove</button>
-                <button type="button" className={button} disabled={busy} onClick={() => setRemoving(undefined)}>Keep</button>
+                <button type="button" className={`${secondary} text-danger`} disabled={busy} onClick={() => run(() => removeMember(todo.id, m.id))}>Remove</button>
+                <button type="button" className={secondary} disabled={busy} onClick={() => setRemoving(undefined)}>Keep</button>
               </span>
             ) : (
-              <button type="button" className={icon} disabled={busy} aria-label={`Remove ${m.name}`} data-tooltip="Remove" onClick={() => setRemoving(m.id)}>✕</button>
+              <button type="button" className={smallIconButton} disabled={busy} aria-label={`Remove ${m.name}`} data-tooltip="Remove" onClick={() => setRemoving(m.id)}>✕</button>
             )}
           </li>
         ))}
@@ -135,15 +137,15 @@ export function PeoplePanel({
             <span className="min-w-0 truncate">{i.email}</span>
             <span className="flex shrink-0 items-center gap-1">
               <span className="text-xs opacity-60">{i.declined ? "declined" : "invited"}</span>
-              <button type="button" className={icon} disabled={busy} aria-label={`Cancel invite for ${i.email}`} data-tooltip="Cancel invite" onClick={() => run(() => withdrawInvite(i.id))}>✕</button>
+              <button type="button" className={smallIconButton} disabled={busy} aria-label={`Cancel invite for ${i.email}`} data-tooltip="Cancel invite" onClick={() => run(() => withdrawInvite(i.id))}>✕</button>
             </span>
           </li>
         ))}
       </ul>
 
-      {earlierText && (
+      {warning && (
         <p data-testid="activity-warning" className="rounded-md bg-amber-500/15 px-2 py-1 text-xs">
-          Anyone who joins can see past edits, including deleted text.
+          {warning}
         </p>
       )}
 
@@ -172,7 +174,7 @@ export function PeoplePanel({
           user={user}
         />
         </div>
-          <button className={solid} disabled={pending || (!chips.length && !draft.trim())}>
+          <button className={primary} disabled={pending || (!chips.length && !draft.trim())}>
             {pending ? "Inviting..." : "Invite"}
           </button>
         </div>
@@ -203,19 +205,19 @@ export function PeoplePanel({
             </p>
           </div>
           {!todo.linkOn && (
-            <button type="button" className={button} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}>Create link</button>
+            <button type="button" className={secondary} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}>Create link</button>
           )}
         </div>
         {todo.linkOn && link && <LinkField path={link} label="Invite link" />}
         {todo.linkOn && (
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" className={button} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}>Get a new link</button>
-            <button type="button" className={button} disabled={busy} onClick={() => run(() => turnOffLink(todo.id))}>Turn off</button>
+            <button type="button" className={secondary} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}>Get a new link</button>
+            <button type="button" className={secondary} disabled={busy} onClick={() => run(() => turnOffLink(todo.id))}>Turn off</button>
           </div>
         )}
       </div>
 
-      <button type="button" className="min-h-9 self-center rounded-lg px-4 text-xs opacity-70 hover:bg-foreground/[0.07] hover:opacity-100" onClick={onClose}>Done</button>
+      <button type="button" className={`${quiet} self-center`} onClick={onClose}>Done</button>
 
       {error && <p role="alert" className="text-danger">{error}</p>}
     </div>

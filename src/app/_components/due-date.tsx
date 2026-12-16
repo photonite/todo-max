@@ -12,9 +12,10 @@ function localToday() {
 }
 
 /** Only the browser knows the viewer's day, so the server renders the plain date. */
-export function DueDate({ date, status }: { date: string; status: Status }) {
+export function DueDate({ date, status, compact = false }: { date: string; status: Status; /** Only the date is shown; the words are still read out. */ compact?: boolean }) {
+  const words = compact ? "sr-only" : undefined;
   const today = useSyncExternalStore(subscribe, localToday, () => null);
   if (today && isOverdue(date, today, status))
-    return <span data-testid="overdue" className="font-medium text-danger"><span aria-hidden>📅 </span><span>Overdue · {formatDueDate(date)}</span></span>;
-  return <span><span aria-hidden>📅 </span><span>Due {formatDueDate(date)}</span></span>;
+    return <span data-testid="overdue" className="font-medium text-danger"><span aria-hidden>{compact ? "⚠️ " : "📅 "}</span><span><span className={words}>Overdue · </span>{formatDueDate(date)}</span></span>;
+  return <span><span aria-hidden>📅 </span><span><span className={words}>Due </span>{formatDueDate(date)}</span></span>;
 }

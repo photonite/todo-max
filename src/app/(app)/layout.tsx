@@ -20,7 +20,8 @@ async function TodoList() {
     supabase.from("profiles").select("id, display_name, avatar_url"),
     supabase
       .from("notifications")
-      .select("id, kind, todo_id, actor_name, todo_title, created_at, read_at")
+      .select("id, kind, todo_id, actor_name, todo_title, created_at, read_at, comment_count, actor_names")
+      .order("updated_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(30),
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
