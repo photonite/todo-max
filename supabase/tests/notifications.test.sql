@@ -118,6 +118,8 @@ select pg_temp.status('f2', 'done');
 select pg_temp.act_system();
 select is((select count(*)::int from public.claim_due_emails()), 0, 'not due yet');
 select is(pg_temp.claim(), 'done_by_recipient -> alice@notify.test', 'due, still done, unread');
+select pg_temp.due();
+select is((select todo_id from public.claim_due_emails()), pg_temp.t(), 'a claimed email carries the id of its todo');
 select public.mark_email_failed(id) from public.notifications where email_due_at is not null;
 select is(pg_temp.claim(), 'done_by_recipient -> alice@notify.test', 'a failed email is retried');
 select public.mark_email_sent(id) from public.notifications where email_due_at is not null;

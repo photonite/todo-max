@@ -15,3 +15,13 @@ export function formatDueDate(value: string): string {
     timeZone: "UTC",
   }).format(new Date(`${value}T00:00:00Z`));
 }
+
+/** Splits an ordered list into what is left to do and what is done, keeping the order in each. */
+export function splitDone<T extends { status: string }>(todos: T[]) {
+  return { active: todos.filter((t) => t.status !== "done"), done: todos.filter((t) => t.status === "done") };
+}
+
+/** Both dates are calendar days as YYYY-MM-DD, `today` in the viewer's timezone. */
+export function isOverdue(dueDate: string, today: string, status: string): boolean {
+  return status !== "done" && dueDate < today;
+}

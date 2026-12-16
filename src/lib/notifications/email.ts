@@ -1,14 +1,15 @@
 import { escapeHtml } from "@/lib/mail";
 import { describeNotification, type Notification } from "./copy";
 
-type Input = Pick<Notification, "kind" | "actor_name" | "todo_title">;
+type Input = Pick<Notification, "kind" | "actor_name" | "todo_title"> & { todo_id: string };
 
 /** Only the actor, the event and the title go into an email: never the description. */
 export function renderEmail(n: Input, appUrl: string) {
   const line = describeNotification(n);
+  const url = `${appUrl.replace(/\/+$/, "")}/t/${n.todo_id}`;
   return {
     subject: line.replace(/[\r\n]+/g, " "),
-    text: `${line}\n\nOpen todo-max: ${appUrl}\n`,
-    html: `<p>${escapeHtml(line)}</p><p><a href="${escapeHtml(appUrl)}">Open todo-max</a></p>`,
+    text: `${line}\n\nOpen the todo: ${url}\n`,
+    html: `<p>${escapeHtml(line)}</p><p><a href="${escapeHtml(url)}">Open the todo</a></p>`,
   };
 }

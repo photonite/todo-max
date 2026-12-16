@@ -96,6 +96,10 @@ The system SHALL show changes to a shared todo's status, description and members
 - **WHEN** a member has their list open and the owner removes them
 - **THEN** the todo leaves their list within a few seconds
 
+#### Scenario: Removed while viewing the todo
+- **WHEN** a member has the todo's screen open and the owner removes them or deletes the todo
+- **THEN** within a few seconds the screen is replaced by the "not available" screen
+
 ### Requirement: History warning before sharing
 When a todo has description history, the system SHALL tell the owner, before they invite anyone or create a link, that people who join will be able to see that history including text that was since deleted. No warning is shown for a todo without history.
 

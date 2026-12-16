@@ -14,3 +14,15 @@ test.each([
 ])("falls back to / for %j", (value) => {
   expect(safeReturnPath(value)).toBe("/");
 });
+
+const id = "0b9f3c1e-5a57-4a43-9b1a-6f2f3f0c2d11";
+
+test("honors a todo path", () => {
+  expect(safeReturnPath(`/t/${id}`)).toBe(`/t/${id}`);
+});
+
+test.each([
+  "/t/", "/t/123", `/t/${id}/..`, `/t/${id}?next=//evil.test`, `/t/${id}\n`, `//evil.test/t/${id}`, `https://evil.test/t/${id}`,
+])("falls back to / for %j", (value) => {
+  expect(safeReturnPath(value)).toBe("/");
+});

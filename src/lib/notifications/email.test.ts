@@ -19,19 +19,19 @@ test.each(kinds)("copy for %s", (kind, expected) => {
 });
 
 describe.each(["invite_declined", "done_by_recipient", "reopened_by_owner"] as const)("email for %s", (kind) => {
-  const n = { kind, actor_name: "Sam", todo_title: "book the flights" };
+  const n = { kind, actor_name: "Sam", todo_id: "todo-1", todo_title: "book the flights" };
 
   test("contains the actor, title and app link", () => {
     const mail = renderEmail(n, "http://localhost:3100");
     for (const part of [mail.text, mail.html]) {
       expect(part).toContain("Sam");
       expect(part).toContain("book the flights");
-      expect(part).toContain("http://localhost:3100");
+      expect(part).toContain("http://localhost:3100/t/todo-1");
     }
   });
 
   test("escapes HTML in titles and names", () => {
-    const mail = renderEmail({ kind, actor_name: "<b>Sam</b>", todo_title: '<img src=x onerror="alert(1)">' }, "http://x");
+    const mail = renderEmail({ kind, todo_id: "todo-1", actor_name: "<b>Sam</b>", todo_title: '<img src=x onerror="alert(1)">' }, "http://x");
     expect(mail.html).not.toContain("<img");
     expect(mail.html).not.toContain("<b>");
     expect(mail.html).toContain("&lt;img");

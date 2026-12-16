@@ -13,6 +13,8 @@ export type NotificationKind =
 export type Notification = {
   id: number;
   kind: NotificationKind;
+  /** Null once the todo has been deleted. */
+  todo_id: string | null;
   actor_name: string;
   todo_title: string;
   created_at: string;

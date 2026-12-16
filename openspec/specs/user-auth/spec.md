@@ -7,7 +7,7 @@ Identifies the people using todo-max through their Google account, so that todos
 ## Requirements
 
 ### Requirement: Sign in with Google
-The system SHALL let a visitor sign in with a Google account and SHALL NOT offer any other sign-in method or guest access. A visitor who starts signing in from a share URL SHALL be returned to that URL.
+The system SHALL let a visitor sign in with a Google account and SHALL NOT offer any other sign-in method or guest access. A visitor who starts signing in from a share URL or a todo URL SHALL be returned to that URL.
 
 #### Scenario: First sign-in
 - **WHEN** a visitor completes Google sign-in for the first time
@@ -24,6 +24,10 @@ The system SHALL let a visitor sign in with a Google account and SHALL NOT offer
 #### Scenario: Sign-in from a share URL
 - **WHEN** a visitor completes Google sign-in that they started from a share URL
 - **THEN** they land back on that share URL, ready to accept
+
+#### Scenario: Sign-in from a todo URL
+- **WHEN** a signed-out visitor opens a todo URL, such as from a notification email, and completes Google sign-in
+- **THEN** they land on that todo URL
 
 #### Scenario: Untrusted return address
 - **WHEN** a sign-in request carries a return address outside todo-max

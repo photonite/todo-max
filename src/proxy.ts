@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isTodoPath } from "@/lib/sharing/return-path";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
 // Refreshes the session cookies. Authorization happens in requireUser() and in RLS.
@@ -16,7 +17,20 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // A signed-out visitor following a todo link: carry the path through sign-in.
+  const { pathname } = request.nextUrl;
+  if (!user && request.method === "GET" && isTodoPath(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = `?next=${encodeURIComponent(pathname)}`;
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return redirect;
+  }
   return response;
 }
 

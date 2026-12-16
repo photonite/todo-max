@@ -106,8 +106,7 @@ export function PeoplePanel({
   }
 
   return (
-    <div data-testid="people" className="mt-3 flex flex-col gap-3 rounded-lg bg-foreground/5 p-3 text-sm">
-      <p className="font-medium">People</p>
+    <div data-testid="people" className="flex flex-col gap-3 text-sm">
       <ul className="flex flex-col gap-1">
         <li className="flex items-center justify-between">
           <span>You</span>

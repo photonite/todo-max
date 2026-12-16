@@ -149,12 +149,18 @@ describe("sharing", () => {
     ["link off", () => turnOffLink("1"), "turn_off_todo_link", { p_todo_id: "1" }],
     ["cancel invite", () => withdrawInvite("i1"), "withdraw_invite", { p_invite_id: "i1" }],
     ["remove member", () => removeMember("1", "u2"), "remove_member", { p_todo_id: "1", p_user_id: "u2" }],
-    ["leave", () => leaveTodo("1"), "leave_todo", { p_todo_id: "1" }],
   ])("%s calls its database function, and throws if that refuses", async (_, run, fn, args) => {
     await run();
     expect(rpc).toHaveBeenCalledWith(fn, args);
     rpc.mockResolvedValue({ error: { code: "42501" } });
     await expect(run()).rejects.toThrow();
+  });
+
+  test("leaving goes back to the list, and throws if the database refuses", async () => {
+    await expect(leaveTodo("1")).rejects.toThrow("redirect:/");
+    expect(rpc).toHaveBeenCalledWith("leave_todo", { p_todo_id: "1" });
+    rpc.mockResolvedValue({ error: { code: "42501" } });
+    await expect(leaveTodo("1")).rejects.toThrow("Couldn't leave");
   });
 
   describe("inviting", () => {

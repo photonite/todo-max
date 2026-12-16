@@ -87,3 +87,5 @@ export function sharingLabel(todo: Todo, userId: string): string | null {
 export function reopenTarget(todo: Pick<Todo, "members">): Status {
   return todo.members.length ? "accepted" : "open";
 }
+
+export const statusLabels: Record<Status, string> = { open: "Open", accepted: "Accepted", in_progress: "In progress", done: "Done" };

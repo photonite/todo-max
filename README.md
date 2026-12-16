@@ -38,7 +38,7 @@ For a hosted Supabase project, enable Google and disable Email under Authenticat
 
 ## Sharing a todo
 
-Press **Share** on one of your todos to open its People screen. There are two ways to add people, and you can use both on the same todo:
+Open one of your todos and press **Share** in its People section (once someone is invited, the button says **Manage**). There are two ways to add people, and you can use both on the same todo:
 
 - **Invite by email.** Type one or more Google addresses. Each gets their own invitation, which only that address can accept.
 - **Invite link.** Press **Create link** and send it to whoever you like. Anyone with it can join until you press **Turn off**. It is shown once; **Get a new link** replaces it.
@@ -47,15 +47,15 @@ Everyone on a todo can see each other's names, edit the description, and tick it
 
 To try it locally you need two or three Google accounts (added as test users on the OAuth consent screen):
 
-1. Sign in as the first account, create a todo, press **Share**, then **Create link**, and copy the link.
+1. Sign in as the first account and create a todo with the **+** button. Open it, press **Share**, then **Create link**, and copy the link.
 2. Open the link in a private window, press **Continue with Google** and sign in as the second account.
 3. Press **Accept**. The todo appears in the second account's list, and their name appears in the first.
-4. Keep both windows open. Press **Start**, edit the description, or tick the todo as done in one, and the other updates by itself.
-5. As the first account, open **People** and remove the second. The todo leaves their list.
+4. Keep both windows open and open the todo in both. Press **Start**, edit the description, or tick the todo as done in one, and the other updates by itself.
+5. As the first account, press **Manage** and remove the second. The todo leaves their list, and if they have it open they see that it isn't available.
 
 ## Notifications
 
-When someone acts on a todo you share with them, the other person sees a notification in the app. Three events also send an email: a todo you shared was finished, your invite was declined, and a todo you accepted was reopened. Emails wait 30 seconds and are skipped if they stopped being true or were read in the app first.
+When someone acts on a todo you share with them, the other person sees a notification in the app. Three events also send an email: a todo you shared was finished, your invite was declined, and a todo you accepted was reopened. Emails wait 30 seconds and are skipped if they stopped being true or were read in the app first. A notification opens its todo, both in the app and from the link in its email.
 
 In-app notifications need no setup. To see the emails locally:
 
@@ -66,7 +66,7 @@ In-app notifications need no setup. To see the emails locally:
 
 ### Invitation emails
 
-When you share a todo with a specific person, todo-max can email them the invitation. It uses the same settings as above, so once notification emails work locally, invitations do too: share a todo, choose "Only a specific person", press "Send invite" and look in the test inbox. Invitations are sent immediately and don't need the scheduler.
+When you share a todo with a specific person, todo-max can email them the invitation. It uses the same settings as above, so once notification emails work locally, invitations do too: open a todo, press **Share**, enter an address, press **Invite** and look in the test inbox. Invitations are sent immediately and don't need the scheduler.
 
 The email contains your name and the link, nothing about the todo. Each user can send 20 in any 24 hours, counting failed attempts. Without `SMTP_URL`, `MAIL_FROM` and `APP_URL` the app gives you the link to send yourself.
 

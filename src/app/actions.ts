@@ -54,7 +54,7 @@ export async function createTodo(_: FormState, form: FormData): Promise<FormStat
   const { error } = await supabase.from("todos").insert({ ...result.value, owner_id: user.id });
   if (error) return { error: "Couldn't save the todo. Please try again.", values };
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { saved: Date.now() };
 }
 
@@ -80,7 +80,7 @@ export async function updateTodo(id: string, _: FormState, form: FormData): Prom
       ? conflictState(supabase, id, values)
       : { error: "Couldn't save the todo. Please try again.", values };
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { saved: Date.now() };
 }
 
@@ -98,7 +98,7 @@ export async function updateDescription(id: string, _: FormState, form: FormData
   if (error) return { error: "Couldn't save the description. Please try again.", values };
   if (!data) return conflictState(supabase, id, values);
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { saved: Date.now() };
 }
 
@@ -106,7 +106,7 @@ export async function setStatus(id: string, status: Status) {
   const { supabase } = await requireUser();
   const { error } = await supabase.rpc("set_todo_status", { p_todo_id: id, p_status: status });
   if (error) throw new Error("Couldn't update the todo.");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export type InviteResult =
@@ -144,7 +144,7 @@ export async function invitePeople(id: string, _: InviteState, form: FormData): 
       results.push({ email, status: "created", path: `/s/${token}`, ...(outcome && { outcome }) });
     }
   }
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { results };
 }
 
@@ -154,7 +154,7 @@ export async function replaceLink(id: string) {
   const token = newToken();
   const { error } = await supabase.rpc("replace_todo_link", { p_todo_id: id, p_token_hash: hashToken(token) });
   if (error) throw new Error("Couldn't create the link.");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return `/s/${token}`;
 }
 
@@ -162,42 +162,37 @@ export async function turnOffLink(id: string) {
   const { supabase } = await requireUser();
   const { error } = await supabase.rpc("turn_off_todo_link", { p_todo_id: id });
   if (error) throw new Error("Couldn't turn off the link.");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export async function withdrawInvite(inviteId: string) {
   const { supabase } = await requireUser();
   const { error } = await supabase.rpc("withdraw_invite", { p_invite_id: inviteId });
   if (error) throw new Error("Couldn't cancel the invite.");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export async function removeMember(id: string, userId: string) {
   const { supabase } = await requireUser();
   const { error } = await supabase.rpc("remove_member", { p_todo_id: id, p_user_id: userId });
   if (error) throw new Error("Couldn't remove that person.");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export async function leaveTodo(id: string) {
   const { supabase } = await requireUser();
   const { error } = await supabase.rpc("leave_todo", { p_todo_id: id });
   if (error) throw new Error("Couldn't leave the todo.");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
+  // The todo's screen would otherwise re-render as "not available".
+  redirect("/");
 }
 
 export async function removeSuggestion(canonical: string) {
   const { supabase, user } = await requireUser();
   const { error } = await supabase.from("invite_contacts").delete().eq("owner_id", user.id).eq("canonical", canonical);
   if (error) throw new Error("Couldn't remove the suggestion.");
-  revalidatePath("/");
-}
-
-export async function revokeShare(id: string) {
-  const { supabase } = await requireUser();
-  const { error } = await supabase.rpc("revoke_share", { p_todo_id: id });
-  if (error) throw new Error("Couldn't revoke the share.");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export async function acceptShare(token: string) {
@@ -226,7 +221,8 @@ export async function deleteTodo(id: string) {
   const { supabase } = await requireUser();
   const { error } = await supabase.from("todos").delete().eq("id", id);
   if (error) throw new Error("Couldn't delete the todo.");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
+  redirect("/");
 }
 
 export async function setPinned(id: string, pinned: boolean) {
@@ -237,7 +233,7 @@ export async function setPinned(id: string, pinned: boolean) {
         .upsert({ user_id: user.id, todo_id: id }, { onConflict: "user_id,todo_id", ignoreDuplicates: true })
     : await supabase.from("todo_pins").delete().eq("user_id", user.id).eq("todo_id", id);
   if (error) throw new Error("Couldn't update the pin.");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export async function markAllNotificationsRead() {
@@ -248,7 +244,7 @@ export async function markAllNotificationsRead() {
     .eq("user_id", user.id)
     .is("read_at", null);
   if (error) throw new Error("Couldn't update the notifications.");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export async function signOut() {

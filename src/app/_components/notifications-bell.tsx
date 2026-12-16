@@ -1,10 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { markAllNotificationsRead } from "../actions";
 import { createClient } from "@/lib/supabase/client";
 import { describeNotification, type Notification } from "@/lib/notifications/copy";
+
+function Body({ notification: n }: { notification: Notification }) {
+  return (
+    <>
+      <span className="block break-words">{describeNotification(n)}</span>
+      <time className="mt-1 block text-xs opacity-70" dateTime={n.created_at} suppressHydrationWarning>
+        {new Date(n.created_at).toLocaleString()}
+      </time>
+    </>
+  );
+}
 
 export function NotificationsBell({
   userId,
@@ -78,7 +90,7 @@ export function NotificationsBell({
         onClick={toggle}
         aria-expanded={open}
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-        className="relative rounded-md p-2 hover:bg-foreground/10"
+        className="relative flex size-11 items-center justify-center rounded-md hover:bg-foreground/10"
       >
         <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
@@ -101,10 +113,13 @@ export function NotificationsBell({
             <ul className="max-h-80 overflow-y-auto">
               {notifications.map((n) => (
                 <li key={n.id} data-testid="notification" className={`rounded-lg px-2 py-2 ${n.read_at && !highlighted.has(n.id) ? "opacity-60" : "bg-foreground/5"}`}>
-                  <p className="break-words">{describeNotification(n)}</p>
-                  <time className="mt-1 block text-xs opacity-70" dateTime={n.created_at} suppressHydrationWarning>
-                    {new Date(n.created_at).toLocaleString()}
-                  </time>
+                  {n.todo_id ? (
+                    <Link href={`/t/${n.todo_id}`} scroll={false} onClick={() => setOpen(false)} className="-m-2 block min-h-11 rounded-lg p-2 hover:bg-foreground/5">
+                      <Body notification={n} />
+                    </Link>
+                  ) : (
+                    <Body notification={n} />
+                  )}
                 </li>
               ))}
             </ul>
@@ -113,7 +128,7 @@ export function NotificationsBell({
       )}
 
       {toast && (
-        <div role="status" data-testid="toast" className="fixed right-4 bottom-4 z-20 flex max-w-xs items-start gap-3 rounded-xl bg-foreground px-4 py-3 text-sm text-background shadow-lg">
+        <div role="status" data-testid="toast" className="fixed right-4 bottom-24 z-40 flex max-w-xs items-start gap-3 rounded-xl bg-foreground px-4 py-3 text-sm text-background shadow-lg">
           <span className="break-words">{describeNotification(toast)}</span>
           <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" className="opacity-70">✕</button>
         </div>
