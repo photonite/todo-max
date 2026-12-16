@@ -4,6 +4,7 @@ import { useCallback, useState, useTransition } from "react";
 import { deleteTodo, revokeShare, setPinned, setStatus, updateDescription, updateTodo } from "../actions";
 import { formatDueDate } from "@/lib/todos/order";
 import { reopenTarget, type Status, type Todo } from "@/lib/todos/view";
+import type { Suggestion } from "@/lib/sharing/suggestions";
 import { SharePanel } from "./share-panel";
 import { TodoForm } from "./todo-form";
 
@@ -18,7 +19,7 @@ function sharingLabel(todo: Todo) {
   return null;
 }
 
-export function TodoItem({ todo }: { todo: Todo }) {
+export function TodoItem({ todo, suggestions }: { todo: Todo; suggestions: Suggestion[] }) {
   const [mode, setMode] = useState<"view" | "edit" | "delete" | "share" | "revoke">("view");
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
@@ -92,7 +93,7 @@ export function TodoItem({ todo }: { todo: Todo }) {
             </div>
           </div>
           {mode === "share" ? (
-            <SharePanel todoId={todo.id} onClose={close} />
+            <SharePanel todoId={todo.id} hasHistory={todo.history.length > 0} suggestions={suggestions} onClose={close} />
           ) : (
             <div className="mt-2 flex flex-wrap justify-end gap-1">
               {mode === "delete" || mode === "revoke" ? (

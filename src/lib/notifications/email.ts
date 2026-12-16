@@ -1,9 +1,7 @@
+import { escapeHtml } from "@/lib/mail";
 import { describeNotification, type Notification } from "./copy";
 
 type Input = Pick<Notification, "kind" | "actor_name" | "todo_title">;
-
-const escapeHtml = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Only the actor, the event and the title go into an email: never the description. */
 export function renderEmail(n: Input, appUrl: string) {

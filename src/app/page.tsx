@@ -12,7 +12,7 @@ import { TodoItem } from "./_components/todo-item";
 async function Todos() {
   const { supabase, user } = await requireUser();
   // RLS limits both queries: todos owned or accepted, and profiles of connected people.
-  const [{ data, error }, profiles, notifications, unread] = await Promise.all([
+  const [{ data, error }, profiles, notifications, unread, contacts] = await Promise.all([
     supabase
       .from("todos")
       .select(
@@ -25,8 +25,9 @@ async function Todos() {
       .order("id", { ascending: false })
       .limit(30),
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+    supabase.from("invite_contacts").select("canonical, email").order("last_invited_at", { ascending: false }),
   ]);
-  if (error || profiles.error || notifications.error || unread.error) throw new Error("Couldn't load your todos.");
+  if (error || profiles.error || notifications.error || unread.error || contacts.error) throw new Error("Couldn't load your todos.");
 
   const names = new Map(profiles.data.map((p) => [p.id as string, p.display_name as string]));
   const todos = orderTodos((data as TodoRow[]).map((row) => toTodo(row, user.id, names)));
@@ -50,7 +51,7 @@ async function Todos() {
       ) : (
         <ul className="flex flex-col gap-2">
           {todos.map((todo) => (
-            <TodoItem key={todo.id} todo={todo} />
+            <TodoItem key={todo.id} todo={todo} suggestions={contacts.data} />
           ))}
         </ul>
       )}

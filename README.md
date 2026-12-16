@@ -59,7 +59,13 @@ In-app notifications need no setup. To see the emails locally:
 3. Restart `npm run dev`. It checks for due emails every 5 seconds.
 4. Have the other account finish a todo you shared, don't open the notification, and after about 30 seconds look in the test inbox at http://127.0.0.1:54324. No mail leaves your machine.
 
-When deploying:
+### Invitation emails
+
+When you share a todo with a specific person, todo-max can email them the invitation. It uses the same settings as above, so once notification emails work locally, invitations do too: share a todo, choose "Only a specific person", press "Send invite" and look in the test inbox. Invitations are sent immediately and don't need the scheduler.
+
+The email contains your name and the link, nothing about the todo. Each user can send 20 in any 24 hours, counting failed attempts. Without `SMTP_URL`, `MAIL_FROM` and `APP_URL` the app gives you the link to send yourself.
+
+### When deploying
 
 - Point `SMTP_URL` at a real provider (for Resend: `smtps://resend:<api key>@smtp.resend.com:465`) and set `MAIL_FROM` to an address on a domain verified with it, and `APP_URL` to the public URL.
 - Have a scheduler call `POST /api/notifications/send` every 15–30 seconds with the header `Authorization: Bearer <NOTIFICATIONS_SECRET>`. The built-in interval only runs in development.

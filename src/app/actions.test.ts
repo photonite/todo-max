@@ -6,6 +6,10 @@ const rpc = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser }, from, rpc }),
 }));
+const sendInviteEmail = vi.fn();
+vi.mock("@/lib/sharing/invite-email", () => ({
+  sendInviteEmail: (...args: unknown[]) => sendInviteEmail(...args),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
@@ -14,7 +18,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import {
-  acceptShare, createShare, createTodo, deleteTodo, markAllNotificationsRead,
+  acceptShare, createShare, createTodo, deleteTodo, markAllNotificationsRead, removeSuggestion,
   rejectShare, revokeShare,
   setPinned, setStatus, updateDescription, updateTodo,
 } from "./actions";
@@ -42,7 +46,10 @@ beforeEach(() => {
   select.mockImplementation((columns: string) =>
     columns === "id" ? Promise.resolve({ data: [{ id: "1" }], error: null }) : query,
   );
-  insert.mockResolvedValue({ error: null });
+  // Awaitable on its own, and chainable for inserts that read back the new id.
+  insert.mockReturnValue(Object.assign(Promise.resolve({ error: null }), {
+    select: () => ({ single: async () => ({ data: { id: "share-1" }, error: null }) }),
+  }));
   upsert.mockResolvedValue({ error: null });
   update.mockReturnValue(query);
   remove.mockReturnValue(query);
@@ -58,6 +65,7 @@ describe("signed out", () => {
     ["edit description", () => updateDescription("1", {}, form({ description: "x" }))],
     ["share", () => createShare("1", {}, form({ mode: "link" }))],
     ["revoke", () => revokeShare("1")],
+    ["remove suggestion", () => removeSuggestion("sam@work.com")],
     ["accept", () => acceptShare("t")],
     ["reject", () => rejectShare("t")],
     ["mark all read", () => markAllNotificationsRead()],
@@ -144,6 +152,37 @@ describe("sharing", () => {
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ mode: "invite", invited_email: "sam@work.com" }));
   });
 
+  describe("invitation email", () => {
+    const invite = { mode: "invite", email: "sam@work.com", notify: "on" };
+
+    test.each(["sent", "failed", "limited", "unconfigured"])("%s is reported, with the link", async (outcome) => {
+      sendInviteEmail.mockResolvedValue(outcome);
+      const state = await createShare("1", {}, form(invite));
+      expect(state.email).toEqual({ to: "sam@work.com", outcome });
+      const token = state.path!.replace("/s/", "");
+      expect(sendInviteEmail).toHaveBeenCalledWith(expect.anything(), "share-1", token);
+    });
+
+    test("is not sent when deselected", async () => {
+      const state = await createShare("1", {}, form({ mode: "invite", email: "sam@work.com" }));
+      expect(state).toEqual({ path: expect.stringMatching(/^\/s\//) });
+      expect(sendInviteEmail).not.toHaveBeenCalled();
+    });
+
+    test("is not sent for a link share, even if requested", async () => {
+      await createShare("1", {}, form({ mode: "link", notify: "on" }));
+      expect(sendInviteEmail).not.toHaveBeenCalled();
+    });
+
+    test("is not sent when the share could not be created", async () => {
+      insert.mockReturnValue({
+        select: () => ({ single: async () => ({ data: null, error: { code: "23505" } }) }),
+      });
+      expect(await createShare("1", {}, form(invite))).toEqual({ error: "This todo is already shared." });
+      expect(sendInviteEmail).not.toHaveBeenCalled();
+    });
+  });
+
   test("accepting goes to the list, losing the race goes back to the share page", async () => {
     await expect(acceptShare("t")).rejects.toThrow(/redirect:\/$/);
     rpc.mockResolvedValue({ data: false, error: null });
@@ -163,6 +202,16 @@ describe("notifications", () => {
     await markAllNotificationsRead();
     expect(eq).toHaveBeenCalledWith("user_id", "user-a");
     expect(is).toHaveBeenCalledWith("read_at", null);
+  });
+});
+
+describe("suggestions", () => {
+  test("removes only the current user's entry for that address", async () => {
+    await removeSuggestion("sam@work.com");
+    expect(from).toHaveBeenCalledWith("invite_contacts");
+    expect(remove).toHaveBeenCalled();
+    expect(eq).toHaveBeenCalledWith("owner_id", "user-a");
+    expect(eq).toHaveBeenCalledWith("canonical", "sam@work.com");
   });
 });
 

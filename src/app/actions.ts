@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { sendInviteEmail, type InviteEmailOutcome } from "@/lib/sharing/invite-email";
 import { hashToken, newToken } from "@/lib/sharing/token";
 import { validateTodo } from "@/lib/todos/validation";
 import type { Status } from "@/lib/todos/view";
@@ -108,7 +109,12 @@ export async function setStatus(id: string, status: Status) {
   revalidatePath("/");
 }
 
-export type ShareState = { error?: string; path?: string };
+export type ShareState = {
+  error?: string;
+  path?: string;
+  /** Set when the owner asked for the invitation to be emailed. */
+  email?: { to: string; outcome: InviteEmailOutcome };
+};
 
 export async function createShare(id: string, _: ShareState, form: FormData): Promise<ShareState> {
   const { supabase } = await requireUser();
@@ -118,16 +124,29 @@ export async function createShare(id: string, _: ShareState, form: FormData): Pr
     return { error: "Enter a valid email address." };
 
   const token = newToken();
-  const { error } = await supabase.from("todo_shares").insert({
-    todo_id: id,
-    mode,
-    token_hash: hashToken(token),
-    invited_email: mode === "invite" ? email : null,
-  });
+  const { data, error } = await supabase
+    .from("todo_shares")
+    .insert({
+      todo_id: id,
+      mode,
+      token_hash: hashToken(token),
+      invited_email: mode === "invite" ? email : null,
+    })
+    .select("id")
+    .single();
   if (error) return { error: error.code === "23505" ? "This todo is already shared." : "Couldn't share the todo. Please try again." };
 
   revalidatePath("/");
-  return { path: `/s/${token}` };
+  const path = `/s/${token}`;
+  if (mode !== "invite" || form.get("notify") !== "on") return { path };
+  return { path, email: { to: email, outcome: await sendInviteEmail(supabase, data.id, token) } };
+}
+
+export async function removeSuggestion(canonical: string) {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("invite_contacts").delete().eq("owner_id", user.id).eq("canonical", canonical);
+  if (error) throw new Error("Couldn't remove the suggestion.");
+  revalidatePath("/");
 }
 
 export async function revokeShare(id: string) {

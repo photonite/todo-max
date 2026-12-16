@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import nodemailer from "nodemailer";
+import { createTransport } from "@/lib/mail";
 import type { NotificationKind } from "./copy";
 import { renderEmail } from "./email";
 
@@ -27,17 +27,7 @@ export async function sendDueEmails() {
   const claimed = (data ?? []) as Claimed[];
   if (!claimed.length) return { sent: 0, failed: 0 };
 
-  const url = new URL(SMTP_URL);
-  const transport = nodemailer.createTransport({
-    host: url.hostname,
-    port: Number(url.port) || (url.protocol === "smtps:" ? 465 : 587),
-    secure: url.protocol === "smtps:",
-    auth: url.username
-      ? { user: decodeURIComponent(url.username), pass: decodeURIComponent(url.password) }
-      : undefined,
-    connectionTimeout: 10_000,
-    socketTimeout: 10_000,
-  });
+  const transport = createTransport(SMTP_URL);
 
   let sent = 0;
   let failed = 0;
