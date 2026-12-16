@@ -177,6 +177,17 @@ export async function setPinned(id: string, pinned: boolean) {
   revalidatePath("/");
 }
 
+export async function markAllNotificationsRead() {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("user_id", user.id)
+    .is("read_at", null);
+  if (error) throw new Error("Couldn't update the notifications.");
+  revalidatePath("/");
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" });

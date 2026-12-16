@@ -14,7 +14,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import {
-  acceptShare, createShare, createTodo, deleteTodo, rejectShare, revokeShare,
+  acceptShare, createShare, createTodo, deleteTodo, markAllNotificationsRead,
+  rejectShare, revokeShare,
   setPinned, setStatus, updateDescription, updateTodo,
 } from "./actions";
 
@@ -59,6 +60,7 @@ describe("signed out", () => {
     ["revoke", () => revokeShare("1")],
     ["accept", () => acceptShare("t")],
     ["reject", () => rejectShare("t")],
+    ["mark all read", () => markAllNotificationsRead()],
     ["delete", () => deleteTodo("1")],
     ["pin", () => setPinned("1", true)],
     ["unpin", () => setPinned("1", false)],
@@ -146,6 +148,21 @@ describe("sharing", () => {
     await expect(acceptShare("t")).rejects.toThrow(/redirect:\/$/);
     rpc.mockResolvedValue({ data: false, error: null });
     await expect(acceptShare("t")).rejects.toThrow("redirect:/s/t");
+  });
+});
+
+describe("notifications", () => {
+  const is = vi.fn();
+  beforeEach(() => {
+    is.mockResolvedValue({ error: null });
+    eq.mockReturnValue({ eq, is });
+    update.mockReturnValue({ eq });
+  });
+
+  test("marks all of the current user's as read", async () => {
+    await markAllNotificationsRead();
+    expect(eq).toHaveBeenCalledWith("user_id", "user-a");
+    expect(is).toHaveBeenCalledWith("read_at", null);
   });
 });
 

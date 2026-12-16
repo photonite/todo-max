@@ -48,6 +48,22 @@ To try it locally you need two Google accounts (both added as test users on the 
 4. Keep both windows open. Press **Start**, edit the description, or tick the todo as done in one, and the other updates by itself.
 5. Press **Revoke** as the first account. The todo leaves the second account's list.
 
+## Notifications
+
+When someone acts on a todo you share with them, the other person sees a notification in the app. Three events also send an email: a todo you shared was finished, your invite was declined, and a todo you accepted was reopened. Emails wait 30 seconds and are skipped if they stopped being true or were read in the app first.
+
+In-app notifications need no setup. To see the emails locally:
+
+1. Add the variables from the "Notification emails" section of `.env.example` to your `.env.local`. Set `NOTIFICATIONS_SECRET` to any long random string, `SUPABASE_SECRET_KEY` to the secret key printed by `npx supabase status`, and `APP_URL` to the address you open the app at.
+2. Restart Supabase so it exposes the test inbox's SMTP port: `npx supabase stop` then `npx supabase start`. Your data is kept.
+3. Restart `npm run dev`. It checks for due emails every 5 seconds.
+4. Have the other account finish a todo you shared, don't open the notification, and after about 30 seconds look in the test inbox at http://127.0.0.1:54324. No mail leaves your machine.
+
+When deploying:
+
+- Point `SMTP_URL` at a real provider (for Resend: `smtps://resend:<api key>@smtp.resend.com:465`) and set `MAIL_FROM` to an address on a domain verified with it, and `APP_URL` to the public URL.
+- Have a scheduler call `POST /api/notifications/send` every 15–30 seconds with the header `Authorization: Bearer <NOTIFICATIONS_SECRET>`. The built-in interval only runs in development.
+
 ## Database
 
 Schema and row-level security policies live in `supabase/migrations/`.
