@@ -24,11 +24,13 @@ export function SharePanel({
   todoId,
   hasHistory,
   suggestions,
+  user,
   onClose,
 }: {
   todoId: string;
   hasHistory: boolean;
   suggestions: Suggestion[];
+  user: string;
   onClose: () => void;
 }) {
   const [state, action, pending] = useActionState(createShare.bind(null, todoId), {});
@@ -68,7 +70,7 @@ export function SharePanel({
       </label>
       {mode === "invite" && (
         <>
-          <EmailCombobox value={email} onChange={setEmail} suggestions={suggestions} />
+          <EmailCombobox value={email} onChange={setEmail} suggestions={suggestions} user={user} />
           <label className="flex items-center gap-2">
             <input type="checkbox" name="notify" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
             Email them the invitation

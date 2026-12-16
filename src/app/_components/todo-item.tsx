@@ -19,7 +19,7 @@ function sharingLabel(todo: Todo) {
   return null;
 }
 
-export function TodoItem({ todo, suggestions }: { todo: Todo; suggestions: Suggestion[] }) {
+export function TodoItem({ todo, suggestions, user }: { todo: Todo; suggestions: Suggestion[]; user: string }) {
   const [mode, setMode] = useState<"view" | "edit" | "delete" | "share" | "revoke">("view");
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
@@ -93,7 +93,7 @@ export function TodoItem({ todo, suggestions }: { todo: Todo; suggestions: Sugge
             </div>
           </div>
           {mode === "share" ? (
-            <SharePanel todoId={todo.id} hasHistory={todo.history.length > 0} suggestions={suggestions} onClose={close} />
+            <SharePanel todoId={todo.id} hasHistory={todo.history.length > 0} suggestions={suggestions} user={user} onClose={close} />
           ) : (
             <div className="mt-2 flex flex-wrap justify-end gap-1">
               {mode === "delete" || mode === "revoke" ? (

@@ -1,66 +1,160 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { removeSuggestion } from "../actions";
-import { matchSuggestions, type Suggestion } from "@/lib/sharing/suggestions";
+import { AccessError, connect, hasAccess, searchContacts, type Contact } from "@/lib/google-contacts/client";
+import { mergeSuggestions, type Suggestion } from "@/lib/sharing/suggestions";
+
+const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+
+type Item =
+  | { kind: "remembered"; suggestion: Suggestion }
+  | { kind: "contact"; contact: Contact }
+  | { kind: "connect" };
+
+const connectErrors: Record<AccessError["reason"], string | null> = {
+  declined: null,
+  expired: null,
+  blocked: "Your browser blocked the Google window. Try the search again.",
+  failed: "Couldn't reach Google. You can still type the address.",
+};
 
 export function EmailCombobox({
   value,
   onChange,
   suggestions,
+  user,
 }: {
   value: string;
   onChange: (value: string) => void;
   suggestions: Suggestion[];
+  /** The signed-in user's address. */
+  user: string;
 }) {
   const id = useId();
+  const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [connected, setConnected] = useState(() => !!clientId && hasAccess(user));
+  const [result, setResult] = useState<{ query: string; contacts: Contact[]; failed: boolean } | null>(null);
 
-  const matches = matchSuggestions(suggestions, value);
-  const expanded = open && matches.length > 0;
-  const current = expanded && active < matches.length ? active : -1;
+  // Close on a click outside the share form. Clicks inside it leave the list alone:
+  // closing it would move the form's buttons from under the pointer.
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(e: PointerEvent) {
+      if (!input.current?.form?.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
 
-  function choose(s: Suggestion) {
-    onChange(s.email);
+  const query = value.trim();
+  const searching = connected && open && query !== "";
+
+  useEffect(() => {
+    if (!searching) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      searchContacts(user, query, controller.signal).then(
+        (contacts) => setResult({ query, contacts, failed: false }),
+        (e) => {
+          if (controller.signal.aborted) return;
+          if (e instanceof AccessError && e.reason === "expired") setConnected(false);
+          else setResult({ query, contacts: [], failed: true });
+        },
+      );
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searching, query, user]);
+
+  const done = connected && query !== "" && result?.query === query ? result : null;
+  const merged = mergeSuggestions(suggestions, value, done?.contacts ?? []);
+  const matches: Item[] = [
+    ...merged.remembered.map((suggestion) => ({ kind: "remembered" as const, suggestion })),
+    ...merged.contacts.map((contact) => ({ kind: "contact" as const, contact })),
+  ];
+  // Once a whole address is typed and nothing matches it, stay out of the way of the form.
+  const complete = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(query);
+  const offer = !!clientId && !connected && (matches.length > 0 || !complete);
+  const items: Item[] = offer ? [...matches, { kind: "connect" }] : matches;
+  let message = error;
+  if (!message && done && !matches.length && !complete)
+    message = done.failed ? "Couldn't search your contacts. You can still type the address." : done.contacts.length ? null : "No contacts match. You can still invite this address.";
+
+  const expanded = open && items.length > 0;
+  const current = expanded && active < items.length ? active : -1;
+
+  function search() {
+    if (!clientId) return;
+    setError(null);
+    setActive(-1);
+    connect(clientId, user).then(
+      () => {
+        setConnected(true);
+        input.current?.focus();
+        setOpen(true);
+      },
+      (e) => {
+        setError(connectErrors[e instanceof AccessError ? e.reason : "failed"]);
+        input.current?.focus();
+      },
+    );
+  }
+
+  function choose(item: Item) {
+    if (item.kind === "connect") return search();
+    onChange(item.kind === "remembered" ? item.suggestion.email : item.contact.email);
     setOpen(false);
     setActive(-1);
   }
 
   function remove(s: Suggestion) {
-    setError(false);
+    setError(null);
     startTransition(async () => {
       try {
         await removeSuggestion(s.canonical);
       } catch (e) {
         if (e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT")) throw e;
-        setError(true);
+        setError("Couldn't remove that address. Please try again.");
       }
     });
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
-    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && matches.length) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       setOpen(true);
+      if (!items.length) return;
       const step = e.key === "ArrowDown" ? 1 : -1;
-      setActive(current < 0 ? (step > 0 ? 0 : matches.length - 1) : (current + step + matches.length) % matches.length);
+      setActive(current < 0 ? (step > 0 ? 0 : items.length - 1) : (current + step + items.length) % items.length);
     } else if (e.key === "Enter" && current >= 0) {
-      // Pick the suggestion; a second Enter submits the form.
+      // Act on the highlighted row; Enter with nothing highlighted submits the form.
       e.preventDefault();
-      choose(matches[current]);
-    } else if (e.key === "Escape" && expanded) {
+      choose(items[current]);
+    } else if (e.key === "Escape" && (expanded || (open && message))) {
       e.preventDefault();
       setOpen(false);
     }
   }
 
+  const key = (item: Item) =>
+    item.kind === "connect" ? "connect" : item.kind === "remembered" ? `r:${item.suggestion.canonical}` : `c:${item.contact.email}`;
+
   return (
-    // Stays open while focus moves to a remove button, closes once it leaves altogether.
-    <div className="relative" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
+    <div
+      onBlur={(e) => {
+        const next = e.relatedTarget as Node | null;
+        if (next && !input.current?.form?.contains(next)) setOpen(false);
+      }}
+    >
       <input
+        ref={input}
         type="email"
         name="email"
         role="combobox"
@@ -74,44 +168,63 @@ export function EmailCombobox({
         value={value}
         onChange={(e) => {
           onChange(e.target.value);
+          setError(null);
           setOpen(true);
           setActive(-1);
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={() => {
+          if (connected && !hasAccess(user)) setConnected(false);
+          setOpen(true);
+        }}
         onClick={() => setOpen(true)}
         onKeyDown={onKeyDown}
         className="w-full rounded-md border border-foreground/20 bg-transparent px-2 py-1"
       />
-      {expanded && (
-        <ul id={`${id}-list`} role="listbox" aria-label="People you've invited" className="absolute inset-x-0 z-10 mt-1 rounded-lg border border-foreground/15 bg-background p-1 shadow-lg">
-          {matches.map((s, i) => (
-            <li key={s.canonical} role="presentation" className={`flex items-center rounded-md ${i === current ? "bg-foreground/10" : "hover:bg-foreground/5"}`}>
-              <div
-                id={`${id}-${i}`}
-                role="option"
-                aria-selected={i === current}
-                // Keep focus in the input while choosing with the mouse.
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => choose(s)}
-                className="min-w-0 flex-1 cursor-pointer truncate px-2 py-1"
-              >
-                {s.email}
-              </div>
-              <button
-                type="button"
-                aria-label={`Remove ${s.email} from suggestions`}
-                disabled={pending}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => remove(s)}
-                className="px-2 py-1 opacity-50 hover:opacity-100"
-              >
-                ✕
-              </button>
-            </li>
-          ))}
-        </ul>
+      {(expanded || (open && message)) && (
+        <div className="mt-1 rounded-lg border border-foreground/15 bg-background p-1">
+          {expanded && (
+            <ul id={`${id}-list`} role="listbox" aria-label="Suggestions">
+              {items.map((item, i) => (
+                <li key={key(item)} role="presentation" className={`flex items-center rounded-md ${i === current ? "bg-foreground/10" : "hover:bg-foreground/5"}`}>
+                  <div
+                    id={`${id}-${i}`}
+                    role="option"
+                    aria-selected={i === current}
+                    // Keep focus in the input while choosing with the mouse.
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => choose(item)}
+                    className="min-w-0 flex-1 cursor-pointer truncate px-2 py-1"
+                  >
+                    {item.kind === "connect" ? (
+                      "Search my Google contacts"
+                    ) : item.kind === "remembered" ? (
+                      item.suggestion.email
+                    ) : (
+                      <>
+                        {item.contact.name && <span className="block truncate">{item.contact.name}</span>}
+                        <span className={item.contact.name ? "block truncate text-xs opacity-70" : ""}>{item.contact.email}</span>
+                      </>
+                    )}
+                  </div>
+                  {item.kind === "remembered" && (
+                    <button
+                      type="button"
+                      aria-label={`Remove ${item.suggestion.email} from suggestions`}
+                      disabled={pending}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => remove(item.suggestion)}
+                      className="px-2 py-1 opacity-50 hover:opacity-100"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {message && <p role="status" data-testid="suggestions-message" className="px-2 py-1 opacity-70">{message}</p>}
+        </div>
       )}
-      {error && <p role="alert" className="mt-1 text-red-600">Couldn&apos;t remove that address. Please try again.</p>}
     </div>
   );
 }

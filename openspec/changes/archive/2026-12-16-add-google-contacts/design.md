@@ -28,12 +28,29 @@ Alternative: download all connections once and filter locally. Rejected: it pull
 ### Check both scopes were granted
 Google's consent screen lets users grant scopes individually. Query only the sources that were granted, and treat neither as a decline.
 
+### The dropdown opens on state, not only on matches
+The combobox built in `add-invite-emails` renders its list only when a remembered address matches, which would hide the search option exactly when it is needed. Derive what to show from the source state instead:
+
+| Contacts access | Matches | Dropdown shows |
+|---|---|---|
+| not configured | none | closed (as today) |
+| not configured | some | remembered addresses (as today) |
+| not active | none | the search option alone |
+| not active | some | remembered addresses, then the search option |
+| active, searching | any | remembered matches so far, no "no match" message yet |
+| active, done | some | remembered addresses, then contacts |
+| active, done | none | "No contacts match" message |
+
+Once a complete address is typed and nothing matches it, the dropdown closes so it doesn't cover the rest of the form.
+
+The search option takes part in arrow-key navigation and Enter activates it without submitting the form. The message is not selectable. The remove control renders only for remembered addresses.
+
 ### Gate on configuration
 The option renders only when `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set. The client ID is public; the client secret is not involved.
 
 ## Risks / Trade-offs
 
 - [Sensitive scopes need verification for a public launch] → Works for test users meanwhile. Document the launch checklist: privacy policy, verified domain, consent screen review.
-- [Popup blockers] → Request the token directly from the click handler, with the script already loaded by the time the option is clickable.
+- [Popup blockers] → Nothing is loaded from Google before the option is clicked, so the first popup opens after the script arrives and a strict browser may block it. Say so and let the user click again: the script is loaded by then and the popup opens directly.
 - [User picks a different Google account in the popup] → Harmless: they see that account's contacts, and only a chosen address leaves the browser.
 - [Automated tests cannot complete Google consent] → Unit-test against a stubbed GIS and People API; verify the real flow manually.

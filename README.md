@@ -65,6 +65,20 @@ When you share a todo with a specific person, todo-max can email them the invita
 
 The email contains your name and the link, nothing about the todo. Each user can send 20 in any 24 hours, counting failed attempts. Without `SMTP_URL`, `MAIL_FROM` and `APP_URL` the app gives you the link to send yourself.
 
+### Google contacts
+
+When inviting someone, todo-max can search your Google contacts. It asks for access only when you press **Search my Google contacts**, and the browser talks to Google directly: contacts and the access token never reach the server. The option is hidden unless `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set.
+
+To try it locally, in the Google Cloud project you use for sign-in:
+
+1. Enable the [People API](https://console.cloud.google.com/apis/library/people.googleapis.com).
+2. Under [Data access](https://console.cloud.google.com/auth/scopes), add the scopes `https://www.googleapis.com/auth/contacts.readonly` and `https://www.googleapis.com/auth/contacts.other.readonly`.
+3. Under [Audience](https://console.cloud.google.com/auth/audience), make sure your Google account is a test user.
+4. On your OAuth client, check that the address you open the app at (such as `http://localhost:3100`) is an authorized JavaScript origin.
+5. Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in `.env.local` to the client's ID and restart `npm run dev`.
+
+Before a public launch: both scopes are *sensitive*, so Google has to verify the app first. That takes a privacy policy, a verified domain and a review of the consent screen. Until then only test users can use it without warnings.
+
 ### When deploying
 
 - Point `SMTP_URL` at a real provider (for Resend: `smtps://resend:<api key>@smtp.resend.com:465`) and set `MAIL_FROM` to an address on a domain verified with it, and `APP_URL` to the public URL.

@@ -51,7 +51,7 @@ async function Todos() {
       ) : (
         <ul className="flex flex-col gap-2">
           {todos.map((todo) => (
-            <TodoItem key={todo.id} todo={todo} suggestions={contacts.data} />
+            <TodoItem key={todo.id} todo={todo} suggestions={contacts.data} user={user.email ?? ""} />
           ))}
         </ul>
       )}
