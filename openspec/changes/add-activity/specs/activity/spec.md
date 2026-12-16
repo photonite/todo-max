@@ -1,0 +1,171 @@
+# Spec Delta
+
+## Purpose
+
+Keeps a record of what happened on a todo and who did it, so that everyone taking part can follow its progress and see how it got to where it is.
+
+## ADDED Requirements
+
+### Requirement: Changes to a todo are recorded
+The system SHALL record an activity entry, with the person responsible and the time, when a todo is created or renamed, when its due date is set, changed or cleared, and when its description changes. Renames, due date changes and description edits SHALL keep both the previous and the new value.
+
+#### Scenario: Created
+- **WHEN** Alaa creates a todo
+- **THEN** its activity shows that Alaa created it
+
+#### Scenario: Renamed
+- **WHEN** the owner renames a todo from "Trip" to "Plan the trip"
+- **THEN** its activity shows that the owner renamed it, with both titles
+
+#### Scenario: Due date
+- **WHEN** the owner sets, changes or clears the due date
+- **THEN** its activity shows which of the three happened, with the dates involved
+
+#### Scenario: Description edited
+- **WHEN** a member changes the description
+- **THEN** its activity shows that member's name, and the old and new text can be viewed
+
+#### Scenario: Several fields in one save
+- **WHEN** the owner changes the title and the due date in one save
+- **THEN** a rename entry and a due date entry are both recorded
+
+#### Scenario: Nothing recorded
+- **WHEN** someone saves without changing anything, changes only the color or paper, or pins or unpins the todo
+- **THEN** no activity entry is added
+
+### Requirement: Progress is recorded
+The system SHALL record an activity entry when someone starts a todo, marks it done, reopens it or undoes their completion. A status change that only follows from someone joining, leaving or being removed MUST NOT add an entry of its own.
+
+#### Scenario: Started
+- **WHEN** Sam moves a shared todo to `in_progress`
+- **THEN** its activity shows that Sam started it
+
+#### Scenario: Done and reopened
+- **WHEN** Mia marks the todo done and Sam later reopens it
+- **THEN** its activity shows both entries, each with the right name
+
+#### Scenario: Completion undone
+- **WHEN** Mia marks the todo done and then undoes it
+- **THEN** its activity shows that Mia marked it done and then that Mia undid it, and no reopen entry
+
+#### Scenario: Status follows membership
+- **WHEN** the first person joins an `open` todo, or the last member leaves an `accepted` one
+- **THEN** only the join or leave entry is recorded
+
+### Requirement: Membership is recorded
+The system SHALL record an activity entry when a person accepts an invite, joins through the invite link, leaves, or is removed by the owner.
+
+#### Scenario: Invite accepted
+- **WHEN** Sam accepts an emailed invite
+- **THEN** the activity shows that Sam accepted the invite
+
+#### Scenario: Joined with the link
+- **WHEN** Mia joins through the invite link
+- **THEN** the activity shows that Mia joined with the link
+
+#### Scenario: Left
+- **WHEN** Sam leaves the todo
+- **THEN** the activity shows that Sam left
+
+#### Scenario: Removed
+- **WHEN** the owner removes Sam
+- **THEN** the activity shows that the owner removed Sam
+
+### Requirement: Invites and the invite link are recorded
+The system SHALL record an activity entry when the owner invites an address, withdraws a pending invite, or turns the invite link on, replaces it or turns it off, and when an invited person declines. Declining the invite link MUST NOT be recorded.
+
+#### Scenario: Invited and withdrawn
+- **WHEN** the owner invites an address and later withdraws the invite
+- **THEN** the activity shows both
+
+#### Scenario: Invite declined
+- **WHEN** an invited person declines
+- **THEN** the activity shows that an invite was declined
+
+#### Scenario: Link lifecycle
+- **WHEN** the owner turns the link on, later replaces it, and finally turns it off
+- **THEN** the activity shows exactly three entries: turned on, replaced, turned off
+
+#### Scenario: Link declined
+- **WHEN** someone opens the invite link and declines it
+- **THEN** no activity entry is added
+
+### Requirement: Activity is shared by all participants
+The system SHALL show a todo's activity, newest first, to its owner and all of its current members, including entries from before a member joined. It MUST NOT return any of it to anyone else, and no participant can add, change or delete entries directly.
+
+#### Scenario: Later joiner
+- **WHEN** Mia joins a todo that Sam accepted and started last week
+- **THEN** she sees the entries for Sam accepting and starting it
+
+#### Scenario: Outsider
+- **WHEN** a user who is neither the owner nor a current member requests a todo's activity
+- **THEN** no entries are returned
+
+#### Scenario: Removed member
+- **WHEN** a member has been removed or has left
+- **THEN** they can no longer read the todo's activity
+
+#### Scenario: Forging or erasing
+- **WHEN** the owner or a member sends a direct request to insert, change or delete an activity entry
+- **THEN** the activity is unchanged
+
+#### Scenario: Former participants
+- **WHEN** someone who acted on the todo has since left or been removed
+- **THEN** their entries remain, with their name as it was at the time
+
+#### Scenario: Todo deleted
+- **WHEN** the owner deletes the todo
+- **THEN** its activity is deleted with it
+
+### Requirement: Invited addresses stay private
+The system SHALL show the address in invite-related activity to the owner only. A member MUST NOT be able to obtain an invited address, or the identity of a person who declined an invite, from the activity, whether through the UI or by querying the backend directly.
+
+#### Scenario: Owner reads an invite entry
+- **WHEN** the owner views the activity of a todo they invited `mia@example.com` to
+- **THEN** the entry reads that they invited `mia@example.com`
+
+#### Scenario: Member reads an invite entry
+- **WHEN** a member views the same entry
+- **THEN** it reads that the owner invited someone, and the address appears nowhere in the data sent to them
+
+#### Scenario: Member reads a decline
+- **WHEN** an invited person declines and a member views the activity
+- **THEN** the entry says an invite was declined, without the address or the name of the person who declined
+
+### Requirement: Activity on the todo screen
+The system SHALL show the activity on the todo's screen as one readable line per entry, naming the viewer as "You", newest first. It SHALL show the three most recent entries at first, reveal older ones five at a time on request, and SHALL add new entries without a reload while the screen is open. Joining, starting and finishing are conveyed by their entries, without a separate status line.
+
+#### Scenario: Own actions
+- **WHEN** Sam views an entry for something Sam did
+- **THEN** it begins with "You"
+
+#### Scenario: Long activity
+- **WHEN** a todo has more entries than are shown at first
+- **THEN** the newest three are shown with a control that says how many older entries there are
+
+#### Scenario: Revealing a page
+- **WHEN** a todo has 15 entries and a participant selects "Show 5 older"
+- **THEN** the newest eight are shown, with controls to show 5 more or to show less
+
+#### Scenario: Last page
+- **WHEN** two older entries remain hidden
+- **THEN** the control reads "Show 2 older", and it is gone once they are shown
+
+#### Scenario: Collapsing
+- **WHEN** a participant has revealed older entries and selects "Show less"
+- **THEN** only the newest three are shown again
+
+#### Scenario: Live
+- **WHEN** Alaa has a todo's screen open and Sam starts it
+- **THEN** "Sam started this" appears within a few seconds
+
+#### Scenario: Older todo
+- **WHEN** a participant opens a todo from before activity was recorded that has had no events since
+- **THEN** the section says there is no activity yet
+
+### Requirement: Existing description history is kept
+The system SHALL present every description change recorded before activity existed as a description edit in the activity, with its original author name, time, previous text and new text.
+
+#### Scenario: Edit from before the upgrade
+- **WHEN** a participant opens the activity of a todo whose description was edited before this change shipped
+- **THEN** that edit appears with its original author, time and texts

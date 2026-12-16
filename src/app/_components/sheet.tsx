@@ -35,7 +35,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" data-tooltip="Close" data-tooltip-side="left" className="-mr-2 flex size-11 items-center justify-center rounded-md hover:bg-foreground/10">✕</button>
+          <button type="button" onClick={onClose} aria-label="Close" data-tooltip="Close" className="-mr-2 flex size-11 items-center justify-center rounded-md hover:bg-foreground/10">✕</button>
         </div>
         {children}
       </div>

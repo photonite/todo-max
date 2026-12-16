@@ -25,13 +25,6 @@ export type TodoRow = {
   /** RLS returns these to the owner only. */
   todo_invites: { id: string; invited_email: string; accepted_at: string | null; declined_at: string | null; revoked_at: string | null }[];
   todo_links: { revoked_at: string | null }[];
-  todo_description_history: {
-    id: number;
-    author_name: string;
-    previous: string | null;
-    next: string | null;
-    created_at: string;
-  }[];
 };
 
 export type Todo = {
@@ -52,7 +45,6 @@ export type Todo = {
   /** Invites nobody has accepted yet. Only populated for the owner. */
   invites: { id: string; email: string; declined: boolean }[];
   linkOn: boolean;
-  history: TodoRow["todo_description_history"];
 };
 
 export function toTodo(row: TodoRow, userId: string, profiles: Profiles): Todo {
@@ -78,7 +70,6 @@ export function toTodo(row: TodoRow, userId: string, profiles: Profiles): Todo {
       .filter((i) => !i.accepted_at && !i.revoked_at)
       .map((i) => ({ id: i.id, email: i.invited_email, declined: !!i.declined_at })),
     linkOn: row.todo_links.some((l) => !l.revoked_at),
-    history: [...row.todo_description_history].sort((a, b) => b.id - a.id),
   };
 }
 
@@ -104,17 +95,3 @@ export function reopenTarget(todo: Pick<Todo, "members">): Status {
 }
 
 export const statusLabels: Record<Status, string> = { open: "Open", accepted: "Accepted", in_progress: "In progress", done: "Done" };
-
-/** A sentence on what the status means for this todo. */
-export function statusHelp(todo: Pick<Todo, "status" | "members">): string {
-  switch (todo.status) {
-    case "open":
-      return todo.members.length ? "Nobody has started this yet." : "Only you are on this so far.";
-    case "accepted":
-      return "People have joined, nobody has started yet.";
-    case "in_progress":
-      return "Someone is working on this.";
-    case "done":
-      return "Finished. Untick it to reopen.";
-  }
-}

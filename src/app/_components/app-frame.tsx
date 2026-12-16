@@ -17,7 +17,7 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       // Escape belongs to a sheet, a menu or a field first.
-      if (document.querySelector("dialog[open], :popover-open")) return;
+      if (document.querySelector("dialog[open], :popover-open:not([data-tooltip-layer])")) return;
       if (e.target instanceof Element && e.target.closest("input:not([type=checkbox]), textarea")) return;
       router.push("/", { scroll: false });
     }
@@ -27,7 +27,7 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
 
   return (
     <CompletionProvider>
-      <main inert={open} className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 pt-6 pb-28">
+      <main inert={open} className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 pt-6 pb-2">
         {list}
       </main>
       <aside

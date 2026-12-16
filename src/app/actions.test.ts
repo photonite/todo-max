@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
 import {
   acceptShare, createTodo, deleteTodo, invitePeople, leaveTodo, removeMember, replaceLink, turnOffLink, withdrawInvite, markAllNotificationsRead, removeSuggestion,
   rejectShare, undoComplete,
-  setPinned, setStatus, updateDescription, updateTodo,
+  setLook, setPinned, setStatus, updateDescription, updateTodo,
 } from "./actions";
 
 const form = (values: Record<string, string>) => {
@@ -107,6 +107,12 @@ describe("create and edit", () => {
   test("an update that matches no row reports an error", async () => {
     select.mockResolvedValue({ data: [], error: null });
     expect((await updateTodo("1", {}, form({ title: "x" }))).error).toBeTruthy();
+  });
+});
+
+describe("note look", () => {
+  test.each([{ color: "brown" }, { paper: "papyrus" }])("refuses %o", async (look) => {
+    await expect(setLook("1", look)).rejects.toThrow("Unknown color or paper.");
   });
 });
 

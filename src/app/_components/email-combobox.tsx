@@ -197,7 +197,7 @@ export function EmailCombobox({
         }}
         onClick={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className="w-full rounded-md border border-foreground/20 bg-transparent px-2 py-1"
+        className="h-10 w-full rounded-lg border border-foreground/20 bg-transparent px-3 text-sm"
       />
       {(expanded || (open && message)) && (
         <div className="mt-1 rounded-lg border border-foreground/15 bg-surface p-1">
@@ -230,7 +230,6 @@ export function EmailCombobox({
                       type="button"
                       aria-label={`Remove ${item.suggestion.email} from suggestions`}
                       data-tooltip="Forget this address"
-                      data-tooltip-side="left"
                       disabled={pending}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => remove(item.suggestion)}

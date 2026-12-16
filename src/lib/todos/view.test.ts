@@ -5,7 +5,7 @@ const names = new Map(["Alice", "Sam", "Mia", "Jo"].map((name) => [name.toLowerC
 const row = (over: Partial<TodoRow> = {}): TodoRow => ({
   id: "1", owner_id: "alice", title: "t", color: "yellow", paper: "plain", description: null, description_version: 0, due_date: null,
   status: "open", created_at: "2026-01-01",
-  todo_pins: [], todo_members: [], todo_invites: [], todo_links: [], todo_description_history: [], ...over,
+  todo_pins: [], todo_members: [], todo_invites: [], todo_links: [], ...over,
 });
 const member = (id: string, joined: string, ended: string | null = null) => ({ user_id: id, joined_at: joined, ended_at: ended });
 const invite = (over = {}) => ({ id: "i1", invited_email: "x@y.z", accepted_at: null, declined_at: null, revoked_at: null, ...over });
@@ -32,11 +32,6 @@ describe("toTodo", () => {
     expect(toTodo(row({ todo_links: [{ revoked_at: "x" }, { revoked_at: null }] }), "alice", names).linkOn).toBe(true);
   });
 
-  test("history is newest first", () => {
-    const entry = (id: number) => ({ id, author_name: "a", previous: null, next: null, created_at: "" });
-    const t = toTodo(row({ todo_description_history: [entry(1), entry(3), entry(2)] }), "alice", names);
-    expect(t.history.map((h) => h.id)).toEqual([3, 2, 1]);
-  });
 });
 
 describe("sharingLabel", () => {

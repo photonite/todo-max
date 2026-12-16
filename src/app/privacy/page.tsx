@@ -23,7 +23,8 @@ const sections: { title: string; items: string[] }[] = [
     items: [
       "A todo is private to you until you invite someone or give them a link.",
       "Everyone who joins a todo can see its title, description and due date, and the names and profile photos of everyone on it. They cannot see your email address or who else you have invited.",
-      "Everyone on a todo can see its description history: earlier versions of the description, including text that was deleted, and who changed it. This includes people who join later.",
+      "Everyone on a todo can see its activity: who created it, joined, left, was removed, started or finished it, and when. It keeps earlier titles and descriptions, including text that was since deleted. This includes people who join later, who will also see the names of people who left before them.",
+      "Activity shows that an invitation was sent or declined, but only the todo's owner sees the address it was sent to.",
       "Anyone who opens an active invite link can see the todo's title and the owner's name before signing in, and its description and due date after signing in.",
       "An invitation email contains your name and the invite link.",
     ],
@@ -31,7 +32,7 @@ const sections: { title: string; items: string[] }[] = [
   {
     title: "How long it is kept",
     items: [
-      "A todo and its history are kept until its owner deletes it. Removing someone from a todo, or leaving it, does not erase what they wrote.",
+      "A todo and its activity are kept until its owner deletes it. Removing someone from a todo, or leaving it, does not erase what they wrote.",
       "Notifications keep the todo's title and the name of the person who acted, as they were at the time, even after the todo is renamed or deleted.",
       "Addresses you have invited are remembered so they can be suggested to you next time, including after the todo is deleted. You can remove any of them from the suggestions.",
     ],
@@ -57,7 +58,7 @@ const sections: { title: string; items: string[] }[] = [
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 px-4 py-10">
+    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 px-4 pt-10 pb-2">
       <Link href="/" className="flex min-h-11 items-center self-start font-hand text-3xl font-bold">todo-max</Link>
       <article className="flex flex-col gap-6 rounded-2xl bg-surface p-6 text-sm leading-6 sm:p-8">
         <h1 className="font-hand text-3xl">Privacy</h1>

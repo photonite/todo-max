@@ -135,7 +135,7 @@ export function NotificationsBell({
       {toast && (
         <div role="status" data-testid="toast" className="fixed right-4 bottom-24 z-40 flex max-w-xs items-start gap-3 rounded-xl bg-foreground px-4 py-3 text-sm text-background shadow-lg">
           <span className="break-words">{describeNotification(toast)}</span>
-          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" data-tooltip="Dismiss" data-tooltip-side="left">✕</button>
+          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" data-tooltip="Dismiss">✕</button>
         </div>
       )}
     </div>

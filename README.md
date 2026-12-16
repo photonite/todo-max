@@ -42,11 +42,13 @@ Todos are sticky notes. Press **+** to add one, and pick its color and paper on 
 
 On a shared todo, the owner picks how the note looks and everyone sees the same.
 
+Each note has an **Activity** section: who created, renamed, joined, started, finished or left it, and when. Everyone on the todo sees the same activity, including from before they joined, except that the addresses you invite are shown only to you.
+
 The privacy policy is at `/privacy`. Its contact address is a placeholder (`CONTACT` in `src/app/privacy/page.tsx`): fill it in before deploying.
 
 ## Sharing a todo
 
-Open one of your todos and press **Share** in its People section (once someone is invited, the button says **Manage**). There are two ways to add people, and you can use both on the same todo:
+Open one of your todos and click your photo under the description. The photos there are everyone on the todo. There are two ways to add people, and you can use both on the same todo:
 
 - **Invite by email.** Type one or more Google addresses. Each gets their own invitation, which only that address can accept.
 - **Invite link.** Press **Create link** and send it to whoever you like. Anyone with it can join until you press **Turn off**. It is shown once; **Get a new link** replaces it.
@@ -55,11 +57,11 @@ Everyone on a todo can see each other's names, edit the description, and tick it
 
 To try it locally you need two or three Google accounts (added as test users on the OAuth consent screen):
 
-1. Sign in as the first account and create a todo with the **+** button. Open it, press **Share**, then **Create link**, and copy the link.
+1. Sign in as the first account and create a todo with the **+** button. Open it, click your photo, then **Create link**, and copy the link.
 2. Open the link in a private window, press **Continue with Google** and sign in as the second account.
 3. Press **Accept**. The todo appears in the second account's list, and their name appears in the first.
 4. Keep both windows open and open the todo in both. Press **Start**, edit the description, or tick the todo as done in one, and the other updates by itself.
-5. As the first account, press **Manage** and remove the second. The todo leaves their list, and if they have it open they see that it isn't available.
+5. As the first account, click your photo and remove the second. The todo leaves their list, and if they have it open they see that it isn't available.
 
 ## Notifications
 
@@ -74,7 +76,7 @@ In-app notifications need no setup. To see the emails locally:
 
 ### Invitation emails
 
-When you share a todo with a specific person, todo-max can email them the invitation. It uses the same settings as above, so once notification emails work locally, invitations do too: open a todo, press **Share**, enter an address, press **Invite** and look in the test inbox. Invitations are sent immediately and don't need the scheduler.
+When you share a todo with a specific person, todo-max can email them the invitation. It uses the same settings as above, so once notification emails work locally, invitations do too: open a todo, click your photo, enter an address, press **Invite** and look in the test inbox. Invitations are sent immediately and don't need the scheduler.
 
 The email contains your name and the link, nothing about the todo. Each user can send 20 in any 24 hours, counting failed attempts. Without `SMTP_URL`, `MAIL_FROM` and `APP_URL` the app gives you the link to send yourself.
 

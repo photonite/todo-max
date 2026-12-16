@@ -88,35 +88,27 @@ body {
   to { opacity: 0.35; transform: scale(0.94) translateY(8px); }
 }
 
-/* Tooltips for icon-only controls. The control's aria-label carries the name. */
-@layer base {
-  [data-tooltip] { position: relative; }
-}
-[data-tooltip]::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 50%;
-  translate: -50% 0;
-  z-index: 50;
-  display: none;
+/* The one shared tooltip, positioned by tooltips.tsx. */
+.tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+  width: max-content;
+  max-width: min(16rem, calc(100vw - 16px));
   pointer-events: none;
-  white-space: nowrap;
   border-radius: 6px;
-  padding: 4px 8px;
-  font: 500 12px/1 ui-sans-serif, system-ui, sans-serif;
+  padding: 6px 8px;
+  font: 500 12px/1.25 ui-sans-serif, system-ui, sans-serif;
   background: light-dark(#262420, #ece8df);
   color: light-dark(#fffdf8, #1c1b19);
 }
-[data-tooltip][data-tooltip-side="left"]::after {
-  top: 50%;
-  left: auto;
-  right: calc(100% + 6px);
-  translate: 0 -50%;
-}
-[data-tooltip]:focus-visible::after { display: block; }
-@media (hover: hover) {
-  [data-tooltip]:hover::after { display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .tooltip:popover-open {
+    transition: opacity 120ms ease;
+    @starting-style { opacity: 0; }
+  }
 }
 
 /* The drawn checkbox. The tick is one stroke, revealed from its start. */
@@ -137,5 +129,16 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .ink-check input:checked ~ svg .tick {
     transition: stroke-dashoffset 320ms ease-out;
+  }
+}
+
+/* Anything you can press eases into its hover state, unless less motion was asked for. */
+@media (prefers-reduced-motion: no-preference) {
+  @layer base {
+    a, button, summary {
+      transition-property: color, background-color, border-color, opacity, box-shadow, transform, translate, scale, rotate;
+      transition-duration: 160ms;
+      transition-timing-function: ease;
+    }
   }
 }

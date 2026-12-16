@@ -82,7 +82,7 @@ delete from public.todos;
 select is((select title from public.todos), 'plan the trip', 'a member cannot rename or delete');
 select is(public.set_todo_description(pg_temp.t(), 'mountains', 0), true, 'a member edits the description');
 select is(public.set_todo_description(pg_temp.t(), 'stale', 0), false, 'a stale edit is refused');
-select is((select author_name from public.todo_description_history), 'Mia', 'history records the member by name');
+select is((select actor_name from public.todo_activity where kind = 'description'), 'Mia', 'history records the member by name');
 
 -- Group progress
 select public.set_todo_status(pg_temp.t(), 'done');
@@ -102,7 +102,7 @@ select throws_ok($$ select public.set_todo_status(pg_temp.t(), 'open') $$, '2351
 select pg_temp.act_as('a4');
 select throws_ok($$ select public.set_todo_status(pg_temp.t(), 'done') $$, '42501', null, 'an outsider cannot change the status');
 select throws_ok($$ select public.set_todo_description(pg_temp.t(), 'x', 1) $$, '42501', null, 'an outsider cannot edit the description');
-select is_empty('select 1 from public.todo_description_history', 'an outsider reads no history');
+select is_empty('select 1 from public.todo_activity', 'an outsider reads no activity');
 select is_empty('select 1 from public.todo_members', 'an outsider reads no members');
 select is((select string_agg(display_name, ',') from public.profiles), 'Jo', 'an outsider reads only their own profile');
 
@@ -167,7 +167,7 @@ select is(pg_temp.members(), 'a3,a5', 'removing Sam leaves the others');
 select is(pg_temp.status(), 'in_progress', 'and leaves the status alone');
 select pg_temp.act_as('a2');
 select is_empty('select 1 from public.todos', 'Sam can no longer read the todo');
-select is_empty('select 1 from public.todo_description_history', 'or its history');
+select is_empty('select 1 from public.todo_activity', 'or its activity');
 select results_eq('select end_reason from public.todo_members', $$ values ('removed') $$, 'Sam still reads their own ended row, and only that');
 select is((select string_agg(display_name, ',') from public.profiles), 'Sam', 'Sam no longer reads the others'' names');
 select throws_ok($$ select public.set_todo_status(pg_temp.t(), 'done') $$, '42501', null, 'Sam can no longer change the status');
@@ -203,7 +203,7 @@ select pg_temp.act_as('a1');
 select public.set_todo_status(pg_temp.t(), 'accepted');
 select public.remove_member(pg_temp.t(), pg_temp.uid('a2'));
 select is(pg_temp.status(), 'open', 'removing the last member resets to open');
-select is((select count(*)::int from public.todo_description_history where author_name = 'Mia'), 1, 'a removed member''s edits stay in the history, with their name');
+select is((select count(*)::int from public.todo_activity where kind = 'description' and actor_name = 'Mia'), 1, 'a removed member''s edits stay in the activity, with their name');
 
 -- No longer connected
 select pg_temp.act_as('a3');

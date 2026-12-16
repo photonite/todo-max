@@ -11,8 +11,12 @@ import { Avatar } from "./avatar";
 import { Checkbox } from "./checkbox";
 import { EmailCombobox } from "./email-combobox";
 
-const button = "rounded-md px-2 py-1 text-sm hover:bg-foreground/10 disabled:opacity-50";
-const field = "w-full rounded-md border border-foreground/20 bg-transparent px-2 py-1";
+// Small controls in a tight space: the plain font, and all the same height as the text fields.
+const base = "inline-flex h-10 shrink-0 items-center justify-center rounded-lg text-sm disabled:pointer-events-none disabled:opacity-40";
+const solid = `${base} min-w-20 bg-foreground/85 px-4 font-medium text-[var(--note)] hover:bg-foreground`;
+const button = `${base} bg-foreground/[0.07] px-3 hover:bg-foreground/[0.14]`;
+const icon = `${base} w-10 opacity-60 hover:bg-foreground/10 hover:opacity-100`;
+const field = "h-10 w-full min-w-0 rounded-lg border border-foreground/20 bg-transparent px-3 text-sm";
 
 function resultMessage(r: InviteResult) {
   switch (r.status) {
@@ -44,7 +48,7 @@ function LinkField({ path, label }: { path: string; label: string }) {
   const [copied, setCopied] = useState(false);
   const url = `${window.location.origin}${path}`;
   return (
-    <div className="flex gap-1">
+    <div className="flex gap-2">
       <input readOnly value={url} aria-label={label} onFocus={(e) => e.target.select()} className={field} />
       <button type="button" className={button} onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => setCopied(false))}>
         {copied ? "Copied" : "Copy"}
@@ -55,11 +59,14 @@ function LinkField({ path, label }: { path: string; label: string }) {
 
 export function PeoplePanel({
   todo,
+  earlierText,
   suggestions,
   user,
   onClose,
 }: {
   todo: Todo;
+  /** Whether the activity holds titles or descriptions that have since changed. */
+  earlierText: boolean;
   suggestions: Suggestion[];
   user: string;
   onClose: () => void;
@@ -108,12 +115,8 @@ export function PeoplePanel({
   }
 
   return (
-    <div data-testid="people" className="flex flex-col gap-3 text-sm">
-      <ul className="flex flex-col gap-1">
-        <li className="flex items-center justify-between">
-          <span>You</span>
-          <span className="text-xs opacity-60">owner</span>
-        </li>
+    <div data-testid="people" className="flex flex-col gap-2 text-[13px]">
+      <ul className="flex flex-col empty:hidden">
         {todo.members.map((m) => (
           <li key={m.id} data-testid="member" className="flex items-center justify-between gap-2">
             <span className="flex min-w-0 items-center gap-2"><Avatar name={m.name} url={m.avatar} /><span className="min-w-0 truncate">{m.name}</span></span>
@@ -123,7 +126,7 @@ export function PeoplePanel({
                 <button type="button" className={button} disabled={busy} onClick={() => setRemoving(undefined)}>Keep</button>
               </span>
             ) : (
-              <button type="button" className={button} disabled={busy} aria-label={`Remove ${m.name}`} data-tooltip="Remove" data-tooltip-side="left" onClick={() => setRemoving(m.id)}>✕</button>
+              <button type="button" className={icon} disabled={busy} aria-label={`Remove ${m.name}`} data-tooltip="Remove" onClick={() => setRemoving(m.id)}>✕</button>
             )}
           </li>
         ))}
@@ -132,19 +135,19 @@ export function PeoplePanel({
             <span className="min-w-0 truncate">{i.email}</span>
             <span className="flex shrink-0 items-center gap-1">
               <span className="text-xs opacity-60">{i.declined ? "declined" : "invited"}</span>
-              <button type="button" className={button} disabled={busy} aria-label={`Cancel invite for ${i.email}`} data-tooltip="Cancel invite" data-tooltip-side="left" onClick={() => run(() => withdrawInvite(i.id))}>✕</button>
+              <button type="button" className={icon} disabled={busy} aria-label={`Cancel invite for ${i.email}`} data-tooltip="Cancel invite" onClick={() => run(() => withdrawInvite(i.id))}>✕</button>
             </span>
           </li>
         ))}
       </ul>
 
-      {todo.history.length > 0 && (
-        <p data-testid="history-warning" className="rounded-md bg-amber-500/15 px-2 py-1">
-          People who join will be able to see this todo&apos;s description history, including text you deleted.
+      {earlierText && (
+        <p data-testid="activity-warning" className="rounded-md bg-amber-500/15 px-2 py-1 text-xs">
+          Anyone who joins can see past edits, including deleted text.
         </p>
       )}
 
-      <form action={action} noValidate className="flex flex-col gap-2">
+      <form action={action} noValidate className="flex flex-col">
         {chips.length > 0 && (
           <ul className="flex flex-wrap gap-1">
             {chips.map((c) => (
@@ -156,6 +159,8 @@ export function PeoplePanel({
             ))}
           </ul>
         )}
+        <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
         <EmailCombobox
           value={draft}
           onChange={type}
@@ -166,16 +171,16 @@ export function PeoplePanel({
           suggestions={suggestions.filter((s) => !chips.includes(s.email))}
           user={user}
         />
-        <label className="flex min-h-11 items-center gap-2">
-          <Checkbox size={22} name="notify" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-          Email them the invitation
-        </label>
-        {state.error && <p role="alert" className="text-danger">{state.error}</p>}
-        <div>
-          <button className={button} disabled={pending || (!chips.length && !draft.trim())}>
+        </div>
+          <button className={solid} disabled={pending || (!chips.length && !draft.trim())}>
             {pending ? "Inviting..." : "Invite"}
           </button>
         </div>
+        <label className="flex min-h-10 items-center gap-2 self-start">
+          <Checkbox size={18} name="notify" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+          Email them the invitation
+        </label>
+        {state.error && <p role="alert" className="text-danger">{state.error}</p>}
       </form>
 
       {state.results && (
@@ -190,27 +195,29 @@ export function PeoplePanel({
       )}
 
       <div className="flex flex-col gap-2 border-t border-foreground/10 pt-3">
-        <p className="font-medium">Invite link</p>
-        <p className="text-xs opacity-70">
-          {todo.linkOn
-            ? "On. Anyone who has the link can join, see everyone's names and the description history, edit the description and tick this done. The link can't be shown again, but a new one switches off the old one."
-            : "Off. A link lets anyone you send it to join this todo: they'll see everyone's names and the description history, and can edit the description and tick it done."}
-        </p>
-        {todo.linkOn && link && <LinkField path={link} label="Invite link" />}
-        <div className="flex flex-wrap gap-1">
-          <button type="button" className={button} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}>
-            {todo.linkOn ? "Get a new link" : "Create link"}
-          </button>
-          {todo.linkOn && (
-            <button type="button" className={button} disabled={busy} onClick={() => run(() => turnOffLink(todo.id))}>Turn off</button>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">Invite link</p>
+            <p className="text-xs opacity-70">
+              {todo.linkOn ? "On. Anyone who has it can join." : "Anyone who has it can join and edit this todo."}
+            </p>
+          </div>
+          {!todo.linkOn && (
+            <button type="button" className={button} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}>Create link</button>
           )}
         </div>
+        {todo.linkOn && link && <LinkField path={link} label="Invite link" />}
+        {todo.linkOn && (
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className={button} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}>Get a new link</button>
+            <button type="button" className={button} disabled={busy} onClick={() => run(() => turnOffLink(todo.id))}>Turn off</button>
+          </div>
+        )}
       </div>
 
+      <button type="button" className="min-h-9 self-center rounded-lg px-4 text-xs opacity-70 hover:bg-foreground/[0.07] hover:opacity-100" onClick={onClose}>Done</button>
+
       {error && <p role="alert" className="text-danger">{error}</p>}
-      <div className="flex justify-end">
-        <button type="button" className={button} onClick={onClose}>Done</button>
-      </div>
     </div>
   );
 }

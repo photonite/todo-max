@@ -10,6 +10,19 @@ import { Checkbox } from "./checkbox";
 import { useCompletion } from "./completion";
 import { DueDate } from "./due-date";
 
+const statusIcons = { accepted: "🤝", in_progress: "✍️" } as const;
+
+/** An emoji standing in for a line of text, which stays as its tooltip and for screen readers. */
+function Mark({ icon, label }: { icon?: string; label: string }) {
+  if (!icon) return <span className="sr-only">{label}</span>;
+  return (
+    <span className="flex h-7 min-w-6 items-center justify-center text-base" data-tooltip={label}>
+      <span aria-hidden>{icon}</span>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
 /** One sticky note on the board. */
 export function TodoNote({ todo, userId }: { todo: Todo; userId: string }) {
   const { crossing, toggle } = useCompletion();
@@ -24,7 +37,7 @@ export function TodoNote({ todo, userId }: { todo: Todo; userId: string }) {
   }, [todo.created_at]);
 
   const label = sharingLabel(todo, userId);
-  const others = [todo.owner, ...todo.members].filter((p) => p.id !== userId);
+  const others = todo.members.filter((p) => p.id !== userId);
 
   return (
     <li ref={item} data-testid="todo" className={isCrossing ? "note-crossing" : ""}>
@@ -42,16 +55,16 @@ export function TodoNote({ todo, userId }: { todo: Todo; userId: string }) {
           </>
         )}
         <Link href={`/t/${todo.id}`} scroll={false} className="flex min-w-0 flex-1 flex-col gap-1 px-3 pt-4 pb-1 break-words">
-          <span className={`font-hand text-xl leading-7 ${struck ? "line-through decoration-2" : ""}`}>{todo.title}</span>
-          {todo.description && <span className="note-muted line-clamp-2 text-xs">{todo.description}</span>}
-          <span className="note-muted mt-auto flex flex-col text-xs">
-            {todo.status !== "open" && <span>{statusLabels[todo.status]}</span>}
-            {todo.due_date && <DueDate date={todo.due_date} status={todo.status} />}
-            {label && <span>{label}</span>}
+          <span className="flex items-start gap-1.5">
+            <span data-testid="note-owner" className="flex shrink-0" data-tooltip={todo.owner.id === userId ? "You (owner)" : `${todo.owner.name} (owner)`}>
+              <Avatar name={todo.owner.name} url={todo.owner.avatar} size={26} />
+            </span>
+            <span className={`min-w-0 font-hand text-xl leading-7 break-words ${struck ? "line-through decoration-2" : ""}`}>{todo.title}</span>
           </span>
+          {todo.description && <span className="note-muted line-clamp-2 text-xs">{todo.description}</span>}
         </Link>
-        <div className="flex items-center justify-between pr-3">
-          <label data-testid="complete" className="flex size-12 cursor-pointer items-center justify-center">
+        <div className="flex flex-wrap items-center pr-3">
+          <label data-testid="complete" className="flex size-12 shrink-0 cursor-pointer items-center justify-center">
             <Checkbox
               aria-label={done ? `Reopen ${todo.title}` : `Mark ${todo.title} as done`}
               checked={struck}
@@ -59,10 +72,18 @@ export function TodoNote({ todo, userId }: { todo: Todo; userId: string }) {
               onChange={() => toggle(todo, 600)}
             />
           </label>
+          {(todo.status === "accepted" || todo.status === "in_progress") && <Mark icon={statusIcons[todo.status]} label={statusLabels[todo.status]} />}
+          {/* Who it's from or shared with is already said by the faces. */}
+          {label && <Mark icon={label === "Waiting for someone to join" ? "⏳" : label === "Invite declined" ? "🚫" : undefined} label={label} />}
           {others.length > 0 && (
             <span className="flex items-center -space-x-1.5">
               {others.slice(0, 3).map((p) => <Avatar key={p.id} name={p.name} url={p.avatar} size={26} />)}
               {others.length > 3 && <span className="pl-2.5 text-xs">+{others.length - 3}</span>}
+            </span>
+          )}
+          {todo.due_date && (
+            <span className="note-muted ml-auto min-w-0 pl-1 text-right text-xs">
+              <DueDate date={todo.due_date} status={todo.status} />
             </span>
           )}
         </div>

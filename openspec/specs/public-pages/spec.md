@@ -22,18 +22,22 @@ The system SHALL serve a privacy policy at `/privacy` without requiring a sessio
 
 #### Scenario: Non-obvious retention
 - **WHEN** a reader looks for what happens to deleted text
-- **THEN** the policy says that description history keeps earlier text and is visible to people who join later, that invited addresses are remembered, and that notifications keep a deleted todo's title
+- **THEN** the policy says that a todo's activity records who did what, keeps earlier titles and descriptions, and is visible to people who join later, that invited addresses are remembered, and that notifications keep a deleted todo's title
 
 #### Scenario: Contacts
 - **WHEN** a reader looks for what happens to their Google contacts
 - **THEN** the policy says contacts are read in the browser only when they ask, and are not sent to or stored by todo-max
 
 ### Requirement: Footer
-The sign-in page, the privacy page and the board SHALL have a footer linking to the privacy policy.
+The sign-in page, the privacy page and the board SHALL have a footer linking to the privacy policy, at the bottom of the screen when the content is shorter than the screen and after the content otherwise.
 
 #### Scenario: From the board
 - **WHEN** a signed-in user follows the footer's privacy link
 - **THEN** the privacy policy opens
+
+#### Scenario: Short page
+- **WHEN** a user with one todo opens their board on a tall screen
+- **THEN** the footer is at the bottom of the screen
 
 ### Requirement: Site icon
 The system SHALL provide its own icon, a sticky note with a checkmark, for browser tabs and for home-screen shortcuts.

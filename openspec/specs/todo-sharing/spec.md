@@ -55,25 +55,6 @@ The system SHALL compare an invited address with a user's verified address ignor
 - **WHEN** `first.last@work.com` is invited and the signed-in user's verified address is `firstlast@work.com`
 - **THEN** the user is treated as the wrong account
 
-### Requirement: Description history
-The system SHALL record every change to a todo's description with the previous text, the new text, who made it and when. History is visible to the owner and all current members, newest first, and MUST NOT be editable by any of them.
-
-#### Scenario: Recipient edit is recorded
-- **WHEN** a member changes the description
-- **THEN** the history shows the old and new text, that member's name and the time
-
-#### Scenario: Owner edit is recorded
-- **WHEN** the owner changes or clears the description
-- **THEN** the history shows that change attributed to the owner
-
-#### Scenario: Unrelated edit
-- **WHEN** someone changes the status or saves without altering the description
-- **THEN** no history entry is added
-
-#### Scenario: Outsider
-- **WHEN** a user who is neither the owner nor a current member requests the history
-- **THEN** no history is returned
-
 ### Requirement: Conflicting description edits
 The system MUST NOT silently overwrite a description change that the person saving has not seen.
 
@@ -100,15 +81,15 @@ The system SHALL show changes to a shared todo's status, description and members
 - **WHEN** a member has the todo's screen open and the owner removes them or deletes the todo
 - **THEN** within a few seconds the screen is replaced by the "not available" screen
 
-### Requirement: History warning before sharing
-When a todo has description history, the system SHALL tell the owner, before they invite anyone or create a link, that people who join will be able to see that history including text that was since deleted. No warning is shown for a todo without history.
+### Requirement: Activity warning before sharing
+When a todo's activity contains earlier text, from a description edit or a rename, the system SHALL tell the owner, before they invite anyone or create a link, that people who join will be able to see the activity including text that was since changed or deleted. No warning is shown for a todo without such entries.
 
 #### Scenario: Todo with history
-- **WHEN** the owner opens the People screen for a todo whose description has been changed
-- **THEN** it warns that people who join will see the description history, including deleted text
+- **WHEN** the owner opens sharing for a todo whose description or title has been changed
+- **THEN** it warns that people who join will see the activity, including text that was changed or deleted
 
 #### Scenario: Todo without history
-- **WHEN** the owner opens the People screen for a todo whose description has never been changed
+- **WHEN** the owner opens sharing for a todo whose description and title have never been changed
 - **THEN** no warning is shown
 
 ### Requirement: Invite people by email
@@ -158,7 +139,7 @@ The system SHALL let the owner turn on one invite link per todo that any number 
 - **THEN** nothing changes
 
 ### Requirement: Invite link preview
-The system SHALL show anyone opening an active link the todo's title and the owner's name, and SHALL also show the description and due date once they are signed in. It MUST NOT reveal the description or due date to a signed-out visitor, or the history, other members or the owner's email address to anyone before they join.
+The system SHALL show anyone opening an active link the todo's title and the owner's name, and SHALL also show the description and due date once they are signed in. It MUST NOT reveal the description or due date to a signed-out visitor, or the activity, other members or the owner's email address to anyone before they join.
 
 #### Scenario: Signed-out visitor
 - **WHEN** a signed-out visitor opens an active link
@@ -266,7 +247,7 @@ The system SHALL let the owner remove any member at any time, ending that person
 
 #### Scenario: Description after removal
 - **WHEN** a member who edited the description is removed
-- **THEN** the description and its history, including their name, remain visible to those still involved
+- **THEN** the description and the activity, including their name, remain visible to those still involved
 
 ### Requirement: Leave a todo
 The system SHALL let a member leave a todo after confirming, ending their own access. Leaving does not block them from joining again later.
@@ -307,7 +288,7 @@ The system SHALL show the people on a todo with their Google profile photo, and 
 
 #### Scenario: Member with a photo
 - **WHEN** Alice opens a todo that Sam is a member of and Sam has a Google photo
-- **THEN** she sees Sam's photo next to Sam's name
+- **THEN** she sees Sam's photo among the people on the todo, named Sam
 
 #### Scenario: No photo
 - **WHEN** a person has no photo, or their photo fails to load
@@ -324,3 +305,18 @@ The system SHALL show the people on a todo with their Google profile photo, and 
 #### Scenario: Before joining
 - **WHEN** someone views an invite link they have not accepted
 - **THEN** no profile photos are shown
+
+### Requirement: People on the note
+The system SHALL show everyone on a todo as a stack of their photos on its note, each named on hover and focus. Selecting a photo SHALL open the people details inline on the note, and the owner SHALL also have a share control next to the photos that opens them.
+
+#### Scenario: Owner opens sharing
+- **WHEN** the owner selects the share control or any photo
+- **THEN** the note shows the members, the invites, the email invite form and the invite link controls inline
+
+#### Scenario: Member opens the details
+- **WHEN** a member selects a photo
+- **THEN** the note lists the names of everyone on the todo and who owns it, with no invite or removal controls, and no share control is offered
+
+#### Scenario: Closing
+- **WHEN** the details are open and the user presses Escape outside a text field
+- **THEN** the details close and the note stays open

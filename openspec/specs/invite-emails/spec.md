@@ -26,7 +26,7 @@ When the owner invites one or more email addresses, the system SHALL offer to em
 - **THEN** each address receives one email containing only its own invitation link
 
 ### Requirement: Invitation content
-The email SHALL name the sender and contain the invitation URL, built from the app's configured public address. It MUST NOT contain the todo's title, description, due date or history.
+The email SHALL name the sender and contain the invitation URL, built from the app's configured public address. It MUST NOT contain the todo's title, description, due date or activity.
 
 #### Scenario: Delivered email
 - **WHEN** an invitation email for a todo titled "book dentist" is delivered

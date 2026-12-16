@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { sendInviteEmail, type InviteEmailOutcome } from "@/lib/sharing/invite-email";
 import { hashToken, newToken } from "@/lib/sharing/token";
 import { validateTodo } from "@/lib/todos/validation";
+import { isColor, isPaper } from "@/lib/todos/notes";
 import type { Status } from "@/lib/todos/view";
 
 export type FormState = {
@@ -102,6 +103,16 @@ export async function updateDescription(id: string, _: FormState, form: FormData
 
   revalidatePath("/", "layout");
   return { saved: Date.now() };
+}
+
+/** Changes how the note looks. RLS and the column guard limit this to the owner. */
+export async function setLook(id: string, look: { color: string } | { paper: string }) {
+  const { supabase } = await requireUser();
+  const value = "color" in look ? (isColor(look.color) ? { color: look.color } : null) : isPaper(look.paper) ? { paper: look.paper } : null;
+  if (!value) throw new Error("Unknown color or paper.");
+  const { data, error } = await supabase.from("todos").update(value).eq("id", id).select("id");
+  if (error || !data?.length) throw new Error("Couldn't change the note.");
+  revalidatePath("/", "layout");
 }
 
 export async function setStatus(id: string, status: Status) {
