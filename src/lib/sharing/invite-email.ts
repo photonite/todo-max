@@ -18,7 +18,7 @@ export function renderInviteEmail(sender: string, url: string) {
 /** Never throws: the share already exists, and the caller must still show its link. */
 export async function sendInviteEmail(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  shareId: string,
+  inviteId: string,
   token: string,
 ): Promise<InviteEmailOutcome> {
   const { SMTP_URL, MAIL_FROM, APP_URL } = process.env;
@@ -27,14 +27,14 @@ export async function sendInviteEmail(
     // Built from configuration, never from request headers, which the caller controls.
     const url = new URL(`/s/${token}`, APP_URL).href;
     const transport = createTransport(SMTP_URL);
-    const { data, error } = await supabase.rpc("claim_invite_email", { p_share_id: shareId });
+    const { data, error } = await supabase.rpc("claim_invite_email", { p_invite_id: inviteId });
     if (error) throw new Error(error.message);
     if (data.status === "limited") return "limited";
     if (data.status !== "send") return "failed";
     await transport.sendMail({ from: MAIL_FROM, to: data.email, ...renderInviteEmail(data.sender, url) });
     return "sent";
   } catch (e) {
-    console.error(`share ${shareId}: invitation email failed:`, e instanceof Error ? e.message : e);
+    console.error(`invite ${inviteId}: invitation email failed:`, e instanceof Error ? e.message : e);
     return "failed";
   }
 }

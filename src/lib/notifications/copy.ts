@@ -1,5 +1,6 @@
 export type NotificationKind =
   | "accepted"
+  | "left"
   | "invite_declined"
   | "started"
   | "done_by_recipient"
@@ -19,7 +20,8 @@ export type Notification = {
 };
 
 const phrases: Record<NotificationKind, (actor: string, title: string) => string> = {
-  accepted: (a, t) => `${a} accepted “${t}”`,
+  accepted: (a, t) => `${a} joined “${t}”`,
+  left: (a, t) => `${a} left “${t}”`,
   invite_declined: (a, t) => `${a} declined your invite to “${t}”`,
   started: (a, t) => `${a} started working on “${t}”`,
   done_by_recipient: (a, t) => `${a} finished “${t}”`,

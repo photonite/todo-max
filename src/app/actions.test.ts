@@ -18,8 +18,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import {
-  acceptShare, createShare, createTodo, deleteTodo, markAllNotificationsRead, removeSuggestion,
-  rejectShare, revokeShare,
+  acceptShare, createTodo, deleteTodo, invitePeople, leaveTodo, removeMember, replaceLink, turnOffLink, withdrawInvite, markAllNotificationsRead, removeSuggestion,
+  rejectShare,
   setPinned, setStatus, updateDescription, updateTodo,
 } from "./actions";
 
@@ -63,8 +63,12 @@ describe("signed out", () => {
     ["update", () => updateTodo("1", {}, form({ title: "x" }))],
     ["set status", () => setStatus("1", "done")],
     ["edit description", () => updateDescription("1", {}, form({ description: "x" }))],
-    ["share", () => createShare("1", {}, form({ mode: "link" }))],
-    ["revoke", () => revokeShare("1")],
+    ["invite", () => invitePeople("1", {}, form({ email: "sam@work.com" }))],
+    ["new link", () => replaceLink("1")],
+    ["link off", () => turnOffLink("1")],
+    ["cancel invite", () => withdrawInvite("i")],
+    ["remove member", () => removeMember("1", "u")],
+    ["leave", () => leaveTodo("1")],
     ["remove suggestion", () => removeSuggestion("sam@work.com")],
     ["accept", () => acceptShare("t")],
     ["reject", () => rejectShare("t")],
@@ -134,52 +138,85 @@ describe("sharing", () => {
     expect(rpc).toHaveBeenCalledWith("set_todo_status", { p_todo_id: "1", p_status: status });
   });
 
-  test("a link share stores only a hash of the token it returns", async () => {
-    const { path } = await createShare("1", {}, form({ mode: "link" }));
-    const token = path!.replace("/s/", "");
-    const stored = insert.mock.calls[0][0];
-    expect(stored).toEqual({ todo_id: "1", mode: "link", invited_email: null, token_hash: expect.stringMatching(/^[0-9a-f]{64}$/) });
-    expect(JSON.stringify(stored)).not.toContain(token);
+  test("a new link stores only a hash of the token it returns", async () => {
+    const path = await replaceLink("1");
+    const token = path.replace("/s/", "");
+    expect(rpc).toHaveBeenCalledWith("replace_todo_link", { p_todo_id: "1", p_token_hash: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    expect(JSON.stringify(rpc.mock.calls)).not.toContain(token);
   });
 
-  test.each(["", "sam", "sam@", "sam@work", "a b@work.com"])("invite rejects %j", async (email) => {
-    expect((await createShare("1", {}, form({ mode: "invite", email }))).error).toBeTruthy();
-    expect(insert).not.toHaveBeenCalled();
+  test.each([
+    ["link off", () => turnOffLink("1"), "turn_off_todo_link", { p_todo_id: "1" }],
+    ["cancel invite", () => withdrawInvite("i1"), "withdraw_invite", { p_invite_id: "i1" }],
+    ["remove member", () => removeMember("1", "u2"), "remove_member", { p_todo_id: "1", p_user_id: "u2" }],
+    ["leave", () => leaveTodo("1"), "leave_todo", { p_todo_id: "1" }],
+  ])("%s calls its database function, and throws if that refuses", async (_, run, fn, args) => {
+    await run();
+    expect(rpc).toHaveBeenCalledWith(fn, args);
+    rpc.mockResolvedValue({ error: { code: "42501" } });
+    await expect(run()).rejects.toThrow();
   });
 
-  test("invite stores the address", async () => {
-    await createShare("1", {}, form({ mode: "invite", email: " sam@work.com " }));
-    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ mode: "invite", invited_email: "sam@work.com" }));
-  });
-
-  describe("invitation email", () => {
-    const invite = { mode: "invite", email: "sam@work.com", notify: "on" };
-
-    test.each(["sent", "failed", "limited", "unconfigured"])("%s is reported, with the link", async (outcome) => {
-      sendInviteEmail.mockResolvedValue(outcome);
-      const state = await createShare("1", {}, form(invite));
-      expect(state.email).toEqual({ to: "sam@work.com", outcome });
-      const token = state.path!.replace("/s/", "");
-      expect(sendInviteEmail).toHaveBeenCalledWith(expect.anything(), "share-1", token);
+  describe("inviting", () => {
+    const invite = (emails: string[], notify = true) => {
+      const f = form(notify ? { notify: "on" } : {});
+      emails.forEach((e) => f.append("email", e));
+      return invitePeople("1", {}, f);
+    };
+    beforeEach(() => {
+      let n = 0;
+      rpc.mockImplementation(async () => ({ data: { status: "created", id: `invite-${++n}` }, error: null }));
+      sendInviteEmail.mockResolvedValue("sent");
     });
 
-    test("is not sent when deselected", async () => {
-      const state = await createShare("1", {}, form({ mode: "invite", email: "sam@work.com" }));
-      expect(state).toEqual({ path: expect.stringMatching(/^\/s\//) });
+    test.each(["sam", "sam@", "sam@work"])("%j is reported as invalid and not sent to the database", async (email) => {
+      expect((await invite([email])).results).toEqual([{ email, status: "invalid" }]);
+      expect(rpc).not.toHaveBeenCalled();
+    });
+
+    test("nothing entered is an error", async () => {
+      expect((await invite(["  "])).error).toBeTruthy();
+    });
+
+    test("each address gets its own invite, token and email", async () => {
+      const { results } = await invite(["sam@work.com", "mia@work.com"]);
+      expect(results).toEqual([
+        { email: "sam@work.com", status: "created", outcome: "sent", path: expect.stringMatching(/^\/s\//) },
+        { email: "mia@work.com", status: "created", outcome: "sent", path: expect.stringMatching(/^\/s\//) },
+      ]);
+      const tokens = results!.map((r) => (r as { path: string }).path.replace("/s/", ""));
+      expect(new Set(tokens).size).toBe(2);
+      expect(sendInviteEmail).toHaveBeenNthCalledWith(1, expect.anything(), "invite-1", tokens[0]);
+      expect(sendInviteEmail).toHaveBeenNthCalledWith(2, expect.anything(), "invite-2", tokens[1]);
+    });
+
+    test("comma-separated input is split, and repeats are dropped", async () => {
+      expect((await invite(["sam@work.com, mia@work.com", "sam@work.com"])).results).toHaveLength(2);
+    });
+
+    test.each(["failed", "limited", "unconfigured"])("%s is reported per address, with the link", async (outcome) => {
+      sendInviteEmail.mockResolvedValueOnce("sent").mockResolvedValueOnce(outcome);
+      const { results } = await invite(["sam@work.com", "mia@work.com"]);
+      expect(results!.map((r) => r.status === "created" && r.outcome)).toEqual(["sent", outcome]);
+      expect(results!.every((r) => "path" in r)).toBe(true);
+    });
+
+    test("no email when deselected", async () => {
+      const { results } = await invite(["sam@work.com"], false);
+      expect(results).toEqual([{ email: "sam@work.com", status: "created", path: expect.any(String) }]);
       expect(sendInviteEmail).not.toHaveBeenCalled();
     });
 
-    test("is not sent for a link share, even if requested", async () => {
-      await createShare("1", {}, form({ mode: "link", notify: "on" }));
+    test.each(["exists", "member"])("%s sends nothing and returns no link", async (status) => {
+      rpc.mockResolvedValue({ data: { status }, error: null });
+      expect((await invite(["sam@work.com"])).results).toEqual([{ email: "sam@work.com", status }]);
       expect(sendInviteEmail).not.toHaveBeenCalled();
     });
 
-    test("is not sent when the share could not be created", async () => {
-      insert.mockReturnValue({
-        select: () => ({ single: async () => ({ data: null, error: { code: "23505" } }) }),
-      });
-      expect(await createShare("1", {}, form(invite))).toEqual({ error: "This todo is already shared." });
-      expect(sendInviteEmail).not.toHaveBeenCalled();
+    test("one address failing does not stop the others", async () => {
+      rpc.mockResolvedValueOnce({ data: null, error: { message: "boom" } });
+      const { results } = await invite(["sam@work.com", "mia@work.com"]);
+      expect(results!.map((r) => r.status)).toEqual(["error", "created"]);
     });
   });
 

@@ -110,8 +110,8 @@ The system SHALL show a signed-in user the todos they own and the todos shared w
 - **THEN** it appears in their list, labelled with the owner's name
 
 #### Scenario: Shared-out todo
-- **WHEN** someone has accepted a todo the user owns
-- **THEN** it appears in the owner's list, labelled with the recipient's name
+- **WHEN** one or more people have joined a todo the user owns
+- **THEN** it appears in the owner's list, labelled with the members' names, abbreviated to a count when they do not fit
 
 ### Requirement: Edit a todo
 The system SHALL let the owner change a todo's title, subject to the same validation as creation.

@@ -68,7 +68,7 @@ async function Share({ params }: { params: Promise<{ token: string }> }) {
       return (
         <>
           <p className="text-lg font-medium break-words">{preview.title}</p>
-          <p>{preview.state === "owner" ? "This is your todo. Send this link to the person you want to share it with." : "You've already accepted this todo."}</p>
+          <p>{preview.state === "owner" ? "This is your todo. Send this link to the people you want on it." : "You're already on this todo."}</p>
           <Link href="/" className="underline">Go to your todos</Link>
         </>
       );

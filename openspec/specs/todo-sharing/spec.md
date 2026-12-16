@@ -2,51 +2,9 @@
 
 ## Purpose
 
-Lets the owner of a todo hand that single todo to one other signed-in person, and lets both of them follow and update it until it is finished.
+Lets the owner of a todo share that single todo with any number of other signed-in people, and lets everyone involved follow and update it until it is finished.
 
 ## Requirements
-
-### Requirement: Create a share
-The system SHALL let the owner create a share for a todo in either link mode or invite mode, and SHALL give the owner a URL to copy. A todo has at most one active share. Only the owner can create a share.
-
-#### Scenario: Link share
-- **WHEN** the owner shares an unshared todo in link mode
-- **THEN** the owner receives a URL that is not guessable
-
-#### Scenario: Invite share
-- **WHEN** the owner shares an unshared todo in invite mode with a valid email address
-- **THEN** the owner receives a URL that only that address can accept
-
-#### Scenario: Invalid invite address
-- **WHEN** the owner enters something that is not an email address
-- **THEN** no share is created and a validation message is shown
-
-#### Scenario: Already shared
-- **WHEN** someone tries to create a share for a todo that has an active share
-- **THEN** no second share is created
-
-#### Scenario: Not the owner
-- **WHEN** a user who does not own the todo tries to share it
-- **THEN** no share is created
-
-### Requirement: Link preview
-The system SHALL show anyone opening an unaccepted link-mode URL the todo's title and the sender's name, and SHALL also show the description and due date once they are signed in. It MUST NOT reveal the description or due date to a signed-out visitor, or the history or the sender's email address to anyone before acceptance.
-
-#### Scenario: Signed-out visitor opens a link
-- **WHEN** a signed-out visitor opens an unaccepted link-mode URL
-- **THEN** they see the title, the sender's name and a prompt to continue with Google
-
-#### Scenario: Signed-in user opens a link
-- **WHEN** a signed-in user who is not the owner opens an unaccepted link-mode URL
-- **THEN** they see the title, the sender's name, the description and due date if set, and buttons to accept or reject
-
-#### Scenario: Link already accepted by someone else
-- **WHEN** anyone other than the owner or the recipient opens a URL that has been accepted
-- **THEN** they are told it is no longer available and see nothing about the todo
-
-#### Scenario: Unknown or revoked link
-- **WHEN** anyone opens a URL that does not exist or was revoked
-- **THEN** they see the same "no longer available" response
 
 ### Requirement: Invite privacy
 The system MUST NOT reveal anything about the todo behind an invite-mode URL until a user with the invited, verified email address is signed in.
@@ -97,69 +55,12 @@ The system SHALL compare an invited address with a user's verified address ignor
 - **WHEN** `first.last@work.com` is invited and the signed-in user's verified address is `firstlast@work.com`
 - **THEN** the user is treated as the wrong account
 
-### Requirement: Accept a share
-The system SHALL let an eligible signed-in user accept an active share. Acceptance makes them the todo's only recipient, and only the first acceptance succeeds.
-
-#### Scenario: Accept
-- **WHEN** an eligible user accepts a share of an `open` todo
-- **THEN** they become the recipient and the status becomes `accepted`
-
-#### Scenario: Accepting a done todo
-- **WHEN** an eligible user accepts a share of a todo that is already `done`
-- **THEN** they become the recipient and the status stays `done`
-
-#### Scenario: Two people accept at once
-- **WHEN** two eligible users accept the same link at the same time
-- **THEN** exactly one becomes the recipient and the other is told it is no longer available
-
-#### Scenario: Owner opens their own link
-- **WHEN** the owner tries to accept their own share
-- **THEN** the share is not accepted and remains available
-
-### Requirement: Recipient permissions
-The recipient SHALL be able to read the todo, change its status and edit its description. The recipient MUST NOT change the title, due date or owner, delete the todo, or manage its share. This MUST hold for direct requests to the backend as well as through the UI.
-
-#### Scenario: Recipient edits the description
-- **WHEN** the recipient saves a valid description
-- **THEN** the owner sees the new description
-
-#### Scenario: Recipient changes a protected field
-- **WHEN** the recipient sends a request to change the title or due date
-- **THEN** the field is unchanged
-
-#### Scenario: Recipient deletes
-- **WHEN** the recipient sends a request to delete the todo
-- **THEN** the todo still exists
-
-### Requirement: Shared progress
-The system SHALL let the recipient move a shared todo from `accepted` to `in_progress`, let either person mark it `done`, and let either person reopen it. A reopened todo that has a recipient becomes `accepted`, and only the recipient can move it to `in_progress` again.
-
-#### Scenario: Recipient starts work
-- **WHEN** the recipient starts an `accepted` todo
-- **THEN** its status becomes `in_progress`
-
-#### Scenario: Either person completes it
-- **WHEN** the owner or the recipient marks an `accepted` or `in_progress` todo as done
-- **THEN** its status becomes `done`
-
-#### Scenario: Owner reopens
-- **WHEN** the owner reopens a `done` todo that has a recipient
-- **THEN** its status becomes `accepted`
-
-#### Scenario: Recipient reopens
-- **WHEN** the recipient reopens a `done` todo
-- **THEN** its status becomes `accepted`
-
-#### Scenario: Invalid transition
-- **WHEN** either person requests a status change not described above, such as `in_progress` on a todo with no recipient
-- **THEN** the status is unchanged
-
 ### Requirement: Description history
-The system SHALL record every change to a todo's description with the previous text, the new text, who made it and when. History is visible to the owner and the current recipient, newest first, and MUST NOT be editable by either.
+The system SHALL record every change to a todo's description with the previous text, the new text, who made it and when. History is visible to the owner and all current members, newest first, and MUST NOT be editable by any of them.
 
 #### Scenario: Recipient edit is recorded
-- **WHEN** the recipient changes the description
-- **THEN** the history shows the old and new text, the recipient's name and the time
+- **WHEN** a member changes the description
+- **THEN** the history shows the old and new text, that member's name and the time
 
 #### Scenario: Owner edit is recorded
 - **WHEN** the owner changes or clears the description
@@ -170,45 +71,225 @@ The system SHALL record every change to a todo's description with the previous t
 - **THEN** no history entry is added
 
 #### Scenario: Outsider
-- **WHEN** a user who is neither the owner nor the current recipient requests the history
+- **WHEN** a user who is neither the owner nor a current member requests the history
 - **THEN** no history is returned
 
 ### Requirement: Conflicting description edits
 The system MUST NOT silently overwrite a description change that the person saving has not seen.
 
 #### Scenario: Stale save
-- **WHEN** both people open the description for editing, one saves, and the other then saves
+- **WHEN** two people involved in a todo open the description for editing, one saves, and the other then saves
 - **THEN** the second save is refused, and that person keeps their draft and is shown that the description changed
 
 ### Requirement: Live updates
-The system SHALL show changes to a shared todo's status and description to the owner and the recipient without a manual reload.
+The system SHALL show changes to a shared todo's status, description and members to everyone involved without a manual reload.
 
 #### Scenario: Owner is watching
-- **WHEN** the owner has their list open and the recipient marks the todo as done
+- **WHEN** the owner has their list open and a member marks the todo as done
 - **THEN** the owner's list shows `done` within a few seconds
 
-### Requirement: Revoke a share
-The system SHALL let the owner revoke a share at any time. Revoking invalidates the URL and ends the recipient's access. An `accepted` or `in_progress` todo returns to `open`; a `done` todo stays `done`.
+#### Scenario: Another member is watching
+- **WHEN** Mia has her list open and Sam marks their shared todo as done
+- **THEN** Mia's list shows `done` within a few seconds
 
-#### Scenario: Revoke after acceptance
-- **WHEN** the owner revokes the share of an `in_progress` todo
-- **THEN** the former recipient can no longer read or change it, and its status is `open`
-
-#### Scenario: Description after revoke
-- **WHEN** a share is revoked after the recipient edited the description
-- **THEN** the description and its history remain visible to the owner
-
-#### Scenario: Share again
-- **WHEN** the owner creates a new share after revoking
-- **THEN** a new URL is issued and the old one stays invalid
+#### Scenario: Removed while watching
+- **WHEN** a member has their list open and the owner removes them
+- **THEN** the todo leaves their list within a few seconds
 
 ### Requirement: History warning before sharing
-When a todo has description history, the system SHALL tell the owner, before they create a share of either mode, that the recipient will be able to see that history including text that was since deleted. No warning is shown for a todo without history.
+When a todo has description history, the system SHALL tell the owner, before they invite anyone or create a link, that people who join will be able to see that history including text that was since deleted. No warning is shown for a todo without history.
 
 #### Scenario: Todo with history
-- **WHEN** the owner opens the share form for a todo whose description has been changed
-- **THEN** the form warns that the recipient will see the description history, including deleted text
+- **WHEN** the owner opens the People screen for a todo whose description has been changed
+- **THEN** it warns that people who join will see the description history, including deleted text
 
 #### Scenario: Todo without history
-- **WHEN** the owner opens the share form for a todo whose description has never been changed
+- **WHEN** the owner opens the People screen for a todo whose description has never been changed
 - **THEN** no warning is shown
+
+### Requirement: Invite people by email
+The system SHALL let the owner invite any number of email addresses to a todo, at once or over time. Each invite has its own unguessable URL that only its address can accept. Only the owner can invite.
+
+#### Scenario: Several addresses
+- **WHEN** the owner invites `sam@example.com` and `mia@example.com` to the same todo
+- **THEN** two pending invites exist, each with its own URL
+
+#### Scenario: Inviting more people later
+- **WHEN** the owner invites another address to a todo that already has members
+- **THEN** the invite is created and existing members are unaffected
+
+#### Scenario: Invalid address
+- **WHEN** one of the entered addresses is not an email address
+- **THEN** no invite is created for it and a validation message names it
+
+#### Scenario: Already invited or joined
+- **WHEN** the owner invites an address that already has a pending invite or belongs to a current member
+- **THEN** no duplicate invite or member is created
+
+#### Scenario: Withdraw a pending invite
+- **WHEN** the owner removes an invite that has not been accepted
+- **THEN** its URL stops working and nobody is notified
+
+#### Scenario: Not the owner
+- **WHEN** a member or any other user tries to invite someone to the todo
+- **THEN** no invite is created
+
+### Requirement: Reusable invite link
+The system SHALL let the owner turn on one invite link per todo that any number of people can join through until the owner turns it off. The link's URL is shown when it is created and is not retrievable later.
+
+#### Scenario: Several people join
+- **WHEN** two different users accept the same active link
+- **THEN** both become members
+
+#### Scenario: Turn the link off
+- **WHEN** the owner turns the link off
+- **THEN** its URL stops working, and people who already joined remain members
+
+#### Scenario: Copy a new link
+- **WHEN** the owner asks for a new link while one is active
+- **THEN** a new URL is issued, the previous URL stops working, and current members are unaffected
+
+#### Scenario: Not the owner
+- **WHEN** a user who does not own the todo tries to create, replace or turn off its link
+- **THEN** nothing changes
+
+### Requirement: Invite link preview
+The system SHALL show anyone opening an active link the todo's title and the owner's name, and SHALL also show the description and due date once they are signed in. It MUST NOT reveal the description or due date to a signed-out visitor, or the history, other members or the owner's email address to anyone before they join.
+
+#### Scenario: Signed-out visitor
+- **WHEN** a signed-out visitor opens an active link
+- **THEN** they see the title, the owner's name and a prompt to continue with Google
+
+#### Scenario: Signed-in user
+- **WHEN** a signed-in user who is not involved in the todo opens an active link
+- **THEN** they see the title, the owner's name, the description and due date if set, and buttons to accept or reject
+
+#### Scenario: Link others have used
+- **WHEN** a signed-in user who is not involved opens a link that other people have already joined through
+- **THEN** they can still accept, and are not shown who the members are
+
+#### Scenario: Dead link
+- **WHEN** anyone opens a URL that does not exist, was turned off or was replaced
+- **THEN** they see the same "no longer available" response
+
+### Requirement: Join a shared todo
+The system SHALL let an eligible signed-in user join a todo by accepting an invite or an active link, making them a member alongside any others.
+
+#### Scenario: First member
+- **WHEN** the first person joins an `open` todo
+- **THEN** they become a member and the status becomes `accepted`
+
+#### Scenario: Later member
+- **WHEN** another person joins a todo that is `accepted`, `in_progress` or `done`
+- **THEN** they become a member and the status is unchanged
+
+#### Scenario: Two people join at once
+- **WHEN** two eligible users accept the same link at the same time
+- **THEN** both become members
+
+#### Scenario: Already involved
+- **WHEN** the owner or a current member accepts an invite or link for the todo
+- **THEN** no membership is added and nobody is notified
+
+#### Scenario: Invite already used
+- **WHEN** anyone opens an invite URL that has already been accepted by its addressee, and is not that member or the owner
+- **THEN** they are told it is no longer available and see nothing about the todo
+
+### Requirement: Member permissions
+A member SHALL be able to read the todo, change its status and edit its description. A member MUST NOT change the title, due date or owner, delete the todo, or add or remove other people. This MUST hold for direct requests to the backend as well as through the UI.
+
+#### Scenario: Member edits the description
+- **WHEN** a member saves a valid description
+- **THEN** the owner and the other members see the new description
+
+#### Scenario: Member changes a protected field
+- **WHEN** a member sends a request to change the title or due date
+- **THEN** the field is unchanged
+
+#### Scenario: Member deletes
+- **WHEN** a member sends a request to delete the todo
+- **THEN** the todo still exists
+
+#### Scenario: Member removes someone else
+- **WHEN** a member sends a request to remove another member
+- **THEN** that person is still a member
+
+### Requirement: Group progress
+A shared todo SHALL have one status for everyone. Any member can move it from `accepted` to `in_progress`; the owner or any member can mark it `done`; the owner or any member can reopen it. A reopened todo that has members becomes `accepted`.
+
+#### Scenario: A member starts work
+- **WHEN** any member starts an `accepted` todo
+- **THEN** its status becomes `in_progress` for everyone
+
+#### Scenario: Anyone involved completes it
+- **WHEN** the owner or any member marks an `accepted` or `in_progress` todo as done
+- **THEN** its status becomes `done` for everyone
+
+#### Scenario: Anyone involved reopens it
+- **WHEN** the owner or any member reopens a `done` todo that has members
+- **THEN** its status becomes `accepted`
+
+#### Scenario: Owner cannot start
+- **WHEN** the owner requests `in_progress` on a shared todo
+- **THEN** the status is unchanged
+
+#### Scenario: Invalid transition
+- **WHEN** anyone requests a status change not described above, such as `in_progress` on a todo with no members
+- **THEN** the status is unchanged
+
+### Requirement: Remove a person
+The system SHALL let the owner remove any member at any time, ending that person's access and no one else's. A removed person MUST NOT be able to rejoin through the invite link, and SHALL be able to rejoin through a new email invite from the owner.
+
+#### Scenario: Remove one of several
+- **WHEN** the owner removes Sam from a todo that Sam and Mia are members of
+- **THEN** Sam can no longer read or change it, and Mia's access and the status are unchanged
+
+#### Scenario: Removed person opens the link
+- **WHEN** a removed person accepts the todo's active link, or a new one
+- **THEN** they do not become a member and are told it is no longer available
+
+#### Scenario: Invited back
+- **WHEN** the owner sends a removed person a new invite by email and they accept it
+- **THEN** they are a member again
+
+#### Scenario: Removing the last member
+- **WHEN** the owner removes the only member of an `accepted` or `in_progress` todo
+- **THEN** its status becomes `open`; a `done` todo stays `done`
+
+#### Scenario: Description after removal
+- **WHEN** a member who edited the description is removed
+- **THEN** the description and its history, including their name, remain visible to those still involved
+
+### Requirement: Leave a todo
+The system SHALL let a member leave a todo after confirming, ending their own access. Leaving does not block them from joining again later.
+
+#### Scenario: Leave
+- **WHEN** a member leaves a todo
+- **THEN** it disappears from their list and they can no longer read or change it
+
+#### Scenario: Last member leaves
+- **WHEN** the only member of an `accepted` or `in_progress` todo leaves
+- **THEN** its status becomes `open`; a `done` todo stays `done`
+
+#### Scenario: Join again
+- **WHEN** a person who left accepts the todo's active link
+- **THEN** they are a member again
+
+#### Scenario: Owner
+- **WHEN** the owner requests to leave their own todo
+- **THEN** nothing changes
+
+### Requirement: Member visibility
+The owner and members of a todo SHALL see the names of everyone currently involved in it. A member MUST NOT see other members' email addresses, or the todo's pending or declined invites.
+
+#### Scenario: Members see each other
+- **WHEN** Sam and Mia are members of the same todo
+- **THEN** each sees the other's name and the owner's name
+
+#### Scenario: Pending invites are the owner's
+- **WHEN** a member requests the todo's invites, through the UI or directly
+- **THEN** no invited address is returned
+
+#### Scenario: No longer connected
+- **WHEN** two people stop sharing any todo
+- **THEN** neither can read the other's profile

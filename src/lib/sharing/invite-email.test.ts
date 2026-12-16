@@ -29,7 +29,7 @@ describe("renderInviteEmail", () => {
 describe("sendInviteEmail", () => {
   const rpc = vi.fn();
   const client = { rpc } as unknown as Parameters<typeof sendInviteEmail>[0];
-  const send = () => sendInviteEmail(client, "share-1", "tok");
+  const send = () => sendInviteEmail(client, "invite-1", "tok");
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -43,7 +43,7 @@ describe("sendInviteEmail", () => {
 
   test("sends to the address the database returns, linking to APP_URL", async () => {
     expect(await send()).toBe("sent");
-    expect(rpc).toHaveBeenCalledWith("claim_invite_email", { p_share_id: "share-1" });
+    expect(rpc).toHaveBeenCalledWith("claim_invite_email", { p_invite_id: "invite-1" });
     expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({
       to: "sam@x.test", from: "app@todo.test", text: expect.stringContaining("https://todo.test/s/tok"),
     }));

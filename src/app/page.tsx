@@ -16,7 +16,7 @@ async function Todos() {
     supabase
       .from("todos")
       .select(
-        "id, owner_id, title, description, description_version, due_date, status, created_at, todo_pins(user_id), todo_shares(recipient_id, revoked_at, declined_at), todo_description_history(id, author_name, previous, next, created_at)",
+        "id, owner_id, title, description, description_version, due_date, status, created_at, todo_pins(user_id), todo_members(user_id, joined_at, ended_at), todo_invites(id, invited_email, accepted_at, declined_at, revoked_at), todo_links(revoked_at), todo_description_history(id, author_name, previous, next, created_at)",
       ),
     supabase.from("profiles").select("id, display_name"),
     supabase
@@ -51,7 +51,7 @@ async function Todos() {
       ) : (
         <ul className="flex flex-col gap-2">
           {todos.map((todo) => (
-            <TodoItem key={todo.id} todo={todo} suggestions={contacts.data} user={user.email ?? ""} />
+            <TodoItem key={todo.id} todo={todo} suggestions={contacts.data} user={{ id: user.id, email: user.email ?? "" }} />
           ))}
         </ul>
       )}

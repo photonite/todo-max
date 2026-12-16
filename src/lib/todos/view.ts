@@ -10,7 +10,10 @@ export type TodoRow = {
   status: Status;
   created_at: string;
   todo_pins: { user_id: string }[];
-  todo_shares: { recipient_id: string | null; revoked_at: string | null; declined_at: string | null }[];
+  todo_members: { user_id: string; joined_at: string; ended_at: string | null }[];
+  /** RLS returns these to the owner only. */
+  todo_invites: { id: string; invited_email: string; accepted_at: string | null; declined_at: string | null; revoked_at: string | null }[];
+  todo_links: { revoked_at: string | null }[];
   todo_description_history: {
     id: number;
     author_name: string;
@@ -30,16 +33,17 @@ export type Todo = {
   created_at: string;
   pinned: boolean;
   role: "owner" | "recipient";
-  share: "none" | "pending" | "declined" | "accepted";
-  /** The other person on the todo, once a share is accepted. */
-  otherName: string | null;
+  ownerName: string;
+  /** Current members, in the order they joined. */
+  members: { id: string; name: string }[];
+  /** Invites nobody has accepted yet. Only populated for the owner. */
+  invites: { id: string; email: string; declined: boolean }[];
+  linkOn: boolean;
   history: TodoRow["todo_description_history"];
 };
 
 export function toTodo(row: TodoRow, userId: string, names: Map<string, string>): Todo {
-  const active = row.todo_shares.find((s) => !s.revoked_at);
-  const role = row.owner_id === userId ? "owner" : "recipient";
-  const otherId = role === "owner" ? active?.recipient_id : row.owner_id;
+  const name = (id: string) => names.get(id) ?? "Someone";
   return {
     id: row.id,
     title: row.title,
@@ -49,13 +53,37 @@ export function toTodo(row: TodoRow, userId: string, names: Map<string, string>)
     status: row.status,
     created_at: row.created_at,
     pinned: row.todo_pins.length > 0,
-    role,
-    share: !active ? "none" : active.recipient_id ? "accepted" : active.declined_at ? "declined" : "pending",
-    otherName: otherId ? (names.get(otherId) ?? "Someone") : null,
+    role: row.owner_id === userId ? "owner" : "recipient",
+    ownerName: name(row.owner_id),
+    members: row.todo_members
+      .filter((m) => !m.ended_at)
+      .sort((a, b) => a.joined_at.localeCompare(b.joined_at))
+      .map((m) => ({ id: m.user_id, name: name(m.user_id) })),
+    invites: row.todo_invites
+      .filter((i) => !i.accepted_at && !i.revoked_at)
+      .map((i) => ({ id: i.id, email: i.invited_email, declined: !!i.declined_at })),
+    linkOn: row.todo_links.some((l) => !l.revoked_at),
     history: [...row.todo_description_history].sort((a, b) => b.id - a.id),
   };
 }
 
-export function reopenTarget(todo: Pick<Todo, "share">): Status {
-  return todo.share === "accepted" ? "accepted" : "open";
+function list(names: string[]) {
+  if (names.length <= 2) return names.join(" and ");
+  return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
+}
+
+/** Who else is on the todo, for the line under its title. */
+export function sharingLabel(todo: Todo, userId: string): string | null {
+  if (todo.role === "recipient") {
+    const others = todo.members.filter((m) => m.id !== userId).map((m) => m.name);
+    return `From ${todo.ownerName}${others.length ? `, with ${list(others)}` : ""}`;
+  }
+  if (todo.members.length) return `Shared with ${list(todo.members.map((m) => m.name))}`;
+  if (todo.linkOn || todo.invites.some((i) => !i.declined)) return "Waiting for someone to join";
+  if (todo.invites.length) return "Invite declined";
+  return null;
+}
+
+export function reopenTarget(todo: Pick<Todo, "members">): Status {
+  return todo.members.length ? "accepted" : "open";
 }

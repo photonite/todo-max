@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(27);
 
 create function pg_temp.act_as(p text) returns void language plpgsql as $$
 begin
@@ -13,13 +13,15 @@ begin
   perform set_config('request.jwt.claims', '', true);
   perform set_config('role', 'none', true);
 end; $$;
--- A fresh todo owned by user e1 with a share; returns the share id.
+-- A fresh todo owned by user e1 with an invite; returns the invite id. With no address,
+-- the invite has already been accepted.
 create function pg_temp.share(p_mode text, p_email text) returns uuid language plpgsql security definer as $$
 declare t uuid; s uuid;
 begin
   insert into public.todos (owner_id, title) values ('00000000-0000-0000-0000-0000000000e1', 'x') returning id into t;
-  insert into public.todo_shares (todo_id, mode, token_hash, invited_email)
-    values (t, p_mode, encode(sha256(convert_to(t::text, 'UTF8')), 'hex'), p_email) returning id into s;
+  insert into public.todo_invites (todo_id, invited_email, token_hash, accepted_at)
+    values (t, coalesce(p_email, 'used@invite.test'), encode(sha256(convert_to(t::text, 'UTF8')), 'hex'),
+            case when p_mode = 'accepted' then now() end) returning id into s;
   return s;
 end; $$;
 create function pg_temp.claim(s uuid) returns text language sql as
@@ -31,16 +33,16 @@ insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) value
   ('00000000-0000-0000-0000-0000000000e2', 'bob@invite.test',   now(), '{"full_name":"Bob"}');
 create temp table ids as select
   pg_temp.share('invite', 'sam@invite.test') as invite,
-  pg_temp.share('link', null) as link,
+  pg_temp.share('accepted', null) as accepted,
   pg_temp.share('invite', 'gone@invite.test') as revoked,
   pg_temp.share('invite', 'other@invite.test') as other;
 grant select on ids to anon, authenticated;
-update public.todo_shares set revoked_at = now() where id = (select revoked from ids);
+update public.todo_invites set revoked_at = now() where id = (select revoked from ids);
 
 select pg_temp.act_as('e2');
 select is(pg_temp.claim((select invite from ids)), 'refused', 'a non-owner is refused');
 select pg_temp.act_as('e1');
-select is(pg_temp.claim((select link from ids)), 'refused', 'link mode is refused');
+select is(pg_temp.claim((select accepted from ids)), 'refused', 'an accepted invite is refused');
 select is(pg_temp.claim((select revoked from ids)), 'refused', 'a revoked share is refused');
 select is(pg_temp.claim(gen_random_uuid()), 'refused', 'an unknown share is refused');
 select is(public.claim_invite_email((select invite from ids)),
@@ -66,16 +68,24 @@ update public.invite_email_attempts set created_at = now() - interval '25 hours'
 select pg_temp.act_as('e1');
 select is(pg_temp.claim(pg_temp.share('invite', 'window@invite.test')), 'send', 'an attempt older than 24 hours no longer counts');
 
+-- The limit reached partway through several addresses
+select pg_temp.act_system();
+delete from public.invite_email_attempts where user_id = '00000000-0000-0000-0000-0000000000e1';
+insert into public.invite_email_attempts (user_id) select '00000000-0000-0000-0000-0000000000e1' from generate_series(1, 19);
+select pg_temp.act_as('e1');
+select is(pg_temp.claim(pg_temp.share('invite', 'one@invite.test')), 'send', 'three addresses with one email left: the first is sent');
+select is(pg_temp.claim(pg_temp.share('invite', 'two@invite.test')), 'limited', 'the second is over the limit');
+select is(pg_temp.claim(pg_temp.share('invite', 'three@invite.test')), 'limited', 'so is the third');
+
 -- Remembered addresses
 select pg_temp.act_system();
 delete from public.invite_contacts;
 select pg_temp.share('invite', 'sam.smith@gmail.com');
 select pg_temp.share('invite', 'samsmith@gmail.com');
 select pg_temp.share('invite', 'Sara@work.test');
-select pg_temp.share('link', null);
 select pg_temp.act_as('e1');
 select results_eq('select email from public.invite_contacts order by last_invited_at desc',
-  $$ values ('Sara@work.test'), ('samsmith@gmail.com') $$, 'Gmail variants appear once, as last typed, newest first; links add nothing');
+  $$ values ('Sara@work.test'), ('samsmith@gmail.com') $$, 'Gmail variants appear once, as last typed, newest first');
 select pg_temp.act_system();
 delete from public.todos where owner_id = '00000000-0000-0000-0000-0000000000e1';
 select pg_temp.act_as('e1');

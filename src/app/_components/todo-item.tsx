@@ -1,26 +1,18 @@
 "use client";
 
 import { useCallback, useState, useTransition } from "react";
-import { deleteTodo, revokeShare, setPinned, setStatus, updateDescription, updateTodo } from "../actions";
+import { deleteTodo, leaveTodo, setPinned, setStatus, updateDescription, updateTodo } from "../actions";
 import { formatDueDate } from "@/lib/todos/order";
-import { reopenTarget, type Status, type Todo } from "@/lib/todos/view";
+import { reopenTarget, sharingLabel, type Status, type Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
-import { SharePanel } from "./share-panel";
+import { PeoplePanel } from "./people-panel";
 import { TodoForm } from "./todo-form";
 
 const button = "rounded-md px-2 py-1 text-sm hover:bg-foreground/10 disabled:opacity-50";
 const labels: Record<Status, string> = { open: "Open", accepted: "Accepted", in_progress: "In progress", done: "Done" };
 
-function sharingLabel(todo: Todo) {
-  if (todo.role === "recipient") return `From ${todo.otherName}`;
-  if (todo.share === "accepted") return `Shared with ${todo.otherName}`;
-  if (todo.share === "pending") return "Waiting for someone to accept";
-  if (todo.share === "declined") return "Invite declined";
-  return null;
-}
-
-export function TodoItem({ todo, suggestions, user }: { todo: Todo; suggestions: Suggestion[]; user: string }) {
-  const [mode, setMode] = useState<"view" | "edit" | "delete" | "share" | "revoke">("view");
+export function TodoItem({ todo, suggestions, user }: { todo: Todo; suggestions: Suggestion[]; user: { id: string; email: string } }) {
+  const [mode, setMode] = useState<"view" | "edit" | "delete" | "people" | "leave">("view");
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const close = useCallback(() => setMode("view"), []);
@@ -70,7 +62,7 @@ export function TodoItem({ todo, suggestions, user }: { todo: Todo; suggestions:
               <p className={done ? "line-through opacity-60" : "font-medium"}>{todo.title}</p>
               {todo.description && <p data-testid="description" className="whitespace-pre-wrap text-sm opacity-70">{todo.description}</p>}
               <p className="mt-1 text-xs opacity-60">
-                {[todo.pinned && "Pinned", labels[todo.status], todo.due_date && `Due ${formatDueDate(todo.due_date)}`, sharingLabel(todo)]
+                {[todo.pinned && "Pinned", labels[todo.status], todo.due_date && `Due ${formatDueDate(todo.due_date)}`, sharingLabel(todo, user.id)]
                   .filter(Boolean)
                   .join(" · ")}
               </p>
@@ -92,16 +84,16 @@ export function TodoItem({ todo, suggestions, user }: { todo: Todo; suggestions:
               )}
             </div>
           </div>
-          {mode === "share" ? (
-            <SharePanel todoId={todo.id} hasHistory={todo.history.length > 0} suggestions={suggestions} user={user} onClose={close} />
+          {mode === "people" ? (
+            <PeoplePanel todo={todo} suggestions={suggestions} user={user.email} onClose={close} />
           ) : (
             <div className="mt-2 flex flex-wrap justify-end gap-1">
-              {mode === "delete" || mode === "revoke" ? (
+              {mode === "delete" || mode === "leave" ? (
                 <>
                   <span className="self-center text-sm">
-                    {mode === "delete" ? "Delete permanently?" : todo.share === "accepted" ? `Stop sharing with ${todo.otherName}?` : "Cancel this link?"}
+                    {mode === "delete" ? "Delete permanently?" : "Leave this todo?"}
                   </span>
-                  <button className={`${button} text-red-600`} disabled={pending} onClick={() => run(() => (mode === "delete" ? deleteTodo : revokeShare)(todo.id))}>
+                  <button className={`${button} text-red-600`} disabled={pending} onClick={() => run(() => (mode === "delete" ? deleteTodo : leaveTodo)(todo.id))}>
                     Confirm
                   </button>
                   <button className={button} disabled={pending} onClick={close}>Cancel</button>
@@ -117,15 +109,15 @@ export function TodoItem({ todo, suggestions, user }: { todo: Todo; suggestions:
                   <button className={button} disabled={pending} onClick={() => setMode("edit")}>
                     {owner ? "Edit" : "Edit description"}
                   </button>
-                  {owner && (
+                  {owner ? (
                     <>
-                      {todo.share === "none" ? (
-                        <button className={button} disabled={pending} onClick={() => setMode("share")}>Share</button>
-                      ) : (
-                        <button className={button} disabled={pending} onClick={() => setMode("revoke")}>Revoke</button>
-                      )}
+                      <button className={button} disabled={pending} onClick={() => setMode("people")}>
+                        {todo.members.length || todo.invites.length || todo.linkOn ? "People" : "Share"}
+                      </button>
                       <button className={button} disabled={pending} onClick={() => setMode("delete")}>Delete</button>
                     </>
+                  ) : (
+                    <button className={button} disabled={pending} onClick={() => setMode("leave")}>Leave</button>
                   )}
                 </>
               )}

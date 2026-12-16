@@ -3,7 +3,7 @@ import { describeNotification, type NotificationKind } from "./copy";
 import { renderEmail } from "./email";
 
 const kinds: [NotificationKind, string][] = [
-  ["accepted", "Sam accepted “book the flights”"],
+  ["accepted", "Sam joined “book the flights”"],
   ["invite_declined", "Sam declined your invite to “book the flights”"],
   ["started", "Sam started working on “book the flights”"],
   ["done_by_recipient", "Sam finished “book the flights”"],

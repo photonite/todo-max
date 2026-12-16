@@ -109,37 +109,81 @@ export async function setStatus(id: string, status: Status) {
   revalidatePath("/");
 }
 
-export type ShareState = {
-  error?: string;
-  path?: string;
-  /** Set when the owner asked for the invitation to be emailed. */
-  email?: { to: string; outcome: InviteEmailOutcome };
-};
+export type InviteResult =
+  | { email: string; status: "invalid" | "exists" | "member" | "error" }
+  /** `outcome` is absent when the owner chose not to email the invitation. */
+  | { email: string; status: "created"; path: string; outcome?: InviteEmailOutcome };
+export type InviteState = { error?: string; results?: InviteResult[] };
 
-export async function createShare(id: string, _: ShareState, form: FormData): Promise<ShareState> {
+export async function invitePeople(id: string, _: InviteState, form: FormData): Promise<InviteState> {
   const { supabase } = await requireUser();
-  const mode = form.get("mode") === "invite" ? "invite" : "link";
-  const email = String(form.get("email") ?? "").trim();
-  if (mode === "invite" && !/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email))
-    return { error: "Enter a valid email address." };
+  const emails = [...new Set(
+    form.getAll("email").flatMap((v) => String(v).split(/[,;]/)).map((v) => v.trim()).filter(Boolean),
+  )];
+  if (!emails.length) return { error: "Enter an email address." };
 
-  const token = newToken();
-  const { data, error } = await supabase
-    .from("todo_shares")
-    .insert({
-      todo_id: id,
-      mode,
-      token_hash: hashToken(token),
-      invited_email: mode === "invite" ? email : null,
-    })
-    .select("id")
-    .single();
-  if (error) return { error: error.code === "23505" ? "This todo is already shared." : "Couldn't share the todo. Please try again." };
-
+  const results: InviteResult[] = [];
+  for (const email of emails) {
+    if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email)) {
+      results.push({ email, status: "invalid" });
+      continue;
+    }
+    const token = newToken();
+    const { data, error } = await supabase.rpc("invite_to_todo", {
+      p_todo_id: id,
+      p_email: email,
+      p_token_hash: hashToken(token),
+    });
+    if (error) {
+      results.push({ email, status: "error" });
+    } else if (data.status !== "created") {
+      results.push({ email, status: data.status });
+    } else {
+      // One at a time: each send is claimed against the daily limit separately.
+      const outcome = form.get("notify") === "on" ? await sendInviteEmail(supabase, data.id, token) : undefined;
+      results.push({ email, status: "created", path: `/s/${token}`, ...(outcome && { outcome }) });
+    }
+  }
   revalidatePath("/");
-  const path = `/s/${token}`;
-  if (mode !== "invite" || form.get("notify") !== "on") return { path };
-  return { path, email: { to: email, outcome: await sendInviteEmail(supabase, data.id, token) } };
+  return { results };
+}
+
+/** Turns the invite link on, or replaces it. Returns the new path, which is not stored. */
+export async function replaceLink(id: string) {
+  const { supabase } = await requireUser();
+  const token = newToken();
+  const { error } = await supabase.rpc("replace_todo_link", { p_todo_id: id, p_token_hash: hashToken(token) });
+  if (error) throw new Error("Couldn't create the link.");
+  revalidatePath("/");
+  return `/s/${token}`;
+}
+
+export async function turnOffLink(id: string) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("turn_off_todo_link", { p_todo_id: id });
+  if (error) throw new Error("Couldn't turn off the link.");
+  revalidatePath("/");
+}
+
+export async function withdrawInvite(inviteId: string) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("withdraw_invite", { p_invite_id: inviteId });
+  if (error) throw new Error("Couldn't cancel the invite.");
+  revalidatePath("/");
+}
+
+export async function removeMember(id: string, userId: string) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("remove_member", { p_todo_id: id, p_user_id: userId });
+  if (error) throw new Error("Couldn't remove that person.");
+  revalidatePath("/");
+}
+
+export async function leaveTodo(id: string) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("leave_todo", { p_todo_id: id });
+  if (error) throw new Error("Couldn't leave the todo.");
+  revalidatePath("/");
 }
 
 export async function removeSuggestion(canonical: string) {

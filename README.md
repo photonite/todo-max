@@ -38,15 +38,20 @@ For a hosted Supabase project, enable Google and disable Email under Authenticat
 
 ## Sharing a todo
 
-Press **Share** on one of your todos, choose "anyone with the link" or a specific Google email, and send the link yourself. The link is shown once; if you lose it, revoke and share again.
+Press **Share** on one of your todos to open its People screen. There are two ways to add people, and you can use both on the same todo:
 
-To try it locally you need two Google accounts (both added as test users on the OAuth consent screen):
+- **Invite by email.** Type one or more Google addresses. Each gets their own invitation, which only that address can accept.
+- **Invite link.** Press **Create link** and send it to whoever you like. Anyone with it can join until you press **Turn off**. It is shown once; **Get a new link** replaces it.
+
+Everyone on a todo can see each other's names, edit the description, and tick it done or reopen it. Only the owner renames or deletes it, and adds or removes people. Someone you remove can't come back through the link, only through a new invite. Anyone else can **Leave** by themselves.
+
+To try it locally you need two or three Google accounts (added as test users on the OAuth consent screen):
 
 1. Sign in as the first account, create a todo, press **Share**, then **Create link**, and copy the link.
-2. Open the link in a private window or another browser, press **Continue with Google** and sign in as the second account.
-3. Press **Accept**. The todo appears in the second account's list as *Accepted*.
+2. Open the link in a private window, press **Continue with Google** and sign in as the second account.
+3. Press **Accept**. The todo appears in the second account's list, and their name appears in the first.
 4. Keep both windows open. Press **Start**, edit the description, or tick the todo as done in one, and the other updates by itself.
-5. Press **Revoke** as the first account. The todo leaves the second account's list.
+5. As the first account, open **People** and remove the second. The todo leaves their list.
 
 ## Notifications
 

@@ -1,0 +1,270 @@
+# Spec Delta
+
+## REMOVED Requirements
+
+### Requirement: Create a share
+**Reason**: A todo is no longer limited to one active share.
+**Migration**: Replaced by "Invite people by email" and "Reusable invite link". Existing shares become members, invites or a link.
+
+### Requirement: Link preview
+**Reason**: A link no longer becomes unavailable once someone has accepted it.
+**Migration**: Replaced by "Invite link preview".
+
+### Requirement: Accept a share
+**Reason**: Acceptance no longer makes a user the only recipient.
+**Migration**: Replaced by "Join a shared todo". Existing recipients become members.
+
+### Requirement: Recipient permissions
+**Reason**: There can be several people with these permissions.
+**Migration**: Replaced by "Member permissions".
+
+### Requirement: Shared progress
+**Reason**: Progress is shared by a group, and starting is open to every member.
+**Migration**: Replaced by "Group progress". Stored statuses are unchanged.
+
+### Requirement: Revoke a share
+**Reason**: Ending access is now per person, and separate from turning off the link.
+**Migration**: Replaced by "Remove a person", "Leave a todo" and "Reusable invite link".
+
+## ADDED Requirements
+
+### Requirement: Invite people by email
+The system SHALL let the owner invite any number of email addresses to a todo, at once or over time. Each invite has its own unguessable URL that only its address can accept. Only the owner can invite.
+
+#### Scenario: Several addresses
+- **WHEN** the owner invites `sam@example.com` and `mia@example.com` to the same todo
+- **THEN** two pending invites exist, each with its own URL
+
+#### Scenario: Inviting more people later
+- **WHEN** the owner invites another address to a todo that already has members
+- **THEN** the invite is created and existing members are unaffected
+
+#### Scenario: Invalid address
+- **WHEN** one of the entered addresses is not an email address
+- **THEN** no invite is created for it and a validation message names it
+
+#### Scenario: Already invited or joined
+- **WHEN** the owner invites an address that already has a pending invite or belongs to a current member
+- **THEN** no duplicate invite or member is created
+
+#### Scenario: Withdraw a pending invite
+- **WHEN** the owner removes an invite that has not been accepted
+- **THEN** its URL stops working and nobody is notified
+
+#### Scenario: Not the owner
+- **WHEN** a member or any other user tries to invite someone to the todo
+- **THEN** no invite is created
+
+### Requirement: Reusable invite link
+The system SHALL let the owner turn on one invite link per todo that any number of people can join through until the owner turns it off. The link's URL is shown when it is created and is not retrievable later.
+
+#### Scenario: Several people join
+- **WHEN** two different users accept the same active link
+- **THEN** both become members
+
+#### Scenario: Turn the link off
+- **WHEN** the owner turns the link off
+- **THEN** its URL stops working, and people who already joined remain members
+
+#### Scenario: Copy a new link
+- **WHEN** the owner asks for a new link while one is active
+- **THEN** a new URL is issued, the previous URL stops working, and current members are unaffected
+
+#### Scenario: Not the owner
+- **WHEN** a user who does not own the todo tries to create, replace or turn off its link
+- **THEN** nothing changes
+
+### Requirement: Invite link preview
+The system SHALL show anyone opening an active link the todo's title and the owner's name, and SHALL also show the description and due date once they are signed in. It MUST NOT reveal the description or due date to a signed-out visitor, or the history, other members or the owner's email address to anyone before they join.
+
+#### Scenario: Signed-out visitor
+- **WHEN** a signed-out visitor opens an active link
+- **THEN** they see the title, the owner's name and a prompt to continue with Google
+
+#### Scenario: Signed-in user
+- **WHEN** a signed-in user who is not involved in the todo opens an active link
+- **THEN** they see the title, the owner's name, the description and due date if set, and buttons to accept or reject
+
+#### Scenario: Link others have used
+- **WHEN** a signed-in user who is not involved opens a link that other people have already joined through
+- **THEN** they can still accept, and are not shown who the members are
+
+#### Scenario: Dead link
+- **WHEN** anyone opens a URL that does not exist, was turned off or was replaced
+- **THEN** they see the same "no longer available" response
+
+### Requirement: Join a shared todo
+The system SHALL let an eligible signed-in user join a todo by accepting an invite or an active link, making them a member alongside any others.
+
+#### Scenario: First member
+- **WHEN** the first person joins an `open` todo
+- **THEN** they become a member and the status becomes `accepted`
+
+#### Scenario: Later member
+- **WHEN** another person joins a todo that is `accepted`, `in_progress` or `done`
+- **THEN** they become a member and the status is unchanged
+
+#### Scenario: Two people join at once
+- **WHEN** two eligible users accept the same link at the same time
+- **THEN** both become members
+
+#### Scenario: Already involved
+- **WHEN** the owner or a current member accepts an invite or link for the todo
+- **THEN** no membership is added and nobody is notified
+
+#### Scenario: Invite already used
+- **WHEN** anyone opens an invite URL that has already been accepted by its addressee, and is not that member or the owner
+- **THEN** they are told it is no longer available and see nothing about the todo
+
+### Requirement: Member permissions
+A member SHALL be able to read the todo, change its status and edit its description. A member MUST NOT change the title, due date or owner, delete the todo, or add or remove other people. This MUST hold for direct requests to the backend as well as through the UI.
+
+#### Scenario: Member edits the description
+- **WHEN** a member saves a valid description
+- **THEN** the owner and the other members see the new description
+
+#### Scenario: Member changes a protected field
+- **WHEN** a member sends a request to change the title or due date
+- **THEN** the field is unchanged
+
+#### Scenario: Member deletes
+- **WHEN** a member sends a request to delete the todo
+- **THEN** the todo still exists
+
+#### Scenario: Member removes someone else
+- **WHEN** a member sends a request to remove another member
+- **THEN** that person is still a member
+
+### Requirement: Group progress
+A shared todo SHALL have one status for everyone. Any member can move it from `accepted` to `in_progress`; the owner or any member can mark it `done`; the owner or any member can reopen it. A reopened todo that has members becomes `accepted`.
+
+#### Scenario: A member starts work
+- **WHEN** any member starts an `accepted` todo
+- **THEN** its status becomes `in_progress` for everyone
+
+#### Scenario: Anyone involved completes it
+- **WHEN** the owner or any member marks an `accepted` or `in_progress` todo as done
+- **THEN** its status becomes `done` for everyone
+
+#### Scenario: Anyone involved reopens it
+- **WHEN** the owner or any member reopens a `done` todo that has members
+- **THEN** its status becomes `accepted`
+
+#### Scenario: Owner cannot start
+- **WHEN** the owner requests `in_progress` on a shared todo
+- **THEN** the status is unchanged
+
+#### Scenario: Invalid transition
+- **WHEN** anyone requests a status change not described above, such as `in_progress` on a todo with no members
+- **THEN** the status is unchanged
+
+### Requirement: Remove a person
+The system SHALL let the owner remove any member at any time, ending that person's access and no one else's. A removed person MUST NOT be able to rejoin through the invite link, and SHALL be able to rejoin through a new email invite from the owner.
+
+#### Scenario: Remove one of several
+- **WHEN** the owner removes Sam from a todo that Sam and Mia are members of
+- **THEN** Sam can no longer read or change it, and Mia's access and the status are unchanged
+
+#### Scenario: Removed person opens the link
+- **WHEN** a removed person accepts the todo's active link, or a new one
+- **THEN** they do not become a member and are told it is no longer available
+
+#### Scenario: Invited back
+- **WHEN** the owner sends a removed person a new invite by email and they accept it
+- **THEN** they are a member again
+
+#### Scenario: Removing the last member
+- **WHEN** the owner removes the only member of an `accepted` or `in_progress` todo
+- **THEN** its status becomes `open`; a `done` todo stays `done`
+
+#### Scenario: Description after removal
+- **WHEN** a member who edited the description is removed
+- **THEN** the description and its history, including their name, remain visible to those still involved
+
+### Requirement: Leave a todo
+The system SHALL let a member leave a todo after confirming, ending their own access. Leaving does not block them from joining again later.
+
+#### Scenario: Leave
+- **WHEN** a member leaves a todo
+- **THEN** it disappears from their list and they can no longer read or change it
+
+#### Scenario: Last member leaves
+- **WHEN** the only member of an `accepted` or `in_progress` todo leaves
+- **THEN** its status becomes `open`; a `done` todo stays `done`
+
+#### Scenario: Join again
+- **WHEN** a person who left accepts the todo's active link
+- **THEN** they are a member again
+
+#### Scenario: Owner
+- **WHEN** the owner requests to leave their own todo
+- **THEN** nothing changes
+
+### Requirement: Member visibility
+The owner and members of a todo SHALL see the names of everyone currently involved in it. A member MUST NOT see other members' email addresses, or the todo's pending or declined invites.
+
+#### Scenario: Members see each other
+- **WHEN** Sam and Mia are members of the same todo
+- **THEN** each sees the other's name and the owner's name
+
+#### Scenario: Pending invites are the owner's
+- **WHEN** a member requests the todo's invites, through the UI or directly
+- **THEN** no invited address is returned
+
+#### Scenario: No longer connected
+- **WHEN** two people stop sharing any todo
+- **THEN** neither can read the other's profile
+
+## MODIFIED Requirements
+
+### Requirement: Description history
+The system SHALL record every change to a todo's description with the previous text, the new text, who made it and when. History is visible to the owner and all current members, newest first, and MUST NOT be editable by any of them.
+
+#### Scenario: Recipient edit is recorded
+- **WHEN** a member changes the description
+- **THEN** the history shows the old and new text, that member's name and the time
+
+#### Scenario: Owner edit is recorded
+- **WHEN** the owner changes or clears the description
+- **THEN** the history shows that change attributed to the owner
+
+#### Scenario: Unrelated edit
+- **WHEN** someone changes the status or saves without altering the description
+- **THEN** no history entry is added
+
+#### Scenario: Outsider
+- **WHEN** a user who is neither the owner nor a current member requests the history
+- **THEN** no history is returned
+
+### Requirement: Conflicting description edits
+The system MUST NOT silently overwrite a description change that the person saving has not seen.
+
+#### Scenario: Stale save
+- **WHEN** two people involved in a todo open the description for editing, one saves, and the other then saves
+- **THEN** the second save is refused, and that person keeps their draft and is shown that the description changed
+
+### Requirement: Live updates
+The system SHALL show changes to a shared todo's status, description and members to everyone involved without a manual reload.
+
+#### Scenario: Owner is watching
+- **WHEN** the owner has their list open and a member marks the todo as done
+- **THEN** the owner's list shows `done` within a few seconds
+
+#### Scenario: Another member is watching
+- **WHEN** Mia has her list open and Sam marks their shared todo as done
+- **THEN** Mia's list shows `done` within a few seconds
+
+#### Scenario: Removed while watching
+- **WHEN** a member has their list open and the owner removes them
+- **THEN** the todo leaves their list within a few seconds
+
+### Requirement: History warning before sharing
+When a todo has description history, the system SHALL tell the owner, before they invite anyone or create a link, that people who join will be able to see that history including text that was since deleted. No warning is shown for a todo without history.
+
+#### Scenario: Todo with history
+- **WHEN** the owner opens the People screen for a todo whose description has been changed
+- **THEN** it warns that people who join will see the description history, including deleted text
+
+#### Scenario: Todo without history
+- **WHEN** the owner opens the People screen for a todo whose description has never been changed
+- **THEN** no warning is shown

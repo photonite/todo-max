@@ -20,7 +20,8 @@ export function LiveRefresh() {
     const channel = supabase
       .channel("todo-list")
       .on("postgres_changes", { event: "*", schema: "public", table: "todos" }, refresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "todo_shares" }, refresh);
+      .on("postgres_changes", { event: "*", schema: "public", table: "todo_members" }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "todo_invites" }, refresh);
     // Realtime applies RLS with the user's token, so set it before subscribing.
     void supabase.realtime.setAuth().then(() => {
       if (cancelled) return;

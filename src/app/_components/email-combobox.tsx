@@ -22,11 +22,14 @@ const connectErrors: Record<AccessError["reason"], string | null> = {
 export function EmailCombobox({
   value,
   onChange,
+  onPick,
   suggestions,
   user,
 }: {
   value: string;
   onChange: (value: string) => void;
+  /** Called with the address when a suggestion is chosen. */
+  onPick: (email: string) => void;
   suggestions: Suggestion[];
   /** The signed-in user's address. */
   user: string;
@@ -109,7 +112,7 @@ export function EmailCombobox({
 
   function choose(item: Item) {
     if (item.kind === "connect") return search();
-    onChange(item.kind === "remembered" ? item.suggestion.email : item.contact.email);
+    onPick(item.kind === "remembered" ? item.suggestion.email : item.contact.email);
     setOpen(false);
     setActive(-1);
   }

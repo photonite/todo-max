@@ -1,45 +1,61 @@
 import { describe, expect, test } from "vitest";
-import { reopenTarget, toTodo, type TodoRow } from "./view";
+import { reopenTarget, sharingLabel, toTodo, type TodoRow } from "./view";
 
+const names = new Map([["alice", "Alice"], ["sam", "Sam"], ["mia", "Mia"], ["jo", "Jo"]]);
 const row = (over: Partial<TodoRow> = {}): TodoRow => ({
-  id: "t", owner_id: "alice", title: "flights", description: null, description_version: 0,
-  due_date: null, status: "open", created_at: "2026-12-16T10:00:00Z",
-  todo_pins: [], todo_shares: [], todo_description_history: [], ...over,
+  id: "1", owner_id: "alice", title: "t", description: null, description_version: 0, due_date: null,
+  status: "open", created_at: "2026-01-01",
+  todo_pins: [], todo_members: [], todo_invites: [], todo_links: [], todo_description_history: [], ...over,
 });
-const names = new Map([["alice", "Alice"], ["sam", "Sam"]]);
-const accepted = [{ recipient_id: "sam", revoked_at: null, declined_at: null }];
+const member = (id: string, joined: string, ended: string | null = null) => ({ user_id: id, joined_at: joined, ended_at: ended });
+const invite = (over = {}) => ({ id: "i1", invited_email: "x@y.z", accepted_at: null, declined_at: null, revoked_at: null, ...over });
+const label = (over: Partial<TodoRow>, as = "alice") => sharingLabel(toTodo(row(over), as, names), as);
 
 describe("toTodo", () => {
-  test("unshared", () => {
-    expect(toTodo(row(), "alice", names)).toMatchObject({ role: "owner", share: "none", otherName: null });
+  test("role", () => {
+    expect(toTodo(row(), "alice", names).role).toBe("owner");
+    expect(toTodo(row(), "sam", names).role).toBe("recipient");
   });
-  test("waiting for acceptance", () => {
-    const r = row({ todo_shares: [{ recipient_id: null, revoked_at: null, declined_at: null }] });
-    expect(toTodo(r, "alice", names)).toMatchObject({ role: "owner", share: "pending", otherName: null });
+
+  test("members are current only, in the order they joined", () => {
+    const t = toTodo(row({ todo_members: [member("mia", "2026-02-02"), member("sam", "2026-02-01"), member("jo", "2026-02-03", "2026-03-01")] }), "alice", names);
+    expect(t.members).toEqual([{ id: "sam", name: "Sam" }, { id: "mia", name: "Mia" }]);
   });
-  test("a declined invite", () => {
-    const r = row({ todo_shares: [{ recipient_id: null, revoked_at: null, declined_at: "2026-12-16" }] });
-    expect(toTodo(r, "alice", names)).toMatchObject({ role: "owner", share: "declined", otherName: null });
+
+  test("invites exclude accepted and withdrawn ones, and flag declined ones", () => {
+    const t = toTodo(row({ todo_invites: [invite(), invite({ id: "i2", declined_at: "x" }), invite({ id: "i3", accepted_at: "x" }), invite({ id: "i4", revoked_at: "x" })] }), "alice", names);
+    expect(t.invites.map((i) => [i.id, i.declined])).toEqual([["i1", false], ["i2", true]]);
   });
-  test("owner sees the recipient's name", () => {
-    expect(toTodo(row({ todo_shares: accepted }), "alice", names)).toMatchObject({ role: "owner", share: "accepted", otherName: "Sam" });
+
+  test("the link is on only while one is not revoked", () => {
+    expect(toTodo(row({ todo_links: [{ revoked_at: "x" }] }), "alice", names).linkOn).toBe(false);
+    expect(toTodo(row({ todo_links: [{ revoked_at: "x" }, { revoked_at: null }] }), "alice", names).linkOn).toBe(true);
   });
-  test("recipient sees the owner's name", () => {
-    expect(toTodo(row({ todo_shares: accepted }), "sam", names)).toMatchObject({ role: "recipient", share: "accepted", otherName: "Alice" });
-  });
-  test("revoked shares are ignored", () => {
-    const r = row({ todo_shares: [{ recipient_id: "sam", revoked_at: "2026-12-16", declined_at: null }] });
-    expect(toTodo(r, "alice", names)).toMatchObject({ share: "none", otherName: null });
-  });
+
   test("history is newest first", () => {
-    const entry = (id: number) => ({ id, author_name: "Sam", previous: null, next: "x", created_at: "" });
-    const r = row({ todo_description_history: [entry(1), entry(3), entry(2)] });
-    expect(toTodo(r, "alice", names).history.map((h) => h.id)).toEqual([3, 2, 1]);
+    const entry = (id: number) => ({ id, author_name: "a", previous: null, next: null, created_at: "" });
+    const t = toTodo(row({ todo_description_history: [entry(1), entry(3), entry(2)] }), "alice", names);
+    expect(t.history.map((h) => h.id)).toEqual([3, 2, 1]);
   });
 });
 
-test("reopening goes to accepted only when there is a recipient", () => {
-  expect(reopenTarget({ share: "accepted" })).toBe("accepted");
-  expect(reopenTarget({ share: "pending" })).toBe("open");
-  expect(reopenTarget({ share: "none" })).toBe("open");
+describe("sharingLabel", () => {
+  test.each<[string, Partial<TodoRow>, string, string | null]>([
+    ["not shared", {}, "alice", null],
+    ["link on, nobody yet", { todo_links: [{ revoked_at: null }] }, "alice", "Waiting for someone to join"],
+    ["pending invite", { todo_invites: [invite()] }, "alice", "Waiting for someone to join"],
+    ["only a declined invite", { todo_invites: [invite({ declined_at: "x" })] }, "alice", "Invite declined"],
+    ["one member", { todo_members: [member("sam", "1")] }, "alice", "Shared with Sam"],
+    ["two members", { todo_members: [member("sam", "1"), member("mia", "2")] }, "alice", "Shared with Sam and Mia"],
+    ["three members", { todo_members: [member("sam", "1"), member("mia", "2"), member("jo", "3")] }, "alice", "Shared with Sam, Mia and 1 more"],
+    ["as the only member", { todo_members: [member("sam", "1")] }, "sam", "From Alice"],
+    ["as one of two", { todo_members: [member("sam", "1"), member("mia", "2")] }, "sam", "From Alice, with Mia"],
+  ])("%s", (_, over, as, expected) => expect(label(over, as)).toBe(expected));
+});
+
+describe("reopenTarget", () => {
+  test("accepted with members, open without", () => {
+    expect(reopenTarget({ members: [{ id: "sam", name: "Sam" }] })).toBe("accepted");
+    expect(reopenTarget({ members: [] })).toBe("open");
+  });
 });
