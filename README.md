@@ -36,13 +36,26 @@ Redirects back to the app (`http://localhost:<port>/auth/callback`) are allow-li
 
 For a hosted Supabase project, enable Google and disable Email under Authentication > Providers, use that project's callback URL as the redirect URI in Google, and add your app's `/auth/callback` URL to the allowed redirect URLs.
 
+## Sharing a todo
+
+Press **Share** on one of your todos, choose "anyone with the link" or a specific Google email, and send the link yourself. The link is shown once; if you lose it, revoke and share again.
+
+To try it locally you need two Google accounts (both added as test users on the OAuth consent screen):
+
+1. Sign in as the first account, create a todo, press **Share**, then **Create link**, and copy the link.
+2. Open the link in a private window or another browser, press **Continue with Google** and sign in as the second account.
+3. Press **Accept**. The todo appears in the second account's list as *Accepted*.
+4. Keep both windows open. Press **Start**, edit the description, or tick the todo as done in one, and the other updates by itself.
+5. Press **Revoke** as the first account. The todo leaves the second account's list.
+
 ## Database
 
 Schema and row-level security policies live in `supabase/migrations/`.
 
 - Create a migration: `npx supabase migration new <name> < /dev/null`, then edit the new file
 - Rebuild the local database from the migrations (deletes local data): `npx supabase db reset`
-- Run the database tests, including the two-user access tests: `npm run test:db`
+- Apply new migrations to your local database, keeping its data: `npx supabase migration up`
+- Run the database tests, including the access tests: `npm run test:db`. They expect a database with no todos in it.
 
 ## Checks
 

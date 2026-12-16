@@ -1,24 +1,31 @@
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { orderTodos } from "@/lib/todos/order";
+import { toTodo, type TodoRow } from "@/lib/todos/view";
 import { createTodo, signOut } from "./actions";
+import { LiveRefresh } from "./_components/live-refresh";
 import { TodoForm } from "./_components/todo-form";
-import { TodoItem, type Todo } from "./_components/todo-item";
+import { TodoItem } from "./_components/todo-item";
 
 async function Todos() {
   const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from("todos")
-    .select("id, title, description, due_date, status, created_at, todo_pins(user_id)")
-    .eq("owner_id", user.id);
-  if (error) throw new Error("Couldn't load your todos.");
+  // RLS limits both queries: todos owned or accepted, and profiles of connected people.
+  const [{ data, error }, profiles] = await Promise.all([
+    supabase
+      .from("todos")
+      .select(
+        "id, owner_id, title, description, description_version, due_date, status, created_at, todo_pins(user_id), todo_shares(recipient_id, revoked_at, declined_at), todo_description_history(id, author_name, previous, next, created_at)",
+      ),
+    supabase.from("profiles").select("id, display_name"),
+  ]);
+  if (error || profiles.error) throw new Error("Couldn't load your todos.");
 
-  const todos = orderTodos(
-    data.map(({ todo_pins, ...todo }) => ({ ...todo, pinned: todo_pins.length > 0 }) as Todo),
-  );
+  const names = new Map(profiles.data.map((p) => [p.id as string, p.display_name as string]));
+  const todos = orderTodos((data as TodoRow[]).map((row) => toTodo(row, user.id, names)));
 
   return (
     <>
+      <LiveRefresh />
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">todo-max</h1>
         <form action={signOut} className="flex min-w-0 items-center gap-3 text-sm">

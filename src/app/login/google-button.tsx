@@ -1,13 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { RETURN_COOKIE } from "@/lib/sharing/return-path";
 import { createClient } from "@/lib/supabase/client";
 
-export function GoogleButton() {
+function rememberReturnPath(path: string) {
+  document.cookie = `${RETURN_COOKIE}=${path}; Max-Age=600; Path=/; SameSite=Lax`;
+}
+
+export function GoogleButton({ returnTo }: { returnTo?: string }) {
   const [failed, setFailed] = useState(false);
 
   async function signIn() {
     setFailed(false);
+    if (returnTo) rememberReturnPath(returnTo);
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
       options: {
