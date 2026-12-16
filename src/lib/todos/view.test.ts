@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { reopenTarget, sharingLabel, toTodo, type TodoRow } from "./view";
 
-const names = new Map([["alice", "Alice"], ["sam", "Sam"], ["mia", "Mia"], ["jo", "Jo"]]);
+const names = new Map(["Alice", "Sam", "Mia", "Jo"].map((name) => [name.toLowerCase(), { name, avatar: null as string | null }]));
 const row = (over: Partial<TodoRow> = {}): TodoRow => ({
-  id: "1", owner_id: "alice", title: "t", description: null, description_version: 0, due_date: null,
+  id: "1", owner_id: "alice", title: "t", color: "yellow", paper: "plain", description: null, description_version: 0, due_date: null,
   status: "open", created_at: "2026-01-01",
   todo_pins: [], todo_members: [], todo_invites: [], todo_links: [], todo_description_history: [], ...over,
 });
@@ -19,7 +19,7 @@ describe("toTodo", () => {
 
   test("members are current only, in the order they joined", () => {
     const t = toTodo(row({ todo_members: [member("mia", "2026-02-02"), member("sam", "2026-02-01"), member("jo", "2026-02-03", "2026-03-01")] }), "alice", names);
-    expect(t.members).toEqual([{ id: "sam", name: "Sam" }, { id: "mia", name: "Mia" }]);
+    expect(t.members).toEqual([{ id: "sam", name: "Sam", avatar: null }, { id: "mia", name: "Mia", avatar: null }]);
   });
 
   test("invites exclude accepted and withdrawn ones, and flag declined ones", () => {
@@ -55,7 +55,7 @@ describe("sharingLabel", () => {
 
 describe("reopenTarget", () => {
   test("accepted with members, open without", () => {
-    expect(reopenTarget({ members: [{ id: "sam", name: "Sam" }] })).toBe("accepted");
+    expect(reopenTarget({ members: [{ id: "sam", name: "Sam", avatar: null }] })).toBe("accepted");
     expect(reopenTarget({ members: [] })).toBe("open");
   });
 });

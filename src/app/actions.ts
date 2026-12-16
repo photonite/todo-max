@@ -12,7 +12,7 @@ import type { Status } from "@/lib/todos/view";
 export type FormState = {
   error?: string;
   saved?: number;
-  values?: { title: string; description: string; dueDate: string };
+  values?: { title: string; description: string; dueDate: string; color?: string; paper?: string };
   /** Set when someone else changed the description first: what it says now. */
   conflict?: { version: number; description: string };
 };
@@ -43,6 +43,8 @@ const read = (form: FormData) => ({
   title: String(form.get("title") ?? ""),
   description: String(form.get("description") ?? ""),
   dueDate: String(form.get("dueDate") ?? ""),
+  ...(form.has("color") && { color: String(form.get("color")) }),
+  ...(form.has("paper") && { paper: String(form.get("paper")) }),
 });
 
 export async function createTodo(_: FormState, form: FormData): Promise<FormState> {
@@ -86,7 +88,7 @@ export async function updateTodo(id: string, _: FormState, form: FormData): Prom
 
 export async function updateDescription(id: string, _: FormState, form: FormData): Promise<FormState> {
   const { supabase } = await requireUser();
-  const values = { ...read(form), title: "", dueDate: "" };
+  const values = { title: "", description: read(form).description, dueDate: "" };
   const result = validateTodo({ ...values, title: "unused" });
   if (!result.ok) return { error: result.error, values };
 
@@ -107,6 +109,15 @@ export async function setStatus(id: string, status: Status) {
   const { error } = await supabase.rpc("set_todo_status", { p_todo_id: id, p_status: status });
   if (error) throw new Error("Couldn't update the todo.");
   revalidatePath("/", "layout");
+}
+
+/** Takes back a completion the caller just made. False if it no longer can be. */
+export async function undoComplete(id: string) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("undo_complete", { p_todo_id: id });
+  if (error) throw new Error("Couldn't undo that.");
+  revalidatePath("/", "layout");
+  return data === true;
 }
 
 export type InviteResult =

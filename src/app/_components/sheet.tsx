@@ -30,12 +30,12 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         // A click on the dialog element itself is a click on the backdrop.
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-background p-0 text-foreground backdrop:bg-black/40 sm:m-auto sm:max-w-md sm:rounded-2xl"
+      className="m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-surface p-0 text-foreground backdrop:bg-black/40 sm:m-auto sm:max-w-md sm:rounded-2xl"
     >
       <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 flex size-11 items-center justify-center rounded-md hover:bg-foreground/10">✕</button>
+          <button type="button" onClick={onClose} aria-label="Close" data-tooltip="Close" data-tooltip-side="left" className="-mr-2 flex size-11 items-center justify-center rounded-md hover:bg-foreground/10">✕</button>
         </div>
         {children}
       </div>

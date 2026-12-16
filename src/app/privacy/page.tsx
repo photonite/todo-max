@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Footer } from "../_components/footer";
+
+export const metadata: Metadata = { title: "Privacy · todo-max" };
+
+// Replace before deploying.
+const CONTACT = "[contact address]";
+
+const sections: { title: string; items: string[] }[] = [
+  {
+    title: "What todo-max stores",
+    items: [
+      "From your Google account when you sign in: your name, email address and the address of your profile photo.",
+      "What you write: todo titles, descriptions, due dates, and each note's color and paper.",
+      "What happens on a todo: its status, who is on it, what you have pinned, and notifications for you.",
+      "Invitations you create, including the email address you invite. Invite links are stored only as a one-way hash.",
+      "When you send an invitation email, a record that you sent one, so we can limit how many are sent per day.",
+    ],
+  },
+  {
+    title: "What other people can see",
+    items: [
+      "A todo is private to you until you invite someone or give them a link.",
+      "Everyone who joins a todo can see its title, description and due date, and the names and profile photos of everyone on it. They cannot see your email address or who else you have invited.",
+      "Everyone on a todo can see its description history: earlier versions of the description, including text that was deleted, and who changed it. This includes people who join later.",
+      "Anyone who opens an active invite link can see the todo's title and the owner's name before signing in, and its description and due date after signing in.",
+      "An invitation email contains your name and the invite link.",
+    ],
+  },
+  {
+    title: "How long it is kept",
+    items: [
+      "A todo and its history are kept until its owner deletes it. Removing someone from a todo, or leaving it, does not erase what they wrote.",
+      "Notifications keep the todo's title and the name of the person who acted, as they were at the time, even after the todo is renamed or deleted.",
+      "Addresses you have invited are remembered so they can be suggested to you next time, including after the todo is deleted. You can remove any of them from the suggestions.",
+    ],
+  },
+  {
+    title: "Google",
+    items: [
+      "Sign-in is handled with Google.",
+      "Profile photos are loaded by your browser directly from Google, which means Google receives the usual information a web request carries, such as your IP address.",
+      "Searching your Google contacts is optional and asks for your permission first. Your browser asks Google directly. Your contacts and the access token are not sent to or stored by todo-max; only an address you choose to invite is.",
+      "todo-max's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. It is not sold, used for advertising, or used to train models.",
+    ],
+  },
+  {
+    title: "Cookies and your device",
+    items: [
+      "A cookie keeps you signed in, and a short-lived one remembers which link to return you to after signing in.",
+      "If you pick light or dark mode, that choice is saved in your browser.",
+      "There are no advertising or analytics trackers.",
+    ],
+  },
+];
+
+export default function PrivacyPage() {
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 px-4 py-10">
+      <Link href="/" className="flex min-h-11 items-center self-start font-hand text-3xl font-bold">todo-max</Link>
+      <article className="flex flex-col gap-6 rounded-2xl bg-surface p-6 text-sm leading-6 sm:p-8">
+        <h1 className="font-hand text-3xl">Privacy</h1>
+        {sections.map((s) => (
+          <section key={s.title}>
+            <h2 className="mb-2 text-base font-semibold">{s.title}</h2>
+            <ul className="flex list-disc flex-col gap-1.5 pl-5">
+              {s.items.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </section>
+        ))}
+        <section>
+          <h2 className="mb-2 text-base font-semibold">Questions or deleting your data</h2>
+          <p>To ask a question, or to have your account and data deleted, write to {CONTACT}.</p>
+        </section>
+      </article>
+      <Footer />
+    </main>
+  );
+}

@@ -36,6 +36,14 @@ Redirects back to the app (`http://localhost:<port>/auth/callback`) are allow-li
 
 For a hosted Supabase project, enable Google and disable Email under Authentication > Providers, use that project's callback URL as the redirect URI in Google, and add your app's `/auth/callback` URL to the allowed redirect URLs.
 
+## The board
+
+Todos are sticky notes. Press **+** to add one, and pick its color and paper on the note as you write it. Tap a note to open it, tick it to finish it (**Undo** is there for a few seconds), and find finished ones under **Done**. Light and dark mode are in the menu behind your photo, top right.
+
+On a shared todo, the owner picks how the note looks and everyone sees the same.
+
+The privacy policy is at `/privacy`. Its contact address is a placeholder (`CONTACT` in `src/app/privacy/page.tsx`): fill it in before deploying.
+
 ## Sharing a todo
 
 Open one of your todos and press **Share** in its People section (once someone is invited, the button says **Manage**). There are two ways to add people, and you can use both on the same todo:

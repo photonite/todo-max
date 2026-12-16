@@ -1,64 +1,72 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
-import { setStatus } from "../actions";
-import { reopenTarget, sharingLabel, statusLabels, type Todo } from "@/lib/todos/view";
+import { useLayoutEffect, useRef } from "react";
+import { tilt } from "@/lib/todos/notes";
+import { sharingLabel, type Todo } from "@/lib/todos/view";
+import { statusLabels } from "@/lib/todos/view";
+import { Avatar } from "./avatar";
+import { Checkbox } from "./checkbox";
+import { useCompletion } from "./completion";
 import { DueDate } from "./due-date";
 
-export function TodoListRow({ todo, userId }: { todo: Todo; userId: string }) {
-  const [failed, setFailed] = useState(false);
-  const [pending, startTransition] = useTransition();
+/** One sticky note on the board. */
+export function TodoNote({ todo, userId }: { todo: Todo; userId: string }) {
+  const { crossing, toggle } = useCompletion();
+  const item = useRef<HTMLLIElement>(null);
+  const isCrossing = crossing.has(todo.id);
   const done = todo.status === "done";
+  const struck = done || isCrossing;
 
-  function toggle() {
-    setFailed(false);
-    startTransition(async () => {
-      try {
-        await setStatus(todo.id, done ? reopenTarget(todo) : "done");
-      } catch (e) {
-        if (e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT")) throw e;
-        setFailed(true);
-      }
-    });
-  }
+  useLayoutEffect(() => {
+    // Only a note that was just written drops on. The rest are already on the board.
+    if (Date.now() - Date.parse(todo.created_at) < 5000) item.current?.classList.add("note-drop");
+  }, [todo.created_at]);
 
   const label = sharingLabel(todo, userId);
-  const details = [
-    todo.status !== "open" && <span key="status">{statusLabels[todo.status]}</span>,
-    todo.due_date && <DueDate key="due" date={todo.due_date} status={todo.status} />,
-    label && <span key="people">{label}</span>,
-  ].filter(Boolean);
+  const others = [todo.owner, ...todo.members].filter((p) => p.id !== userId);
 
   return (
-    <li data-testid="todo" className="rounded-xl border border-foreground/15">
-      <div className="flex items-stretch">
-        <label data-testid="complete" className="flex w-12 min-w-11 shrink-0 cursor-pointer items-center justify-center">
-          <input
-            type="checkbox"
-            className="size-5"
-            aria-label={done ? `Reopen ${todo.title}` : `Mark ${todo.title} as done`}
-            checked={done}
-            disabled={pending}
-            onChange={toggle}
-          />
-        </label>
-        <Link href={`/t/${todo.id}`} scroll={false} className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-r-xl py-2 pr-3 hover:bg-foreground/5">
-          <span className="min-w-0 flex-1 break-words">
-            <span className={`block ${done ? "line-through opacity-60" : "font-medium"}`}>{todo.title}</span>
-            {details.length > 0 && (
-              <span className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-foreground/60">{details}</span>
-            )}
+    <li ref={item} data-testid="todo" className={isCrossing ? "note-crossing" : ""}>
+      <div
+        data-color={todo.color}
+        data-paper={todo.paper}
+        data-testid="note"
+        className="note tilt relative flex min-h-40 flex-col"
+        style={{ "--tilt": `${tilt(todo.id)}deg` } as React.CSSProperties}
+      >
+        {todo.pinned && (
+          <>
+            <span aria-hidden data-testid="pushpin" className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 text-2xl drop-shadow">📌</span>
+            <span className="sr-only">Pinned</span>
+          </>
+        )}
+        <Link href={`/t/${todo.id}`} scroll={false} className="flex min-w-0 flex-1 flex-col gap-1 px-3 pt-4 pb-1 break-words">
+          <span className={`font-hand text-xl leading-7 ${struck ? "line-through decoration-2" : ""}`}>{todo.title}</span>
+          {todo.description && <span className="note-muted line-clamp-2 text-xs">{todo.description}</span>}
+          <span className="note-muted mt-auto flex flex-col text-xs">
+            {todo.status !== "open" && <span>{statusLabels[todo.status]}</span>}
+            {todo.due_date && <DueDate date={todo.due_date} status={todo.status} />}
+            {label && <span>{label}</span>}
           </span>
-          {todo.pinned && (
-            <>
-              <span aria-hidden className="shrink-0 opacity-60">★</span>
-              <span className="sr-only">Pinned</span>
-            </>
-          )}
         </Link>
+        <div className="flex items-center justify-between pr-3">
+          <label data-testid="complete" className="flex size-12 cursor-pointer items-center justify-center">
+            <Checkbox
+              aria-label={done ? `Reopen ${todo.title}` : `Mark ${todo.title} as done`}
+              checked={struck}
+              disabled={isCrossing}
+              onChange={() => toggle(todo, 600)}
+            />
+          </label>
+          {others.length > 0 && (
+            <span className="flex items-center -space-x-1.5">
+              {others.slice(0, 3).map((p) => <Avatar key={p.id} name={p.name} url={p.avatar} size={26} />)}
+              {others.length > 3 && <span className="pl-2.5 text-xs">+{others.length - 3}</span>}
+            </span>
+          )}
+        </div>
       </div>
-      {failed && <p role="alert" className="px-3 pb-2 text-sm text-red-600">Something went wrong. Please try again.</p>}
     </li>
   );
 }

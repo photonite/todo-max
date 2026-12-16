@@ -36,6 +36,7 @@ export function EmailCombobox({
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
+  const pressing = useRef(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [error, setError] = useState<string | null>(null);
@@ -43,15 +44,29 @@ export function EmailCombobox({
   const [connected, setConnected] = useState(() => !!clientId && hasAccess(user));
   const [result, setResult] = useState<{ query: string; contacts: Contact[]; failed: boolean } | null>(null);
 
-  // Close on a click outside the share form. Clicks inside it leave the list alone:
-  // closing it would move the form's buttons from under the pointer.
+  // Close on a click outside the form, but only once the click has landed: the list takes
+  // up space, so closing it on press would move the button being pressed from under the pointer.
   useEffect(() => {
     if (!open) return;
-    function onPointerDown(e: PointerEvent) {
+    function onPointerDown() {
+      pressing.current = true;
+    }
+    function onPointerEnd() {
+      setTimeout(() => (pressing.current = false));
+    }
+    function onClick(e: MouseEvent) {
       if (!input.current?.form?.contains(e.target as Node)) setOpen(false);
     }
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("pointerup", onPointerEnd, true);
+    document.addEventListener("pointercancel", onPointerEnd, true);
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("pointerup", onPointerEnd, true);
+      document.removeEventListener("pointercancel", onPointerEnd, true);
+      document.removeEventListener("click", onClick);
+    };
   }, [open]);
 
   const query = value.trim();
@@ -152,8 +167,9 @@ export function EmailCombobox({
   return (
     <div
       onBlur={(e) => {
+        // Focus leaving by keyboard closes the list. A pointer is handled by the click above.
         const next = e.relatedTarget as Node | null;
-        if (next && !input.current?.form?.contains(next)) setOpen(false);
+        if (!pressing.current && next && !input.current?.form?.contains(next)) setOpen(false);
       }}
     >
       <input
@@ -184,7 +200,7 @@ export function EmailCombobox({
         className="w-full rounded-md border border-foreground/20 bg-transparent px-2 py-1"
       />
       {(expanded || (open && message)) && (
-        <div className="mt-1 rounded-lg border border-foreground/15 bg-background p-1">
+        <div className="mt-1 rounded-lg border border-foreground/15 bg-surface p-1">
           {expanded && (
             <ul id={`${id}-list`} role="listbox" aria-label="Suggestions">
               {items.map((item, i) => (
@@ -213,6 +229,8 @@ export function EmailCombobox({
                     <button
                       type="button"
                       aria-label={`Remove ${item.suggestion.email} from suggestions`}
+                      data-tooltip="Forget this address"
+                      data-tooltip-side="left"
                       disabled={pending}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => remove(item.suggestion)}

@@ -1,35 +1,44 @@
 "use client";
 
-import { useSelectedLayoutSegment } from "next/navigation";
-import { useSyncExternalStore } from "react";
-
-const WIDE = "(min-width: 64rem)";
-
-function subscribe(onChange: () => void) {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
+import { useRouter, useSelectedLayoutSegment } from "next/navigation";
+import { useEffect } from "react";
+import { CompletionProvider } from "./completion";
 
 /**
- * The list, and the open todo if there is one: beside the list when there's room,
- * over it when there isn't. The list stays rendered either way, so it keeps its scroll.
+ * The board, and the open todo if there is one: its note lifted over the board when
+ * there's room, full screen when there isn't. The board stays rendered, so it keeps its scroll.
  */
 export function AppFrame({ list, children }: { list: React.ReactNode; children: React.ReactNode }) {
+  const router = useRouter();
   const open = useSelectedLayoutSegment() === "t";
-  const wide = useSyncExternalStore(subscribe, () => window.matchMedia(WIDE).matches, () => true);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // Escape belongs to a sheet, a menu or a field first.
+      if (document.querySelector("dialog[open], :popover-open")) return;
+      if (e.target instanceof Element && e.target.closest("input:not([type=checkbox]), textarea")) return;
+      router.push("/", { scroll: false });
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, router]);
 
   return (
-    <div className={`mx-auto w-full px-4 ${open ? "max-w-5xl lg:grid lg:grid-cols-2 lg:gap-8" : "max-w-xl"}`}>
-      <main inert={open && !wide} className="mx-auto flex w-full max-w-xl flex-col gap-6 pt-6 pb-28">
+    <CompletionProvider>
+      <main inert={open} className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 pt-6 pb-28">
         {list}
       </main>
       <aside
         data-testid="detail"
-        className={open ? "fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-background px-4 pb-10 lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:my-6 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:rounded-xl lg:border lg:border-foreground/15" : "hidden"}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) router.push("/", { scroll: false });
+        }}
+        className={open ? "fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-background lg:flex lg:items-start lg:justify-center lg:bg-black/45 lg:px-4 lg:py-16" : "hidden"}
       >
         {children}
       </aside>
-    </div>
+    </CompletionProvider>
   );
 }

@@ -15,6 +15,6 @@ function localToday() {
 export function DueDate({ date, status }: { date: string; status: Status }) {
   const today = useSyncExternalStore(subscribe, localToday, () => null);
   if (today && isOverdue(date, today, status))
-    return <span data-testid="overdue" className="font-medium text-red-600">Overdue · {formatDueDate(date)}</span>;
+    return <span data-testid="overdue" className="font-medium text-danger">Overdue · {formatDueDate(date)}</span>;
   return <span>Due {formatDueDate(date)}</span>;
 }

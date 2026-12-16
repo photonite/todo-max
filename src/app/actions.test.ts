@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 
 import {
   acceptShare, createTodo, deleteTodo, invitePeople, leaveTodo, removeMember, replaceLink, turnOffLink, withdrawInvite, markAllNotificationsRead, removeSuggestion,
-  rejectShare,
+  rejectShare, undoComplete,
   setPinned, setStatus, updateDescription, updateTodo,
 } from "./actions";
 
@@ -69,6 +69,7 @@ describe("signed out", () => {
     ["cancel invite", () => withdrawInvite("i")],
     ["remove member", () => removeMember("1", "u")],
     ["leave", () => leaveTodo("1")],
+    ["undo", () => undoComplete("1")],
     ["remove suggestion", () => removeSuggestion("sam@work.com")],
     ["accept", () => acceptShare("t")],
     ["reject", () => rejectShare("t")],
@@ -161,6 +162,12 @@ describe("sharing", () => {
     expect(rpc).toHaveBeenCalledWith("leave_todo", { p_todo_id: "1" });
     rpc.mockResolvedValue({ error: { code: "42501" } });
     await expect(leaveTodo("1")).rejects.toThrow("Couldn't leave");
+  });
+
+  test.each([true, false])("undo reports whether the database accepted it: %s", async (accepted) => {
+    rpc.mockResolvedValue({ data: accepted, error: null });
+    expect(await undoComplete("1")).toBe(accepted);
+    expect(rpc).toHaveBeenCalledWith("undo_complete", { p_todo_id: "1" });
   });
 
   describe("inviting", () => {

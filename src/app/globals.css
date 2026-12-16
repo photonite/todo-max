@@ -1,26 +1,141 @@
 @import "tailwindcss";
 
+/* Every color is defined once, for both modes. `color-scheme` picks the side. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+
+  --background: light-dark(#ece6d8, #1c1b19);
+  --foreground: light-dark(#262420, #ece8df);
+  --surface: light-dark(#fffdf8, #282622);
+  --danger: light-dark(#8f1232, #ffb3ad);
+
+  --ink: light-dark(#262420, #f0ece3);
+  --ink-muted: light-dark(#453f35, #d6d0c3);
+  --note-yellow: light-dark(#fdf0a0, #4d4616);
+  --note-pink: light-dark(#fbd0df, #55293a);
+  --note-blue: light-dark(#cde5f7, #1f3a4f);
+  --note-green: light-dark(#d5edc4, #2c4023);
+  --note-orange: light-dark(#fcd9b6, #523219);
+  --note-lilac: light-dark(#e4daf5, #3b3154);
+  --paper-line: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.07));
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-surface: var(--surface);
+  --color-danger: var(--danger);
+  --font-hand: var(--font-kalam), ui-rounded, cursive;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Sticky notes */
+.note {
+  background-color: var(--note);
+  color: var(--ink);
+  --foreground: var(--ink);
+  --color-foreground: var(--ink);
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 6px 14px -6px rgb(0 0 0 / 0.28);
+}
+[data-color="yellow"] { --note: var(--note-yellow); }
+[data-color="pink"] { --note: var(--note-pink); }
+[data-color="blue"] { --note: var(--note-blue); }
+[data-color="green"] { --note: var(--note-green); }
+[data-color="orange"] { --note: var(--note-orange); }
+[data-color="lilac"] { --note: var(--note-lilac); }
+
+[data-paper="lined"] {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, var(--paper-line) 27px 28px);
+}
+[data-paper="grid"] {
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 21px, var(--paper-line) 21px 22px),
+    repeating-linear-gradient(to right, transparent 0 21px, var(--paper-line) 21px 22px);
+}
+[data-paper="dotted"] {
+  background-image: radial-gradient(var(--paper-line) 1.5px, transparent 1.6px);
+  background-size: 18px 18px;
+}
+
+.note-muted { color: var(--ink-muted); }
+.tilt { transform: rotate(var(--tilt)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tilt { transition: transform 180ms ease; }
+  @media (hover: hover) {
+    .tilt:hover, .tilt:focus-within { transform: none; }
+  }
+  .note-drop { animation: note-drop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  .note-lift { animation: note-lift 220ms ease both; }
+  .note-crossing { animation: note-cross 600ms ease both; }
+}
+@keyframes note-drop {
+  from { opacity: 0; transform: translateY(-18px) scale(1.08) rotate(-4deg); }
+}
+@keyframes note-lift {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+}
+@keyframes note-cross {
+  60% { opacity: 1; transform: none; }
+  to { opacity: 0.35; transform: scale(0.94) translateY(8px); }
+}
+
+/* Tooltips for icon-only controls. The control's aria-label carries the name. */
+@layer base {
+  [data-tooltip] { position: relative; }
+}
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 50;
+  display: none;
+  pointer-events: none;
+  white-space: nowrap;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font: 500 12px/1 ui-sans-serif, system-ui, sans-serif;
+  background: light-dark(#262420, #ece8df);
+  color: light-dark(#fffdf8, #1c1b19);
+}
+[data-tooltip][data-tooltip-side="left"]::after {
+  top: 50%;
+  left: auto;
+  right: calc(100% + 6px);
+  translate: 0 -50%;
+}
+[data-tooltip]:focus-visible::after { display: block; }
+@media (hover: hover) {
+  [data-tooltip]:hover::after { display: block; }
+}
+
+/* The drawn checkbox. The tick is one stroke, revealed from its start. */
+.ink-check .tick {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.05;
+  opacity: 0;
+}
+.ink-check input:checked ~ svg .tick {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+.ink-check:has(input:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ink-check input:checked ~ svg .tick {
+    transition: stroke-dashoffset 320ms ease-out;
+  }
 }

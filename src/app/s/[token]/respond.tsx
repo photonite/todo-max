@@ -19,7 +19,7 @@ export function Respond({ accept, reject }: { accept: () => Promise<void>; rejec
       <div className="flex flex-col gap-2">
         <p className="text-sm">Reject this todo? You won&apos;t be able to accept it from this link.</p>
         <form action={reject}>
-          <Submit className={`${secondary} text-red-600`}>Yes, reject</Submit>
+          <Submit className={`${secondary} text-danger`}>Yes, reject</Submit>
         </form>
         <button type="button" className={secondary} onClick={() => setConfirming(false)}>Cancel</button>
       </div>

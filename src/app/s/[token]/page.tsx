@@ -67,7 +67,7 @@ async function Share({ params }: { params: Promise<{ token: string }> }) {
     case "accepted_by_you":
       return (
         <>
-          <p className="text-lg font-medium break-words">{preview.title}</p>
+          <p className="font-hand text-2xl break-words">{preview.title}</p>
           <p>{preview.state === "owner" ? "This is your todo. Send this link to the people you want on it." : "You're already on this todo."}</p>
           <Link href="/" className="underline">Go to your todos</Link>
         </>
@@ -76,10 +76,10 @@ async function Share({ params }: { params: Promise<{ token: string }> }) {
       return (
         <>
           <p><strong>{preview.sender}</strong> wants to share a todo with you</p>
-          <div className="rounded-xl border border-foreground/15 p-4 break-words">
-            <p className="text-lg font-medium">{preview.title}</p>
-            {preview.description && <p className="mt-2 text-left text-sm whitespace-pre-wrap opacity-70">{preview.description}</p>}
-            {preview.due_date && <p className="mt-2 text-xs opacity-60">Due {formatDueDate(preview.due_date)}</p>}
+          <div data-color="yellow" className="note -rotate-1 p-5 break-words">
+            <p className="font-hand text-2xl">{preview.title}</p>
+            {preview.description && <p className="mt-2 text-left text-sm whitespace-pre-wrap">{preview.description}</p>}
+            {preview.due_date && <p className="note-muted mt-2 text-xs">Due {formatDueDate(preview.due_date)}</p>}
           </div>
           {auth.user ? (
             <Respond accept={acceptShare.bind(null, token)} reject={rejectShare.bind(null, token)} />
@@ -93,8 +93,8 @@ async function Share({ params }: { params: Promise<{ token: string }> }) {
 
 export default function SharePage({ params }: { params: Promise<{ token: string }> }) {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-xs flex-col justify-center gap-4 text-center">
-      <h1 className="text-3xl font-semibold">todo-max</h1>
+    <main className="mx-auto flex min-h-dvh w-full max-w-xs flex-col justify-center gap-4 py-10 text-center">
+      <h1 className="font-hand text-4xl font-bold">todo-max</h1>
       <Suspense fallback={<p className="opacity-70">Loading...</p>}>
         <Share params={params} />
       </Suspense>

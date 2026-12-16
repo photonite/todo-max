@@ -1,4 +1,8 @@
+import { isColor, isPaper, type Color, type Paper } from "./notes";
+
 export type TodoFields = {
+  color?: Color;
+  paper?: Paper;
   title: string;
   description: string | null;
   due_date: string | null;
@@ -24,6 +28,9 @@ export function validateTodo(input: {
   title: string;
   description: string;
   dueDate: string;
+  /** Absent leaves it to the database: a random color, plain paper, or unchanged. */
+  color?: string;
+  paper?: string;
 }): ValidationResult {
   const title = input.title.trim();
   if (!title) return { ok: false, error: "Enter a title." };
@@ -38,12 +45,18 @@ export function validateTodo(input: {
   if (input.dueDate && !isCalendarDate(input.dueDate))
     return { ok: false, error: "Enter a valid due date." };
 
+  const { color, paper } = input;
+  if (color !== undefined && !isColor(color)) return { ok: false, error: "Pick one of the colors." };
+  if (paper !== undefined && !isPaper(paper)) return { ok: false, error: "Pick one of the papers." };
+
   return {
     ok: true,
     value: {
       title,
       description: description.trim() ? description : null,
       due_date: input.dueDate || null,
+      ...(color !== undefined && { color }),
+      ...(paper !== undefined && { paper }),
     },
   };
 }

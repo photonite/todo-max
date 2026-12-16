@@ -90,6 +90,7 @@ export function NotificationsBell({
         onClick={toggle}
         aria-expanded={open}
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+        data-tooltip="Notifications"
         className="relative flex size-11 items-center justify-center rounded-md hover:bg-foreground/10"
       >
         <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -104,15 +105,19 @@ export function NotificationsBell({
       </button>
 
       {open && (
-        <div className="absolute right-0 z-10 mt-1 w-72 rounded-xl border border-foreground/15 bg-background p-2 text-sm shadow-lg">
+        <div className="absolute right-0 z-10 mt-1 w-72 rounded-xl border border-foreground/15 bg-surface p-2 text-sm shadow-lg">
           <p className="px-2 py-1 font-medium">Notifications</p>
-          {error && <p role="alert" className="px-2 py-1 text-red-600">Something went wrong. Please try again.</p>}
+          {error && <p role="alert" className="px-2 py-1 text-danger">Something went wrong. Please try again.</p>}
           {notifications.length === 0 ? (
-            <p className="px-2 py-6 text-center opacity-70">Nothing yet</p>
+            <div className="flex flex-col items-center gap-1 px-2 py-6 text-center">
+              <span aria-hidden className="text-3xl">🔕</span>
+              <p className="font-hand text-lg">All quiet</p>
+              <p className="text-xs">When someone joins or finishes something, it shows up here.</p>
+            </div>
           ) : (
             <ul className="max-h-80 overflow-y-auto">
               {notifications.map((n) => (
-                <li key={n.id} data-testid="notification" className={`rounded-lg px-2 py-2 ${n.read_at && !highlighted.has(n.id) ? "opacity-60" : "bg-foreground/5"}`}>
+                <li key={n.id} data-testid="notification" className={`rounded-lg px-2 py-2 ${n.read_at && !highlighted.has(n.id) ? "" : "bg-foreground/10"}`}>
                   {n.todo_id ? (
                     <Link href={`/t/${n.todo_id}`} scroll={false} onClick={() => setOpen(false)} className="-m-2 block min-h-11 rounded-lg p-2 hover:bg-foreground/5">
                       <Body notification={n} />
@@ -130,7 +135,7 @@ export function NotificationsBell({
       {toast && (
         <div role="status" data-testid="toast" className="fixed right-4 bottom-24 z-40 flex max-w-xs items-start gap-3 rounded-xl bg-foreground px-4 py-3 text-sm text-background shadow-lg">
           <span className="break-words">{describeNotification(toast)}</span>
-          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" className="opacity-70">✕</button>
+          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" data-tooltip="Dismiss" data-tooltip-side="left">✕</button>
         </div>
       )}
     </div>

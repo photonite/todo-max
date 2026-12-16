@@ -7,6 +7,8 @@ import {
 } from "../actions";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import type { Todo } from "@/lib/todos/view";
+import { Avatar } from "./avatar";
+import { Checkbox } from "./checkbox";
 import { EmailCombobox } from "./email-combobox";
 
 const button = "rounded-md px-2 py-1 text-sm hover:bg-foreground/10 disabled:opacity-50";
@@ -114,14 +116,14 @@ export function PeoplePanel({
         </li>
         {todo.members.map((m) => (
           <li key={m.id} data-testid="member" className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate">{m.name}</span>
+            <span className="flex min-w-0 items-center gap-2"><Avatar name={m.name} url={m.avatar} /><span className="min-w-0 truncate">{m.name}</span></span>
             {removing === m.id ? (
               <span className="flex items-center gap-1">
-                <button type="button" className={`${button} text-red-600`} disabled={busy} onClick={() => run(() => removeMember(todo.id, m.id))}>Remove</button>
+                <button type="button" className={`${button} text-danger`} disabled={busy} onClick={() => run(() => removeMember(todo.id, m.id))}>Remove</button>
                 <button type="button" className={button} disabled={busy} onClick={() => setRemoving(undefined)}>Keep</button>
               </span>
             ) : (
-              <button type="button" className={button} disabled={busy} aria-label={`Remove ${m.name}`} onClick={() => setRemoving(m.id)}>✕</button>
+              <button type="button" className={button} disabled={busy} aria-label={`Remove ${m.name}`} data-tooltip="Remove" data-tooltip-side="left" onClick={() => setRemoving(m.id)}>✕</button>
             )}
           </li>
         ))}
@@ -130,7 +132,7 @@ export function PeoplePanel({
             <span className="min-w-0 truncate">{i.email}</span>
             <span className="flex shrink-0 items-center gap-1">
               <span className="text-xs opacity-60">{i.declined ? "declined" : "invited"}</span>
-              <button type="button" className={button} disabled={busy} aria-label={`Cancel invite for ${i.email}`} onClick={() => run(() => withdrawInvite(i.id))}>✕</button>
+              <button type="button" className={button} disabled={busy} aria-label={`Cancel invite for ${i.email}`} data-tooltip="Cancel invite" data-tooltip-side="left" onClick={() => run(() => withdrawInvite(i.id))}>✕</button>
             </span>
           </li>
         ))}
@@ -148,7 +150,7 @@ export function PeoplePanel({
             {chips.map((c) => (
               <li key={c} data-testid="chip" className="flex max-w-full items-center gap-1 rounded-full bg-foreground/10 py-0.5 pr-1 pl-2">
                 <span className="truncate">{c}</span>
-                <button type="button" aria-label={`Don't invite ${c}`} className="px-1 opacity-60" onClick={() => setChips(chips.filter((x) => x !== c))}>✕</button>
+                <button type="button" aria-label={`Don't invite ${c}`} data-tooltip="Don't invite" className="px-1 opacity-60" onClick={() => setChips(chips.filter((x) => x !== c))}>✕</button>
                 <input type="hidden" name="email" value={c} />
               </li>
             ))}
@@ -164,11 +166,11 @@ export function PeoplePanel({
           suggestions={suggestions.filter((s) => !chips.includes(s.email))}
           user={user}
         />
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="notify" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+        <label className="flex min-h-11 items-center gap-2">
+          <Checkbox size={22} name="notify" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
           Email them the invitation
         </label>
-        {state.error && <p role="alert" className="text-red-600">{state.error}</p>}
+        {state.error && <p role="alert" className="text-danger">{state.error}</p>}
         <div>
           <button className={button} disabled={pending || (!chips.length && !draft.trim())}>
             {pending ? "Inviting..." : "Invite"}
@@ -191,8 +193,8 @@ export function PeoplePanel({
         <p className="font-medium">Invite link</p>
         <p className="text-xs opacity-70">
           {todo.linkOn
-            ? "On. Anyone with the link can join. It can't be shown again, but you can get a new one, which switches off the old one."
-            : "Off. Create a link that anyone can use to join this todo."}
+            ? "On. Anyone who has the link can join, see everyone's names and the description history, edit the description and tick this done. The link can't be shown again, but a new one switches off the old one."
+            : "Off. A link lets anyone you send it to join this todo: they'll see everyone's names and the description history, and can edit the description and tick it done."}
         </p>
         {todo.linkOn && link && <LinkField path={link} label="Invite link" />}
         <div className="flex flex-wrap gap-1">
@@ -205,7 +207,7 @@ export function PeoplePanel({
         </div>
       </div>
 
-      {error && <p role="alert" className="text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex justify-end">
         <button type="button" className={button} onClick={onClose}>Done</button>
       </div>

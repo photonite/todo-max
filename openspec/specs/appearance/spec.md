@@ -1,0 +1,55 @@
+# appearance Specification
+
+## Purpose
+
+Lets people choose how todo-max looks on their device and keeps the interface comfortable and self-explanatory, including for people who avoid motion or use a keyboard.
+
+## Requirements
+
+### Requirement: Color mode
+The system SHALL offer System, Light and Dark color modes, default to System, and remember the choice on the device. Every screen, including the public ones, SHALL follow it.
+
+#### Scenario: Following the device
+- **WHEN** the mode is System and the device switches to dark
+- **THEN** the app is shown in dark colors
+
+#### Scenario: Overriding the device
+- **WHEN** a user on a light device chooses Dark
+- **THEN** the app is shown in dark colors, and still is after a reload
+
+#### Scenario: No flash
+- **WHEN** a user who chose Dark loads any page
+- **THEN** the page is dark from its first painted frame
+
+#### Scenario: Storage unavailable
+- **WHEN** the browser does not allow the choice to be stored
+- **THEN** the app works and follows the device
+
+### Requirement: Reduced motion
+The system SHALL NOT animate movement, rotation or scaling when the device asks for reduced motion. Every action MUST remain available and give the same result without animation.
+
+#### Scenario: Completing with reduced motion
+- **WHEN** a user who prefers reduced motion marks a todo done
+- **THEN** it is marked done and Undo is offered, with no sliding animation
+
+### Requirement: Tooltips on icon-only controls
+Every control shown as an icon alone SHALL have an accessible name, and SHALL show that name as a tooltip on pointer hover and on keyboard focus. No information needed to use the app SHALL be available only in a tooltip.
+
+#### Scenario: Hover
+- **WHEN** a user rests the pointer on the pushpin control
+- **THEN** a tooltip says "Pin" or "Unpin"
+
+#### Scenario: Keyboard
+- **WHEN** a user moves focus to the notifications control with the keyboard
+- **THEN** a tooltip with its name is shown
+
+#### Scenario: Touch
+- **WHEN** a user taps an icon-only control on a touch screen
+- **THEN** its action runs on the first tap
+
+### Requirement: Readable in both modes
+Text on every note color and paper SHALL meet a contrast ratio of at least 4.5:1 against its background, in light and in dark mode.
+
+#### Scenario: Any note
+- **WHEN** a note of any color and paper is shown in either mode
+- **THEN** its title, description and details meet the contrast ratio

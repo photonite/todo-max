@@ -1,9 +1,20 @@
+import type { Color, Paper } from "./notes";
+
+export type Person = { id: string; name: string; avatar: string | null };
+export type Profiles = Map<string, { name: string; avatar: string | null }>;
+
+export function toProfiles(rows: { id: string; display_name: string; avatar_url: string | null }[]): Profiles {
+  return new Map(rows.map((p) => [p.id, { name: p.display_name, avatar: p.avatar_url }]));
+}
+
 export type Status = "open" | "accepted" | "in_progress" | "done";
 
 export type TodoRow = {
   id: string;
   owner_id: string;
   title: string;
+  color: Color;
+  paper: Paper;
   description: string | null;
   description_version: number;
   due_date: string | null;
@@ -26,6 +37,8 @@ export type TodoRow = {
 export type Todo = {
   id: string;
   title: string;
+  color: Color;
+  paper: Paper;
   description: string | null;
   descriptionVersion: number;
   due_date: string | null;
@@ -33,20 +46,22 @@ export type Todo = {
   created_at: string;
   pinned: boolean;
   role: "owner" | "recipient";
-  ownerName: string;
+  owner: Person;
   /** Current members, in the order they joined. */
-  members: { id: string; name: string }[];
+  members: Person[];
   /** Invites nobody has accepted yet. Only populated for the owner. */
   invites: { id: string; email: string; declined: boolean }[];
   linkOn: boolean;
   history: TodoRow["todo_description_history"];
 };
 
-export function toTodo(row: TodoRow, userId: string, names: Map<string, string>): Todo {
-  const name = (id: string) => names.get(id) ?? "Someone";
+export function toTodo(row: TodoRow, userId: string, profiles: Profiles): Todo {
+  const person = (id: string): Person => ({ id, name: profiles.get(id)?.name ?? "Someone", avatar: profiles.get(id)?.avatar ?? null });
   return {
     id: row.id,
     title: row.title,
+    color: row.color,
+    paper: row.paper,
     description: row.description,
     descriptionVersion: row.description_version,
     due_date: row.due_date,
@@ -54,11 +69,11 @@ export function toTodo(row: TodoRow, userId: string, names: Map<string, string>)
     created_at: row.created_at,
     pinned: row.todo_pins.length > 0,
     role: row.owner_id === userId ? "owner" : "recipient",
-    ownerName: name(row.owner_id),
+    owner: person(row.owner_id),
     members: row.todo_members
       .filter((m) => !m.ended_at)
       .sort((a, b) => a.joined_at.localeCompare(b.joined_at))
-      .map((m) => ({ id: m.user_id, name: name(m.user_id) })),
+      .map((m) => person(m.user_id)),
     invites: row.todo_invites
       .filter((i) => !i.accepted_at && !i.revoked_at)
       .map((i) => ({ id: i.id, email: i.invited_email, declined: !!i.declined_at })),
@@ -76,7 +91,7 @@ function list(names: string[]) {
 export function sharingLabel(todo: Todo, userId: string): string | null {
   if (todo.role === "recipient") {
     const others = todo.members.filter((m) => m.id !== userId).map((m) => m.name);
-    return `From ${todo.ownerName}${others.length ? `, with ${list(others)}` : ""}`;
+    return `From ${todo.owner.name}${others.length ? `, with ${list(others)}` : ""}`;
   }
   if (todo.members.length) return `Shared with ${list(todo.members.map((m) => m.name))}`;
   if (todo.linkOn || todo.invites.some((i) => !i.declined)) return "Waiting for someone to join";
@@ -89,3 +104,17 @@ export function reopenTarget(todo: Pick<Todo, "members">): Status {
 }
 
 export const statusLabels: Record<Status, string> = { open: "Open", accepted: "Accepted", in_progress: "In progress", done: "Done" };
+
+/** A sentence on what the status means for this todo. */
+export function statusHelp(todo: Pick<Todo, "status" | "members">): string {
+  switch (todo.status) {
+    case "open":
+      return todo.members.length ? "Nobody has started this yet." : "Only you are on this so far.";
+    case "accepted":
+      return "People have joined, nobody has started yet.";
+    case "in_progress":
+      return "Someone is working on this.";
+    case "done":
+      return "Finished. Untick it to reopen.";
+  }
+}
