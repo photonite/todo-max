@@ -4,7 +4,9 @@ export type ActivityKind =
   | "accepted" | "joined" | "left" | "removed"
   | "invited" | "withdrew" | "declined"
   | "link_on" | "link_replaced" | "link_off"
-  | "comment_edited" | "comment_deleted";
+  | "comment_edited" | "comment_deleted"
+  | "subtask_added" | "subtask_done" | "subtask_reopened" | "subtask_deleted"
+  | "assigned" | "unassigned";
 
 export type ActivityRow = {
   id: number;
@@ -58,6 +60,17 @@ export function sentence(row: ActivityRow, viewerId: string): string {
       if (!row.subject_name || row.subject_id === row.actor_id) return `${who} deleted a comment`;
       return `${who} deleted ${row.subject_id === viewerId ? "your" : `${row.subject_name}’s`} comment`;
     }
+    // A subtask's title at the time is kept in `next`.
+    case "subtask_added": return `${who} added “${row.next}”`;
+    case "subtask_done": return `${who} finished “${row.next}”`;
+    case "subtask_reopened": return `${who} reopened “${row.next}”`;
+    case "subtask_deleted": return `${who} deleted “${row.next}”`;
+    case "assigned":
+      if (row.subject_id === row.actor_id) return `${who} took this`;
+      return `${who} gave this to ${row.subject_id === viewerId ? "you" : (row.subject_name ?? "someone")}`;
+    case "unassigned":
+      if (row.subject_id === row.actor_id) return `${who} dropped this`;
+      return `${who} took this off ${row.subject_id === viewerId ? "you" : (row.subject_name ?? "someone")}`;
   }
 }
 
@@ -74,10 +87,8 @@ export function hasEarlierText(rows: Pick<ActivityRow, "kind" | "previous">[]) {
   return rows.some((r) => r.kind === "renamed" || r.kind === "description" || (r.kind === "comment_edited" && r.previous !== null));
 }
 
-/** What the owner is told before letting someone in, or null if there is nothing to warn about. */
-export function sharingWarning(earlierText: boolean, comments: boolean) {
-  if (earlierText && comments) return "Anyone who joins can see earlier comments and past edits, including deleted text.";
-  if (comments) return "Anyone who joins can see the earlier comments.";
-  if (earlierText) return "Anyone who joins can see past edits, including deleted text.";
-  return null;
+/** What the inviter is told before letting someone in. */
+export function sharingWarning(earlierText: boolean) {
+  const base = "People you invite will see who is on this, what has been said so far, and everything under it, including subtasks added later.";
+  return earlierText ? `${base} That includes past edits and deleted text.` : base;
 }

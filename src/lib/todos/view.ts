@@ -25,6 +25,19 @@ export type TodoRow = {
   /** RLS returns these to the owner only. */
   todo_invites: { id: string; invited_email: string; accepted_at: string | null; declined_at: string | null; revoked_at: string | null }[];
   todo_links: { revoked_at: string | null }[];
+  todo_assignees: { user_id: string }[];
+  /** RLS returns these to people who manage the todo only. */
+  todo_invite_assignees?: { invite_id: string }[];
+};
+
+/** A row of `todo_overview()`: what RLS alone can't say about a todo. */
+export type OverviewRow = {
+  todo_id: string;
+  /** Null for a top-level todo, and equally for a subtask whose parent the caller can't see. */
+  parent_id: string | null;
+  /** Everyone on the todo, including people who are on it through a todo above it. */
+  people: string[];
+  manages: boolean;
 };
 
 export type Todo = {
@@ -45,11 +58,62 @@ export type Todo = {
   /** Invites nobody has accepted yet. Only populated for the owner. */
   invites: { id: string; email: string; declined: boolean }[];
   linkOn: boolean;
+  parentId: string | null;
+  /** Everyone on the todo: its owner, then the rest. */
+  people: Person[];
+  /** Whether the viewer can rename, delete and invite. */
+  manages: boolean;
+  assignees: Person[];
+  /** Pending invites, to this todo or one above it, that it can be assigned to. Only for people who can see them. */
+  invitees: { id: string; email: string; assigned: boolean }[];
+  /** Direct subtasks. */
+  subtasks: { done: number; total: number };
 };
 
-export function toTodo(row: TodoRow, userId: string, profiles: Profiles): Todo {
+export function toTodos(rows: TodoRow[], overview: OverviewRow[], userId: string, profiles: Profiles): Todo[] {
+  const byId = new Map(overview.map((o) => [o.todo_id, o]));
+  const counts = new Map<string, { done: number; total: number }>();
+  for (const row of rows) {
+    const parent = byId.get(row.id)?.parent_id;
+    if (!parent) continue;
+    const count = counts.get(parent) ?? { done: 0, total: 0 };
+    counts.set(parent, { done: count.done + Number(row.status === "done"), total: count.total + 1 });
+  }
+  const rowById = new Map(rows.map((row) => [row.id, row]));
+  const invitees = (row: TodoRow) => {
+    const assigned = new Set(row.todo_invite_assignees?.map((a) => a.invite_id));
+    const found: Todo["invitees"] = [];
+    for (let at: TodoRow | undefined = row; at; at = rowById.get(byId.get(at.id)?.parent_id ?? "")) {
+      for (const i of at.todo_invites) if (!i.accepted_at && !i.revoked_at && !i.declined_at) found.push({ id: i.id, email: i.invited_email, assigned: assigned.has(i.id) });
+    }
+    return found;
+  };
+  return rows.map((row) => ({ ...toTodo(row, userId, profiles, byId.get(row.id)), invitees: invitees(row), subtasks: counts.get(row.id) ?? { done: 0, total: 0 } }));
+}
+
+/** How many todos are under this one, at every level. */
+export function countBelow(todos: Pick<Todo, "id" | "parentId">[], id: string): number {
+  return todos.filter((t) => t.parentId === id).reduce((n, t) => n + 1 + countBelow(todos, t.id), 0);
+}
+
+export function toTodo(row: TodoRow, userId: string, profiles: Profiles, overview?: OverviewRow): Todo {
   const person = (id: string): Person => ({ id, name: profiles.get(id)?.name ?? "Someone", avatar: profiles.get(id)?.avatar ?? null });
+  const members = row.todo_members
+    .filter((m) => !m.ended_at)
+    .sort((a, b) => a.joined_at.localeCompare(b.joined_at))
+    .map((m) => person(m.user_id));
+  const direct = [row.owner_id, ...members.map((m) => m.id)];
+  const inherited = (overview?.people ?? [])
+    .filter((id) => !direct.includes(id))
+    .map(person)
+    .sort((a, b) => a.name.localeCompare(b.name));
   return {
+    parentId: overview?.parent_id ?? null,
+    people: [person(row.owner_id), ...members, ...inherited],
+    manages: overview?.manages ?? row.owner_id === userId,
+    assignees: row.todo_assignees.map((a) => person(a.user_id)).sort((a, b) => a.name.localeCompare(b.name)),
+    invitees: [],
+    subtasks: { done: 0, total: 0 },
     id: row.id,
     title: row.title,
     color: row.color,
@@ -62,10 +126,7 @@ export function toTodo(row: TodoRow, userId: string, profiles: Profiles): Todo {
     pinned: row.todo_pins.length > 0,
     role: row.owner_id === userId ? "owner" : "recipient",
     owner: person(row.owner_id),
-    members: row.todo_members
-      .filter((m) => !m.ended_at)
-      .sort((a, b) => a.joined_at.localeCompare(b.joined_at))
-      .map((m) => person(m.user_id)),
+    members,
     invites: row.todo_invites
       .filter((i) => !i.accepted_at && !i.revoked_at)
       .map((i) => ({ id: i.id, email: i.invited_email, declined: !!i.declined_at })),

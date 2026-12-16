@@ -97,7 +97,7 @@ When a todo has comments, or its activity contains earlier text from a descripti
 - **THEN** no warning is shown
 
 ### Requirement: Invite people by email
-The system SHALL let the owner invite any number of email addresses to a todo, at once or over time. Each invite has its own unguessable URL that only its address can accept. Only the owner can invite.
+The system SHALL let the owner invite any number of email addresses to a todo, at once or over time. Each invite has its own unguessable URL that only its address can accept. Only the owner can invite, except that the owner of any todo above a subtask can also invite to the subtask.
 
 #### Scenario: Several addresses
 - **WHEN** the owner invites `sam@example.com` and `mia@example.com` to the same todo
@@ -123,8 +123,12 @@ The system SHALL let the owner invite any number of email addresses to a todo, a
 - **WHEN** a member or any other user tries to invite someone to the todo
 - **THEN** no invite is created
 
+#### Scenario: Parent owner invites to a member's subtask
+- **WHEN** Alaa owns a todo, Sam added a subtask to it, and Alaa invites an address to that subtask
+- **THEN** the invite is created
+
 ### Requirement: Reusable invite link
-The system SHALL let the owner turn on one invite link per todo that any number of people can join through until the owner turns it off. The link's URL is shown when it is created and is not retrievable later.
+The system SHALL let the owner turn on one invite link per todo that any number of people can join through until it is turned off. For a subtask, the owner of any todo above it can also create, replace and turn off the link. The link's URL is shown when it is created and is not retrievable later.
 
 #### Scenario: Several people join
 - **WHEN** two different users accept the same active link
@@ -204,7 +208,7 @@ A member SHALL be able to read the todo, change its status and edit its descript
 - **THEN** that person is still a member
 
 ### Requirement: Group progress
-A shared todo SHALL have one status for everyone. Any member can move it from `accepted` to `in_progress`; the owner or any member can mark it `done`; the owner or any member can reopen it. A reopened todo that has members becomes `accepted`, except that undoing a completion restores the previous status as defined by the `todos` capability.
+A shared top-level todo SHALL have one status for everyone. Any member can move it from `accepted` to `in_progress`; the owner or any member can mark it `done`; the owner or any member can reopen it. A reopened todo that has members becomes `accepted`, except that undoing a completion restores the previous status as defined by the `todos` capability.
 
 #### Scenario: A member starts work
 - **WHEN** any member starts an `accepted` todo
@@ -219,7 +223,7 @@ A shared todo SHALL have one status for everyone. Any member can move it from `a
 - **THEN** its status becomes `accepted`
 
 #### Scenario: Owner cannot start
-- **WHEN** the owner requests `in_progress` on a shared todo
+- **WHEN** an owner who is not assigned it requests `in_progress` on a shared todo
 - **THEN** the status is unchanged
 
 #### Scenario: Invalid transition
@@ -324,3 +328,25 @@ The system SHALL show everyone on a todo as a stack of their photos on its note,
 #### Scenario: Closing
 - **WHEN** the details are open and the user presses Escape outside a text field
 - **THEN** the details close and the note stays open
+
+### Requirement: Progress on a subtask
+A subtask SHALL be `open`, `in_progress` or `done`, and anyone on it can move it between them. It MUST NOT become `accepted`, whoever joins or leaves.
+
+#### Scenario: Starting a subtask
+- **WHEN** anyone on an `open` subtask starts it
+- **THEN** its status becomes `in_progress`
+
+#### Scenario: Reopening a subtask
+- **WHEN** anyone on a `done` subtask reopens it
+- **THEN** its status becomes `open`
+
+#### Scenario: Someone joins
+- **WHEN** a person accepts an invite to an `open` subtask
+- **THEN** its status stays `open`
+
+### Requirement: An assigned owner can start
+The owner of a shared top-level todo SHALL be able to start it while they are one of its assignees.
+
+#### Scenario: Owner assigned
+- **WHEN** an owner who has assigned their shared `accepted` todo to themselves starts it
+- **THEN** its status becomes `in_progress`

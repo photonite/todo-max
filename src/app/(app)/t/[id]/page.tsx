@@ -4,8 +4,9 @@ import { requireUser } from "@/lib/auth";
 import { ACTIVITY_COLUMNS, type ActivityRow } from "@/lib/todos/activity";
 import { TODO_COLUMNS } from "@/lib/todos/query";
 import { COMMENT_COLUMNS, type CommentRow } from "@/lib/todos/timeline";
-import { toProfiles, toTodo, type TodoRow } from "@/lib/todos/view";
+import { countBelow, toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos/view";
 import { TodoScreen } from "../../../_components/todo-screen";
+import { Icon } from "../../../_components/icon";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -13,7 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function NotAvailable() {
   return (
     <div data-testid="not-available" className="note-lift m-auto flex w-full max-w-sm flex-col items-center gap-3 px-6 py-16 text-center lg:rounded-2xl lg:bg-surface lg:py-10">
-      <span aria-hidden className="text-5xl">🗒️</span>
+      <Icon e="🗒️" className="text-5xl" />
       <p className="font-hand text-2xl">This todo isn&apos;t available.</p>
       <p className="text-sm">It may have been deleted, or it isn&apos;t shared with you.</p>
       <Link href="/" scroll={false} className="flex min-h-11 items-center underline">Back to your todos</Link>
@@ -26,21 +27,25 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, user } = await requireUser();
   if (!UUID.test(id)) return <NotAvailable />;
 
-  const [{ data, error }, profiles, contacts, activity, comments] = await Promise.all([
-    supabase.from("todos").select(TODO_COLUMNS).eq("id", id).maybeSingle(),
+  // All of them: the screen also shows the todo's subtasks, their counts and its parent's name.
+  const [{ data, error }, overview, profiles, contacts, activity, comments] = await Promise.all([
+    supabase.from("todos").select(TODO_COLUMNS),
+    supabase.rpc("todo_overview"),
     supabase.from("profiles").select("id, display_name, avatar_url"),
     supabase.from("invite_contacts").select("canonical, email").order("last_invited_at", { ascending: false }),
     supabase.from("todo_activity").select(ACTIVITY_COLUMNS).eq("todo_id", id).order("id", { ascending: false }),
     supabase.from("todo_entries").select(COMMENT_COLUMNS).eq("todo_id", id).is("deleted_at", null),
   ]);
-  if (error || profiles.error || contacts.error || activity.error || comments.error) throw new Error("Couldn't load this todo.");
-  if (!data) return <NotAvailable />;
-
+  if (error || overview.error || profiles.error || contacts.error || activity.error || comments.error) throw new Error("Couldn't load this todo.");
   const people = toProfiles(profiles.data);
-  const todo = toTodo(data as TodoRow, user.id, people);
+  const todos = toTodos(data as TodoRow[], overview.data as OverviewRow[], user.id, people);
+  const todo = todos.find((t) => t.id === id.toLowerCase());
+  if (!todo) return <NotAvailable />;
+  const parent = todos.find((t) => t.id === todo.parentId);
+  const subtasks = todos.filter((t) => t.parentId === todo.id).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   // Without generated types the client assumes an embed is a list; this one is to-one.
   const rows = activity.data as unknown as ActivityRow[];
-  return <TodoScreen key={id} todo={todo} activity={rows} comments={comments.data as CommentRow[]} avatars={people} suggestions={contacts.data} user={{ id: user.id, email: user.email ?? "" }} />;
+  return <TodoScreen key={id} todo={todo} parent={parent ? { id: parent.id, title: parent.title } : null} subtasks={subtasks} below={countBelow(todos, todo.id)} activity={rows} comments={comments.data as CommentRow[]} avatars={people} suggestions={contacts.data} user={{ id: user.id, email: user.email ?? "" }} />;
 }
 
 export default function TodoPage({ params }: { params: Promise<{ id: string }> }) {

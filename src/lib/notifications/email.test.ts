@@ -12,13 +12,15 @@ const kinds: [NotificationKind, string][] = [
   ["reopened_by_owner", "Sam reopened “book the flights”"],
   ["revoked", "Sam stopped sharing “book the flights” with you"],
   ["deleted", "Sam deleted “book the flights”"],
+  ["subtask_added", "Sam added the subtask “book the flights”"],
+  ["assigned", "Sam gave you “book the flights”"],
 ];
 
 test.each(kinds)("copy for %s", (kind, expected) => {
   expect(describeNotification({ kind, actor_name: "Sam", todo_title: "book the flights" })).toBe(expected);
 });
 
-describe.each(["invite_declined", "done_by_recipient", "reopened_by_owner"] as const)("email for %s", (kind) => {
+describe.each(["invite_declined", "done_by_recipient", "reopened_by_owner", "done_by_owner", "assigned"] as const)("email for %s", (kind) => {
   const n = { kind, actor_name: "Sam", todo_id: "todo-1", todo_title: "book the flights" };
 
   test("contains the actor, title and app link", () => {

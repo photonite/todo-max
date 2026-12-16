@@ -9,7 +9,9 @@ export type NotificationKind =
   | "reopened_by_owner"
   | "revoked"
   | "deleted"
-  | "commented";
+  | "commented"
+  | "subtask_added"
+  | "assigned";
 
 export type Notification = {
   id: number;
@@ -36,6 +38,8 @@ const phrases: Record<Exclude<NotificationKind, "commented">, (actor: string, ti
   reopened_by_owner: (a, t) => `${a} reopened “${t}”`,
   revoked: (a, t) => `${a} stopped sharing “${t}” with you`,
   deleted: (a, t) => `${a} deleted “${t}”`,
+  subtask_added: (a, t) => `${a} added the subtask “${t}”`,
+  assigned: (a, t) => `${a} gave you “${t}”`,
 };
 
 type Described = Pick<Notification, "kind" | "actor_name" | "todo_title"> & Partial<Pick<Notification, "comment_count" | "actor_names">>;

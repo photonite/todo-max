@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { changedText, hasEarlierText, sentence, type ActivityKind, type ActivityRow } from "./activity";
+import { changedText, hasEarlierText, sentence, sharingWarning, type ActivityKind, type ActivityRow } from "./activity";
 
 const row = (kind: ActivityKind, over: Partial<ActivityRow> = {}): ActivityRow => ({
   id: 1, kind, actor_id: "alaa", actor_name: "Alaa", subject_id: null, subject_name: null,
@@ -68,4 +68,40 @@ test("hasEarlierText", () => {
   expect(hasEarlierText([row("created"), row("done")])).toBe(false);
   expect(hasEarlierText([row("renamed")])).toBe(true);
   expect(hasEarlierText([row("description")])).toBe(true);
+});
+
+describe("subtasks and assignment", () => {
+  test.each<[ActivityKind, string]>([
+    ["subtask_added", "Alaa added “book flights”"],
+    ["subtask_done", "Alaa finished “book flights”"],
+    ["subtask_reopened", "Alaa reopened “book flights”"],
+    ["subtask_deleted", "Alaa deleted “book flights”"],
+  ])("%s", (kind, text) => {
+    expect(sentence(row(kind, { next: "book flights" }), "sam")).toBe(text);
+    expect(sentence(row(kind, { next: "book flights" }), "alaa")).toBe(text.replace("Alaa", "You"));
+    expect(changedText(row(kind, { next: "book flights" }))).toBeNull();
+  });
+
+  test.each<[ActivityKind, Partial<ActivityRow>, string, string]>([
+    ["assigned", { subject_id: "alaa", subject_name: "Alaa" }, "sam", "Alaa took this"],
+    ["assigned", { subject_id: "alaa", subject_name: "Alaa" }, "alaa", "You took this"],
+    ["assigned", { subject_id: "mia", subject_name: "Mia" }, "sam", "Alaa gave this to Mia"],
+    ["assigned", { subject_id: "mia", subject_name: "Mia" }, "mia", "Alaa gave this to you"],
+    ["assigned", { subject_id: "mia", subject_name: "Mia" }, "alaa", "You gave this to Mia"],
+    ["unassigned", { subject_id: "alaa", subject_name: "Alaa" }, "sam", "Alaa dropped this"],
+    ["unassigned", { subject_id: "mia", subject_name: "Mia" }, "sam", "Alaa took this off Mia"],
+    ["unassigned", { subject_id: "mia", subject_name: "Mia" }, "mia", "Alaa took this off you"],
+  ])("%s %o seen by %s", (kind, over, viewer, text) => {
+    expect(sentence(row(kind, over), viewer)).toBe(text);
+  });
+});
+
+describe("sharingWarning", () => {
+  test("always says what a new person will see", () => {
+    expect(sharingWarning(false)).toContain("including subtasks added later");
+    expect(sharingWarning(false)).not.toContain("deleted text");
+  });
+  test("mentions past edits when there are some", () => {
+    expect(sharingWarning(true)).toContain("past edits and deleted text");
+  });
 });

@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { addComment, deleteComment, editComment, markCommentsRead } from "../actions";
+import { addComment, addSubtask, deleteComment, editComment, markCommentsRead } from "../actions";
 import { EmojiPicker } from "./emoji-picker";
 import { useUnsaved } from "./unsaved";
 import { changedText, sentence, type ActivityRow } from "@/lib/todos/activity";
 import { isBlank, timeline, tokenize, type CommentRow, type TimelineItem } from "@/lib/todos/timeline";
 import type { Profiles } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
-import { iconButton, quiet, smallIconButton } from "./buttons";
+import { iconButton, smallIconButton } from "./buttons";
 import { Rich } from "./rich";
+import { Icon, type IconName } from "./icon";
 
 const FIRST = 5;
 const PAGE = 10;
@@ -35,7 +36,7 @@ function Body({ text }: { text: string }) {
           <a key={i} href={t.href} target="_blank" rel="noopener noreferrer" className="underline">{t.text}</a>
         ) : (
           <a key={i} href={t.href} target="_blank" rel="noopener noreferrer" data-testid="file-chip" className="inline-flex items-center gap-1 rounded-md border border-foreground/25 px-1.5 align-baseline text-sm hover:bg-foreground/10">
-            <span aria-hidden>{{ "Google Doc": "📝", "Google Sheet": "📊", "Google Slides": "📽️", "Google Drive": "📁" }[t.label]}</span>
+            <Icon e={({ "Google Doc": "📝", "Google Sheet": "📊", "Google Slides": "📽️", "Google Drive": "📁" } as const)[t.label]} />
             {t.label}
           </a>
         ),
@@ -44,24 +45,42 @@ function Body({ text }: { text: string }) {
   );
 }
 
+const eventIcons: Record<ActivityRow["kind"], IconName> = {
+  created: "✨", renamed: "✏️", due_date: "📅", description: "📝",
+  started: "✍️", done: "✅", reopened: "🔄", undone: "🔄",
+  accepted: "🤝", joined: "🤝", left: "👋", removed: "🚫",
+  invited: "✉️", withdrew: "✖️", declined: "🚫",
+  link_on: "🔗", link_replaced: "🔗", link_off: "🔗",
+  comment_edited: "💬", comment_deleted: "💬",
+  subtask_added: "➕", subtask_done: "✅", subtask_reopened: "🔄", subtask_deleted: "🗑️",
+  assigned: "🎯", unassigned: "🎯",
+};
+
 function Event({ row, userId }: { row: ActivityRow; userId: string }) {
   const text = changedText(row);
+  const line = (
+    <>
+      <span>{sentence(row, userId)}</span>
+      <time className="ml-1 opacity-75" dateTime={row.created_at} suppressHydrationWarning>{when(row.created_at)}</time>
+    </>
+  );
   return (
     <li data-testid="activity-entry" data-kind={row.kind} className="note-muted flex gap-2 text-xs">
-      <span aria-hidden className="flex w-7 shrink-0 justify-center">·</span>
+      <span className="flex w-7 shrink-0 justify-center text-sm leading-4"><Icon e={eventIcons[row.kind]} /></span>
       <div className="min-w-0 flex-1">
-        <p className="break-words">
-          <span>{sentence(row, userId)}</span>
-          <time className="ml-1 opacity-75" dateTime={row.created_at} suppressHydrationWarning>{when(row.created_at)}</time>
-        </p>
-        {text && (
-          <details>
-            <summary className="flex min-h-8 w-fit cursor-pointer items-center underline">Show changes</summary>
-            <div className="rounded-md bg-foreground/5 p-2 break-words">
+        {text ? (
+          <details className="group">
+            <summary className="cursor-pointer list-none rounded break-words [&::-webkit-details-marker]:hidden">
+              {line}
+              <span aria-hidden className="ml-1 inline-block motion-safe:transition-transform group-open:rotate-90">›</span>
+            </summary>
+            <div className="mt-1 rounded-md bg-foreground/5 p-2 break-words">
               <p className="whitespace-pre-wrap line-through">{text.previous}</p>
               <p className="mt-1 whitespace-pre-wrap">{text.next}</p>
             </div>
           </details>
+        ) : (
+          <p className="break-words">{line}</p>
         )}
       </div>
     </li>
@@ -115,10 +134,10 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
             </div>
             <div className={`flex -space-x-2 ${mine ? "justify-end" : ""}`}>
               <button type="button" className={smallIconButton} disabled={pending || isBlank(draft)} aria-label="Save" data-tooltip="Save" onClick={save}>
-                <span aria-hidden>✅</span>
+                <Icon e="✅" />
               </button>
               <button type="button" className={smallIconButton} disabled={pending} aria-label="Cancel" data-tooltip="Cancel" onClick={() => onEditing(false)}>
-                <span aria-hidden>✖️</span>
+                <Icon e="✖️" />
               </button>
             </div>
           </div>
@@ -138,11 +157,11 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
             <span data-testid="comment-actions" className="-my-1.5 flex -space-x-2 motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
               {mine && (
                 <button type="button" className={smallIconButton} aria-label="Edit comment" data-tooltip="Edit" onClick={() => { setDraft(comment.body); setError(undefined); onEditing(true); }}>
-                  <span aria-hidden>✏️</span>
+                  <Icon e="✏️" />
                 </button>
               )}
               <button type="button" className={smallIconButton} aria-label="Delete comment" data-tooltip="Delete" onClick={() => { setError(undefined); setDeleting(true); }}>
-                <span aria-hidden>🗑️</span>
+                <Icon e="🗑️" />
               </button>
             </span>
           )}
@@ -150,10 +169,10 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
             <span className="-my-1.5 flex items-center -space-x-2">
               <span className="pr-3 text-xs">Delete?</span>
               <button type="button" className={smallIconButton} disabled={pending} aria-label="Confirm" data-tooltip="Yes, delete" onClick={() => run(() => deleteComment(comment.id))}>
-                <span aria-hidden>✅</span>
+                <Icon e="✅" />
               </button>
               <button type="button" className={smallIconButton} disabled={pending} aria-label="Cancel" data-tooltip="Cancel" onClick={() => setDeleting(false)}>
-                <span aria-hidden>✖️</span>
+                <Icon e="✖️" />
               </button>
             </span>
           )}
@@ -166,6 +185,7 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
 
 function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolean; onPosted: () => void }) {
   const [text, setText] = useState("");
+  const [subtask, setSubtask] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const input = useRef<HTMLTextAreaElement>(null);
@@ -176,12 +196,12 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
     setError(undefined);
     startTransition(async () => {
       try {
-        const result = await addComment(todoId, text);
+        const result = await (subtask ? addSubtask : addComment)(todoId, text);
         if (result.error) return setError(result.error);
         setText("");
-        onPosted();
+        if (!subtask) onPosted();
       } catch {
-        setError("Couldn't post your comment. Please try again.");
+        setError(subtask ? "Couldn't add the subtask. Please try again." : "Couldn't post your comment. Please try again.");
       }
     });
   }
@@ -195,21 +215,28 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
   return (
     <div className="mt-4" hidden={hidden}>
       <div className="flex items-end gap-1">
+        <button type="button" className={`${iconButton} ${subtask ? "before:bg-foreground/10" : "opacity-60"}`} aria-label="Subtask" aria-pressed={subtask} data-tooltip={subtask ? "Write a comment instead" : "Add a subtask"} onClick={() => { setSubtask(!subtask); setError(undefined); input.current?.focus(); }}>
+          <Icon e="☑️" />
+        </button>
         <textarea
           ref={input}
           rows={1}
-          aria-label="Write a comment"
-          placeholder="Write something…"
+          aria-label={subtask ? "New subtask" : "Write a comment"}
+          placeholder={subtask ? "Name the subtask…" : "Write something…"}
           className={field}
           value={text}
           readOnly={pending}
           onChange={(e) => change(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send();
+            // A title is one line, so Enter adds it.
+            if (e.key === "Enter" && (subtask || e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              send();
+            }
           }}
         />
         <EmojiPicker input={input} onChange={change} />
-        <button type="button" className={iconButton} aria-label="Send" data-tooltip="Send" disabled={pending || isBlank(text)} onClick={send}>
+        <button type="button" className={iconButton} aria-label={subtask ? "Add subtask" : "Send"} data-tooltip={subtask ? "Add subtask" : "Send"} disabled={pending || isBlank(text)} onClick={send}>
           <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20.5 3.8 3.6 10.3l6.6 3 3.1 6.9 7.2-16.4ZM10.4 13.2l4.3-4" />
           </svg>
@@ -276,14 +303,14 @@ export function Timeline({
     <section data-testid="activity" aria-label="Activity" className="rounded-xl bg-foreground/5 p-4 text-sm">
       {children}
       {items.length > FIRST && (
-        <div className="mb-2 flex gap-2">
+        <div className="mb-1 flex justify-center gap-4">
           {older > 0 && (
-            <button type="button" className={`${quiet} note-muted flex-1`} onClick={() => setShown(shown + older)}>
+            <button type="button" className="note-muted min-h-8 px-1 text-xs underline-offset-2 hover:underline" onClick={() => setShown(shown + older)}>
               Show {older} older
             </button>
           )}
           {shown > FIRST && (
-            <button type="button" className={`${quiet} note-muted flex-1`} onClick={() => setShown(FIRST)}>
+            <button type="button" className="note-muted min-h-8 px-1 text-xs underline-offset-2 hover:underline" onClick={() => setShown(FIRST)}>
               Show less
             </button>
           )}

@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { primary, secondary } from "./buttons";
-import { CloseTodo, RESET_TODO } from "./close-todo";
+import { CloseTo, CloseTodo, RESET_TODO } from "./close-todo";
 import { CompletionProvider } from "./completion";
 import { Sheet, useSheet } from "./sheet";
 import { hasUnsaved } from "./unsaved";
@@ -21,16 +21,30 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
   const [asking, setAsking] = useSheet();
   const [closing, setClosing] = useState(false);
   if (closing && !open) setClosing(false);
+  const destination = useRef("/");
+  const setDestination = useCallback((href: string) => {
+    destination.current = href;
+  }, []);
 
+  // Clicking outside a note puts it away altogether, however deep it is.
+  const toBoard = useRef(false);
   const leave = useCallback(() => {
     setAsking(false);
     window.dispatchEvent(new Event(RESET_TODO));
-    const go = () => router.push("/", { scroll: false });
+    const href = toBoard.current ? "/" : destination.current;
+    const go = () => router.push(href, { scroll: false });
+    // Going up to the parent swaps one note for another: there is nothing to animate away.
+    if (href !== "/") return go();
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
     setClosing(true);
     setTimeout(go, CLOSING_MS);
   }, [router, setAsking]);
-  const close = useCallback(() => (hasUnsaved() ? setAsking(true) : leave()), [leave, setAsking]);
+  const request = useCallback((board: boolean) => {
+    toBoard.current = board;
+    if (hasUnsaved()) setAsking(true);
+    else leave();
+  }, [leave, setAsking]);
+  const close = useCallback(() => request(false), [request]);
 
   useEffect(() => {
     function onBeforeUnload(e: BeforeUnloadEvent) {
@@ -63,11 +77,13 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
       <aside
         data-testid="detail"
         onClick={(e) => {
-          if (e.target === e.currentTarget) close();
+          if (e.target === e.currentTarget) request(true);
         }}
         className={open ? `${closing ? "detail-closing " : ""}fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-background lg:flex lg:items-start lg:justify-center lg:bg-black/45 lg:px-4 lg:py-16` : "hidden"}
       >
-        <CloseTodo value={close}>{children}</CloseTodo>
+        <CloseTo value={setDestination}>
+          <CloseTodo value={close}>{children}</CloseTodo>
+        </CloseTo>
       </aside>
       {asking && (
         <Sheet title="Leave without saving?" onClose={() => setAsking(false)}>

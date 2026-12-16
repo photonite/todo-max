@@ -13,7 +13,7 @@ const sections: { title: string; items: string[] }[] = [
     items: [
       "From your Google account when you sign in: your name, email address and the address of your profile photo.",
       "What you write: todo titles, descriptions, comments, due dates, and each note's color and paper.",
-      "What happens on a todo: its status, who is on it, what you have pinned, and notifications for you.",
+      "What happens on a todo: its status, who is on it, who it is assigned to, its subtasks, what you have pinned, and notifications for you.",
       "Invitations you create, including the email address you invite. Invite links are stored only as a one-way hash.",
       "When you send an invitation email, a record that you sent one, so we can limit how many are sent per day.",
     ],
@@ -25,6 +25,8 @@ const sections: { title: string; items: string[] }[] = [
       "Everyone who joins a todo can see its title, description and due date, and the names and profile photos of everyone on it. They cannot see your email address or who else you have invited.",
       "Everyone on a todo can see its activity: who created it, joined, left, was removed, started or finished it, and when. It keeps earlier titles and descriptions, including text that was since deleted. This includes people who join later, who will also see the names of people who left before them.",
       "Everyone on a todo can see its comments, including people who join later. You can edit or delete your own comments, and the todo's owner can delete any of them. When a comment is edited, what it said before stays visible in the activity until the comment is deleted.",
+      "A todo can have subtasks. Everyone on a todo is also on everything under it, including subtasks added later, and can see who each of them is assigned to.",
+      "Someone invited only to a subtask sees that subtask, its people, comments and activity, and everything under it, including what is added later. They are not shown the todos above it or beside it, or that there are any.",
       "Activity shows that an invitation was sent or declined, but only the todo's owner sees the address it was sent to.",
       "Anyone who opens an active invite link can see the todo's title and the owner's name before signing in, and its description and due date after signing in.",
       "An invitation email contains your name and the invite link.",

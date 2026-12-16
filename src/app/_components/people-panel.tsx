@@ -6,12 +6,12 @@ import { primary, quiet, secondary, smallIconButton } from "./buttons";
 
 import { useActionState, useState, useTransition } from "react";
 import {
-  invitePeople, removeMember, replaceLink, turnOffLink, withdrawInvite,
+  invitePeople, replaceLink, turnOffLink, withdrawInvite,
   type InviteResult, type InviteState,
 } from "../actions";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import type { Todo } from "@/lib/todos/view";
-import { Avatar } from "./avatar";
+import { PeopleList } from "./assign";
 import { Checkbox } from "./checkbox";
 import { EmailCombobox } from "./email-combobox";
 
@@ -60,14 +60,16 @@ function LinkField({ path, label }: { path: string; label: string }) {
 
 export function PeoplePanel({
   todo,
+  userId,
   warning,
   suggestions,
   user,
   onClose,
 }: {
   todo: Todo;
-  /** Whether the activity holds titles or descriptions that have since changed. */
-  warning: string | null;
+  userId: string;
+  /** What someone who is invited will be able to see. */
+  warning: string;
   suggestions: Suggestion[];
   user: string;
   onClose: () => void;
@@ -77,7 +79,6 @@ export function PeoplePanel({
   const [notify, setNotify] = useState(true);
   const [error, setError] = useState<string>();
   const [link, setLink] = useState<string>();
-  const [removing, setRemoving] = useState<string>();
   const [busy, startTransition] = useTransition();
   useUnsaved(() => chips.length > 0 || draft.trim() !== "");
   const [state, action, pending] = useActionState(async (prev: InviteState, form: FormData) => {
@@ -108,7 +109,6 @@ export function PeoplePanel({
     startTransition(async () => {
       try {
         await fn();
-        setRemoving(undefined);
       } catch (e) {
         if (e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT")) throw e;
         setError("Something went wrong. Please try again.");
@@ -118,20 +118,8 @@ export function PeoplePanel({
 
   return (
     <div data-testid="people" className="flex flex-col gap-2 text-[13px]">
+      <PeopleList todo={todo} userId={userId} />
       <ul className="flex flex-col empty:hidden">
-        {todo.members.map((m) => (
-          <li key={m.id} data-testid="member" className="flex items-center justify-between gap-2">
-            <span className="flex min-w-0 items-center gap-2"><Avatar name={m.name} url={m.avatar} /><span className="min-w-0 truncate">{m.name}</span></span>
-            {removing === m.id ? (
-              <span className="flex items-center gap-1">
-                <button type="button" className={`${secondary} text-danger`} disabled={busy} onClick={() => run(() => removeMember(todo.id, m.id))}>Remove</button>
-                <button type="button" className={secondary} disabled={busy} onClick={() => setRemoving(undefined)}>Keep</button>
-              </span>
-            ) : (
-              <button type="button" className={smallIconButton} disabled={busy} aria-label={`Remove ${m.name}`} data-tooltip="Remove" onClick={() => setRemoving(m.id)}>✕</button>
-            )}
-          </li>
-        ))}
         {todo.invites.map((i) => (
           <li key={i.id} data-testid="invite" className="flex items-center justify-between gap-2">
             <span className="min-w-0 truncate">{i.email}</span>
@@ -143,11 +131,9 @@ export function PeoplePanel({
         ))}
       </ul>
 
-      {warning && (
-        <p data-testid="activity-warning" className="rounded-md bg-amber-500/15 px-2 py-1 text-xs">
-          {warning}
-        </p>
-      )}
+      <p data-testid="activity-warning" className="rounded-md bg-amber-500/15 px-2 py-1 text-xs">
+        {warning}
+      </p>
 
       <form action={action} noValidate className="flex flex-col">
         {chips.length > 0 && (

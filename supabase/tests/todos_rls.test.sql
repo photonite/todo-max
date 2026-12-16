@@ -17,7 +17,7 @@ select throws_ok($$update public.todos set title = '   '$$, '23514', null, 'blan
 select throws_ok($$update public.todos set description = repeat('a', 2001)$$, '23514', null, 'long description rejected');
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
-select is_empty($$select * from public.todos where id = '10000000-0000-0000-0000-000000000001'$$, 'B cannot read A''s todo');
+select is_empty($$select id from public.todos where id = '10000000-0000-0000-0000-000000000001'$$, 'B cannot read A''s todo');
 select is_empty($$update public.todos set title = 'hacked' returning id$$, 'B cannot update A''s todo');
 select is_empty($$delete from public.todos returning id$$, 'B cannot delete A''s todo');
 select throws_ok($$insert into public.todos (owner_id, title) values ('00000000-0000-0000-0000-00000000000a', 'planted')$$, '42501', null, 'B cannot insert a todo owned by A');
@@ -26,7 +26,7 @@ reset role;
 select results_eq('select title from public.todos', array['A todo'], 'A''s todo is unchanged');
 
 set local role anon;
-select throws_ok('select * from public.todos', '42501', null, 'anonymous role has no access');
+select throws_ok('select id from public.todos', '42501', null, 'anonymous role has no access');
 
 select * from finish();
 rollback;

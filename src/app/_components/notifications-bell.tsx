@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { markAllNotificationsRead } from "../actions";
 import { createClient } from "@/lib/supabase/client";
 import { describeNotification, type Notification } from "@/lib/notifications/copy";
+import { Icon } from "./icon";
 
 function Body({ notification: n }: { notification: Notification }) {
   return (
@@ -131,7 +132,7 @@ export function NotificationsBell({
           {error && <p role="alert" className="px-2 py-1 text-danger">Something went wrong. Please try again.</p>}
           {notifications.length === 0 ? (
             <div className="flex flex-col items-center gap-1 px-2 py-6 text-center">
-              <span aria-hidden className="text-3xl">🔕</span>
+              <Icon e="🔕" className="text-3xl" />
               <p className="font-hand text-lg">All quiet</p>
               <p className="text-xs">When someone joins or finishes something, it shows up here.</p>
             </div>

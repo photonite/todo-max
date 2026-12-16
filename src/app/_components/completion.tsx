@@ -57,6 +57,12 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
     };
     if (todo.status === "done") return call(() => setStatus(id, reopenTarget(todo)), settled);
 
+    const left = todo.subtasks.total - todo.subtasks.done;
+    if (left > 0) {
+      busy.current.delete(id);
+      return setToast({ kind: "message", text: left === 1 ? "Finish its last subtask first." : `Finish its ${left} subtasks first.` });
+    }
+
     setCrossing((current) => new Set(current).add(id));
     setTimeout(() => {
       call(async () => {

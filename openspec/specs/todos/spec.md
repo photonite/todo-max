@@ -158,7 +158,7 @@ The system SHALL let the owner permanently delete a todo after confirming the ac
 - **THEN** the todo is unchanged
 
 ### Requirement: Todos are private to their owner
-The system MUST NOT let a user read, change, or delete a todo owned by another user, except as granted by an accepted share or shown by a link preview under the `todo-sharing` capability. This MUST hold for direct requests to the backend as well as through the UI.
+The system MUST NOT let a user read, change, or delete a todo owned by another user, except as granted by an accepted share, as granted on a subtask by access to its parent under the `subtasks` capability, or shown by a link preview under the `todo-sharing` capability. This MUST hold for direct requests to the backend as well as through the UI.
 
 #### Scenario: Reading another user's todo
 - **WHEN** user B requests a todo owned by user A, not shared with B, by its identifier
@@ -447,3 +447,14 @@ Closing a todo's screen with its back control, Escape or a click outside the not
 #### Scenario: Browser back
 - **WHEN** a user with a half-written comment leaves with the browser's back button and returns to the todo
 - **THEN** the comment is still there
+
+### Requirement: Subtasks in the list
+The system SHALL leave a subtask out of the user's list when the user can see its parent and has not pinned the subtask.
+
+#### Scenario: Not pinned
+- **WHEN** a user opens their list and is on a todo that has subtasks
+- **THEN** the todo has a note and its subtasks do not
+
+#### Scenario: Pinned
+- **WHEN** the user has pinned one of those subtasks
+- **THEN** that subtask also has a note, among their pinned todos

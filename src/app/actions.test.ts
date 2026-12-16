@@ -22,6 +22,7 @@ import {
   rejectShare, undoComplete,
   setLook, setPinned, setStatus, updateDescription, updateTodo,
   addComment, deleteComment, editComment,
+  addSubtask, setAssigned,
 } from "./actions";
 
 const form = (values: Record<string, string>) => {
@@ -318,5 +319,39 @@ describe("comments", () => {
     rpc.mockResolvedValue({ data: false, error: null });
     expect((await editComment(1, "mine now")).error).toBeTruthy();
     expect((await deleteComment(1)).error).toBeTruthy();
+  });
+});
+
+describe("addSubtask", () => {
+  test("adds it under the parent, with the title trimmed", async () => {
+    expect(await addSubtask("t1", "  book flights ")).toEqual({});
+    expect(rpc).toHaveBeenCalledWith("add_subtask", { p_parent_id: "t1", p_title: "book flights" });
+  });
+
+  test.each(["", "   ", "x".repeat(201)])("rejects %j without calling the database", async (title) => {
+    expect((await addSubtask("t1", title)).error).toBeTruthy();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  test("says so when it would be too deep", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "23514" } });
+    expect((await addSubtask("t1", "x")).error).toMatch(/deeper/);
+  });
+
+  test("returns an error when it isn't allowed", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
+    expect((await addSubtask("t1", "x")).error).toMatch(/Couldn't add/);
+  });
+});
+
+describe("setAssigned", () => {
+  test.each([[true, "assign_todo"], [false, "unassign_todo"]])("%s calls %s", async (assigned, fn) => {
+    await setAssigned("t1", "u2", assigned);
+    expect(rpc).toHaveBeenCalledWith(fn, { p_todo_id: "t1", p_user_id: "u2" });
+  });
+
+  test("throws when it isn't allowed", async () => {
+    rpc.mockResolvedValue({ error: { code: "42501" } });
+    await expect(setAssigned("t1", "u2", true)).rejects.toThrow();
   });
 });

@@ -62,6 +62,25 @@ export async function createTodo(_: FormState, form: FormData): Promise<FormStat
   return { saved: Date.now() };
 }
 
+/** Errors are returned rather than thrown, so the input can keep what was typed. */
+export async function addSubtask(parentId: string, title: string): Promise<{ error?: string }> {
+  const { supabase } = await requireUser();
+  const result = validateTodo({ title, description: "", dueDate: "" });
+  if (!result.ok) return { error: result.error };
+
+  const { error } = await supabase.rpc("add_subtask", { p_parent_id: parentId, p_title: result.value.title });
+  if (error) return { error: error.code === "23514" ? "Subtasks can’t go any deeper than this." : "Couldn't add the subtask. Please try again." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function setAssigned(id: string, userId: string, assigned: boolean) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc(assigned ? "assign_todo" : "unassign_todo", { p_todo_id: id, p_user_id: userId });
+  if (error) throw new Error("Couldn't change who this is for.");
+  revalidatePath("/", "layout");
+}
+
 export async function updateTodo(id: string, _: FormState, form: FormData): Promise<FormState> {
   const { supabase } = await requireUser();
   const values = read(form);
@@ -246,6 +265,42 @@ export async function deleteTodo(id: string) {
   if (error) throw new Error("Couldn't delete the todo.");
   revalidatePath("/", "layout");
   redirect("/");
+}
+
+export async function setInviteAssigned(id: string, inviteId: string, assigned: boolean) {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("set_invite_assigned", { p_todo_id: id, p_invite_id: inviteId, p_assigned: assigned });
+  if (error) throw new Error("Couldn't change who this is for.");
+  revalidatePath("/", "layout");
+}
+
+/** Invites an address to the todo and assigns it to them, in one step. */
+export async function inviteAndAssign(id: string, email: string): Promise<{ error?: string; message?: string; path?: string }> {
+  const { supabase } = await requireUser();
+  const address = email.trim();
+  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(address)) return { error: "Enter an email address." };
+
+  const token = newToken();
+  const { data, error } = await supabase.rpc("invite_to_todo", { p_todo_id: id, p_email: address, p_token_hash: hashToken(token) });
+  if (error) return { error: "Couldn't invite them. Please try again." };
+  if (data.status === "member") return { error: "They're already on this. Tick them in the list." };
+  if (data.status !== "created") return { error: "They're already invited. Tick them in the list." };
+
+  const assigned = await supabase.rpc("set_invite_assigned", { p_todo_id: id, p_invite_id: data.id, p_assigned: true });
+  const outcome = await sendInviteEmail(supabase, data.id, token);
+  revalidatePath("/", "layout");
+  if (assigned.error) return { error: "They're invited, but it couldn't be assigned to them. Tick them in the list to retry." };
+  return outcome === "sent"
+    ? { message: `Invite sent to ${address}. It's theirs once they accept.` }
+    : { message: `${address} is invited, but no email went out. Send them this link.`, path: `/s/${token}` };
+}
+
+/** Deletes a todo from a list it is shown in, so unlike `deleteTodo` the caller stays where they are. */
+export async function deleteSubtask(id: string) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.from("todos").delete().eq("id", id).select("id");
+  if (error || !data?.length) throw new Error("Couldn't delete the subtask.");
+  revalidatePath("/", "layout");
 }
 
 export async function setPinned(id: string, pinned: boolean) {

@@ -1,0 +1,107 @@
+# Spec Delta
+
+## Purpose
+
+Lets the people on a todo say who it is for: no one, one person or several of them, so that everyone can see who is doing what and the people it is given to know.
+
+## ADDED Requirements
+
+### Requirement: Assign and unassign
+The system SHALL let anyone who is on a todo or subtask assign it to any number of the people on it, including themselves, and unassign any of them. A new todo is assigned to no one.
+
+#### Scenario: One person
+- **WHEN** Alaa assigns "find a hotel" to Mia
+- **THEN** everyone on it sees that it is for Mia
+
+#### Scenario: Several people
+- **WHEN** Alaa assigns it to Mia and Sam
+- **THEN** both are shown as assignees
+
+#### Scenario: Taking it
+- **WHEN** Sam assigns an unassigned subtask to themselves
+- **THEN** Sam is its assignee
+
+#### Scenario: Unassigning
+- **WHEN** Mia removes the last assignee
+- **THEN** the todo is assigned to no one
+
+### Requirement: Only people already on it
+The system MUST NOT assign a todo to a person who is not on it, and assigning MUST NOT give anyone access to anything.
+
+#### Scenario: Someone not on it
+- **WHEN** a request assigns the trip to Luca, who is only on "find a hotel"
+- **THEN** nothing changes
+
+#### Scenario: Outsider assigns
+- **WHEN** a user who is not on a todo requests to assign it or to read its assignees
+- **THEN** nothing is changed or returned
+
+### Requirement: Assigning someone who hasn't joined yet
+Someone who manages a todo SHALL be able to assign it to a pending email invite, or invite a new address and assign it in one step. It becomes an assignment when the invite is accepted and is dropped if the invite is declined or withdrawn. Only people who can see the invite's address see it.
+
+#### Scenario: One step
+- **WHEN** Alaa types Nora's address into the assign list of "book flights" and confirms
+- **THEN** Nora is emailed an invite to "book flights", and once Nora accepts it is assigned to them
+
+#### Scenario: Declined
+- **WHEN** the invite is declined or withdrawn
+- **THEN** the todo is not assigned to that person
+
+### Requirement: Assignment does not lock
+Being assigned or not SHALL NOT affect who can complete or reopen a todo. One completion finishes it, however many assignees it has.
+
+#### Scenario: Someone else ticks it
+- **WHEN** a todo is assigned to Mia and Sam marks it done
+- **THEN** it is done
+
+#### Scenario: Several assignees
+- **WHEN** a todo is assigned to Mia and Sam, and Mia marks it done
+- **THEN** it is done for both
+
+### Requirement: Assignees are shown
+The system SHALL show a todo's assignees by photo, named on hover and to assistive technology, on its screen, on its line inside its parent, and on its board note. A todo assigned to the viewer SHALL say so.
+
+#### Scenario: On a line
+- **WHEN** "book flights" is assigned to Sam
+- **THEN** its line inside the trip shows Sam's photo
+
+#### Scenario: For the viewer
+- **WHEN** Sam sees a note for a todo assigned to Sam
+- **THEN** the note marks it as assigned to them, in more than color
+
+#### Scenario: No one
+- **WHEN** a todo has no assignees
+- **THEN** its screen offers to assign it and its line shows no photo
+
+### Requirement: Telling the assignee
+When a person is assigned a todo by someone else, the system SHALL notify them in the app and schedule an email, under the existing delay and dropping rules. Assigning oneself and unassigning SHALL notify nobody.
+
+#### Scenario: Given to you
+- **WHEN** Alaa assigns "find a hotel" to Mia
+- **THEN** Mia is notified that Alaa gave her the todo, and is emailed if it is unread after the delay
+
+#### Scenario: Taken back in time
+- **WHEN** Mia is unassigned before the email is due
+- **THEN** no email is sent
+
+#### Scenario: Taking it yourself
+- **WHEN** Sam assigns a todo to themselves
+- **THEN** no notification or email is created
+
+### Requirement: Assignees who lose access
+When a person stops being on a todo, they SHALL stop being one of its assignees.
+
+#### Scenario: Removed
+- **WHEN** Mia is assigned two subtasks of the trip and is removed from the trip
+- **THEN** neither is assigned to her, and their other assignees are unchanged
+
+### Requirement: Assignment is recorded
+The system SHALL record in a todo's activity who assigned or unassigned whom.
+
+#### Scenario: Assigned
+- **WHEN** Alaa assigns a todo to Mia
+- **THEN** its activity says Alaa gave this to Mia
+
+#### Scenario: Taken
+- **WHEN** Sam assigns it to themselves
+- **THEN** its activity says Sam took this

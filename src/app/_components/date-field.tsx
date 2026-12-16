@@ -6,6 +6,7 @@ const chip = `${quiet} max-sm:min-h-11`;
 const arrow = `${smallIconButton} max-sm:!size-11 max-sm:before:!inset-1.5 !text-lg`;
 
 import { useId, useRef, useState } from "react";
+import { Icon } from "./icon";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -56,7 +57,7 @@ export function DateField({ name, initial }: { name: string; initial: string }) 
     <div>
       <input type="hidden" name={name} value={value} />
       <button ref={button} type="button" popoverTarget={id} aria-expanded={open} aria-label="Due date" className={`${chip} -ml-3 gap-2`}>
-        <span aria-hidden>📅</span>
+        <Icon e="📅" />
         <span className={`font-hand text-lg ${value ? "" : "opacity-60"}`}>
           {value ? parse(value).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Add a due date"}
         </span>

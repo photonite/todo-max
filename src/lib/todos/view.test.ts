@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { reopenTarget, sharingLabel, toTodo, type TodoRow } from "./view";
+import { countBelow, reopenTarget, sharingLabel, toTodo, toTodos, type OverviewRow, type TodoRow } from "./view";
 
 const names = new Map(["Alice", "Sam", "Mia", "Jo"].map((name) => [name.toLowerCase(), { name, avatar: null as string | null }]));
 const row = (over: Partial<TodoRow> = {}): TodoRow => ({
   id: "1", owner_id: "alice", title: "t", color: "yellow", paper: "plain", description: null, description_version: 0, due_date: null,
   status: "open", created_at: "2026-01-01",
-  todo_pins: [], todo_members: [], todo_invites: [], todo_links: [], ...over,
+  todo_pins: [], todo_members: [], todo_invites: [], todo_links: [], todo_assignees: [], ...over,
 });
 const member = (id: string, joined: string, ended: string | null = null) => ({ user_id: id, joined_at: joined, ended_at: ended });
 const invite = (over = {}) => ({ id: "i1", invited_email: "x@y.z", accepted_at: null, declined_at: null, revoked_at: null, ...over });
@@ -52,5 +52,44 @@ describe("reopenTarget", () => {
   test("accepted with members, open without", () => {
     expect(reopenTarget({ members: [{ id: "sam", name: "Sam", avatar: null }] })).toBe("accepted");
     expect(reopenTarget({ members: [] })).toBe("open");
+  });
+});
+
+describe("toTodos", () => {
+  const over = (id: string, parent: string | null, people = ["alice"], manages = false): OverviewRow => ({ todo_id: id, parent_id: parent, people, manages });
+  const todos = toTodos(
+    [row({ id: "trip" }), row({ id: "hotel", owner_id: "sam", todo_members: [member("jo", "1")], todo_assignees: [{ user_id: "sam" }, { user_id: "jo" }] }), row({ id: "flights", status: "done" }), row({ id: "parking", status: "done" })],
+    [over("trip", null, ["alice"], true), over("hotel", "trip", ["mia", "alice", "sam", "jo"]), over("flights", "trip"), over("parking", "hotel")],
+    "alice",
+    names,
+  );
+  const get = (id: string) => todos.find((t) => t.id === id)!;
+
+  test("counts direct subtasks only", () => {
+    expect(get("trip").subtasks).toEqual({ done: 1, total: 2 });
+    expect(get("hotel").subtasks).toEqual({ done: 1, total: 1 });
+    expect(get("flights").subtasks).toEqual({ done: 0, total: 0 });
+  });
+
+  test("people are the owner, direct members, then everyone else by name", () => {
+    expect(get("hotel").people.map((p) => p.id)).toEqual(["sam", "jo", "alice", "mia"]);
+    expect(get("hotel").members.map((p) => p.id)).toEqual(["jo"]);
+  });
+
+  test("assignees, by name", () => {
+    expect(get("hotel").assignees.map((p) => p.name)).toEqual(["Jo", "Sam"]);
+  });
+
+  test("managing and the parent come from the overview", () => {
+    expect(get("trip").manages).toBe(true);
+    expect(get("hotel").manages).toBe(false);
+    expect(get("hotel").parentId).toBe("trip");
+    expect(get("trip").parentId).toBeNull();
+  });
+
+  test("countBelow counts every level", () => {
+    expect(countBelow(todos, "trip")).toBe(3);
+    expect(countBelow(todos, "hotel")).toBe(1);
+    expect(countBelow(todos, "parking")).toBe(0);
   });
 });

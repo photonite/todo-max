@@ -44,6 +44,10 @@ On a shared todo, the owner picks how the note looks and everyone sees the same.
 
 Each note has an **Activity** section: who created, renamed, joined, started, finished or left it, and when. Everyone on the todo sees the same activity, including from before they joined, except that the addresses you invite are shown only to you.
 
+A note can have **subtasks**, and those can have their own. A subtask is a todo like any other: it opens as a note, with its own description, comments, activity and due date. It shows as a line inside the note it belongs to and stays off the board unless you pin it. A note can be ticked done once all its subtasks are. Everyone on a note is on everything under it. You can also invite someone to a single subtask: they see it and what is under it, and nothing above it.
+
+Any todo or subtask can be **assigned** to one or more of the people on it, or to nobody. Assigning doesn't lock it: anyone on it can still tick it done.
+
 Everyone on a note can **comment** on it, in the same timeline as the activity. New comments notify the others in the app, grouped per note, and by email once until they have looked. A small set of emoji is drawn by hand, from [OpenMoji](https://openmoji.org) (CC BY-SA 4.0, see `public/emoji/LICENSE.txt`).
 
 The privacy policy is at `/privacy`. Its contact address is a placeholder (`CONTACT` in `src/app/privacy/page.tsx`): fill it in before deploying.

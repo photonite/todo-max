@@ -1,0 +1,138 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, useTransition } from "react";
+import { deleteSubtask } from "../actions";
+import { PeopleList } from "./assign";
+import { statusLabels, type Todo } from "@/lib/todos/view";
+import { Avatar } from "./avatar";
+import { smallIconButton } from "./buttons";
+import { Checkbox } from "./checkbox";
+import { useCompletion } from "./completion";
+import { DueDate } from "./due-date";
+import { Rich } from "./rich";
+import { Icon } from "./icon";
+
+/** How many of a todo's direct subtasks are done. Nothing for a todo without any. */
+export function Count({ subtasks }: { subtasks: Todo["subtasks"] }) {
+  if (!subtasks.total) return null;
+  const label = `${subtasks.done} of ${subtasks.total} ${subtasks.total === 1 ? "subtask" : "subtasks"} done`;
+  return (
+    <span data-testid="subtask-count" className="shrink-0 text-xs whitespace-nowrap tabular-nums" data-tooltip={label}>
+      <span aria-hidden><Icon e="☑️" /> {subtasks.done}/{subtasks.total}</span>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
+/** Who a todo is for, as their photos. */
+export function Assignees({ people, userId }: { people: Todo["assignees"]; userId: string }) {
+  if (!people.length) return null;
+  const mine = people.some((p) => p.id === userId);
+  const label = `For ${people.map((p) => (p.id === userId ? "you" : p.name)).join(", ")}`;
+  return (
+    <span data-testid="assignees" className="flex min-w-0 items-center gap-1" data-tooltip={label}>
+      <span className="flex shrink-0 items-center -space-x-1.5">
+        {people.slice(0, 3).map((p) => <Avatar key={p.id} name={p.name} url={p.avatar} size={22} />)}
+      </span>
+      {people.length > 3 && <span aria-hidden className="text-xs">+{people.length - 3}</span>}
+      {mine && <span aria-hidden data-testid="assigned-to-you" className="rounded-full border border-current/40 px-1.5 text-[11px] leading-4 whitespace-nowrap">for you</span>}
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
+function Line({ todo, userId }: { todo: Todo; userId: string }) {
+  const { crossing, toggle } = useCompletion();
+  const done = todo.status === "done";
+  const struck = done || crossing.has(todo.id);
+  const [assigning, setAssigning] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [pending, startTransition] = useTransition();
+  function remove() {
+    setFailed(false);
+    startTransition(async () => {
+      try {
+        await deleteSubtask(todo.id);
+      } catch {
+        setFailed(true);
+      }
+    });
+  }
+  useEffect(() => {
+    if (!assigning) return;
+    // Escape closes the list first, and only then the note.
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setAssigning(false);
+    }
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [assigning]);
+  return (
+    <li data-testid="subtask">
+      <div className="flex items-start">
+      <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+        <Checkbox
+          size={24}
+          aria-label={done ? `Reopen ${todo.title}` : `Mark ${todo.title} as done`}
+          checked={struck}
+          disabled={crossing.has(todo.id)}
+          onChange={() => toggle(todo)}
+        />
+      </label>
+      <Link href={`/t/${todo.id}`} scroll={false} className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-1 py-1 motion-safe:transition-colors hover:bg-foreground/[0.06]">
+        <span className={`min-w-0 flex-1 basis-24 font-hand text-lg leading-6 break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></span>
+        {todo.status === "in_progress" && (
+          <span className="shrink-0 text-base" data-tooltip={statusLabels.in_progress}>
+            <Icon e="✍️" />
+            <span className="sr-only">{statusLabels.in_progress}</span>
+          </span>
+        )}
+        <Count subtasks={todo.subtasks} />
+        {todo.due_date && (
+          <span className="note-muted shrink-0 text-xs whitespace-nowrap">
+            <DueDate date={todo.due_date} status={todo.status} compact />
+          </span>
+        )}
+        <Assignees people={todo.assignees} userId={userId} />
+      </Link>
+      <button type="button" className={`${smallIconButton} mt-1`} aria-label={`Assign ${todo.title}`} aria-expanded={assigning} data-tooltip="Assign" onClick={() => setAssigning(!assigning)}>
+        <Icon e="🎯" className={todo.assignees.length ? "" : "opacity-50 grayscale"} />
+      </button>
+      {todo.manages && (
+        <button type="button" className={`${smallIconButton} mt-1`} aria-label={`Delete ${todo.title}`} aria-expanded={deleting} data-tooltip="Delete" onClick={() => setDeleting(!deleting)}>
+          <Icon e="🗑️" />
+        </button>
+      )}
+      </div>
+      {deleting && (
+        <div className="mb-2 ml-11 flex items-center gap-1 text-sm">
+          <span className="min-w-0">{todo.subtasks.total ? "Delete it and its subtasks?" : "Delete it?"}</span>
+          <button type="button" className={smallIconButton} disabled={pending} aria-label="Confirm" data-tooltip="Yes, delete" onClick={remove}><Icon e="✅" /></button>
+          <button type="button" className={smallIconButton} disabled={pending} aria-label="Cancel" data-tooltip="Cancel" onClick={() => setDeleting(false)}><Icon e="✖️" /></button>
+          {failed && <span role="alert" className="text-danger">Something went wrong.</span>}
+        </div>
+      )}
+      {assigning && (
+        <div className="note-drop mb-2 ml-11 rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] p-2">
+          <PeopleList todo={todo} userId={userId} assignOnly />
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** A todo's direct subtasks, one line each. New ones are written in the comment box. */
+export function Subtasks({ subtasks, userId }: { subtasks: Todo[]; userId: string }) {
+  if (!subtasks.length) return null;
+  return (
+    <section data-testid="subtasks" aria-label="Subtasks" className="-mx-2 -mt-2">
+      <ul className="flex flex-col">
+        {subtasks.map((t) => <Line key={t.id} todo={t} userId={userId} />)}
+      </ul>
+    </section>
+  );
+}
