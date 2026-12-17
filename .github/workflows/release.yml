@@ -1,0 +1,89 @@
+# Release: tests, then database migrations, then the Vercel deploy.
+# Each job starts only if the one before it succeeded. Vercel's own deploy of
+# `main` is switched off in vercel.json; the deploy job below asks for it.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One release at a time; a running release is never cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_PROJECT_REF: xcbaoxtomcnvioaqctdq
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm test
+      - name: Start local Supabase
+        # Dummy Google values: the config reads them, the database tests do not use them.
+        env:
+          SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci
+          SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci
+        run: npx supabase start < /dev/null
+      - run: npm run test:db < /dev/null
+
+  migrate:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - name: Check secrets
+        run: |
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository secret $name. Nothing was changed."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Link production
+        run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF" < /dev/null
+      - name: Pending migrations (dry run)
+        run: npx supabase db push --dry-run < /dev/null
+      - name: Apply migrations
+        run: npx supabase db push --yes < /dev/null
+      - name: Migrations after push
+        run: npx supabase migration list < /dev/null
+
+  deploy:
+    needs: migrate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+    steps:
+      - name: Check secret
+        run: |
+          if [ -z "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "::error::Missing repository secret VERCEL_DEPLOY_HOOK_URL. The database is already up to date; re-run the release after adding it."
+            exit 1
+          fi
+      - name: Ask Vercel to deploy
+        run: curl --fail --silent --show-error -X POST "$VERCEL_DEPLOY_HOOK_URL" > /dev/null && echo "Deploy requested."
