@@ -614,6 +614,33 @@
     "couldnTPostYourCommentPleaseTry": "No se pudo publicar tu comentario. Inténtalo de nuevo.",
     "couldnTSaveYourCommentPleaseTry": "No se pudo guardar tu comentario. Inténtalo de nuevo.",
     "couldnTDeleteTheCommentPleaseTry": "No se pudo eliminar el comentario. Inténtalo de nuevo.",
-    "conflict": "La descripción cambió mientras editabas. Revísala abajo. Si guardas de nuevo, la reemplazarás."
+    "conflict": "La descripción cambió mientras editabas. Revísala abajo. Si guardas de nuevo, la reemplazarás.",
+    "boardNameRequired": "Ponle un nombre al tablero.",
+    "boardNameTooLong": "El nombre de un tablero puede tener hasta {max} caracteres.",
+    "boardNameTaken": "Ya tienes un tablero con ese nombre.",
+    "boardLimit": "Puedes tener hasta 12 tableros.",
+    "couldnTSaveTheBoardPleaseTry": "No se pudo guardar el tablero. Inténtalo de nuevo."
+  },
+  "boards": {
+    "label": "Tableros",
+    "defaultName": "Foco",
+    "current": "{name}, el tablero abierto. Gestionarlo",
+    "manage": "Gestionar este tablero",
+    "newBoard": "Nuevo tablero",
+    "namePlaceholder": "Nombre",
+    "add": "Añadir",
+    "rename": "Nombre",
+    "save": "Guardar",
+    "color": "Color",
+    "earlier": "Antes",
+    "later": "Después",
+    "delete": "Eliminar tablero",
+    "deleteHint": "Sus tareas pasan al primer tablero. No se elimina nada.",
+    "confirmDelete": "Eliminar y mover las tareas",
+    "keep": "Conservar",
+    "move": "Mover a un tablero",
+    "moveTo": "Mover a",
+    "error": "No se pudo hacer. Inténtalo de nuevo.",
+    "show": "{name}. Mostrar los tableros"
   }
 }

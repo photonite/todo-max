@@ -9,8 +9,10 @@ import { Avatar } from "./avatar";
 import { clearFilters } from "./filters";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
+import { AddBoard } from "./board-flags";
 
-export function AccountMenu({ name, email, avatar }: { name: string; email: string; avatar: string | null }) {
+/** `first` is true while the person has only the default board: there are no flags yet, so this is where a second board is added. */
+export function AccountMenu({ name, email, avatar, first }: { name: string; email: string; avatar: string | null; first: boolean }) {
   const t = useTranslations("account");
   return (
     <>
@@ -27,6 +29,12 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
         </div>
         <div className="my-1 border-t border-dashed border-current/20" />
         <ThemeSwitch />
+        {first && (
+          <>
+            <div className="my-1 border-t border-dashed border-current/20" />
+            <AddBoard onDone={() => document.getElementById("account-menu")?.hidePopover()} />
+          </>
+        )}
         <div className="my-1 border-t border-dashed border-current/20" />
         <LanguageSwitch />
         <div className="my-1 border-t border-dashed border-current/20" />

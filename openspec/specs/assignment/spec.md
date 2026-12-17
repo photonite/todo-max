@@ -9,11 +9,11 @@ Lets the people on a todo say who it is for: no one, one person or several of th
 The system SHALL let anyone who is on a todo or subtask assign it to any number of the people on it, including themselves, and unassign any of them. A new todo is assigned to no one.
 
 #### Scenario: One person
-- **WHEN** Alaa assigns "find a hotel" to Mia
+- **WHEN** Lena assigns "find a hotel" to Mia
 - **THEN** everyone on it sees that it is for Mia
 
 #### Scenario: Several people
-- **WHEN** Alaa assigns it to Mia and Sam
+- **WHEN** Lena assigns it to Mia and Sam
 - **THEN** both are shown as assignees
 
 #### Scenario: Taking it
@@ -39,7 +39,7 @@ The system MUST NOT assign a todo to a person who is not on it, and assigning MU
 Someone who manages a todo SHALL be able to assign it to a pending email invite, or invite a new address and assign it in one step. It becomes an assignment when the invite is accepted and is dropped if the invite is declined or withdrawn. Only people who can see the invite's address see it.
 
 #### Scenario: One step
-- **WHEN** Alaa types Nora's address into the assign list of "book flights" and confirms
+- **WHEN** Lena types Nora's address into the assign list of "book flights" and confirms
 - **THEN** Nora is emailed an invite to "book flights", and once Nora accepts it is assigned to them
 
 #### Scenario: Declined
@@ -76,8 +76,8 @@ The system SHALL show a todo's assignees by photo, named on hover and to assisti
 When a person is assigned a todo by someone else, the system SHALL notify them in the app and schedule an email, under the existing delay and dropping rules. Assigning oneself and unassigning SHALL notify nobody.
 
 #### Scenario: Given to you
-- **WHEN** Alaa assigns "find a hotel" to Mia
-- **THEN** Mia is notified that Alaa gave her the todo, and is emailed if it is unread after the delay
+- **WHEN** Lena assigns "find a hotel" to Mia
+- **THEN** Mia is notified that Lena gave her the todo, and is emailed if it is unread after the delay
 
 #### Scenario: Taken back in time
 - **WHEN** Mia is unassigned before the email is due
@@ -98,8 +98,8 @@ When a person stops being on a todo, they SHALL stop being one of its assignees.
 The system SHALL record in a todo's activity who assigned or unassigned whom.
 
 #### Scenario: Assigned
-- **WHEN** Alaa assigns a todo to Mia
-- **THEN** its activity says Alaa gave this to Mia
+- **WHEN** Lena assigns a todo to Mia
+- **THEN** its activity says Lena gave this to Mia
 
 #### Scenario: Taken
 - **WHEN** Sam assigns it to themselves
@@ -109,13 +109,13 @@ The system SHALL record in a todo's activity who assigned or unassigned whom.
 Where sharing and assigning appear on the same panel, they SHALL share one address field, with an option to assign the todo to the people being invited. Every field for inviting someone in order to assign them SHALL offer the same address suggestions as sharing.
 
 #### Scenario: Invite and assign
-- **WHEN** Alaa invites Nora from the people panel of "book flights" with "It's for them" ticked
+- **WHEN** Lena invites Nora from the people panel of "book flights" with "It's for them" ticked
 - **THEN** Nora is emailed an invite, and "book flights" is assigned to them once they accept
 
 #### Scenario: Invited without assigning
-- **WHEN** Alaa invites Nora from that field with "It's for them" unticked
+- **WHEN** Lena invites Nora from that field with "It's for them" unticked
 - **THEN** Nora is invited and the todo is not assigned to them
 
 #### Scenario: Suggestions on a subtask
-- **WHEN** Alaa types part of a remembered or contact address into the assign list of a subtask
+- **WHEN** Lena types part of a remembered or contact address into the assign list of a subtask
 - **THEN** the matching addresses are offered, as they are when sharing

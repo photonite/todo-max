@@ -57,7 +57,7 @@ The system SHALL let the owner invite any number of email addresses to a todo, a
 - **THEN** no invite is created
 
 #### Scenario: Parent owner invites to a member's subtask
-- **WHEN** Alaa owns a todo, Sam added a subtask to it, and Alaa invites an address to that subtask
+- **WHEN** Lena owns a todo, Sam added a subtask to it, and Lena invites an address to that subtask
 - **THEN** the invite is created
 
 ### Requirement: Reusable invite link

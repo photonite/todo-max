@@ -10,5 +10,5 @@ The system SHALL record in a todo's activity who attached and who removed an att
 - **THEN** the activity says Sam attached "Budget 2027"
 
 #### Scenario: Removed
-- **WHEN** Alaa removes it
-- **THEN** the activity says Sam attached a file and Alaa removed an attachment, and "Budget 2027" appears in neither
+- **WHEN** Lena removes it
+- **THEN** the activity says Sam attached a file and Lena removed an attachment, and "Budget 2027" appears in neither

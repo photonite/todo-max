@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { factsOf, matches, none, NOBODY, statusGroup, type Facts, type Selection } from "./filters";
 
 const item = (id: string, parentId: string | null, assignees: string[] = []) => ({
-  id, parentId, status: "open" as const, owner: { id: "alaa" }, assignees: assignees.map((a) => ({ id: a })),
+  id, parentId, status: "open" as const, owner: { id: "lena" }, assignees: assignees.map((a) => ({ id: a })),
 });
 
 describe("facts", () => {
@@ -16,7 +16,7 @@ describe("facts", () => {
 });
 
 describe("matching", () => {
-  const facts: Facts = { id: "1", status: "doing", owner: "sam", assignees: ["alaa"] };
+  const facts: Facts = { id: "1", status: "doing", owner: "sam", assignees: ["lena"] };
   const pick = (over: Partial<Selection>) => ({ ...none, ...over });
   test.each<[string, Partial<Selection>, boolean]>([
     ["no filters", {}, true],
@@ -26,7 +26,7 @@ describe("matching", () => {
     ["its owner", { owners: ["sam"] }, true],
     ["another owner", { owners: ["mia"] }, false],
     ["either owner", { owners: ["mia", "sam"] }, true],
-    ["its assignee", { assignees: ["alaa"] }, true],
+    ["its assignee", { assignees: ["lena"] }, true],
     ["nobody", { assignees: [NOBODY] }, false],
     ["status and owner", { status: ["doing"], owners: ["sam"] }, true],
     ["status but not owner", { status: ["doing"], owners: ["mia"] }, false],
@@ -41,6 +41,6 @@ describe("matching", () => {
   });
   test("nobody matches a note with no assignees", () => {
     expect(matches({ ...facts, assignees: [] }, pick({ assignees: [NOBODY] }))).toBe(true);
-    expect(matches({ ...facts, assignees: [] }, pick({ assignees: ["alaa"] }))).toBe(false);
+    expect(matches({ ...facts, assignees: [] }, pick({ assignees: ["lena"] }))).toBe(false);
   });
 });

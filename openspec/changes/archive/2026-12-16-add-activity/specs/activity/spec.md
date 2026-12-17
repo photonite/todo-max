@@ -10,8 +10,8 @@ Keeps a record of what happened on a todo and who did it, so that everyone takin
 The system SHALL record an activity entry, with the person responsible and the time, when a todo is created or renamed, when its due date is set, changed or cleared, and when its description changes. Renames, due date changes and description edits SHALL keep both the previous and the new value.
 
 #### Scenario: Created
-- **WHEN** Alaa creates a todo
-- **THEN** its activity shows that Alaa created it
+- **WHEN** Lena creates a todo
+- **THEN** its activity shows that Lena created it
 
 #### Scenario: Renamed
 - **WHEN** the owner renames a todo from "Trip" to "Plan the trip"
@@ -156,7 +156,7 @@ The system SHALL show the activity on the todo's screen as one readable line per
 - **THEN** only the newest three are shown again
 
 #### Scenario: Live
-- **WHEN** Alaa has a todo's screen open and Sam starts it
+- **WHEN** Lena has a todo's screen open and Sam starts it
 - **THEN** "Sam started this" appears within a few seconds
 
 #### Scenario: Older todo

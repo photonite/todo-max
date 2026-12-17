@@ -24,7 +24,7 @@ function SortIcon({ sort, className = "size-6" }: { sort: Sort; className?: stri
 }
 
 /** How the board is ordered. My order is the one arranged by dragging, and it is kept while another sort is shown. */
-export function SortMenu({ sort, dropPins }: { sort: Sort; dropPins: boolean }) {
+export function SortMenu({ sort, dropPins, board }: { sort: Sort; dropPins: boolean; board: string | null }) {
   const t = useTranslations("sort");
   const [drop, chooseDrop] = useDropPins(dropPins, "sort-menu");
   const [chosen, setChosen] = useState(sort);
@@ -45,7 +45,7 @@ export function SortMenu({ sort, dropPins }: { sort: Sort; dropPins: boolean }) 
     setChosen(next);
     start(async () => {
       try {
-        await setBoardSort(next);
+        await setBoardSort(next, board);
       } catch {
         setChosen(sort);
       }

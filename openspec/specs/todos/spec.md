@@ -393,7 +393,7 @@ The system SHALL let anyone on a todo choose a due date from a calendar that ope
 The system SHALL show a todo's description with the photo of the person who last edited it, or of the owner if it has never been edited, named on hover and to assistive technology.
 
 #### Scenario: Description edited by a member
-- **WHEN** Sam was the last to edit a todo's description and Alaa opens its screen
+- **WHEN** Sam was the last to edit a todo's description and Lena opens its screen
 - **THEN** Sam's photo is shown to the left of the description, named "Last edited by Sam"
 
 #### Scenario: Description never edited
@@ -423,8 +423,8 @@ A note owned by someone other than the viewer SHALL show the owner's photo. A no
 - **THEN** their own photo is not on the note
 
 #### Scenario: Accepted todo
-- **WHEN** a user sees a todo they accepted from Alaa
-- **THEN** Alaa's photo is on the note, and no "From Alaa" text is printed
+- **WHEN** a user sees a todo they accepted from Lena
+- **THEN** Lena's photo is on the note, and no "From Lena" text is printed
 
 ### Requirement: Icons for status and sharing state
 A note SHALL NOT print its status or sharing state as text. It SHALL show `accepted` as 🤝, `in_progress` as ✍️, waiting for someone to join as ⏳ and a declined invite as 🚫, each with its meaning as a tooltip and as text for assistive technology.

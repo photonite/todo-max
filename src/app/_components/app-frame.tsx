@@ -3,7 +3,7 @@
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { primary, secondary } from "./buttons";
-import { CloseTo, CloseTodo, RESET_TODO, SETTLE_TODO } from "./close-todo";
+import { CloseTo, CloseTodo, HomeTo, RESET_TODO, SETTLE_TODO } from "./close-todo";
 import { CompletionProvider } from "./completion";
 import { Sheet, useSheet } from "./sheet";
 import { hasUnsaved } from "./unsaved";
@@ -27,19 +27,25 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
   const setDestination = useCallback((href: string) => {
     destination.current = href;
   }, []);
+  // The board the open todo is on, which "the board" means when it is closed.
+  const home = useRef("/");
+  const setHome = useCallback((href: string) => {
+    home.current = href;
+  }, []);
 
   // Clicking outside a note puts it away altogether, however deep it is.
   const toBoard = useRef(false);
   const leave = useCallback(() => {
     setAsking(false);
     window.dispatchEvent(new Event(RESET_TODO));
-    const href = toBoard.current ? "/" : destination.current;
+    const toHome = toBoard.current || destination.current === "/";
+    const href = toHome ? home.current : destination.current;
     const go = () => {
       window.dispatchEvent(new Event(SETTLE_TODO));
       router.push(href, { scroll: false });
     };
     // Going up to the parent swaps one note for another: there is nothing to animate away.
-    if (href !== "/") {
+    if (!toHome) {
       // The next card is the one underneath: it comes back in from the side instead of lifting.
       document.documentElement.dataset.nav = "up";
       return go();
@@ -91,7 +97,9 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
         className={open ? `${closing ? "detail-closing " : ""}fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-background lg:flex lg:items-start lg:justify-center lg:bg-black/45 lg:px-4 lg:py-16` : "hidden"}
       >
         <CloseTo value={setDestination}>
-          <CloseTodo value={close}>{children}</CloseTodo>
+          <HomeTo value={setHome}>
+            <CloseTodo value={close}>{children}</CloseTodo>
+          </HomeTo>
         </CloseTo>
       </aside>
       {asking && (

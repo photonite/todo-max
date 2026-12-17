@@ -24,7 +24,7 @@ function turn() {
 const sheet = "note absolute inset-0";
 
 /** A pad of sticky notes. Taking the top one starts a new todo. */
-export function NewTodo() {
+export function NewTodo({ board }: { board: string | null }) {
   const t = useTranslations("newTodo");
   const [open, setOpen] = useSheet();
   const [tearing, setTearing] = useState<Color | null>(null);
@@ -59,7 +59,7 @@ export function NewTodo() {
       </button>
       {open && (
         <Sheet title={t("label")} bare onClose={close}>
-          <TodoForm action={createTodo} initial={{ title: "", description: "", dueDate: "", color }} submitLabel={t("submit")} onSaved={saved} onCancel={close} />
+          <TodoForm action={(state, form) => { form.set("board", board ?? ""); return createTodo(state, form); }} initial={{ title: "", description: "", dueDate: "", color }} submitLabel={t("submit")} onSaved={saved} onCancel={close} />
         </Sheet>
       )}
     </>

@@ -71,8 +71,8 @@ A note owned by someone other than the viewer SHALL show the owner's photo. A no
 - **THEN** their own photo is not on the note
 
 #### Scenario: Accepted todo
-- **WHEN** a user sees a todo they accepted from Alaa
-- **THEN** Alaa's photo is on the note, and no "From Alaa" text is printed
+- **WHEN** a user sees a todo they accepted from Lena
+- **THEN** Lena's photo is on the note, and no "From Lena" text is printed
 
 ## ADDED Requirements
 

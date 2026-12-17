@@ -2,13 +2,13 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
--- e1 Alaa owns the top, e2 Sam is a member of it, e3 Luca is invited in the middle,
+-- e1 Lena owns the top, e2 Sam is a member of it, e3 Luca is invited in the middle,
 -- e4 Nora is invited at a leaf, e5 Jo is an outsider.
 --
---   trip            Alaa, Sam
+--   trip            Lena, Sam
 --   +-- flights     (Sam's)
---   +-- hotel       Alaa, Sam + Luca
---       +-- parking Alaa, Sam, Luca + Nora
+--   +-- hotel       Lena, Sam + Luca
+--       +-- parking Lena, Sam, Luca + Nora
 create function pg_temp.act_as(p text) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims',
@@ -61,7 +61,7 @@ end; $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
-  (pg_temp.uid('e1'), 'alaa@sub.test', now(), '{"full_name":"Alaa"}'),
+  (pg_temp.uid('e1'), 'lena@sub.test', now(), '{"full_name":"Lena"}'),
   (pg_temp.uid('e2'), 'sam@sub.test',  now(), '{"full_name":"Sam"}'),
   (pg_temp.uid('e3'), 'luca@sub.test', now(), '{"full_name":"Luca"}'),
   (pg_temp.uid('e4'), 'nora@sub.test', now(), '{"full_name":"Nora"}'),
@@ -109,9 +109,9 @@ select pg_temp.act_as('e3');
 select is(pg_temp.parent('hotel'), 'none', 'invited in the middle: the parent is indistinguishable from none');
 select is(pg_temp.parent('parking'), 'hotel', 'but the link below is there');
 select is((select count(*)::int from public.todo_overview()), 2, 'and the overview has no other rows');
-select is(pg_temp.people('hotel'), 'Alaa,Luca,Sam', 'the people on a subtask include those from above');
+select is(pg_temp.people('hotel'), 'Lena,Luca,Sam', 'the people on a subtask include those from above');
 select pg_temp.act_as('e4');
-select is(pg_temp.people('parking'), 'Alaa,Luca,Nora,Sam', 'from every level above');
+select is(pg_temp.people('parking'), 'Lena,Luca,Nora,Sam', 'from every level above');
 select is(pg_temp.parent('parking'), 'none', 'invited at a leaf: no parent');
 select pg_temp.act_as('e5');
 select is((select count(*)::int from public.todo_overview()), 0, 'an outsider gets an empty overview');
@@ -135,7 +135,7 @@ select is((select count(*)::int from public.todo_entries), 0, 'an outsider reads
 select ok(not exists (select 1 from public.profiles where display_name = 'Nora'), 'and no profiles');
 
 select pg_temp.act_system();
-select is(pg_temp.told('commented', 'parking'), 'Alaa*,Nora*,Sam*', 'a comment reaches everyone on the subtask, from any level');
+select is(pg_temp.told('commented', 'parking'), 'Lena*,Nora*,Sam*', 'a comment reaches everyone on the subtask, from any level');
 
 -- Depth
 select pg_temp.act_as('e1');
@@ -161,7 +161,7 @@ update public.todos set title = 'flights' where title = 'fly';
 select throws_ok($$ update public.todos set owner_id = pg_temp.uid('e1') where title = 'flights' $$, '42501', null, 'but cannot take it over');
 select pg_temp.act_as('e2');
 update public.todos set title = 'hostel' where title = 'hotel';
-select is(pg_temp.owner('hostel'), 'Alaa', 'a member renames someone else''s subtask');
+select is(pg_temp.owner('hostel'), 'Lena', 'a member renames someone else''s subtask');
 update public.todos set title = 'hotel' where title = 'hostel';
 delete from public.todos where title = 'hotel';
 select ok(pg_temp.id('hotel') is not null, 'or delete it');
@@ -193,7 +193,7 @@ select is((select count(*)::int from public.todo_activity where kind = 'comment_
 select pg_temp.forget();
 select pg_temp.act_as('e2');
 select public.add_subtask(pg_temp.id('trip'), 'passport');
-select is(pg_temp.told('subtask_added', 'passport'), 'Alaa', 'adding a subtask tells the others on the parent, without email');
+select is(pg_temp.told('subtask_added', 'passport'), 'Lena', 'adding a subtask tells the others on the parent, without email');
 
 -- Status. The hotel can only be finished once what is in it is.
 select pg_temp.act_system();
@@ -216,11 +216,11 @@ update public.todos set status = 'open' where title = 'parking';
 select pg_temp.forget();
 select pg_temp.act_as('e3');
 select public.set_todo_status(pg_temp.id('parking'), 'done');
-select is(pg_temp.told('done_by_recipient', 'parking'), 'Alaa*,Nora,Sam', 'Alaa added it and owns the hotel: one email, for Alaa');
-select is(pg_temp.claim(), 'done_by_recipient:alaa', 'and it is sent');
+select is(pg_temp.told('done_by_recipient', 'parking'), 'Lena*,Nora,Sam', 'Lena added it and owns the hotel: one email, for Lena');
+select is(pg_temp.claim(), 'done_by_recipient:lena', 'and it is sent');
 select pg_temp.forget();
 select public.set_todo_status(pg_temp.id('parking'), 'open');
-select is(pg_temp.told('reopened_by_recipient', 'parking'), 'Alaa,Nora,Sam', 'reopening emails nobody');
+select is(pg_temp.told('reopened_by_recipient', 'parking'), 'Lena,Nora,Sam', 'reopening emails nobody');
 select pg_temp.act_as('e1');
 select public.set_todo_status(pg_temp.id('flights'), 'done');
 select is(pg_temp.told('done_by_recipient', 'flights'), 'Sam*', 'the owner of the trip finishing Sam''s subtask emails Sam');
@@ -247,7 +247,7 @@ select pg_temp.act_as('e5');
 select throws_ok($$ select public.assign_todo(pg_temp.id('hotel'), pg_temp.uid('e5')) $$, '42501', null, 'an outsider cannot assign');
 select is((select count(*)::int from public.todo_assignees), 0, 'or read assignees');
 select pg_temp.act_system();
-select is((select string_agg(kind || ':' || subject_name, ',' order by id) from public.todo_activity where todo_id = pg_temp.id('hotel') and kind like '%assigned'), 'assigned:Luca,assigned:Sam,assigned:Alaa,unassigned:Luca', 'assignment is recorded');
+select is((select string_agg(kind || ':' || subject_name, ',' order by id) from public.todo_activity where todo_id = pg_temp.id('hotel') and kind like '%assigned'), 'assigned:Luca,assigned:Sam,assigned:Lena,unassigned:Luca', 'assignment is recorded');
 
 -- An assigned owner can start their own shared todo
 select pg_temp.act_as('e1');
@@ -267,8 +267,8 @@ insert into public.todo_members (todo_id, user_id) values (pg_temp.id('dinner'),
 insert into public.todo_assignees values (pg_temp.id('dinner'), pg_temp.uid('e2'));
 select pg_temp.act_as('e1');
 select lives_ok($$ select public.remove_member(pg_temp.id('trip'), pg_temp.uid('e2')) $$, 'Sam is removed from the trip');
-select is(pg_temp.owner('flights'), 'Alaa', 'what Sam added passes to the trip''s owner');
-select is(pg_temp.owner('ticket'), 'Alaa', 'at any depth');
+select is(pg_temp.owner('flights'), 'Lena', 'what Sam added passes to the trip''s owner');
+select is(pg_temp.owner('ticket'), 'Lena', 'at any depth');
 select pg_temp.act_as('e2');
 select is(pg_temp.sees(), 'dinner', 'Sam keeps only what they were invited to directly');
 select is(pg_temp.parent('dinner'), 'none', 'and it no longer has a parent as far as Sam can tell');
@@ -277,7 +277,7 @@ select ok(not public.accept_share('hotel'), 'and cannot be accepted');
 select ok(not public.accept_share('parking'), 'at any depth');
 select pg_temp.act_system();
 select is((select string_agg(t.title, ',' order by t.title) from public.todo_assignees a join public.todos t on t.id = a.todo_id where a.user_id = pg_temp.uid('e2')), 'dinner', 'Sam is no longer assigned anything they cannot see');
-select is((select string_agg(display_name, ',') from public.todo_assignees a join public.profiles p on p.id = a.user_id where a.todo_id = pg_temp.id('hotel')), 'Alaa', 'other assignees are unchanged');
+select is((select string_agg(display_name, ',') from public.todo_assignees a join public.profiles p on p.id = a.user_id where a.todo_id = pg_temp.id('hotel')), 'Lena', 'other assignees are unchanged');
 
 -- Emails stop with access
 select pg_temp.forget();
@@ -291,7 +291,7 @@ select is(pg_temp.claim(), 'nothing', 'an email about a subtask is dropped after
 select pg_temp.act_as('e3');
 select public.add_subtask(pg_temp.id('hotel'), 'breakfast');
 select lives_ok($$ select public.leave_todo(pg_temp.id('hotel')) $$, 'Luca leaves the hotel');
-select is(pg_temp.owner('breakfast'), 'Alaa', 'and what he added passes to the hotel''s owner');
+select is(pg_temp.owner('breakfast'), 'Lena', 'and what he added passes to the hotel''s owner');
 select is(pg_temp.sees(), '-', 'he sees nothing now');
 
 -- A client that doesn't know it is looking at a subtask

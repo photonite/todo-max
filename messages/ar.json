@@ -614,6 +614,33 @@
     "couldnTPostYourCommentPleaseTry": "تعذّر نشر تعليقك. حاول مرة أخرى.",
     "couldnTSaveYourCommentPleaseTry": "تعذّر حفظ تعليقك. حاول مرة أخرى.",
     "couldnTDeleteTheCommentPleaseTry": "تعذّر حذف التعليق. حاول مرة أخرى.",
-    "conflict": "تغيّر الوصف أثناء تعديلك. راجعه أدناه. الحفظ مجددًا سيستبدله."
+    "conflict": "تغيّر الوصف أثناء تعديلك. راجعه أدناه. الحفظ مجددًا سيستبدله.",
+    "boardNameRequired": "أعطِ اللوحة اسمًا.",
+    "boardNameTooLong": "يمكن أن يصل اسم اللوحة إلى {max} حرفًا.",
+    "boardNameTaken": "لديك لوحة بهذا الاسم بالفعل.",
+    "boardLimit": "يمكنك امتلاك ما يصل إلى 12 لوحة.",
+    "couldnTSaveTheBoardPleaseTry": "تعذّر حفظ اللوحة. حاول مرة أخرى."
+  },
+  "boards": {
+    "label": "اللوحات",
+    "defaultName": "التركيز",
+    "current": "{name}، اللوحة المفتوحة. إدارتها",
+    "manage": "إدارة هذه اللوحة",
+    "newBoard": "لوحة جديدة",
+    "namePlaceholder": "الاسم",
+    "add": "إضافة",
+    "rename": "الاسم",
+    "save": "حفظ",
+    "color": "اللون",
+    "earlier": "أبكر",
+    "later": "أبعد",
+    "delete": "حذف اللوحة",
+    "deleteHint": "تنتقل مهامها إلى اللوحة الأولى. لا يُحذف شيء.",
+    "confirmDelete": "حذف ونقل المهام",
+    "keep": "إبقاء",
+    "move": "نقل إلى لوحة",
+    "moveTo": "نقل إلى",
+    "error": "تعذّر تنفيذ ذلك. حاول مرة أخرى.",
+    "show": "{name}. إظهار اللوحات"
   }
 }

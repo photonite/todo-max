@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useCardLook } from "./todo-shell";
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
-import { CloseTo, CloseTodo, RESET_TODO, SETTLE_TODO } from "./close-todo";
+import { CloseTo, CloseTodo, HomeTo, RESET_TODO, SETTLE_TODO } from "./close-todo";
+import { boardHref, type Board } from "@/lib/todos/boards";
 import { PeopleList } from "./assign";
 import { Attachments } from "./attachments";
 import { Subtasks } from "./subtasks";
 import { hasUnsaved } from "./unsaved";
-import { deleteTodo, leaveTodo, setFrame, setLook, setSize, setPinned, setStatus, updateTodo } from "../actions";
+import { deleteTodo, leaveTodo, moveTodoToBoard, setFrame, setLook, setSize, setPinned, setStatus, updateTodo } from "../actions";
 import { SIZES, COLORS, PAPERS } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
 import { useLocale, useTranslations } from "next-intl";
@@ -75,7 +76,12 @@ function OpenTodo({
   avatars,
   suggestions,
   user,
+  boards,
+  boardId,
 }: {
+  /** The viewer's boards and the one this todo is on for them. */
+  boards: Board[];
+  boardId: string | null;
   todo: Todo;
   /** The todo this is a part of, if the viewer can see it. */
   parent: { id: string; title: string } | null;
@@ -101,6 +107,8 @@ function OpenTodo({
   const { crossing, toggle } = useCompletion();
   const closeTodo = useContext(CloseTodo);
   const setDestination = useContext(CloseTo);
+  const setHome = useContext(HomeTo);
+  const boardT = useTranslations("boards");
   // A pinned subtask opened from its own note closes back to the board.
   const search = useSearchParams();
   const fromBoard = search.get("from") === "board";
@@ -123,7 +131,13 @@ function OpenTodo({
     setDestination(destination);
     return () => setDestination("/");
   }, [destination, setDestination]);
+  // Closing the todo goes back to the board it is on.
+  useLayoutEffect(() => {
+    setHome(boardHref(boardId));
+    return () => setHome("/");
+  }, [boardId, setHome]);
   const close = useCallback(() => setMode("view"), [setMode]);
+  const movable = !parent && boards.length > 1;
   const closePeople = useCallback(() => setPeople(false), [setPeople]);
   useEffect(() => {
     if (!people) return;
@@ -313,7 +327,23 @@ function OpenTodo({
           <div className="flex items-center gap-1">
             {mode === "view" && (
               <>
-                <button type="button" popoverTarget={`style-${todo.id}`} className={`${iconButton} ms-auto`} aria-label={look("style")} data-tooltip={look("style")}>
+                {movable && (
+                  <>
+                    <button type="button" popoverTarget={`board-${todo.id}`} className={`${iconButton} ms-auto`} aria-label={boardT("move")} data-tooltip={boardT("move")} data-testid="board-button">
+                      <Icon e="📌" />
+                    </button>
+                    <div id={`board-${todo.id}`} popover="auto" data-testid="board-menu" className="style-menu note paper min-w-[15rem] p-2">
+                      <p className="px-2 pb-1 font-hand text-base note-muted">{boardT("moveTo")}</p>
+                      {boards.map((b) => (
+                        <button key={b.id ?? "default"} type="button" disabled={pending} aria-pressed={b.id === boardId} data-testid="board-choice" className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${b.id === boardId ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); if (b.id !== boardId) run(() => moveTodoToBoard(todo.id, b.id)); }}>
+                          <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
+                          <span dir="auto" className="min-w-0 truncate">{b.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                <button type="button" popoverTarget={`style-${todo.id}`} className={`${iconButton} ${movable ? "" : "ms-auto"}`} aria-label={look("style")} data-tooltip={look("style")}>
                   <Icon e="🎨" />
                 </button>
                 <div id={`style-${todo.id}`} popover="auto" data-testid="style" className="style-menu note paper min-w-[19rem] p-2">

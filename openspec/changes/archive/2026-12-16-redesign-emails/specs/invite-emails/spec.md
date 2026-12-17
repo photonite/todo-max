@@ -49,5 +49,5 @@ The invitation SHALL offer a main action to accept and a secondary action to dec
 When the invitation was created by assigning a todo to the address, the email SHALL say that the sender has a job for the reader and show the assigned todo's title.
 
 #### Scenario: Assigned before joining
-- **WHEN** Alaa assigns "book flights" to Nora's address, which creates an invite
-- **THEN** Nora's email says Alaa has a job for them and shows "book flights"
+- **WHEN** Lena assigns "book flights" to Nora's address, which creates an invite
+- **THEN** Nora's email says Lena has a job for them and shows "book flights"

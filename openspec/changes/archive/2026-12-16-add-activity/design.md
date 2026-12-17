@@ -70,7 +70,7 @@ Alternative: the native date input. Rejected after trying it; it looked foreign 
 
 ### Wording lives in the app
 
-Rows store `kind` and values. A pure function maps a row plus the viewer to the sentence ("You invited mia@example.com", "Alaa invited someone"), unit tested per kind and role.
+Rows store `kind` and values. A pure function maps a row plus the viewer to the sentence ("You invited mia@example.com", "Lena invited someone"), unit tested per kind and role.
 
 ## Risks / Trade-offs
 

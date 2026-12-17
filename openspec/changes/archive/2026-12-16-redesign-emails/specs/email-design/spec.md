@@ -25,7 +25,7 @@ The invitation, assignment, completion and subtask completion emails SHALL show 
 - **THEN** the email shows an illustration without requesting anything from the network
 
 #### Scenario: Comments
-- **WHEN** Alaa is emailed about new comments
+- **WHEN** Lena is emailed about new comments
 - **THEN** the email has no illustration
 
 #### Scenario: Images off

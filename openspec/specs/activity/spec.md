@@ -9,8 +9,8 @@ Keeps a record of what happened on a todo and who did it, so that everyone takin
 The system SHALL record an activity entry, with the person responsible and the time, when a todo is created or renamed, when its due date is set, changed or cleared, and when its description changes. Renames, due date changes and description edits SHALL keep both the previous and the new value.
 
 #### Scenario: Created
-- **WHEN** Alaa creates a todo
-- **THEN** its activity shows that Alaa created it
+- **WHEN** Lena creates a todo
+- **THEN** its activity shows that Lena created it
 
 #### Scenario: Renamed
 - **WHEN** the owner renames a todo from "Trip" to "Plan the trip"
@@ -159,7 +159,7 @@ The system SHALL show the activity on the todo's screen as one small line per en
 - **THEN** only the newest five are shown again
 
 #### Scenario: Live
-- **WHEN** Alaa has a todo's screen open and Sam starts it
+- **WHEN** Lena has a todo's screen open and Sam starts it
 - **THEN** "Sam started this" appears within a few seconds
 
 #### Scenario: Older todo
@@ -181,8 +181,8 @@ The system SHALL record in a todo's activity when a comment is edited, with its 
 - **THEN** the activity says Sam edited a comment, and both versions can be shown
 
 #### Scenario: Deleted by the owner
-- **WHEN** Alaa deletes Sam's comment
-- **THEN** the activity says to Sam that Alaa deleted their comment, without its text
+- **WHEN** Lena deletes Sam's comment
+- **THEN** the activity says to Sam that Lena deleted their comment, without its text
 
 #### Scenario: History of a deleted comment
 - **WHEN** a comment that was edited twice is deleted
@@ -200,8 +200,8 @@ The system SHALL record in a todo's activity when a direct subtask is added to i
 - **THEN** the trip's activity says Mia finished "book flights"
 
 #### Scenario: Deleted
-- **WHEN** Alaa deletes "book flights"
-- **THEN** the trip's activity still says Alaa deleted "book flights"
+- **WHEN** Lena deletes "book flights"
+- **THEN** the trip's activity still says Lena deleted "book flights"
 
 #### Scenario: Discussion stays inside
 - **WHEN** Sam comments on "book flights"
@@ -215,8 +215,8 @@ The system SHALL record in a todo's activity who attached and who removed an att
 - **THEN** the activity says Sam attached "Budget 2027"
 
 #### Scenario: Removed
-- **WHEN** Alaa removes it
-- **THEN** the activity says Sam attached a file and Alaa removed an attachment, and "Budget 2027" appears in neither
+- **WHEN** Lena removes it
+- **THEN** the activity says Sam attached a file and Lena removed an attachment, and "Budget 2027" appears in neither
 
 ### Requirement: Comments only
 When a todo has both comments and other activity, its screen SHALL offer showing all activity or only the comments. All is the default.

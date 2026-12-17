@@ -57,7 +57,7 @@ The system SHALL show the activity on the todo's screen as one small line per en
 - **THEN** only the newest five are shown again
 
 #### Scenario: Live
-- **WHEN** Alaa has a todo's screen open and Sam starts it
+- **WHEN** Lena has a todo's screen open and Sam starts it
 - **THEN** "Sam started this" appears within a few seconds
 
 #### Scenario: Older todo
@@ -74,8 +74,8 @@ The system SHALL record in a todo's activity when a comment is edited, with its 
 - **THEN** the activity says Sam edited a comment, and both versions can be shown
 
 #### Scenario: Deleted by the owner
-- **WHEN** Alaa deletes Sam's comment
-- **THEN** the activity says to Sam that Alaa deleted their comment, without its text
+- **WHEN** Lena deletes Sam's comment
+- **THEN** the activity says to Sam that Lena deleted their comment, without its text
 
 #### Scenario: History of a deleted comment
 - **WHEN** a comment that was edited twice is deleted

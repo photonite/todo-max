@@ -105,12 +105,12 @@ The system SHALL keep the comments of a person who has left or been removed, wit
 The system SHALL show new, edited and deleted comments to everyone who has the todo's screen open, without a reload.
 
 #### Scenario: New comment
-- **WHEN** Alaa has a todo open and Sam posts a comment on it
-- **THEN** it appears for Alaa within a few seconds
+- **WHEN** Lena has a todo open and Sam posts a comment on it
+- **THEN** it appears for Lena within a few seconds
 
 #### Scenario: Deleted while open
-- **WHEN** Alaa has a todo open and Sam deletes a comment that is on screen
-- **THEN** it disappears for Alaa within a few seconds
+- **WHEN** Lena has a todo open and Sam deletes a comment that is on screen
+- **THEN** it disappears for Lena within a few seconds
 
 ### Requirement: Links in comments
 The system SHALL show `http` and `https` addresses in a comment as links that open in a new tab. Any other text, including other URL schemes and markup, MUST be shown as plain text. The system MUST NOT fetch a linked address.
@@ -142,8 +142,8 @@ The system SHALL show a link to a Google Doc, Sheet, Slides presentation or Driv
 The system SHALL show each comment as a slip of paper in the todo's color and paper style, with its author's photo beside it and the author's name and a compact time below it. The viewer's own comments SHALL be on the right and other people's on the left. With a pointer that can hover, the edit and delete controls SHALL appear on hover or keyboard focus; without one they SHALL always be shown.
 
 #### Scenario: Two people
-- **WHEN** Sam views a todo with a comment from Sam and one from Alaa
-- **THEN** Sam's is on the right and Alaa's is on the left
+- **WHEN** Sam views a todo with a comment from Sam and one from Lena
+- **THEN** Sam's is on the right and Lena's is on the left
 
 #### Scenario: Actions with a mouse
 - **WHEN** a user with a mouse looks at their comment without pointing at it

@@ -14,8 +14,8 @@ The system SHALL record in a todo's activity when a direct subtask is added to i
 - **THEN** the trip's activity says Mia finished "book flights"
 
 #### Scenario: Deleted
-- **WHEN** Alaa deletes "book flights"
-- **THEN** the trip's activity still says Alaa deleted "book flights"
+- **WHEN** Lena deletes "book flights"
+- **THEN** the trip's activity still says Lena deleted "book flights"
 
 #### Scenario: Discussion stays inside
 - **WHEN** Sam comments on "book flights"

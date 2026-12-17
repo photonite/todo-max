@@ -614,6 +614,33 @@
     "couldnTPostYourCommentPleaseTry": "Couldn't post your comment. Please try again.",
     "couldnTSaveYourCommentPleaseTry": "Couldn't save your comment. Please try again.",
     "couldnTDeleteTheCommentPleaseTry": "Couldn't delete the comment. Please try again.",
-    "conflict": "The description was changed while you were editing. Check it below. Saving again will replace it."
+    "conflict": "The description was changed while you were editing. Check it below. Saving again will replace it.",
+    "boardNameRequired": "Give the board a name.",
+    "boardNameTooLong": "A board name can have up to {max} characters.",
+    "boardNameTaken": "You already have a board with that name.",
+    "boardLimit": "You can have up to 12 boards.",
+    "couldnTSaveTheBoardPleaseTry": "Couldn’t save the board. Please try again."
+  },
+  "boards": {
+    "label": "Boards",
+    "defaultName": "Focus",
+    "current": "{name}, the open board. Manage it",
+    "manage": "Manage this board",
+    "newBoard": "New board",
+    "namePlaceholder": "Name",
+    "add": "Add",
+    "rename": "Name",
+    "save": "Save",
+    "color": "Color",
+    "earlier": "Earlier",
+    "later": "Later",
+    "delete": "Delete board",
+    "deleteHint": "Its todos move to the first board. Nothing is deleted.",
+    "confirmDelete": "Delete and move todos",
+    "keep": "Keep",
+    "move": "Move to a board",
+    "moveTo": "Move to",
+    "error": "Couldn’t do that. Please try again.",
+    "show": "{name}. Show the boards"
   }
 }

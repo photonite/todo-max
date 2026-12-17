@@ -36,7 +36,7 @@ type Item = { id: string; title: string; node: React.ReactNode };
  * A grid of notes laid like bricks: each one sits right under the one above it, whatever its neighbours' height.
  * The notes still to do can be dragged into an order of the person's own.
  */
-export function Bricks({ items, active, custom, pinned, leaves, dropPins }: { items: Item[]; active: string[]; custom: string[]; pinned: string[]; leaves: string[]; dropPins: boolean }) {
+export function Bricks({ items, active, custom, pinned, leaves, dropPins, board }: { items: Item[]; active: string[]; custom: string[]; pinned: string[]; leaves: string[]; dropPins: boolean; board: string | null }) {
   const t = useTranslations("board");
   const locale = useLocale();
   const list = useRef<HTMLUListElement>(null);
@@ -135,7 +135,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins }: { it
         setOrder(was);
         start(async () => {
           try {
-            await arrangeNotes(was, { id: note.id, pinned: !next });
+            await arrangeNotes(was, { id: note.id, pinned: !next }, board);
           } catch {
             router.refresh();
           }
@@ -174,7 +174,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins }: { it
     const save = (ids: string[], pin?: { id: string; pinned: boolean }) =>
       start(async () => {
         try {
-          await arrangeNotes(ids, pin);
+          await arrangeNotes(ids, pin, board);
         } catch {
           router.refresh();
         }

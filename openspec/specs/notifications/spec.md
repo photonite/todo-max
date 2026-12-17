@@ -77,7 +77,7 @@ The system SHALL send a scheduled notification email to the addressee's verified
 - **THEN** no email is sent for it
 
 #### Scenario: Assigned with details
-- **WHEN** Mia is emailed that Alaa gave them "book flights", which has a description, a due date and two subtasks, one done
+- **WHEN** Mia is emailed that Lena gave them "book flights", which has a description, a due date and two subtasks, one done
 - **THEN** the email shows the description, the due date and both subtasks with their ticks
 
 ### Requirement: Stale emails are dropped
@@ -210,16 +210,16 @@ When a completion is undone, the system SHALL remove the notifications that comp
 When someone comments on a todo, the system SHALL notify the owner and every current member except the author in the app. A recipient SHALL have at most one unread comment notification per todo, which states how many comments it covers and who wrote them.
 
 #### Scenario: First comment
-- **WHEN** Sam comments on a todo shared by Alaa with Sam and Mia
-- **THEN** Alaa and Mia are each notified that Sam commented, and Sam is not notified
+- **WHEN** Sam comments on a todo shared by Lena with Sam and Mia
+- **THEN** Lena and Mia are each notified that Sam commented, and Sam is not notified
 
 #### Scenario: More comments before reading
-- **WHEN** Sam and then Mia comment again before Alaa has read the notification
-- **THEN** Alaa still has one notification for that todo, reading that Sam and Mia left 3 comments, and it moves to the top of the list
+- **WHEN** Sam and then Mia comment again before Lena has read the notification
+- **THEN** Lena still has one notification for that todo, reading that Sam and Mia left 3 comments, and it moves to the top of the list
 
 #### Scenario: After reading
-- **WHEN** Alaa has read the notification and Sam comments again
-- **THEN** Alaa gets a new notification that counts only the new comment
+- **WHEN** Lena has read the notification and Sam comments again
+- **THEN** Lena gets a new notification that counts only the new comment
 
 #### Scenario: Comment deleted
 - **WHEN** the only comment an unread notification covers is deleted
@@ -237,34 +237,34 @@ When someone comments on a todo, the system SHALL notify the owner and every cur
 The system SHALL mark a user's comment notification for a todo as read when the user has that todo's screen open and visible, including for comments that arrive while it is open.
 
 #### Scenario: Opened from the board
-- **WHEN** Alaa has an unread comment notification for a todo and opens that todo from the board
-- **THEN** the notification becomes read, without Alaa opening the notification list
+- **WHEN** Lena has an unread comment notification for a todo and opens that todo from the board
+- **THEN** the notification becomes read, without Lena opening the notification list
 
 #### Scenario: Arrives while looking
-- **WHEN** Alaa has the todo open in a visible tab and Sam comments
-- **THEN** Alaa's notification for it becomes read
+- **WHEN** Lena has the todo open in a visible tab and Sam comments
+- **THEN** Lena's notification for it becomes read
 
 #### Scenario: Tab in the background
-- **WHEN** Alaa has the todo open in a hidden tab and Sam comments
-- **THEN** the notification stays unread until Alaa returns to the tab
+- **WHEN** Lena has the todo open in a hidden tab and Sam comments
+- **THEN** the notification stays unread until Lena returns to the tab
 
 ### Requirement: Comment emails
 The system SHALL email a recipient about new comments once per unread comment notification: scheduled 30 seconds after the first comment it covers, stating who commented and how many comments there are when it is sent, and showing the text of up to the three latest of those comments that still exist, shortened where they are long. Further comments MUST NOT schedule another email until the recipient has read the notification.
 
 #### Scenario: Burst
-- **WHEN** Sam posts two comments twelve seconds apart and Alaa reads neither
-- **THEN** Alaa is sent one email saying Sam left 2 comments on the todo, showing both, linking to the todo
+- **WHEN** Sam posts two comments twelve seconds apart and Lena reads neither
+- **THEN** Lena is sent one email saying Sam left 2 comments on the todo, showing both, linking to the todo
 
 #### Scenario: Already emailed
-- **WHEN** Alaa has been emailed about comments on a todo, has not read them, and Mia comments
-- **THEN** no further email is sent to Alaa
+- **WHEN** Lena has been emailed about comments on a todo, has not read them, and Mia comments
+- **THEN** no further email is sent to Lena
 
 #### Scenario: Re-armed
-- **WHEN** Alaa opens the todo and Sam comments again an hour later
-- **THEN** Alaa is sent a new email
+- **WHEN** Lena opens the todo and Sam comments again an hour later
+- **THEN** Lena is sent a new email
 
 #### Scenario: Read in time
-- **WHEN** Alaa opens the todo within 30 seconds of Sam's comment
+- **WHEN** Lena opens the todo within 30 seconds of Sam's comment
 - **THEN** no email is sent
 
 #### Scenario: Deleted in time
@@ -272,7 +272,7 @@ The system SHALL email a recipient about new comments once per unread comment no
 - **THEN** no email is sent
 
 #### Scenario: Access ended
-- **WHEN** Alaa leaves the todo before the email is due
+- **WHEN** Lena leaves the todo before the email is due
 - **THEN** no email is sent
 
 #### Scenario: One of them deleted
@@ -325,11 +325,11 @@ Each notification email SHALL offer actions that open the app at the relevant to
 - **THEN** its actions are: assigned "Take a look" and "Start it"; done "Take a look" and "Reopen"; subtask done "See what's left" on the parent; reopened "Open todo" and "Mark done"; comments "Reply"; invite declined "Invite someone else"
 
 #### Scenario: Reopen from an email
-- **WHEN** Alaa follows Reopen in the email saying Sam finished "book venue"
-- **THEN** the todo opens asking whether to reopen it, and it stays done until Alaa confirms
+- **WHEN** Lena follows Reopen in the email saying Sam finished "book venue"
+- **THEN** the todo opens asking whether to reopen it, and it stays done until Lena confirms
 
 #### Scenario: Reply
-- **WHEN** Alaa follows Reply in a comment email
+- **WHEN** Lena follows Reply in a comment email
 - **THEN** the todo opens with the comment box focused
 
 #### Scenario: Signed out
@@ -337,7 +337,7 @@ Each notification email SHALL offer actions that open the app at the relevant to
 - **THEN** the todo opens asking whether to start it
 
 #### Scenario: No longer applies
-- **WHEN** Alaa follows Reopen and the todo has already been reopened
+- **WHEN** Lena follows Reopen and the todo has already been reopened
 - **THEN** the todo opens without asking anything
 
 #### Scenario: A scanner follows the links
@@ -348,7 +348,7 @@ Each notification email SHALL offer actions that open the app at the relevant to
 The notification list SHALL group notifications into Today and Earlier by the viewer's local date. Each entry SHALL show who did it, what they did, the todo's title and how long ago, and unread entries SHALL be marked by more than color. The list SHALL open as a sheet from the bottom on a small screen.
 
 #### Scenario: Grouped
-- **WHEN** Alaa was notified once this morning and once last week, and opens the list
+- **WHEN** Lena was notified once this morning and once last week, and opens the list
 - **THEN** the first is under Today and the second under Earlier
 
 #### Scenario: Unread
@@ -363,20 +363,20 @@ The notification list SHALL group notifications into Today and Earlier by the vi
 An entry about comments SHALL show the start of the latest comment by someone else on that todo, when the viewer can still read it. It MUST NOT show text the viewer can no longer read.
 
 #### Scenario: A comment
-- **WHEN** Mia comments "is friday ok?" on a todo Alaa is on and Alaa opens the list
+- **WHEN** Mia comments "is friday ok?" on a todo Lena is on and Lena opens the list
 - **THEN** the entry shows "is friday ok?"
 
 #### Scenario: Deleted since
-- **WHEN** Mia deletes that comment before Alaa opens the list
+- **WHEN** Mia deletes that comment before Lena opens the list
 - **THEN** its text is not shown
 
 #### Scenario: Access ended
-- **WHEN** Alaa is no longer on the todo
+- **WHEN** Lena is no longer on the todo
 - **THEN** no text from its comments is shown
 
 ### Requirement: Photo of who acted
 A notification in the list SHALL show the photo of the person who acted when the viewer can see exactly one person by that name, and their initial otherwise.
 
 #### Scenario: Someone on a shared todo
-- **WHEN** Sam, who has a photo, comments on a todo shared with Alaa
-- **THEN** the notification in Alaa's list shows Sam's photo
+- **WHEN** Sam, who has a photo, comments on a todo shared with Lena
+- **THEN** the notification in Lena's list shows Sam's photo

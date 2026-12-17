@@ -8,7 +8,7 @@ const changedText = (r: ActivityRow) => changed(r, T);
 const sharingWarning = (earlier: boolean) => warn(earlier, T);
 
 const row = (kind: ActivityKind, over: Partial<ActivityRow> = {}): ActivityRow => ({
-  id: 1, kind, actor_id: "alaa", actor_name: "Alaa", subject_id: null, subject_name: null,
+  id: 1, kind, actor_id: "lena", actor_name: "Lena", subject_id: null, subject_name: null,
   previous: null, next: null, created_at: "2026-12-16T10:00:00Z", todo_invites: null, ...over,
 });
 
@@ -28,34 +28,34 @@ describe("sentence", () => {
     ["link_replaced", "replaced the invite link"],
     ["link_off", "turned off the invite link"],
   ])("%s", (kind, rest) => {
-    expect(sentence(row(kind), "alaa")).toBe(`You ${rest}`);
-    expect(sentence(row(kind), "sam")).toBe(`Alaa ${rest}`);
+    expect(sentence(row(kind), "lena")).toBe(`You ${rest}`);
+    expect(sentence(row(kind), "sam")).toBe(`Lena ${rest}`);
   });
 
   test("due date set, changed and cleared", () => {
-    expect(sentence(row("due_date", { next: "2026-12-18" }), "sam")).toBe("Alaa set the due date to 18 Dec 2026");
-    expect(sentence(row("due_date", { previous: "2026-12-18", next: "2027-01-02" }), "sam")).toBe("Alaa changed the due date to 2 Jan 2027");
-    expect(sentence(row("due_date", { previous: "2026-12-18" }), "alaa")).toBe("You removed the due date");
+    expect(sentence(row("due_date", { next: "2026-12-18" }), "sam")).toBe("Lena set the due date to 18 Dec 2026");
+    expect(sentence(row("due_date", { previous: "2026-12-18", next: "2027-01-02" }), "sam")).toBe("Lena changed the due date to 2 Jan 2027");
+    expect(sentence(row("due_date", { previous: "2026-12-18" }), "lena")).toBe("You removed the due date");
   });
 
   test("a removal names the person, or says you", () => {
     const r = row("removed", { subject_id: "sam", subject_name: "Sam" });
-    expect(sentence(r, "alaa")).toBe("You removed Sam");
-    expect(sentence(r, "mia")).toBe("Alaa removed Sam");
-    expect(sentence(r, "sam")).toBe("Alaa removed you");
+    expect(sentence(r, "lena")).toBe("You removed Sam");
+    expect(sentence(r, "mia")).toBe("Lena removed Sam");
+    expect(sentence(r, "sam")).toBe("Lena removed you");
   });
 
   const invite = { todo_invites: { invited_email: "mia@example.com" } };
 
   test("invite entries show the address when the owner's query returned it", () => {
-    expect(sentence(row("invited", invite), "alaa")).toBe("You invited mia@example.com");
-    expect(sentence(row("withdrew", invite), "alaa")).toBe("You withdrew the invite to mia@example.com");
-    expect(sentence(row("declined", { ...invite, actor_id: null, actor_name: null }), "alaa")).toBe("The invite to mia@example.com was declined");
+    expect(sentence(row("invited", invite), "lena")).toBe("You invited mia@example.com");
+    expect(sentence(row("withdrew", invite), "lena")).toBe("You withdrew the invite to mia@example.com");
+    expect(sentence(row("declined", { ...invite, actor_id: null, actor_name: null }), "lena")).toBe("The invite to mia@example.com was declined");
   });
 
   test("and say nothing about who when it didn't", () => {
-    expect(sentence(row("invited"), "sam")).toBe("Alaa invited someone");
-    expect(sentence(row("withdrew"), "sam")).toBe("Alaa withdrew an invite");
+    expect(sentence(row("invited"), "sam")).toBe("Lena invited someone");
+    expect(sentence(row("withdrew"), "sam")).toBe("Lena withdrew an invite");
     expect(sentence(row("declined", { actor_id: null, actor_name: null }), "sam")).toBe("An invite was declined");
   });
 
@@ -78,25 +78,25 @@ test("hasEarlierText", () => {
 
 describe("subtasks and assignment", () => {
   test.each<[ActivityKind, string]>([
-    ["subtask_added", "Alaa added “book flights”"],
-    ["subtask_done", "Alaa finished “book flights”"],
-    ["subtask_reopened", "Alaa reopened “book flights”"],
-    ["subtask_deleted", "Alaa deleted “book flights”"],
+    ["subtask_added", "Lena added “book flights”"],
+    ["subtask_done", "Lena finished “book flights”"],
+    ["subtask_reopened", "Lena reopened “book flights”"],
+    ["subtask_deleted", "Lena deleted “book flights”"],
   ])("%s", (kind, text) => {
     expect(sentence(row(kind, { next: "book flights" }), "sam")).toBe(text);
-    expect(sentence(row(kind, { next: "book flights" }), "alaa")).toBe(text.replace("Alaa", "You"));
+    expect(sentence(row(kind, { next: "book flights" }), "lena")).toBe(text.replace("Lena", "You"));
     expect(changedText(row(kind, { next: "book flights" }))).toBeNull();
   });
 
   test.each<[ActivityKind, Partial<ActivityRow>, string, string]>([
-    ["assigned", { subject_id: "alaa", subject_name: "Alaa" }, "sam", "Alaa took this"],
-    ["assigned", { subject_id: "alaa", subject_name: "Alaa" }, "alaa", "You took this"],
-    ["assigned", { subject_id: "mia", subject_name: "Mia" }, "sam", "Alaa gave this to Mia"],
-    ["assigned", { subject_id: "mia", subject_name: "Mia" }, "mia", "Alaa gave this to you"],
-    ["assigned", { subject_id: "mia", subject_name: "Mia" }, "alaa", "You gave this to Mia"],
-    ["unassigned", { subject_id: "alaa", subject_name: "Alaa" }, "sam", "Alaa dropped this"],
-    ["unassigned", { subject_id: "mia", subject_name: "Mia" }, "sam", "Alaa took this off Mia"],
-    ["unassigned", { subject_id: "mia", subject_name: "Mia" }, "mia", "Alaa took this off you"],
+    ["assigned", { subject_id: "lena", subject_name: "Lena" }, "sam", "Lena took this"],
+    ["assigned", { subject_id: "lena", subject_name: "Lena" }, "lena", "You took this"],
+    ["assigned", { subject_id: "mia", subject_name: "Mia" }, "sam", "Lena gave this to Mia"],
+    ["assigned", { subject_id: "mia", subject_name: "Mia" }, "mia", "Lena gave this to you"],
+    ["assigned", { subject_id: "mia", subject_name: "Mia" }, "lena", "You gave this to Mia"],
+    ["unassigned", { subject_id: "lena", subject_name: "Lena" }, "sam", "Lena dropped this"],
+    ["unassigned", { subject_id: "mia", subject_name: "Mia" }, "sam", "Lena took this off Mia"],
+    ["unassigned", { subject_id: "mia", subject_name: "Mia" }, "mia", "Lena took this off you"],
   ])("%s %o seen by %s", (kind, over, viewer, text) => {
     expect(sentence(row(kind, over), viewer)).toBe(text);
   });
@@ -114,11 +114,11 @@ describe("sharingWarning", () => {
 
 describe("attachments", () => {
   test.each<[ActivityKind, string | null, string, string]>([
-    ["attached", "Budget", "sam", "Alaa attached “Budget”"],
-    ["attached", "Budget", "alaa", "You attached “Budget”"],
-    ["attached", null, "sam", "Alaa attached a file"],
-    ["detached", null, "sam", "Alaa removed an attachment"],
-    ["detached", null, "alaa", "You removed an attachment"],
+    ["attached", "Budget", "sam", "Lena attached “Budget”"],
+    ["attached", "Budget", "lena", "You attached “Budget”"],
+    ["attached", null, "sam", "Lena attached a file"],
+    ["detached", null, "sam", "Lena removed an attachment"],
+    ["detached", null, "lena", "You removed an attachment"],
   ])("%s %s seen by %s", (kind, next, viewer, text) => {
     expect(sentence(row(kind, { next }), viewer)).toBe(text);
   });
@@ -126,6 +126,6 @@ describe("attachments", () => {
 
 test("Spanish says what you did differently from what someone else did", () => {
   const es = translatorFor("es", "activity");
-  expect(say(row("created"), "alaa", es)).toBe("Creaste esta tarea");
-  expect(say(row("created"), "sam", es)).toBe("Alaa creó esta tarea");
+  expect(say(row("created"), "lena", es)).toBe("Creaste esta tarea");
+  expect(say(row("created"), "sam", es)).toBe("Lena creó esta tarea");
 });

@@ -8,6 +8,9 @@ export const CloseTodo = createContext<() => void>(() => {});
 /** Lets the open todo say where closing it leads: the board, or the todo it is a part of. */
 export const CloseTo = createContext<(href: string) => void>(() => {});
 
+/** Lets the open todo say which board it is on, so closing it goes back there. */
+export const HomeTo = createContext<(href: string) => void>(() => {});
+
 /** Sent to the open todo when it closes, so it puts its forms away. */
 export const RESET_TODO = "todo:reset";
 /** The note is about to go: whatever was discarded can be cleared. */

@@ -10,8 +10,8 @@ A subtask's owner, and the owner of any todo above it, SHALL be able to delete i
 - **THEN** the new title is shown in its parent and on the subtask
 
 #### Scenario: Owner from further up
-- **WHEN** Alaa owns the trip, Sam added "find a hotel" to it and Mia added "compare prices" under that
-- **THEN** Alaa can rename and delete "compare prices"
+- **WHEN** Lena owns the trip, Sam added "find a hotel" to it and Mia added "compare prices" under that
+- **THEN** Lena can rename and delete "compare prices"
 
 #### Scenario: Another member
 - **WHEN** Mia sends a request to delete Sam's "book flights"

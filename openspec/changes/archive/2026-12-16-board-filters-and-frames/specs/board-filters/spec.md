@@ -32,7 +32,7 @@ The system SHALL let a user show only the notes of todos owned by the people the
 The system SHALL let a user show only the notes of todos assigned to the people they select, or assigned to nobody. A note matches a person if its todo or any subtask under it, at any depth, is assigned to that person.
 
 #### Scenario: For me through a subtask
-- **WHEN** "the wedding" is assigned to nobody, its subtask "book flights" is assigned to Alaa, and Alaa filters for themselves
+- **WHEN** "the wedding" is assigned to nobody, its subtask "book flights" is assigned to Lena, and Lena filters for themselves
 - **THEN** "the wedding" is shown
 
 #### Scenario: For nobody

@@ -14,26 +14,26 @@ The system SHALL send a scheduled notification email to the addressee's verified
 - **THEN** no email is sent for it
 
 #### Scenario: Assigned with details
-- **WHEN** Mia is emailed that Alaa gave them "book flights", which has a description, a due date and two subtasks, one done
+- **WHEN** Mia is emailed that Lena gave them "book flights", which has a description, a due date and two subtasks, one done
 - **THEN** the email shows the description, the due date and both subtasks with their ticks
 
 ### Requirement: Comment emails
 The system SHALL email a recipient about new comments once per unread comment notification: scheduled 30 seconds after the first comment it covers, stating who commented and how many comments there are when it is sent, and showing the text of up to the three latest of those comments that still exist, shortened where they are long. Further comments MUST NOT schedule another email until the recipient has read the notification.
 
 #### Scenario: Burst
-- **WHEN** Sam posts two comments twelve seconds apart and Alaa reads neither
-- **THEN** Alaa is sent one email saying Sam left 2 comments on the todo, showing both, linking to the todo
+- **WHEN** Sam posts two comments twelve seconds apart and Lena reads neither
+- **THEN** Lena is sent one email saying Sam left 2 comments on the todo, showing both, linking to the todo
 
 #### Scenario: Already emailed
-- **WHEN** Alaa has been emailed about comments on a todo, has not read them, and Mia comments
-- **THEN** no further email is sent to Alaa
+- **WHEN** Lena has been emailed about comments on a todo, has not read them, and Mia comments
+- **THEN** no further email is sent to Lena
 
 #### Scenario: Re-armed
-- **WHEN** Alaa opens the todo and Sam comments again an hour later
-- **THEN** Alaa is sent a new email
+- **WHEN** Lena opens the todo and Sam comments again an hour later
+- **THEN** Lena is sent a new email
 
 #### Scenario: Read in time
-- **WHEN** Alaa opens the todo within 30 seconds of Sam's comment
+- **WHEN** Lena opens the todo within 30 seconds of Sam's comment
 - **THEN** no email is sent
 
 #### Scenario: Deleted in time
@@ -41,7 +41,7 @@ The system SHALL email a recipient about new comments once per unread comment no
 - **THEN** no email is sent
 
 #### Scenario: Access ended
-- **WHEN** Alaa leaves the todo before the email is due
+- **WHEN** Lena leaves the todo before the email is due
 - **THEN** no email is sent
 
 #### Scenario: One of them deleted
@@ -58,11 +58,11 @@ Each notification email SHALL offer actions that open the app at the relevant to
 - **THEN** its actions are: assigned "Take a look" and "Start it"; done "Take a look" and "Reopen"; subtask done "See what's left" on the parent; reopened "Open todo" and "Mark done"; comments "Reply"; invite declined "Invite someone else"
 
 #### Scenario: Reopen from an email
-- **WHEN** Alaa follows Reopen in the email saying Sam finished "book venue"
-- **THEN** the todo opens asking whether to reopen it, and it stays done until Alaa confirms
+- **WHEN** Lena follows Reopen in the email saying Sam finished "book venue"
+- **THEN** the todo opens asking whether to reopen it, and it stays done until Lena confirms
 
 #### Scenario: Reply
-- **WHEN** Alaa follows Reply in a comment email
+- **WHEN** Lena follows Reply in a comment email
 - **THEN** the todo opens with the comment box focused
 
 #### Scenario: Signed out
@@ -70,7 +70,7 @@ Each notification email SHALL offer actions that open the app at the relevant to
 - **THEN** the todo opens asking whether to start it
 
 #### Scenario: No longer applies
-- **WHEN** Alaa follows Reopen and the todo has already been reopened
+- **WHEN** Lena follows Reopen and the todo has already been reopened
 - **THEN** the todo opens without asking anything
 
 #### Scenario: A scanner follows the links

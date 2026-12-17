@@ -23,23 +23,23 @@ A frame MUST NOT cover a note's text or controls, and a framed note SHALL name i
 Anyone on a todo or subtask SHALL be able to give it one frame from the picker (borders, stickers and tapes), change it, or remove it, from the todo's screen. A frame can also be chosen while creating a todo. The frame SHALL be shown on the todo's screen and on its note wherever it has one.
 
 #### Scenario: The choices
-- **WHEN** Alaa opens the frame picker
+- **WHEN** Lena opens the frame picker
 - **THEN** it offers marker, dashed, double, photo corners, stitched, postage stamp, rainbow and polaroid borders; stars, flowers, glitter, heart, fire, wax seal, ribbon, moon, sun, butterfly, sunflower, vacation, flight, trip, wedding, sport (soccer), shopping, gift, birthday, party, school and work stickers; and tape, washi tape, paperclip, push pin and binder clip tapes
 
 #### Scenario: Marking a todo
-- **WHEN** Alaa selects the marker frame on "book venue"
-- **THEN** "book venue" has a marker frame on Alaa's board and on its screen, without a reload
+- **WHEN** Lena selects the marker frame on "book venue"
+- **THEN** "book venue" has a marker frame on Lena's board and on its screen, without a reload
 
 #### Scenario: While creating
-- **WHEN** Alaa picks the heart frame while writing a new todo
+- **WHEN** Lena picks the heart frame while writing a new todo
 - **THEN** the note being written shows it, and the created todo has it
 
 #### Scenario: Removing it
-- **WHEN** Alaa selects no frame
+- **WHEN** Lena selects no frame
 - **THEN** the note has no frame
 
 #### Scenario: A member
-- **WHEN** Sam is a member of a todo owned by Alaa
+- **WHEN** Sam is a member of a todo owned by Lena
 - **THEN** Sam can frame it, though Sam cannot change its color or paper
 
 ## ADDED Requirements

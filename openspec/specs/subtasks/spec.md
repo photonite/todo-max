@@ -40,8 +40,8 @@ The system SHALL show a todo's direct subtasks on its screen, under the descript
 - **THEN** "find a hotel" is a line with its count, and its subtasks are shown after opening it
 
 #### Scenario: Live
-- **WHEN** Alaa has the parent open and Sam adds or ticks a subtask
-- **THEN** Alaa sees the change within a few seconds
+- **WHEN** Lena has the parent open and Sam adds or ticks a subtask
+- **THEN** Lena sees the change within a few seconds
 
 #### Scenario: What a line shows
 - **WHEN** a subtask is in progress, has a due date and is assigned to Mia
@@ -55,7 +55,7 @@ New subtasks SHALL be written in the same box as comments, which can be switched
 - **THEN** "book flights" is added as a subtask and no comment is posted
 
 #### Scenario: Assigning from a line
-- **WHEN** Alaa opens the assign control on the "book flights" line and ticks Mia
+- **WHEN** Lena opens the assign control on the "book flights" line and ticks Mia
 - **THEN** "book flights" is assigned to Mia and the parent stays open
 
 ### Requirement: Subtasks on a note
@@ -103,11 +103,11 @@ A todo or subtask MUST NOT be marked done while any of its subtasks is not done,
 When the viewer can see a subtask's parent, the subtask's screen SHALL name the parent, and its back control and Escape SHALL go up one level to it, while a click outside the note SHALL return to the board, except when the subtask was opened from its own note on the board. In that case, and when the viewer cannot see the parent, they SHALL return to the board.
 
 #### Scenario: Up one level
-- **WHEN** Alaa goes from the trip into "find a hotel" and then into "compare prices", and selects Back
+- **WHEN** Lena goes from the trip into "find a hotel" and then into "compare prices", and selects Back
 - **THEN** "find a hotel" is shown
 
 #### Scenario: Click outside
-- **WHEN** Alaa is in "compare prices", two levels down, and clicks outside the note
+- **WHEN** Lena is in "compare prices", two levels down, and clicks outside the note
 - **THEN** the board is shown
 
 #### Scenario: From a notification
@@ -153,8 +153,8 @@ A subtask's owner, and the owner of any todo above it, SHALL be able to delete i
 - **THEN** the new title is shown in its parent and on the subtask
 
 #### Scenario: Owner from further up
-- **WHEN** Alaa owns the trip, Sam added "find a hotel" to it and Mia added "compare prices" under that
-- **THEN** Alaa can rename and delete "compare prices"
+- **WHEN** Lena owns the trip, Sam added "find a hotel" to it and Mia added "compare prices" under that
+- **THEN** Lena can rename and delete "compare prices"
 
 #### Scenario: Another member
 - **WHEN** Mia sends a request to delete Sam's "book flights"
@@ -164,7 +164,7 @@ A subtask's owner, and the owner of any todo above it, SHALL be able to delete i
 A subtask SHALL have the color and paper of the top-level todo it is under, including after they are changed, and SHALL NOT offer its own choice of either.
 
 #### Scenario: Recolored
-- **WHEN** Alaa changes "trip to Rome" from yellow to blue
+- **WHEN** Lena changes "trip to Rome" from yellow to blue
 - **THEN** everything under it is blue
 
 ### Requirement: Inviting to a subtask
@@ -186,7 +186,7 @@ A subtask SHALL appear as a note on a person's board if and only if they are on 
 - **THEN** "find a hotel" is a note on his board, and its own subtasks are lines inside it
 
 #### Scenario: Not pinned
-- **WHEN** Alaa, Sam or Mia open their boards and have pinned nothing
+- **WHEN** Lena, Sam or Mia open their boards and have pinned nothing
 - **THEN** the trip is a note and nothing under it is
 
 #### Scenario: Pinned
@@ -224,18 +224,18 @@ The system MUST NOT reveal to a person who cannot see a subtask's parent that th
 Before someone is invited to a todo or subtask, the system SHALL tell the inviter that the person will see its people, its comments and activity so far, and everything under it, including subtasks added later.
 
 #### Scenario: Inviting to a subtask
-- **WHEN** Alaa opens sharing on "find a hotel"
+- **WHEN** Lena opens sharing on "find a hotel"
 - **THEN** she is told that people she invites will see who is on it, what has been said so far, and anything added under it later
 
 #### Scenario: Inviting to a todo with subtasks
-- **WHEN** Alaa opens sharing on "trip to Rome", which has subtasks
+- **WHEN** Lena opens sharing on "trip to Rome", which has subtasks
 - **THEN** she is told that people she invites will see all of its subtasks
 
 ### Requirement: Leaving or being removed
 When a person leaves or is removed from a todo, they SHALL lose their access to everything under it, except subtasks they joined directly and what is under those. A person removed from a todo MUST NOT be able to join anything under it through an invite link.
 
 #### Scenario: Removed from the top
-- **WHEN** Alaa removes Sam from "trip to Rome"
+- **WHEN** Lena removes Sam from "trip to Rome"
 - **THEN** Sam can no longer read or change anything under it
 
 #### Scenario: Also invited further down
@@ -251,13 +251,13 @@ When a person leaves or is removed from a todo, the subtasks they own under it S
 
 #### Scenario: Creator leaves
 - **WHEN** Sam added "book flights" and later leaves the trip
-- **THEN** "book flights" is still in the trip, with its comments, and Alaa owns it
+- **THEN** "book flights" is still in the trip, with its comments, and Lena owns it
 
 ### Requirement: Deleting a todo with subtasks
 Deleting a todo SHALL delete everything under it, with their comments and activity. When it has subtasks, the confirmation SHALL say how many will be deleted with it, at all levels. People who were invited to a deleted subtask SHALL be notified as for any deleted todo.
 
 #### Scenario: Confirmation
-- **WHEN** Alaa chooses to delete the trip, which has three subtasks, one of which has two of its own
+- **WHEN** Lena chooses to delete the trip, which has three subtasks, one of which has two of its own
 - **THEN** she is asked to confirm deleting it and its 5 subtasks
 
 #### Scenario: Guest is told

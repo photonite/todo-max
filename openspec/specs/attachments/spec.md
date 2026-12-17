@@ -55,8 +55,8 @@ The system SHALL list a todo's attachments on its screen, in the order added, ea
 - **THEN** Luca sees the subtask's attachments and none of the todos above it
 
 #### Scenario: Live
-- **WHEN** Alaa has the todo open and Sam attaches a file
-- **THEN** Alaa sees it within a few seconds
+- **WHEN** Lena has the todo open and Sam attaches a file
+- **THEN** Lena sees it within a few seconds
 
 ### Requirement: Remove an attachment
 The system SHALL let the person who attached something, and anyone who manages the todo, remove it after confirming. Others MUST NOT, through the UI or directly. Deleting a todo SHALL delete its attachments.
