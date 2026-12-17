@@ -1,0 +1,53 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
+import { FrameMark } from "./frame";
+import { known } from "./skeleton";
+import type { Frame } from "@/lib/todos/notes";
+
+type Look = { color?: string; paper?: string | null; frame?: Frame | null; bare?: boolean; loaded?: boolean };
+const Shell = createContext<(look: Look) => void>(() => {});
+
+/**
+ * The open todo's card. It is on screen the moment the todo is opened, wearing what the board already shows,
+ * and stays while its contents load, so only the contents change when they arrive.
+ */
+export function TodoShell({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const [look, setLook] = useState<Look>(() => {
+    const seen = known(path);
+    return { color: seen?.color ?? "yellow", paper: seen?.paper, frame: (seen?.frame as Frame | undefined) ?? null };
+  });
+  // Coming up from a subtask, the parent returns from the side; anything else lifts.
+  const [up] = useState(() => typeof document !== "undefined" && document.documentElement.dataset.nav === "up");
+  useEffect(() => {
+    delete document.documentElement.dataset.nav;
+  }, []);
+  // A todo that isn't there is not a card.
+  if (look.bare) return <Shell.Provider value={setLook}>{children}</Shell.Provider>;
+  return (
+    <div
+      data-testid={look.loaded ? "todo-screen" : "todo-card"}
+      data-color={look.color}
+      data-paper={look.paper ?? undefined}
+      className={`note ${up ? "note-back" : "note-lift"} relative flex min-h-dvh w-full flex-col gap-6 !rounded-none px-4 pb-10 lg:min-h-0 lg:max-w-lg lg:!rounded-[3px] lg:px-6`}
+    >
+      <FrameMark frame={look.frame ?? null} />
+      <Shell.Provider value={setLook}>{children}</Shell.Provider>
+    </div>
+  );
+}
+
+/** The loaded todo tells the card how it really looks. */
+export function useCardLook(color: string, paper: string | null, frame: Frame | null) {
+  const set = useContext(Shell);
+  useLayoutEffect(() => set({ color, paper, frame, loaded: true }), [set, color, paper, frame]);
+}
+
+/** Takes the card away, for what is shown instead of a todo. */
+export function NoCard() {
+  const set = useContext(Shell);
+  useLayoutEffect(() => set({ bare: true }), [set]);
+  return null;
+}

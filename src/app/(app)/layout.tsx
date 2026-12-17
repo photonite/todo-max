@@ -13,6 +13,7 @@ import { factsOf } from "@/lib/todos/filters";
 import { LiveRefresh } from "../_components/live-refresh";
 import { NewTodo } from "../_components/new-todo";
 import { NotificationsBell } from "../_components/notifications-bell";
+import { BoardBar, BoardSkeleton } from "../_components/skeleton";
 import { TodoNote } from "../_components/todo-row";
 
 async function TodoList() {
@@ -78,15 +79,14 @@ async function TodoList() {
   return (
     <>
       <LiveRefresh />
-      <header className="board sticky top-0 z-20 -mx-4 -mt-3 -mb-3 flex items-center gap-2 px-4 py-3 sm:gap-3">
-        <h1 className="font-hand text-3xl font-bold">todo-max</h1>
+      <BoardBar>
         <NewTodo />
         <div className="ml-auto flex items-center gap-1">
           <Filters {...filters} />
           <NotificationsBell userId={user.id} unread={unread.count ?? 0} notifications={notices} />
           <AccountMenu name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />
         </div>
-      </header>
+      </BoardBar>
       {active.length + done.length === 0 ? (
         <div data-color="yellow" className="note mx-auto mt-10 flex w-56 -rotate-2 flex-col gap-2 p-6 text-center">
           <p className="font-hand text-2xl">No todos yet</p>
@@ -118,7 +118,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <Suspense>
       <AppFrame
         list={
-          <Suspense fallback={<p className="opacity-70">Loading...</p>}>
+          <Suspense fallback={<BoardSkeleton />}>
             <TodoList />
           </Suspense>
         }

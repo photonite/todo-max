@@ -64,7 +64,7 @@ export function TodoForm({
       action={formAction}
       noValidate
       // A new todo is written on the note it will become.
-      {...(pickers && !descriptionOnly && { "data-testid": "note-preview", "data-color": color, "data-paper": paper })}
+      {...(pickers && !descriptionOnly && { "data-testid": "note-preview", "data-color": color, "data-paper": paper, "data-framed": frame ? "" : undefined })}
       className={pickers && !descriptionOnly ? "note taped flex flex-col gap-3 px-5 pt-7 pb-4" : "flex flex-col gap-3"}
     >
       {pickers && !descriptionOnly && <FrameMark frame={frame} />}

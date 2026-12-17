@@ -3,7 +3,7 @@
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { primary, secondary } from "./buttons";
-import { CloseTo, CloseTodo, RESET_TODO } from "./close-todo";
+import { CloseTo, CloseTodo, RESET_TODO, SETTLE_TODO } from "./close-todo";
 import { CompletionProvider } from "./completion";
 import { Sheet, useSheet } from "./sheet";
 import { hasUnsaved } from "./unsaved";
@@ -32,9 +32,16 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
     setAsking(false);
     window.dispatchEvent(new Event(RESET_TODO));
     const href = toBoard.current ? "/" : destination.current;
-    const go = () => router.push(href, { scroll: false });
+    const go = () => {
+      window.dispatchEvent(new Event(SETTLE_TODO));
+      router.push(href, { scroll: false });
+    };
     // Going up to the parent swaps one note for another: there is nothing to animate away.
-    if (href !== "/") return go();
+    if (href !== "/") {
+      // The next card is the one underneath: it comes back in from the side instead of lifting.
+      document.documentElement.dataset.nav = "up";
+      return go();
+    }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
     setClosing(true);
     setTimeout(go, CLOSING_MS);

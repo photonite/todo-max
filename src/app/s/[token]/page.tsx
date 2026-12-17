@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { InviteSkeleton } from "../../_components/skeleton";
 import { GoogleButton } from "@/app/login/google-button";
 import { acceptShare, rejectShare, switchAccount } from "@/app/actions";
 import { createClient } from "@/lib/supabase/server";
@@ -98,7 +99,7 @@ export default function SharePage(props: Props) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xs flex-col justify-center gap-4 py-10 text-center">
       <h1 className="font-hand text-4xl font-bold">todo-max</h1>
-      <Suspense fallback={<p className="opacity-70">Loading...</p>}>
+      <Suspense fallback={<InviteSkeleton />}>
         <Share {...props} />
       </Suspense>
     </main>

@@ -6,6 +6,7 @@ import { tilt } from "@/lib/todos/notes";
 import { sharingLabel, type Todo } from "@/lib/todos/view";
 import { statusLabels } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
+import { seedOf } from "./seed";
 import { Checkbox } from "./checkbox";
 import { useCompletion } from "./completion";
 import { DueDate } from "./due-date";
@@ -50,7 +51,7 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
   const href = `/t/${todo.id}${todo.parentId ? "?from=board" : ""}`;
 
   return (
-    <li ref={item} data-testid="todo" data-id={todo.id} data-size={todo.size ?? undefined} className={`${isCrossing ? "note-crossing" : ""} ${large ? "col-span-2" : ""}`}>
+    <li ref={item} data-testid="todo" data-id={todo.id} data-seed={JSON.stringify(seedOf(todo, subtasks, userId, todo.parentId && parentTitle ? { id: todo.parentId, title: parentTitle } : null))} data-size={todo.size ?? undefined} className={`${isCrossing ? "note-crossing" : ""} ${large ? "col-span-2" : ""}`}>
       <div
         data-color={todo.color}
         data-paper={todo.paper}
@@ -78,7 +79,7 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
           <Link href={href} scroll={false} data-testid="note-link" className={`flex min-h-13 min-w-0 flex-1 flex-col justify-center gap-1 pb-2 pr-3 break-words ${todo.pinned && parentTitle ? "pt-4" : "pt-2"}`}>
             {parentTitle && <span data-testid="note-parent" className="note-muted truncate text-xs">in <Rich text={parentTitle} /></span>}
             <span data-testid="note-title" className={`min-w-0 font-hand ${large ? "text-2xl leading-8" : small ? "text-lg leading-6" : "text-xl leading-7"} break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></span>
-            {todo.description && !small && <span className={`note-muted ${large ? "line-clamp-6 text-sm" : "line-clamp-2 text-xs"}`}><Rich text={todo.description} /></span>}
+            {todo.description && !small && <span data-testid="note-description" className={`note-muted ${large ? "line-clamp-6 text-sm" : "line-clamp-2 text-xs"}`}><Rich text={todo.description} /></span>}
             {!small && (todo.subtasks.total > 0 || todo.assignees.length > 0 || comments > 0 || todo.attachments.length > 0) && (
               <span data-testid="note-meta" className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <Count subtasks={todo.subtasks} />

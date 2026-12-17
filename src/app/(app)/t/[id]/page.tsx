@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { TodoSkeleton } from "../../../_components/skeleton";
+import { NoCard, TodoShell } from "../../../_components/todo-shell";
 import { requireUser } from "@/lib/auth";
 import { ACTIVITY_COLUMNS, type ActivityRow } from "@/lib/todos/activity";
 import { TODO_COLUMNS } from "@/lib/todos/query";
@@ -14,6 +16,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function NotAvailable() {
   return (
     <div data-testid="not-available" className="note-lift m-auto flex w-full max-w-sm flex-col items-center gap-3 px-6 py-16 text-center lg:rounded-2xl lg:bg-surface lg:py-10">
+      <NoCard />
       <Icon e="🗒️" className="text-5xl" />
       <p className="font-hand text-2xl">This todo isn&apos;t available.</p>
       <p className="text-sm">It may have been deleted, or it isn&apos;t shared with you.</p>
@@ -50,8 +53,10 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
 
 export default function TodoPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<p className="m-auto p-4 text-sm">Loading...</p>}>
-      <Detail params={params} />
-    </Suspense>
+    <TodoShell>
+      <Suspense fallback={<TodoSkeleton />}>
+        <Detail params={params} />
+      </Suspense>
+    </TodoShell>
   );
 }

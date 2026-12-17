@@ -11,6 +11,7 @@ import { Checkbox } from "./checkbox";
 import { useCompletion } from "./completion";
 import { DueDate } from "./due-date";
 import { Rich } from "./rich";
+import { seedOf, type Seed } from "./seed";
 import { Icon } from "./icon";
 
 /** How many of a todo's direct subtasks are done. Nothing for a todo without any. */
@@ -42,7 +43,7 @@ export function Assignees({ people, userId }: { people: Todo["assignees"]; userI
   );
 }
 
-function Line({ todo, userId, lookup }: { todo: Todo; userId: string; lookup: Lookup }) {
+function Line({ todo, userId, lookup, parent }: { todo: Todo; userId: string; lookup: Lookup; parent: Seed["parent"] }) {
   const { crossing, toggle } = useCompletion();
   const done = todo.status === "done";
   const struck = done || crossing.has(todo.id);
@@ -74,7 +75,7 @@ function Line({ todo, userId, lookup }: { todo: Todo; userId: string; lookup: Lo
     return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [assigning]);
   return (
-    <li data-testid="subtask">
+    <li data-testid="subtask" data-id={todo.id} data-seed={JSON.stringify(seedOf(todo, [], userId, parent))}>
       <div className="flex items-start">
       <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
         <Checkbox
@@ -128,12 +129,12 @@ function Line({ todo, userId, lookup }: { todo: Todo; userId: string; lookup: Lo
 }
 
 /** A todo's direct subtasks, one line each. New ones are written in the comment box. */
-export function Subtasks({ subtasks, userId, lookup }: { subtasks: Todo[]; userId: string; lookup: Lookup }) {
+export function Subtasks({ subtasks, userId, lookup, parent }: { subtasks: Todo[]; userId: string; lookup: Lookup; parent: Seed["parent"] }) {
   if (!subtasks.length) return null;
   return (
     <section data-testid="subtasks" aria-label="Subtasks" className="-mx-2 -mt-2">
       <ul className="flex flex-col">
-        {subtasks.map((t) => <Line key={t.id} todo={t} userId={userId} lookup={lookup} />)}
+        {subtasks.map((t) => <Line key={t.id} todo={t} userId={userId} lookup={lookup} parent={parent} />)}
       </ul>
     </section>
   );

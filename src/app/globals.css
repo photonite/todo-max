@@ -124,10 +124,29 @@ body {
   }
   .note-drop { animation: note-drop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
   .note-lift { animation: note-lift 220ms ease both; }
+  .note-back { animation: note-back 240ms ease both; }
   .note-crossing { animation: note-cross 600ms ease both; }
   /* Closing is opening in reverse: the note settles back down and the board comes through. */
   .detail-closing { animation: detail-out 200ms ease forwards; pointer-events: none; }
   .detail-closing .note-lift { animation: note-lower 200ms ease forwards; }
+}
+/* A skeleton that would be gone in a blink is never seen: it only shows if the wait is long enough to notice. */
+.skeleton-late { animation: skeleton-late 150ms ease 180ms both; }
+@keyframes skeleton-late {
+  from { opacity: 0; }
+}
+/* A todo that replaced its skeleton: what was already shown holds still, what is new fades in. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-testid="todo-screen"] :is([data-testid="people-section"], [data-testid="assigned-summary"], [data-testid="activity"]) { animation: arrive 240ms ease both; }
+}
+@keyframes arrive {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-bar { animation: skeleton-pulse 2s ease-in-out infinite; }
+}
+@keyframes skeleton-pulse {
+  50% { opacity: 0.7; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .tear { animation: tear 320ms ease-in both; }
@@ -147,6 +166,9 @@ body {
 }
 @keyframes note-lift {
   from { opacity: 0; transform: translateY(14px) scale(0.96); }
+}
+@keyframes note-back {
+  from { opacity: 0; transform: translateX(-28px) scale(0.98); }
 }
 @keyframes note-cross {
   60% { opacity: 1; transform: none; }
@@ -303,6 +325,8 @@ body {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
   pointer-events: none;
 }
+/* A frame takes the place of the tape. */
+.taped[data-framed]::before { display: none; }
 
 /* The footer is as wide as the window, which with a visible scrollbar is a little wider than the page. */
 body {
@@ -357,10 +381,10 @@ body {
 }
 /* The open todo fills the window on a phone, so there the frame is just inside its edges. */
 @media (max-width: 1023px) {
-  [data-testid="todo-screen"] > .frame {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame {
     inset: 3px;
   }
-  [data-testid="todo-screen"] > .frame[data-frame="tape"] {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame[data-frame="tape"] {
     display: none;
   }
 }
@@ -505,22 +529,20 @@ body {
 }
 @media (max-width: 1023px) {
   /* On the open todo the top corner is where the buttons are, so only the bottom sticker shows. */
-  [data-testid="todo-screen"] > .frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"]) {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"]) {
     inset: 3px;
   }
-  [data-testid="todo-screen"] > .frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::before {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::before {
     display: none;
   }
-  [data-testid="todo-screen"] > .frame:is([data-frame="stars"], [data-frame="flowers"])::before {
-    display: block;
+  /* A heart, flame or seal sits in the bottom left too. */
+  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="fire"], [data-frame="heart"], [data-frame="seal"])::before {
     top: auto;
-    bottom: 5px;
-    left: auto;
-    right: 5px;
-    width: 38px;
-    height: 38px;
+    right: auto;
+    bottom: -10px;
+    left: -6px;
   }
-  [data-testid="todo-screen"] > .frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
     bottom: 5px;
     left: 5px;
     width: 38px;
@@ -652,13 +674,13 @@ body {
   }
 }
 @media (max-width: 1023px) {
-  [data-testid="todo-screen"] > .frame:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="fire"], [data-frame="heart"], [data-frame="corners"], [data-frame="seal"], [data-frame="coffee"]) {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="fire"], [data-frame="heart"], [data-frame="corners"], [data-frame="seal"], [data-frame="coffee"]) {
     inset: 3px;
   }
-  [data-testid="todo-screen"] > .frame:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="coffee"])::before {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="coffee"])::before {
     display: none;
   }
-  [data-testid="todo-screen"] > .frame:is([data-frame="fire"], [data-frame="heart"], [data-frame="seal"])::before {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="fire"], [data-frame="heart"], [data-frame="seal"])::before {
     top: auto;
     bottom: 5px;
     left: auto;
@@ -666,7 +688,7 @@ body {
     width: 38px;
     height: 38px;
   }
-  [data-testid="todo-screen"] > .frame[data-frame="corners"] {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame[data-frame="corners"] {
     --s: 12px;
   }
 }

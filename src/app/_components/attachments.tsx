@@ -18,11 +18,16 @@ const kindIcons: Record<NonNullable<ReturnType<typeof googleFile>>, IconName> = 
   "Google Doc": "📝", "Google Sheet": "📊", "Google Slides": "📽️", "Google Drive": "📁",
 };
 
+/** The icon an attachment wears, by where its link goes. */
+export function AttachmentMark({ url }: { url: string }) {
+  const kind = googleFile(new URL(url));
+  return kind === "Google Drive" ? driveLogo : <Icon e={kind ? kindIcons[kind] : "🔗"} />;
+}
+
 function Item({ attachment, removable }: { attachment: Todo["attachments"][number]; removable: boolean }) {
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
-  const kind = googleFile(new URL(attachment.url));
   function remove() {
     setFailed(false);
     startTransition(async () => {
@@ -36,7 +41,7 @@ function Item({ attachment, removable }: { attachment: Todo["attachments"][numbe
   return (
     <li data-testid="attachment" className="flex items-center gap-1 text-sm">
       <a href={attachment.url} target="_blank" rel="noopener noreferrer" className="slip flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-1">
-        {kind === "Google Drive" ? driveLogo : <Icon e={kind ? kindIcons[kind] : "🔗"} />}
+        <AttachmentMark url={attachment.url} />
         <span className="min-w-0 break-words"><Rich text={attachment.name} /></span>
       </a>
       {asking ? (

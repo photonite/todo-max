@@ -44,13 +44,14 @@ export function Sheet({
         // A click on the dialog element itself is a click on the backdrop.
         if (e.target === e.currentTarget) onClose();
       }}
-      className={`m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto p-0 text-foreground backdrop:bg-black/40 sm:m-auto sm:max-w-md ${bare ? "bg-transparent" : "rounded-t-2xl bg-surface sm:rounded-2xl"}`}
+      className={`m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-x-clip overflow-y-auto p-0 text-foreground backdrop:bg-black/40 sm:m-auto sm:max-w-md ${bare ? "bg-transparent" : "rounded-t-2xl bg-surface sm:rounded-2xl"}`}
     >
       {bare ? (
-        <div className="relative px-2 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
+        // Room around the note for a frame's sticker, which sticks out past its edge.
+        <div className="relative px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {children}
           {/* After the content, so it isn't the first thing focused. */}
-          <button type="button" onClick={onClose} aria-label="Close" data-tooltip="Close" className={`${iconButton} !absolute top-5 right-3 !text-base text-[#262420] sm:top-5 sm:right-5`}>✕</button>
+          <button type="button" onClick={onClose} aria-label="Close" data-tooltip="Close" className={`${iconButton} !absolute top-7 right-7 !text-base text-[#262420]`}>✕</button>
         </div>
       ) : (
       <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

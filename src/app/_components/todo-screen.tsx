@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useCardLook } from "./todo-shell";
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
-import { CloseTo, CloseTodo, RESET_TODO } from "./close-todo";
+import { CloseTo, CloseTodo, RESET_TODO, SETTLE_TODO } from "./close-todo";
 import { PeopleList } from "./assign";
 import { Attachments } from "./attachments";
 import { Subtasks } from "./subtasks";
@@ -13,7 +14,7 @@ import { SIZES, paperMarks, COLORS, PAPERS } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
 import { statusLabels, type Profiles, type Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
-import { FrameMark, FramePicker } from "./frame";
+import { FramePicker } from "./frame";
 import { Rich } from "./rich";
 import { Timeline } from "./timeline";
 import type { CommentRow } from "@/lib/todos/timeline";
@@ -43,12 +44,21 @@ export function TodoScreen(props: React.ComponentProps<typeof OpenTodo>) {
     const discard = () => {
       discarded.current = true;
     };
+    // Just before the note goes: an update to one that is already away waits until it comes back, and would show the old text first.
+    const settle = () => {
+      // Only a draft is cleared early. An untouched form is put away on return, so nothing snaps back as it goes.
+      if (discarded.current && hasUnsaved()) setRound((n) => n + 1);
+    };
     // Effects run again when Next un-hides the route. Leaving by the browser's back button keeps a draft.
     if (shown.current && (discarded.current || !hasUnsaved())) setRound((n) => n + 1);
     discarded.current = false;
     shown.current = true;
     window.addEventListener(RESET_TODO, discard);
-    return () => window.removeEventListener(RESET_TODO, discard);
+    window.addEventListener(SETTLE_TODO, settle);
+    return () => {
+      window.removeEventListener(RESET_TODO, discard);
+      window.removeEventListener(SETTLE_TODO, settle);
+    };
   }, []);
   return <OpenTodo key={round} {...props} />;
 }
@@ -151,16 +161,10 @@ function OpenTodo({
     : step === "done" && !done ? { question: "Mark this as done?", yes: () => toggle(todo) }
     : step === "start" && canStart ? { question: "Start this?", yes: () => run(() => setStatus(todo.id, "in_progress")) }
     : null;
+  useCardLook(todo.color, todo.paper, todo.frame);
   const writerLabel = `${edit ? "Last edited" : "Written"} by ${writer.id === user.id ? "you" : writer.name}`;
   return (
-    <div
-      ref={root}
-      data-testid="todo-screen"
-      data-color={todo.color}
-      data-paper={todo.paper}
-      className="note note-lift relative flex min-h-dvh w-full flex-col gap-6 !rounded-none px-4 pb-10 lg:min-h-0 lg:max-w-lg lg:!rounded-[3px] lg:px-6"
-    >
-      <FrameMark frame={todo.frame} />
+    <div ref={root} className="contents">
       {parent && destination !== "/" ? mode !== "edit" && (
         // On a subtask the way back is up, and says where to.
         <Link href={destination} scroll={false} onNavigate={(e) => { e.preventDefault(); closeTodo(); }} data-testid="parent" aria-label={`Back to ${parent.title}`} className="-mx-1 -mb-6 mt-2 flex min-h-10 max-w-full items-center gap-1.5 self-start rounded-full py-1 pr-3 pl-2 text-sm note-muted motion-safe:transition hover:bg-foreground/[0.08]">
@@ -290,7 +294,7 @@ function OpenTodo({
 
           <Attachments todo={todo} userId={user.id} />
 
-          <Subtasks subtasks={subtasks} userId={user.id} lookup={{ suggestions, user: user.email }} />
+          <Subtasks subtasks={subtasks} parent={{ id: todo.id, title: todo.title }} userId={user.id} lookup={{ suggestions, user: user.email }} />
 
           <Timeline todoId={todo.id} activity={activity} comments={comments} userId={user.id} owner={manages} avatars={avatars}>
             {/* The activity says how the todo got here; this is for screen readers. */}

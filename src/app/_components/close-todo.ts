@@ -10,3 +10,5 @@ export const CloseTo = createContext<(href: string) => void>(() => {});
 
 /** Sent to the open todo when it closes, so it puts its forms away. */
 export const RESET_TODO = "todo:reset";
+/** The note is about to go: whatever was discarded can be cleared. */
+export const SETTLE_TODO = "todo:settle";
