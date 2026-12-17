@@ -105,3 +105,15 @@ describe("sharingWarning", () => {
     expect(sharingWarning(true)).toContain("past edits and deleted text");
   });
 });
+
+describe("attachments", () => {
+  test.each<[ActivityKind, string | null, string, string]>([
+    ["attached", "Budget", "sam", "Alaa attached “Budget”"],
+    ["attached", "Budget", "alaa", "You attached “Budget”"],
+    ["attached", null, "sam", "Alaa attached a file"],
+    ["detached", null, "sam", "Alaa removed an attachment"],
+    ["detached", null, "alaa", "You removed an attachment"],
+  ])("%s %s seen by %s", (kind, next, viewer, text) => {
+    expect(sentence(row(kind, { next }), viewer)).toBe(text);
+  });
+});

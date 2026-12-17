@@ -6,7 +6,8 @@ export type ActivityKind =
   | "link_on" | "link_replaced" | "link_off"
   | "comment_edited" | "comment_deleted"
   | "subtask_added" | "subtask_done" | "subtask_reopened" | "subtask_deleted"
-  | "assigned" | "unassigned";
+  | "assigned" | "unassigned"
+  | "attached" | "detached";
 
 export type ActivityRow = {
   id: number;
@@ -65,6 +66,9 @@ export function sentence(row: ActivityRow, viewerId: string): string {
     case "subtask_done": return `${who} finished “${row.next}”`;
     case "subtask_reopened": return `${who} reopened “${row.next}”`;
     case "subtask_deleted": return `${who} deleted “${row.next}”`;
+    // The name is cleared once the attachment is removed.
+    case "attached": return row.next ? `${who} attached “${row.next}”` : `${who} attached a file`;
+    case "detached": return `${who} removed an attachment`;
     case "assigned":
       if (row.subject_id === row.actor_id) return `${who} took this`;
       return `${who} gave this to ${row.subject_id === viewerId ? "you" : (row.subject_name ?? "someone")}`;

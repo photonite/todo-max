@@ -77,9 +77,12 @@ select throws_ok($$ update public.todo_members set ended_at = now(), end_reason 
 select throws_ok($$ select public.remove_member(pg_temp.t(), pg_temp.uid('a2')) $$, '42501', null, 'a member cannot remove someone else');
 select throws_ok($$ select public.invite_to_todo(pg_temp.t(), 'x@group.test', pg_temp.h('x')) $$, '42501', null, 'a member cannot invite');
 select throws_ok($$ select public.turn_off_todo_link(pg_temp.t()) $$, '42501', null, 'a member cannot turn the link off');
-update public.todos set title = 'hijacked', due_date = '2030-01-01';
+select lives_ok($$ update public.todos set title = 'trip!', due_date = '2030-01-01' $$, 'a member edits the title and due date');
+select is((select title from public.todos), 'trip!', 'and the change is saved');
+update public.todos set title = 'plan the trip', due_date = null;
+select throws_ok($$ update public.todos set color = case when color = 'blue' then 'pink' else 'blue' end $$, '42501', null, 'a member cannot recolor');
 delete from public.todos;
-select is((select title from public.todos), 'plan the trip', 'a member cannot rename or delete');
+select is((select title from public.todos), 'plan the trip', 'a member cannot delete');
 select is(public.set_todo_description(pg_temp.t(), 'mountains', 0), true, 'a member edits the description');
 select is(public.set_todo_description(pg_temp.t(), 'stale', 0), false, 'a stale edit is refused');
 select is((select actor_name from public.todo_activity where kind = 'description'), 'Mia', 'history records the member by name');

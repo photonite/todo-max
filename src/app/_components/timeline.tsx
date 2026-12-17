@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { addComment, addSubtask, deleteComment, editComment, markCommentsRead } from "../actions";
 import { EmojiPicker } from "./emoji-picker";
+import { AttachBox } from "./attachments";
 import { useUnsaved } from "./unsaved";
 import { changedText, sentence, type ActivityRow } from "@/lib/todos/activity";
 import { isBlank, timeline, tokenize, type CommentRow, type TimelineItem } from "@/lib/todos/timeline";
@@ -54,6 +55,7 @@ const eventIcons: Record<ActivityRow["kind"], IconName> = {
   comment_edited: "💬", comment_deleted: "💬",
   subtask_added: "➕", subtask_done: "✅", subtask_reopened: "🔄", subtask_deleted: "🗑️",
   assigned: "🎯", unassigned: "🎯",
+  attached: "📎", detached: "📎",
 };
 
 function Event({ row, userId }: { row: ActivityRow; userId: string }) {
@@ -186,6 +188,7 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
 function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolean; onPosted: () => void }) {
   const [text, setText] = useState("");
   const [subtask, setSubtask] = useState(false);
+  const [attaching, setAttaching] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const input = useRef<HTMLTextAreaElement>(null);
@@ -211,13 +214,30 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
     setError(undefined);
   };
 
+  const toggles = (
+    <>
+        <button type="button" className={`${iconButton} ${subtask ? "before:bg-foreground/10" : "opacity-80"}`} aria-label="Subtask" aria-pressed={subtask} data-tooltip={subtask ? "Write a comment instead" : "Add a subtask"} onClick={() => { setSubtask(!subtask); setAttaching(false); setError(undefined); input.current?.focus(); }}>
+          <Icon e="☑️" />
+        </button>
+        <button type="button" className={`${iconButton} -ml-4 ${attaching ? "before:bg-foreground/10" : "opacity-80"}`} aria-label="Attach" aria-expanded={attaching} data-tooltip="Attach a link or file" onClick={() => { setAttaching(!attaching); setSubtask(false); setError(undefined); }}>
+          <Icon e="📎" className="text-[15px]" />
+        </button>
+    </>
+  );
+  const sendIcon = (
+          <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20.5 3.8 3.6 10.3l6.6 3 3.1 6.9 7.2-16.4ZM10.4 13.2l4.3-4" />
+          </svg>
+  );
+
   // Hidden rather than unmounted, so a half-written comment is still here after editing another.
   return (
     <div className="mt-4" hidden={hidden}>
+      {attaching ? (
+        <AttachBox todoId={todoId} onDone={() => setAttaching(false)} toggles={toggles} field={field.replace("field-sizing-content", "min-w-0")} sendIcon={sendIcon} />
+      ) : (
       <div className="flex items-end gap-1">
-        <button type="button" className={`${iconButton} ${subtask ? "before:bg-foreground/10" : "opacity-60"}`} aria-label="Subtask" aria-pressed={subtask} data-tooltip={subtask ? "Write a comment instead" : "Add a subtask"} onClick={() => { setSubtask(!subtask); setError(undefined); input.current?.focus(); }}>
-          <Icon e="☑️" />
-        </button>
+        {toggles}
         <textarea
           ref={input}
           rows={1}
@@ -236,12 +256,11 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
           }}
         />
         <EmojiPicker input={input} onChange={change} />
-        <button type="button" className={iconButton} aria-label={subtask ? "Add subtask" : "Send"} data-tooltip={subtask ? "Add subtask" : "Send"} disabled={pending || isBlank(text)} onClick={send}>
-          <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20.5 3.8 3.6 10.3l6.6 3 3.1 6.9 7.2-16.4ZM10.4 13.2l4.3-4" />
-          </svg>
+        <button type="button" className={`${iconButton} -ml-4`} aria-label={subtask ? "Add subtask" : "Send"} data-tooltip={subtask ? "Add subtask" : "Send"} disabled={pending || isBlank(text)} onClick={send}>
+          {sendIcon}
         </button>
       </div>
+      )}
       {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
     </div>
   );

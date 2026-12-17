@@ -36,7 +36,7 @@ export type Token =
   | { type: "link"; text: string; href: string }
   | { type: "file"; label: "Google Doc" | "Google Sheet" | "Google Slides" | "Google Drive"; href: string };
 
-function googleFile(url: URL) {
+export function googleFile(url: URL) {
   if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
   if (url.hostname === "drive.google.com") return "Google Drive";
   if (url.hostname !== "docs.google.com") return null;

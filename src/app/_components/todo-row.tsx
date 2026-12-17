@@ -66,13 +66,19 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
             <span data-testid="note-title" className={`min-w-0 font-hand text-xl leading-7 break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></span>
           </span>
           {todo.description && <span className="note-muted line-clamp-2 text-xs"><Rich text={todo.description} /></span>}
-          {(todo.subtasks.total > 0 || todo.assignees.length > 0 || comments > 0) && (
+          {(todo.subtasks.total > 0 || todo.assignees.length > 0 || comments > 0 || todo.attachments.length > 0) && (
             <span data-testid="note-meta" className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
               <Count subtasks={todo.subtasks} />
               {comments > 0 && (
                 <span data-testid="note-comments" className="shrink-0 text-xs whitespace-nowrap tabular-nums" data-tooltip={comments === 1 ? "1 comment" : `${comments} comments`}>
                   <span aria-hidden><Icon e="💬" /> {comments}</span>
                   <span className="sr-only">{comments === 1 ? "1 comment" : `${comments} comments`}</span>
+                </span>
+              )}
+              {todo.attachments.length > 0 && (
+                <span data-testid="note-attachments" className="shrink-0 text-xs whitespace-nowrap tabular-nums" data-tooltip={todo.attachments.length === 1 ? "1 attachment" : `${todo.attachments.length} attachments`}>
+                  <span aria-hidden><Icon e="📎" /> {todo.attachments.length}</span>
+                  <span className="sr-only">{todo.attachments.length === 1 ? "1 attachment" : `${todo.attachments.length} attachments`}</span>
                 </span>
               )}
               <Assignees people={todo.assignees} userId={userId} />

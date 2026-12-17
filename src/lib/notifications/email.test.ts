@@ -14,6 +14,7 @@ const kinds: [NotificationKind, string][] = [
   ["deleted", "Sam deleted “book the flights”"],
   ["subtask_added", "Sam added the subtask “book the flights”"],
   ["assigned", "Sam gave you “book the flights”"],
+  ["attached", "Sam attached a file to “book the flights”"],
 ];
 
 test.each(kinds)("copy for %s", (kind, expected) => {

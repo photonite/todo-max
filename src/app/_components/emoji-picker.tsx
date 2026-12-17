@@ -32,7 +32,7 @@ export function EmojiPicker({ input, onChange }: { input: React.RefObject<HTMLIn
 
   return (
     <>
-      <button ref={opener} type="button" popoverTarget={id} className={`${iconButton} !text-sm`} aria-label="Add an emoji" data-tooltip="Emoji">
+      <button ref={opener} type="button" popoverTarget={id} className={iconButton} aria-label="Add an emoji" data-tooltip="Emoji">
         <span aria-hidden className="ink" style={{ "--ink": "url(/emoji/1F642.svg)" } as React.CSSProperties} />
       </button>
       <div

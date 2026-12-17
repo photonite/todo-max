@@ -41,7 +41,7 @@ The system SHALL let the owner give a todo an optional plain-text description of
 - **THEN** the todo has no description
 
 ### Requirement: Optional due date
-The system SHALL let the owner give a todo an optional due date, as a calendar day with no time, when creating or editing it, and SHALL let the owner clear it. Dates in the past are valid.
+The system SHALL let anyone on a todo give it an optional due date, as a calendar day with no time, when creating or editing it, and SHALL let them clear it. Dates in the past are valid.
 
 #### Scenario: With a due date
 - **WHEN** a user saves a todo with the due date December 20
@@ -336,7 +336,7 @@ After a user marks a todo done, the system SHALL offer Undo for a few seconds. U
 - **THEN** the note is shown crossed out before it moves into Done, and Undo stays reachable after it has moved
 
 ### Requirement: Edit in place
-The system SHALL let a user edit a todo's text on its note, in place of the text being edited, without opening another screen or dialog. The owner can edit the title, description and due date together; a member can edit the description.
+The system SHALL let a user edit a todo's text on its note, in place of the text being edited, without opening another screen or dialog. Anyone on the todo can edit the title, description and due date together.
 
 #### Scenario: Owner edits
 - **WHEN** the owner selects the edit control on a todo's screen
@@ -344,14 +344,14 @@ The system SHALL let a user edit a todo's text on its note, in place of the text
 
 #### Scenario: Member edits
 - **WHEN** a member selects the edit control
-- **THEN** only the description becomes editable
+- **THEN** the title, description and due date become editable on the note, with Save and Cancel
 
 #### Scenario: Cancel
 - **WHEN** a user changes the text and selects Cancel
 - **THEN** the todo is unchanged and is shown as before
 
 ### Requirement: Due date picker
-The system SHALL let the owner choose a due date from a calendar that opens as a popup, with shortcuts for today, tomorrow and next week, and clear it from the same popup.
+The system SHALL let anyone on a todo choose a due date from a calendar that opens as a popup, with shortcuts for today, tomorrow and next week, and clear it from the same popup.
 
 #### Scenario: Pick a day
 - **WHEN** the owner opens the picker and selects a day

@@ -28,6 +28,7 @@ export type TodoRow = {
   todo_assignees: { user_id: string }[];
   /** RLS returns these to people who manage the todo only. */
   todo_invite_assignees?: { invite_id: string }[];
+  todo_attachments?: { id: string; name: string; url: string; added_by: string | null; created_at: string }[];
 };
 
 /** A row of `todo_overview()`: what RLS alone can't say about a todo. */
@@ -64,6 +65,7 @@ export type Todo = {
   /** Whether the viewer can rename, delete and invite. */
   manages: boolean;
   assignees: Person[];
+  attachments: { id: string; name: string; url: string; addedBy: string | null }[];
   /** Pending invites, to this todo or one above it, that it can be assigned to. Only for people who can see them. */
   invitees: { id: string; email: string; assigned: boolean }[];
   /** Direct subtasks. */
@@ -113,6 +115,9 @@ export function toTodo(row: TodoRow, userId: string, profiles: Profiles, overvie
     manages: overview?.manages ?? row.owner_id === userId,
     assignees: row.todo_assignees.map((a) => person(a.user_id)).sort((a, b) => a.name.localeCompare(b.name)),
     invitees: [],
+    attachments: [...(row.todo_attachments ?? [])]
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map((a) => ({ id: a.id, name: a.name, url: a.url, addedBy: a.added_by })),
     subtasks: { done: 0, total: 0 },
     id: row.id,
     title: row.title,

@@ -5,9 +5,10 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, 
 import { useSearchParams } from "next/navigation";
 import { CloseTo, CloseTodo, RESET_TODO } from "./close-todo";
 import { PeopleList } from "./assign";
+import { Attachments } from "./attachments";
 import { Subtasks } from "./subtasks";
 import { hasUnsaved } from "./unsaved";
-import { deleteTodo, leaveTodo, setLook, setPinned, setStatus, updateDescription, updateTodo } from "../actions";
+import { deleteTodo, leaveTodo, setLook, setPinned, setStatus, updateTodo } from "../actions";
 import { COLORS, PAPERS } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
 import { statusLabels, type Profiles, type Todo } from "@/lib/todos/view";
@@ -172,10 +173,10 @@ function OpenTodo({
             />
           </label>
         )}
-        <h2 hidden={mode === "edit" && manages} className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${struck && mode !== "edit" ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></h2>
-        {mode === "edit" && manages && <span className="flex-1" />}
+        <h2 hidden={mode === "edit"} className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${struck && mode !== "edit" ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></h2>
+        {mode === "edit" && <span className="flex-1" />}
         {mode !== "edit" && (
-          <button type="button" className={iconButton} disabled={pending} aria-label={manages ? "Edit" : "Edit description"} data-tooltip={manages ? "Edit" : "Edit description"} onClick={() => setMode("edit")}>
+          <button type="button" className={iconButton} disabled={pending} aria-label="Edit" data-tooltip="Edit" onClick={() => setMode("edit")}>
             <Icon e="✏️" />
           </button>
         )}
@@ -192,10 +193,9 @@ function OpenTodo({
       {mode === "edit" ? (
         <div className="-mt-3">
           <TodoForm
-            action={(manages ? updateTodo : updateDescription).bind(null, todo.id)}
+            action={updateTodo.bind(null, todo.id)}
             initial={{ title: todo.title, description: todo.description ?? "", dueDate: todo.due_date ?? "", color: todo.color, paper: todo.paper }}
             version={todo.descriptionVersion}
-            descriptionOnly={!manages}
             pickers={false}
             submitLabel="Save"
             onSaved={close}
@@ -256,6 +256,8 @@ function OpenTodo({
               )}
             </section>
           )}
+
+          <Attachments todo={todo} userId={user.id} />
 
           <Subtasks subtasks={subtasks} userId={user.id} />
 

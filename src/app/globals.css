@@ -170,7 +170,21 @@ body {
   height: 1.5em;
   translate: -50% -50%;
   background: var(--ink) center / contain no-repeat;
+  /* The drawings have dark outlines, which need an edge of light to show up on dark paper. */
+  filter: drop-shadow(0 0 1px light-dark(transparent, rgb(255 255 255 / 0.85)));
   pointer-events: none;
+}
+
+/* The app's own icons are drawn with black lines. Dark mode uses copies with light lines and the same colors. */
+:root[data-theme="dark"] .ink-icon::before {
+  background-image: var(--ink-dark);
+  filter: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ink-icon::before {
+    background-image: var(--ink-dark);
+    filter: none;
+  }
 }
 
 /* A comment: a small slip of the same paper as its todo, a shade lighter so it sits on top. */

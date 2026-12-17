@@ -22,7 +22,7 @@ import {
   rejectShare, undoComplete,
   setLook, setPinned, setStatus, updateDescription, updateTodo,
   addComment, deleteComment, editComment,
-  addSubtask, setAssigned,
+  addSubtask, setAssigned, addAttachment, removeAttachment,
 } from "./actions";
 
 const form = (values: Record<string, string>) => {
@@ -353,5 +353,32 @@ describe("setAssigned", () => {
   test("throws when it isn't allowed", async () => {
     rpc.mockResolvedValue({ error: { code: "42501" } });
     await expect(setAssigned("t1", "u2", true)).rejects.toThrow();
+  });
+});
+
+describe("attachments", () => {
+  test("keeps the given name", async () => {
+    expect(await addAttachment("t1", " Floor plan ", "https://figma.com/file/abc")).toEqual({});
+    expect(rpc).toHaveBeenCalledWith("add_attachment", { p_todo_id: "t1", p_name: "Floor plan", p_url: "https://figma.com/file/abc" });
+  });
+
+  test("names it after the host when no name is given", async () => {
+    await addAttachment("t1", "  ", "https://figma.com/file/abc");
+    expect(rpc).toHaveBeenCalledWith("add_attachment", expect.objectContaining({ p_name: "figma.com" }));
+  });
+
+  test.each(["javascript:alert(1)", "file:///etc/passwd", "not a link", ""])("refuses %j without calling the database", async (url) => {
+    expect((await addAttachment("t1", "x", url)).error).toMatch(/web address/);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  test("says so at the limit", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "54000" } });
+    expect((await addAttachment("t1", "x", "https://a.test")).error).toMatch(/20 attachments/);
+  });
+
+  test("removing throws when nothing was removed", async () => {
+    rpc.mockResolvedValue({ data: false, error: null });
+    await expect(removeAttachment("a1")).rejects.toThrow();
   });
 });

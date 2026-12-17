@@ -59,8 +59,7 @@ update public.todos set color = 'blue', paper = 'lined' where id = pg_temp.t();
 select is((select color || ' ' || paper from public.todos where id = pg_temp.t()), 'blue lined', 'the owner changes color and paper');
 select is(pg_temp.notes(), 'none', 'changing the look notifies nobody');
 select pg_temp.act_as('b2');
-update public.todos set color = 'pink', paper = 'grid' where id = pg_temp.t();
-select is((select color || ' ' || paper from public.todos where id = pg_temp.t()), 'blue lined', 'a member cannot change them');
+select throws_ok($$ update public.todos set color = 'pink', paper = 'grid' where id = pg_temp.t() $$, '42501', null, 'a member cannot change them');
 
 -- Photos
 select pg_temp.act_system();

@@ -52,6 +52,18 @@ Everyone on a note can **comment** on it, in the same timeline as the activity. 
 
 The privacy policy is at `/privacy`. Its contact address is a placeholder (`CONTACT` in `src/app/privacy/page.tsx`): fill it in before deploying.
 
+## Attachments
+
+A todo or subtask can hold links: press 📎 in the comment box and paste one. To also offer **From Drive**, in the Google Cloud project that owns `NEXT_PUBLIC_GOOGLE_CLIENT_ID`:
+
+1. Enable the **Google Picker API** (APIs & Services → Library).
+2. Create an **API key** (APIs & Services → Credentials). Restrict it to the Picker API and to your websites (`http://localhost:3100/*` locally), since it is visible in the browser. Put it in `.env.local` as `NEXT_PUBLIC_GOOGLE_PICKER_API_KEY`.
+3. Put the project **number** (shown on the project's dashboard) in `NEXT_PUBLIC_GOOGLE_APP_ID`.
+4. Add the scope `https://www.googleapis.com/auth/drive.file` to the OAuth consent screen.
+5. Restart `npm run dev`.
+
+Without these, attaching by link works and the Drive button is hidden.
+
 ## Sharing a todo
 
 Open one of your todos and click your photo under the description. The photos there are everyone on the todo. There are two ways to add people, and you can use both on the same todo:

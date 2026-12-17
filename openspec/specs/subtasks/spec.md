@@ -146,7 +146,7 @@ A person SHALL be on a subtask if they joined it directly or are on its parent. 
 - **THEN** everyone else on it is notified, including Luca
 
 ### Requirement: Managing a subtask
-A subtask's owner, and the owner of any todo above it, SHALL be able to rename it, set or clear its due date, delete it, and manage who is invited to it. Other people on it MUST NOT, through the UI or directly. Everyone on it SHALL be able to edit its description, comment, assign it, and start, complete or reopen it.
+A subtask's owner, and the owner of any todo above it, SHALL be able to delete it and manage who is invited to it. Other people on it MUST NOT, through the UI or directly. Everyone on it SHALL be able to rename it, set or clear its due date, edit its description, comment, assign it, and start, complete or reopen it.
 
 #### Scenario: Creator renames
 - **WHEN** Sam renames a subtask Sam added
@@ -157,7 +157,7 @@ A subtask's owner, and the owner of any todo above it, SHALL be able to rename i
 - **THEN** Alaa can rename and delete "compare prices"
 
 #### Scenario: Another member
-- **WHEN** Mia sends a request to rename or delete Sam's "book flights"
+- **WHEN** Mia sends a request to delete Sam's "book flights"
 - **THEN** the subtask is unchanged
 
 ### Requirement: Look of a subtask

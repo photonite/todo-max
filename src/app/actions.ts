@@ -267,6 +267,31 @@ export async function deleteTodo(id: string) {
   redirect("/");
 }
 
+/** Errors are returned rather than thrown, so the input can keep what was typed. */
+export async function addAttachment(todoId: string, name: string, address: string): Promise<{ error?: string }> {
+  const { supabase } = await requireUser();
+  let url: URL;
+  try {
+    url = new URL(address.trim());
+  } catch {
+    return { error: "Enter a web address, like https://example.com" };
+  }
+  if (!["http:", "https:"].includes(url.protocol) || url.href.length > 2048) return { error: "Enter a web address, like https://example.com" };
+
+  const label = [...(name.trim() || url.hostname)].slice(0, 200).join("");
+  const { error } = await supabase.rpc("add_attachment", { p_todo_id: todoId, p_name: label, p_url: url.href });
+  if (error) return { error: error.code === "54000" ? "A todo can have 20 attachments. Remove one first." : "Couldn't attach that. Please try again." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function removeAttachment(id: string) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("remove_attachment", { p_id: id });
+  if (error || !data) throw new Error("Couldn't remove the attachment.");
+  revalidatePath("/", "layout");
+}
+
 export async function setInviteAssigned(id: string, inviteId: string, assigned: boolean) {
   const { supabase } = await requireUser();
   const { error } = await supabase.rpc("set_invite_assigned", { p_todo_id: id, p_invite_id: inviteId, p_assigned: assigned });
