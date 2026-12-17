@@ -37,6 +37,7 @@ export function TodoForm({
   // Frozen when the form opens: a live refresh must not move the version this draft is based on.
   const [opened] = useState({ ...initial, version });
   const [color, setColor] = useState<Color>(() => initial.color ?? randomColor());
+  const [styling, setStyling] = useState(false);
   const [paper, setPaper] = useState<Paper>(initial.paper ?? "plain");
   const [frame, setFrame] = useState<Frame | null>(null);
   const values = state.values ?? opened;
@@ -95,7 +96,14 @@ export function TodoForm({
               <input type="hidden" name="color" value={color} />
               <input type="hidden" name="paper" value={paper} />
               {frame && <input type="hidden" name="frame" value={frame} />}
-              <div role="group" aria-label="Color" className="-mx-2 flex flex-wrap">
+              <button type="button" aria-expanded={styling} onClick={() => setStyling((v) => !v)} className="-mx-1 flex min-h-9 items-center gap-2 rounded-lg px-1 text-left text-sm hover:bg-foreground/[0.07]">
+                <span aria-hidden data-color={color} data-paper={paper} className="block size-5 rounded-[5px] border border-current/30 bg-[var(--note)]" />
+                Colors, paper and frame
+                <svg aria-hidden viewBox="0 0 24 24" className={`ml-auto size-4 motion-safe:transition-transform ${styling ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+              </button>
+              {styling && (
+                <>
+              <div role="group" aria-label="Color" className="-mx-2 mt-1 flex flex-wrap">
                 {COLORS.map((c) => (
                   <button key={c} type="button" aria-label={c} aria-pressed={c === color} data-tooltip={c} onClick={() => setColor(c)} className="group flex size-9 items-center justify-center rounded-full">
                     <span aria-hidden data-color={c} className={`block size-6 rounded-[50%_45%_55%_48%] border border-current/30 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${c === color ? "ring-2 ring-[#262420]/80" : ""}`} />
@@ -110,6 +118,8 @@ export function TodoForm({
                 ))}
               </div>
               <FramePicker value={frame} color={color} onPick={setFrame} className="-mx-2 mt-2" />
+                </>
+              )}
             </div>
           )}
         </>

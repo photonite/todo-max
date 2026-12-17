@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
-import { orderTodos, splitDone } from "@/lib/todos/order";
+import { isSort, orderTodos, splitDone } from "@/lib/todos/order";
 import { TODO_COLUMNS } from "@/lib/todos/query";
 import { toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos/view";
 import type { Notification } from "@/lib/notifications/copy";
@@ -9,6 +9,7 @@ import { AppFrame } from "../_components/app-frame";
 import { Bricks } from "../_components/bricks";
 import { Filters, NoMatch } from "../_components/filters";
 import { Footer } from "../_components/footer";
+import { PinMode, SortMenu } from "../_components/sort-menu";
 import { factsOf } from "@/lib/todos/filters";
 import { LiveRefresh } from "../_components/live-refresh";
 import { NewTodo } from "../_components/new-todo";
@@ -19,7 +20,7 @@ import { TodoNote } from "../_components/todo-row";
 async function TodoList() {
   const { supabase, user } = await requireUser();
   // RLS limits every query: todos owned or joined, and profiles of connected people.
-  const [{ data, error }, overview, comments, profiles, notifications, unread] = await Promise.all([
+  const [{ data, error }, overview, comments, profiles, notifications, unread, spots, preference] = await Promise.all([
     supabase.from("todos").select(TODO_COLUMNS),
     supabase.rpc("todo_overview"),
     supabase.from("todo_entries").select("todo_id").is("deleted_at", null),
@@ -31,8 +32,10 @@ async function TodoList() {
       .order("id", { ascending: false })
       .limit(30),
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+    supabase.from("todo_positions").select("todo_id, position"),
+    supabase.from("board_preferences").select("sort, drop_pins").maybeSingle(),
   ]);
-  if (error || overview.error || comments.error || profiles.error || notifications.error || unread.error) throw new Error("Couldn't load your todos.");
+  if (error || overview.error || comments.error || profiles.error || notifications.error || unread.error || spots.error || preference.error) throw new Error("Couldn't load your todos.");
 
   // Read as the viewer, so a comment that was deleted or is no longer theirs to see has no preview.
   const commented = (notifications.data as Notification[]).filter((n) => n.kind === "commented" && n.todo_id);
@@ -66,7 +69,13 @@ async function TodoList() {
   for (const c of comments.data ?? []) commentCounts.set(c.todo_id, (commentCounts.get(c.todo_id) ?? 0) + 1);
   const oldestFirst = [...todos].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   const under = (id: string) => oldestFirst.filter((t) => t.parentId === id);
-  const { active, done } = splitDone(orderTodos(todos.filter((t) => !t.parentId || t.pinned)));
+  const sort = isSort(preference.data?.sort) ? preference.data.sort : "newest";
+  const dropPins = preference.data?.drop_pins === "pin";
+  const positions = new Map((spots.data ?? []).map((p) => [p.todo_id, p.position]));
+  const onBoard = todos.filter((t) => !t.parentId || t.pinned);
+  const { active, done } = splitDone(orderTodos(onBoard, sort, positions));
+  // The person's own order, shown or not, so a note dragged while sorted another way still goes into it.
+  const custom = splitDone(orderTodos(onBoard, "custom", positions)).active.map((t) => t.id);
 
   const notes = [...active, ...done];
   const facts = notes.map((t) => factsOf(t, todos));
@@ -82,6 +91,8 @@ async function TodoList() {
       <BoardBar>
         <NewTodo />
         <div className="ml-auto flex items-center gap-1">
+          <PinMode dropPins={dropPins} />
+          <SortMenu sort={sort} dropPins={dropPins} />
           <Filters {...filters} />
           <NotificationsBell userId={user.id} unread={unread.count ?? 0} notifications={notices} />
           <AccountMenu name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />
@@ -101,9 +112,15 @@ async function TodoList() {
             </div>
           )}
           {/* Done notes are here too, hidden until the done filter is on. */}
-          <Bricks>
-            {notes.map((todo) => <TodoNote key={todo.id} todo={todo} subtasks={under(todo.id)} comments={commentCounts.get(todo.id) ?? 0} parentTitle={todos.find((t) => t.id === todo.parentId)?.title} userId={user.id} />)}
-          </Bricks>
+          <Bricks
+            active={active.map((t) => t.id)}
+            custom={custom}
+            pinned={active.filter((t) => t.pinned).map((t) => t.id)}
+            // A subtask is on the board only while pinned, so unpinning it takes it off.
+            leaves={active.filter((t) => t.pinned && t.parentId).map((t) => t.id)}
+            dropPins={dropPins}
+            items={notes.map((todo) => ({ id: todo.id, title: todo.title, node: <TodoNote key={todo.id} todo={todo} subtasks={under(todo.id)} comments={commentCounts.get(todo.id) ?? 0} parentTitle={todos.find((t) => t.id === todo.parentId)?.title} userId={user.id} /> }))}
+          />
         </>
       )}
       <NoMatch {...filters} />

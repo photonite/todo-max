@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
 import {
   acceptShare, createTodo, deleteTodo, invitePeople, leaveTodo, removeMember, replaceLink, turnOffLink, withdrawInvite, markAllNotificationsRead, removeSuggestion,
   rejectShare, undoComplete,
-  setFrame, setSize, setLook, setPinned, setStatus, updateDescription, updateTodo,
+  setFrame, setSize, setLook, setPinned, setBoardSort, setDropPins, arrangeNotes, setStatus, updateDescription, updateTodo,
   addComment, deleteComment, editComment,
   addSubtask, setAssigned, addAttachment, removeAttachment,
 } from "./actions";
@@ -37,10 +37,15 @@ const update = vi.fn();
 const upsert = vi.fn();
 const remove = vi.fn();
 const maybeSingle = vi.fn();
+const order = vi.fn();
+const limit = vi.fn();
+const inList = vi.fn();
 
 beforeEach(() => {
   vi.resetAllMocks();
-  const query = { eq, select, maybeSingle, error: null };
+  const query = { eq, select, maybeSingle, order, limit, in: inList, error: null };
+  order.mockReturnValue(query);
+  limit.mockReturnValue(query);
   select.mockReturnValue(query);
   maybeSingle.mockResolvedValue({ data: { description: "theirs", description_version: 4 } });
   rpc.mockResolvedValue({ data: true, error: null });
@@ -321,6 +326,77 @@ describe("pins", () => {
     expect(remove).toHaveBeenCalled();
     expect(eq).toHaveBeenCalledWith("user_id", "user-a");
     expect(eq).toHaveBeenCalledWith("todo_id", "1");
+  });
+});
+
+describe("board order", () => {
+  const ids = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"];
+
+  test("a pinned note goes to the end of the arranged ones, and an unpinned one is no longer arranged", async () => {
+    await setPinned("1", true);
+    expect(upsert).toHaveBeenCalledWith({ user_id: "user-a", todo_id: "1", position: 1024 }, { onConflict: "user_id,todo_id" });
+    await setPinned("1", false);
+    expect(from).toHaveBeenCalledWith("todo_positions");
+    expect(remove).toHaveBeenCalled();
+  });
+
+  test("the sort is saved for the viewer", async () => {
+    await setBoardSort("title");
+    expect(from).toHaveBeenCalledWith("board_preferences");
+    expect(upsert).toHaveBeenCalledWith({ user_id: "user-a", sort: "title" }, { onConflict: "user_id" });
+  });
+
+  test("a sort that does not exist is refused", async () => {
+    await expect(setBoardSort("random")).rejects.toThrow();
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  test("an arranged order is saved with the pinned notes first, and the sort becomes custom", async () => {
+    inList.mockResolvedValue({ data: [{ todo_id: ids[2] }], error: null });
+    await arrangeNotes([ids[0], ids[1], ids[2]]);
+    expect(upsert).toHaveBeenCalledWith(
+      [{ user_id: "user-a", todo_id: ids[2], position: 0 }, { user_id: "user-a", todo_id: ids[0], position: 1024 }, { user_id: "user-a", todo_id: ids[1], position: 2048 }],
+      { onConflict: "user_id,todo_id" },
+    );
+    expect(upsert).toHaveBeenCalledWith({ user_id: "user-a", sort: "custom" }, { onConflict: "user_id" });
+  });
+
+  test("a note dropped across the pinned line is pinned, and the order is saved with it first among the pinned", async () => {
+    inList.mockResolvedValue({ data: [{ todo_id: ids[1] }], error: null });
+    await arrangeNotes([ids[0], ids[1]], { id: ids[1], pinned: true });
+    expect(upsert).toHaveBeenCalledWith({ user_id: "user-a", todo_id: ids[1] }, { onConflict: "user_id,todo_id", ignoreDuplicates: true });
+    expect(upsert).toHaveBeenCalledWith([{ user_id: "user-a", todo_id: ids[1], position: 0 }, { user_id: "user-a", todo_id: ids[0], position: 1024 }], { onConflict: "user_id,todo_id" });
+  });
+
+  test("and unpinned the same way", async () => {
+    inList.mockResolvedValue({ data: [], error: null });
+    await arrangeNotes([ids[0], ids[1]], { id: ids[0], pinned: false });
+    expect(remove).toHaveBeenCalled();
+    expect(eq).toHaveBeenCalledWith("todo_id", ids[0]);
+  });
+
+  test("a change to a note that is not in the order is refused", async () => {
+    await expect(arrangeNotes([ids[0]], { id: ids[1], pinned: true })).rejects.toThrow();
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  test("what dropping across the pins does is saved, and only the two choices", async () => {
+    await setDropPins("pin");
+    expect(upsert).toHaveBeenCalledWith({ user_id: "user-a", drop_pins: "pin" }, { onConflict: "user_id" });
+    upsert.mockClear();
+    await expect(setDropPins("both")).rejects.toThrow();
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  test.each([[[]], [["not-an-id"]], [[ids[0], ids[0]]]])("%j is not saved", async (list) => {
+    await expect(arrangeNotes(list)).rejects.toThrow();
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  test("signed out, nothing is saved", async () => {
+    getUser.mockResolvedValue({ data: { user: null } });
+    await expect(arrangeNotes([ids[0]])).rejects.toThrow();
+    expect(upsert).not.toHaveBeenCalled();
   });
 });
 

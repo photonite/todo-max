@@ -8,6 +8,7 @@ import { sendInviteEmail, type InviteEmailOutcome } from "@/lib/sharing/invite-e
 import { hashToken, newToken } from "@/lib/sharing/token";
 import { validateTodo } from "@/lib/todos/validation";
 import { isColor, isFrame, isPaper, isSize } from "@/lib/todos/notes";
+import { isSort } from "@/lib/todos/order";
 import { COMMENT_MAX, isBlank } from "@/lib/todos/timeline";
 import type { Status } from "@/lib/todos/view";
 
@@ -371,6 +372,64 @@ export async function setPinned(id: string, pinned: boolean) {
         .upsert({ user_id: user.id, todo_id: id }, { onConflict: "user_id,todo_id", ignoreDuplicates: true })
     : await supabase.from("todo_pins").delete().eq("user_id", user.id).eq("todo_id", id);
   if (error) throw new Error("Couldn't update the pin.");
+  // In a custom order a note pinned joins the end of the pinned ones, and a note unpinned goes back to not being arranged.
+  if (pinned) {
+    // Past the last position there is, which is the end of the pinned notes that are arranged.
+    const last = await supabase.from("todo_positions").select("position").order("position", { ascending: false }).limit(1).maybeSingle();
+    await supabase.from("todo_positions").upsert({ user_id: user.id, todo_id: id, position: (last.data?.position ?? 0) + 1024 }, { onConflict: "user_id,todo_id" });
+  } else {
+    await supabase.from("todo_positions").delete().eq("user_id", user.id).eq("todo_id", id);
+  }
+  revalidatePath("/", "layout");
+}
+
+/** How the viewer sorts their board. Choosing custom shows the arrangement they made, which sorting another way never touches. */
+export async function setBoardSort(sort: string) {
+  const { supabase, user } = await requireUser();
+  if (!isSort(sort)) throw new Error("That isn't a way to sort.");
+  const { error } = await supabase.from("board_preferences").upsert({ user_id: user.id, sort }, { onConflict: "user_id" });
+  if (error) throw new Error("Couldn't change the sort.");
+  revalidatePath("/", "layout");
+}
+
+const MOST_NOTES = 2000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** What dropping a note across the pinned line does: nothing, or pin and unpin it. */
+export async function setDropPins(mode: string) {
+  const { supabase, user } = await requireUser();
+  if (mode !== "block" && mode !== "pin") throw new Error("That isn't a choice.");
+  const { error } = await supabase.from("board_preferences").upsert({ user_id: user.id, drop_pins: mode }, { onConflict: "user_id" });
+  if (error) throw new Error("Couldn't change that.");
+  revalidatePath("/", "layout");
+}
+
+/**
+ * Saves the order the viewer arranged their notes in, and shows the board that way. Pinned notes stay first.
+ * `change` is a note that was dropped across the pinned line and is pinned or unpinned by it.
+ */
+export async function arrangeNotes(ids: string[], change?: { id: string; pinned: boolean }) {
+  const { supabase, user } = await requireUser();
+  if (!Array.isArray(ids) || !ids.length || ids.length > MOST_NOTES || new Set(ids).size !== ids.length || ids.some((id) => typeof id !== "string" || !UUID.test(id))) {
+    throw new Error("Couldn't save that order.");
+  }
+  if (change) {
+    if (!ids.includes(change.id)) throw new Error("Couldn't save that order.");
+    const { error } = change.pinned
+      ? await supabase.from("todo_pins").upsert({ user_id: user.id, todo_id: change.id }, { onConflict: "user_id,todo_id", ignoreDuplicates: true })
+      : await supabase.from("todo_pins").delete().eq("user_id", user.id).eq("todo_id", change.id);
+    if (error) throw new Error("Couldn't save that order.");
+  }
+  const pins = await supabase.from("todo_pins").select("todo_id").in("todo_id", ids);
+  if (pins.error) throw new Error("Couldn't save that order.");
+  const pinned = new Set((pins.data ?? []).map((p) => p.todo_id));
+  const ordered = [...ids.filter((id) => pinned.has(id)), ...ids.filter((id) => !pinned.has(id))];
+  const rows = ordered.map((todo_id, i) => ({ user_id: user.id, todo_id, position: i * 1024 }));
+  const [saved, chosen] = await Promise.all([
+    supabase.from("todo_positions").upsert(rows, { onConflict: "user_id,todo_id" }),
+    supabase.from("board_preferences").upsert({ user_id: user.id, sort: "custom" }, { onConflict: "user_id" }),
+  ]);
+  if (saved.error || chosen.error) throw new Error("Couldn't save that order.");
   revalidatePath("/", "layout");
 }
 

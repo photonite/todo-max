@@ -46,6 +46,8 @@ function subscribe(onChange: () => void) {
 
 export const clearFilters = () => write(none);
 const useSelection = () => useSyncExternalStore(subscribe, read, () => none);
+/** Whether any filter is on, so a note could be hiding. */
+export const useFiltering = () => isActive(useSelection());
 
 /** The selection, without anyone who is no longer on the board: they could not be unselected. */
 function usable(selected: Selection, owners: Person[], assignees: Person[]): Selection {
@@ -93,7 +95,11 @@ export function Filters({ facts, owners, assignees }: { facts: Facts[]; owners: 
         <button type="button" onClick={clearFilters} aria-label="Clear filters" data-tooltip="Clear filters" className={`${iconButton} !text-base max-sm:!hidden`}>✕</button>
       )}
       <button type="button" popoverTarget="filters-menu" aria-label="Filter by status" data-tooltip="Status" className={`${trigger} ${selected.status.length ? set : ""}`}>
-        <span className="flex text-xl">{(selected.status.length ? selected.status : (["todo"] as const)).map((g) => <Icon key={g} e={selected.status.length ? statuses[g].icon : "☑️"} className={selected.status.length === 3 ? "!text-sm" : selected.status.length === 2 ? "!text-base" : ""} />)}</span>
+        {selected.status.length ? (
+          <span className="flex text-xl">{selected.status.map((g) => <Icon key={g} e={statuses[g].icon} className={selected.status.length === 3 ? "!text-sm" : selected.status.length === 2 ? "!text-base" : ""} />)}</span>
+        ) : (
+          <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="4" width="16" height="16" rx="3.500" /><path d="M8.500 12.500l2.500 2.500 4.500-5" /></svg>
+        )}
       </button>
       <button type="button" popoverTarget="filters-menu" aria-label="Filter by owner" data-tooltip="Owner" className={`${trigger} ${selected.owners.length ? set : ""}`}>
         {selected.owners.length ? <Faces ids={selected.owners} people={owners} /> : (
@@ -101,7 +107,9 @@ export function Filters({ facts, owners, assignees }: { facts: Facts[]; owners: 
         )}
       </button>
       <button type="button" popoverTarget="filters-menu" aria-label="Filter by who it’s for" data-tooltip="For" className={`${trigger} ${selected.assignees.length ? set : ""}`}>
-        {selected.assignees.length ? <Faces ids={selected.assignees} people={assignees} /> : <Icon e="🎯" />}
+        {selected.assignees.length ? <Faces ids={selected.assignees} people={assignees} /> : (
+          <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><circle cx="12" cy="12" r="8.500" /><circle cx="12" cy="12" r="4.500" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>
+        )}
       </button>
       <button type="button" popoverTarget="filters-menu" aria-label={active ? "Filters, on" : "Filters"} data-tooltip="Filters" data-testid="filters-phone" className={`${iconButton} sm:!hidden ${active ? set : ""}`}>
         <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round"><path d="M4 5h16l-6 7.500V19l-4-2v-4.500Z" /></svg>

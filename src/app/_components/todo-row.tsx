@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { tilt } from "@/lib/todos/notes";
 import { sharingLabel, type Todo } from "@/lib/todos/view";
 import { statusLabels } from "@/lib/todos/view";
@@ -13,6 +15,7 @@ import { DueDate } from "./due-date";
 import { FrameMark } from "./frame";
 import { Rich } from "./rich";
 import { Assignees, Count } from "./subtasks";
+import { useArranging, useCrossing } from "./bricks";
 import { Icon, type IconName } from "./icon";
 
 const statusIcons = { accepted: "🤝", in_progress: "✍️" } as const;
@@ -31,6 +34,12 @@ function Mark({ icon, label }: { icon: IconName; label: string }) {
 export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { todo: Todo; subtasks: Todo[]; comments: number; parentTitle?: string; userId: string }) {
   const { crossing, toggle } = useCompletion();
   const item = useRef<HTMLLIElement>(null);
+  // Dragging: by mouse or a press and hold on the note, and by keyboard from a handle that shows when it is focused.
+  const arranging = useArranging() && todo.status !== "done";
+  const over = useCrossing();
+  const dropKind = over?.id === todo.id ? over.kind : null;
+  const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: todo.id, disabled: !arranging });
+  const { onKeyDown, ...pointer } = listeners ?? {};
   const isCrossing = crossing.has(todo.id);
   const done = todo.status === "done";
   const struck = done || isCrossing;
@@ -51,19 +60,42 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
   const href = `/t/${todo.id}${todo.parentId ? "?from=board" : ""}`;
 
   return (
-    <li ref={item} data-testid="todo" data-id={todo.id} data-seed={JSON.stringify(seedOf(todo, subtasks, userId, todo.parentId && parentTitle ? { id: todo.parentId, title: parentTitle } : null))} data-size={todo.size ?? undefined} className={`${isCrossing ? "note-crossing" : ""} ${large ? "col-span-2" : ""}`}>
+    <li ref={(el) => { item.current = el; setNodeRef(el); }} {...pointer} style={{ transform: isDragging ? undefined : CSS.Translate.toString(transform), transition: isDragging ? undefined : transition }} data-testid="todo" data-pinned={todo.pinned ? "true" : "false"} data-id={todo.id} data-seed={JSON.stringify(seedOf(todo, subtasks, userId, todo.parentId && parentTitle ? { id: todo.parentId, title: parentTitle } : null))} data-size={todo.size ?? undefined} className={`${isCrossing ? "note-crossing" : ""} ${large ? "col-span-2" : ""} ${isDragging ? "relative z-30" : ""} ${dropKind === "blocked" ? "cursor-not-allowed" : ""}`}>
       <div
         data-color={todo.color}
         data-paper={todo.paper}
         data-status={todo.status}
         data-testid="note"
-        className="note tilt relative flex min-h-16 flex-col"
+        className={`note tilt relative flex min-h-16 flex-col ${isDragging ? "brightness-0 opacity-40 dark:opacity-30 dark:invert" : ""}`}
         style={{ "--tilt": `${tilt(todo.id)}deg` } as React.CSSProperties}
       >
         <FrameMark frame={todo.frame} />
+        {dropKind && (
+          <span aria-hidden data-testid={dropKind === "blocked" ? "blocked" : "crossing"} data-kind={dropKind} className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-0.5 rounded-[inherit] text-center text-xs font-semibold outline-2 [outline-offset:3px] ${dropKind === "blocked" ? "bg-red-500/15 outline-red-500/60" : dropKind === "leave" ? "bg-amber-500/15 outline-amber-500/60" : "bg-emerald-500/15 outline-emerald-500/60"}`}>
+            <span className="flex flex-col items-center gap-0.5 rounded-lg bg-background/90 px-2 py-1 text-foreground shadow">
+              <Icon e={dropKind === "blocked" ? "🚫" : "📌"} className="text-3xl" />
+              {dropKind === "pin" && "Drop to pin"}
+              {dropKind === "unpin" && "Drop to unpin"}
+              {dropKind === "leave" && "Drop to unpin: it leaves the board"}
+            </span>
+          </span>
+        )}
+        {arranging && (
+          <button
+            type="button"
+            ref={setActivatorNodeRef}
+            {...attributes}
+            onKeyDown={onKeyDown as React.KeyboardEventHandler<HTMLButtonElement>}
+            aria-label={`Move ${todo.title}`}
+            data-testid="move"
+            className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:right-1 focus-visible:top-1 focus-visible:z-20 focus-visible:flex focus-visible:size-7 focus-visible:items-center focus-visible:justify-center focus-visible:rounded-full focus-visible:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-foreground"
+          >
+            <span aria-hidden>⠿</span>
+          </button>
+        )}
         {todo.pinned && (
           <>
-            <span aria-hidden data-testid="pushpin" className="pointer-events-none absolute -top-[22px] left-1/2 z-10 -translate-x-1/2 -rotate-12 text-[28px] drop-shadow"><Icon e="📌" /></span>
+            <span aria-hidden data-testid="pushpin" className="pointer-events-none absolute -top-[30px] left-1/2 z-10 -translate-x-1/2 -rotate-12 text-[28px] drop-shadow"><Icon e="📌" /></span>
             <span className="sr-only">Pinned</span>
           </>
         )}

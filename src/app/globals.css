@@ -912,11 +912,11 @@ body {
   row-gap: 0;
 }
 .bricks[data-bricks] > li {
-  margin-bottom: 32px;
+  margin-bottom: 40px;
 }
 @media (min-width: 640px) {
   .bricks[data-bricks] > li {
-    margin-bottom: 36px;
+    margin-bottom: 44px;
   }
 }
 

@@ -1,5 +1,5 @@
-import { expect, test } from "vitest";
-import { formatDueDate, isOverdue, orderTodos, splitDone } from "./order";
+import { describe, expect, test } from "vitest";
+import { formatDueDate, isOverdue, isSort, moveNote, orderTodos, splitDone } from "./order";
 
 const todo = (id: string, day: number, pinned = false) => ({
   id,
@@ -36,4 +36,59 @@ test.each([
   ["done, yesterday", "2026-12-15", "done", false],
 ])("overdue: %s", (_, due, status, expected) => {
   expect(isOverdue(due, "2026-12-16", status)).toBe(expected);
+});
+
+const note = (id: string, day: number, over: { pinned?: boolean; title?: string; due_date?: string | null } = {}) => ({ ...todo(id, day, over.pinned), title: over.title ?? id, due_date: over.due_date ?? null });
+
+test("oldest first", () => {
+  expect(ids(orderTodos([note("a", 2), note("b", 1), note("c", 3)], "oldest"))).toEqual(["b", "a", "c"]);
+});
+
+test("soonest due date first, and no date last", () => {
+  const list = [note("none", 3), note("late", 1, { due_date: "2026-12-30" }), note("soon", 2, { due_date: "2026-12-20" })];
+  expect(ids(orderTodos(list, "due"))).toEqual(["soon", "late", "none"]);
+});
+
+test("title order ignores case", () => {
+  expect(ids(orderTodos([note("1", 1, { title: "banana" }), note("2", 2, { title: "Apple" }), note("3", 3, { title: "cherry" })], "title"))).toEqual(["2", "1", "3"]);
+});
+
+test("pinned notes are first in every sort", () => {
+  const list = [note("a", 1, { title: "Apple" }), note("z", 2, { title: "Zed", pinned: true }), note("m", 3, { title: "Mango" })];
+  for (const sort of ["newest", "oldest", "due", "title", "custom"] as const) expect(ids(orderTodos(list, sort))[0]).toBe("z");
+});
+
+test("custom order follows the positions, and a note not arranged yet comes first on its side, newest first", () => {
+  const list = [note("a", 2), note("b", 3), note("c", 4), note("new-old", 1), note("new", 5), note("pin", 4, { pinned: true })];
+  const positions = new Map([["a", 0], ["b", 1024], ["c", 2048]]);
+  expect(ids(orderTodos(list, "custom", positions))).toEqual(["pin", "new", "new-old", "a", "b", "c"]);
+});
+
+test("custom order is not changed by sorting another way", () => {
+  const list = [note("a", 1, { title: "B" }), note("b", 2, { title: "A" })];
+  const positions = new Map([["a", 0], ["b", 1024]]);
+  orderTodos(list, "title", positions);
+  expect(ids(orderTodos(list, "custom", positions))).toEqual(["a", "b"]);
+});
+
+test("a sort is one of the known ones", () => {
+  expect(isSort("custom")).toBe(true);
+  expect(isSort("random")).toBe(false);
+});
+
+describe("moving a note", () => {
+  const pinned = new Set(["p1", "p2"]);
+  const order = ["p1", "p2", "a", "b", "c"];
+  test("goes before the note it is dropped on", () => {
+    expect(moveNote(order, pinned, "c", "a")).toEqual(["p1", "p2", "c", "a", "b"]);
+  });
+  test("goes last with nothing after it", () => {
+    expect(moveNote(order, pinned, "a", null)).toEqual(["p1", "p2", "b", "c", "a"]);
+  });
+  test("an unpinned note dropped above a pinned one ends first among the unpinned", () => {
+    expect(moveNote(order, pinned, "b", "p1")).toEqual(["p1", "p2", "b", "a", "c"]);
+  });
+  test("a pinned note dropped below an unpinned one stays among the pinned", () => {
+    expect(moveNote(order, pinned, "p1", null)).toEqual(["p2", "p1", "a", "b", "c"]);
+  });
 });

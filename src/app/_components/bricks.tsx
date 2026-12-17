@@ -1,13 +1,156 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, DragOverlay, type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from "@dnd-kit/core";
+import { arrayMove, SortableContext, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { arrangeNotes } from "../actions";
+import { moveNote } from "@/lib/todos/order";
+import { quiet, smallIconButton } from "./buttons";
+import { useFiltering } from "./filters";
 
 // Rows this fine let a note take just the height it needs.
 const ROW = 4;
 
-/** A grid of notes laid like bricks: each one sits right under the one above it, whatever its neighbours' height. */
-export function Bricks({ children }: { children: React.ReactNode }) {
+/** Whether the notes can be dragged now: not while a filter is on, so nothing moves past a note that is hidden. */
+const Arranging = createContext(false);
+export const useArranging = () => useContext(Arranging);
+
+/**
+ * The note being dragged while it is over the other side of the pinned line. Blocked, nothing happens when it lets go there.
+ * Otherwise dropping pins it, or unpins it, and unpinning a subtask takes it off the board.
+ */
+export type Crossing = { id: string; kind: "blocked" | "pin" | "unpin" | "leave" };
+const Over = createContext<Crossing | null>(null);
+export const useCrossing = () => useContext(Over);
+
+type Item = { id: string; title: string; node: React.ReactNode };
+
+/**
+ * A grid of notes laid like bricks: each one sits right under the one above it, whatever its neighbours' height.
+ * The notes still to do can be dragged into an order of the person's own.
+ */
+export function Bricks({ items, active, custom, pinned, leaves, dropPins }: { items: Item[]; active: string[]; custom: string[]; pinned: string[]; leaves: string[]; dropPins: boolean }) {
   const list = useRef<HTMLUListElement>(null);
+  const router = useRouter();
+  const [, start] = useTransition();
+  const filtering = useFiltering();
+  // What is shown while a drag is being saved. It follows the server again as soon as that sends a new order.
+  const [order, setOrder] = useState(active);
+  const [from, setFrom] = useState(active.join());
+  if (from !== active.join()) {
+    setFrom(active.join());
+    setOrder(active);
+  }
+  const [crossing, setCrossing] = useState<Crossing | null>(null);
+  const [toast, setToast] = useState<{ text: string; undo: () => void } | null>(null);
+  const across = useRef(false);
+  // The order when the drag began, and a picture of the note being carried. The notes are re-laid live, so the grid shows just what dropping will give.
+  const startOrder = useRef<string[]>([]);
+  const swapped = useRef<{ x: number; y: number } | null>(null);
+  const [carried, setCarried] = useState<{ html: string; width: number } | null>(null);
+  const pinnedIds = useMemo(() => new Set(pinned), [pinned]);
+  // Over a note on the other side of the pinned line, and not allowed to go there, nothing is under the dragged note, so no note makes room for it.
+  const detect: CollisionDetection = (args) => {
+    const hits = closestCenter(args);
+    if (dropPins) return hits;
+    const over = hits[0];
+    across.current = !!over && pinnedIds.has(String(over.id)) !== pinnedIds.has(String(args.active.id));
+    return across.current ? [] : hits;
+  };
+  const crossingOf = (id: string): Crossing | null => {
+    document.body.style.cursor = across.current && !dropPins ? "not-allowed" : "";
+    if (!across.current) return null;
+    return { id, kind: !dropPins ? "blocked" : !pinnedIds.has(id) ? "pin" : leaves.includes(id) ? "leave" : "unpin" };
+  };
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 8000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 350, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  // Letting go over a link is a click on it. dnd-kit keeps the app from seeing it, which leaves the browser to follow the link itself.
+  const swallowClick = () => {
+    const stop = (e: Event) => e.preventDefault();
+    document.addEventListener("click", stop, { capture: true, once: true });
+    setTimeout(() => document.removeEventListener("click", stop, true), 100);
+  };
+
+  const begin = ({ active: dragged }: DragStartEvent) => {
+    startOrder.current = order;
+    swapped.current = null;
+    // The last drop's message would sit where the warning for this drag shows.
+    setToast(null);
+    const li = list.current?.querySelector<HTMLElement>(`li[data-id="${dragged.id}"]`);
+    if (li) setCarried({ html: li.outerHTML.replace(/ (data-testid|data-id|id)="[^"]*"/g, ""), width: li.offsetWidth });
+  };
+  // A note that makes room changes the layout under the pointer, and a different note can end up there. Without a pause the two arrangements would swap back and forth, so after a change the pointer has to move on a little before the next one.
+  const hover = ({ active: dragged, over, delta }: DragMoveEvent) => {
+    const from = startOrder.current;
+    const id = String(dragged.id);
+    if (over?.id === dragged.id) return;
+    if (!over) {
+      if (!dropPins && order.join() !== from.join()) setOrder(from);
+      if (!dropPins) swapped.current = null;
+      return;
+    }
+    const last = swapped.current;
+    if (last && Math.hypot(delta.x - last.x, delta.y - last.y) < 28) return;
+    const next = arrayMove(order, order.indexOf(id), order.indexOf(String(over.id)));
+    if (next.join() === order.join()) return;
+    if (dropPins) {
+      const others = from.filter((x) => x !== id && pinnedIds.has(x)).length;
+      across.current = pinnedIds.has(id) ? next.indexOf(id) > others : next.indexOf(id) < others;
+    }
+    swapped.current = { x: delta.x, y: delta.y };
+    setOrder(next);
+  };
+  const done = () => {
+    setCarried(null);
+    across.current = false;
+    document.body.style.cursor = "";
+    setCrossing(null);
+  };
+  const dropped = ({ active: dragged }: DragEndEvent) => {
+    swallowClick();
+    const was = across.current;
+    done();
+    // Let go over a place it cannot go, and the note goes back where it was.
+    const from = startOrder.current;
+    const id = String(dragged.id);
+    // The notes are already laid out as the drop will leave them, so the order shown is the order to save.
+    const there = order;
+    if ((was && !dropPins) || (!was && there.join() === from.join())) {
+      setOrder(from);
+      return;
+    }
+    // The note goes before the one now after it, so what is saved is what the drag showed.
+    const before = there[there.indexOf(id) + 1] ?? null;
+    const wasPinned = pinnedIds.has(id);
+    const after = new Set(pinnedIds);
+    if (was && wasPinned) after.delete(id);
+    if (was && !wasPinned) after.add(id);
+    const next = moveNote(from, after, id, before);
+    const change = was ? { id, pinned: !wasPinned } : undefined;
+    const title = items.find((i) => i.id === id)?.title ?? "";
+    const save = (ids: string[], pin?: { id: string; pinned: boolean }) =>
+      start(async () => {
+        try {
+          await arrangeNotes(ids, pin);
+        } catch {
+          router.refresh();
+        }
+      });
+    setOrder(next);
+    save(next, change);
+    if (change) setToast({ text: `${change.pinned ? "Pinned" : "Unpinned"} “${title}”.`, undo: () => { setToast(null); setOrder(custom); save(custom, { id, pinned: wasPinned }); } });
+  };
+
   useLayoutEffect(() => {
     const ul = list.current;
     if (!ul) return;
@@ -26,6 +169,7 @@ export function Bricks({ children }: { children: React.ReactNode }) {
     };
     watch();
     ul.dataset.bricks = "";
+    // A note that moved changes the order of the children, and so which rows each spans.
     const added = new MutationObserver(watch);
     added.observe(ul, { childList: true });
     return () => {
@@ -33,9 +177,44 @@ export function Bricks({ children }: { children: React.ReactNode }) {
       added.disconnect();
     };
   }, []);
+
+  const byId = new Map(items.map((i) => [i.id, i.node]));
+  const shown = [...order, ...items.map((i) => i.id).filter((id) => !order.includes(id))];
   return (
-    <ul ref={list} className="bricks grid grid-cols-2 items-start gap-x-5 gap-y-8 pt-3 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-9 lg:grid-cols-4">
-      {children}
-    </ul>
+    <Arranging.Provider value={!filtering}>
+      <Over.Provider value={crossing}>
+      <DndContext sensors={sensors} collisionDetection={detect} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={() => { swallowClick(); setOrder(startOrder.current); done(); }}>
+        <SortableContext items={order} strategy={() => null} disabled={filtering}>
+          <ul ref={list} className="bricks grid grid-cols-2 items-start gap-x-6 gap-y-8 pt-8 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-9 lg:grid-cols-4">
+            {shown.map((id) => byId.get(id))}
+          </ul>
+        </SortableContext>
+        <DragOverlay dropAnimation={null}>
+          {carried && <div aria-hidden style={{ width: carried.width }} className="pointer-events-none list-none opacity-95 *:!m-0" dangerouslySetInnerHTML={{ __html: carried.html }} />}
+        </DragOverlay>
+      </DndContext>
+      </Over.Provider>
+      {crossing && (
+        <>
+          <style>{`li[data-testid="todo"][data-pinned="${crossing.kind === "pin" ? "true" : "false"}"]${crossing.kind === "blocked" ? ":not(*)" : ""}{outline:2px dashed ${crossing.kind === "leave" ? "#d97706" : "#059669"}80;outline-offset:5px;border-radius:12px}`}</style>
+          <div role="status" data-testid="crossing-banner" data-kind={crossing.kind} className={`fixed inset-x-3 top-20 z-50 mx-auto flex w-fit max-w-md items-center gap-2.5 rounded-xl border px-4 py-2.5 text-sm font-medium shadow-lg ${crossing.kind === "blocked" ? "border-red-500/40 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-100" : crossing.kind === "leave" ? "border-amber-500/40 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100" : "border-emerald-500/40 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"}`}>
+            <span aria-hidden className="text-xl">{crossing.kind === "blocked" ? "🚫" : "📌"}</span>
+            <span>
+              {crossing.kind === "blocked" && "Pinned notes stay first, so it can’t go here."}
+              {crossing.kind === "pin" && "Drop here to pin this note."}
+              {crossing.kind === "unpin" && "Drop here to unpin this note."}
+              {crossing.kind === "leave" && "Drop here to unpin this subtask. It will leave the board."}
+            </span>
+          </div>
+        </>
+      )}
+      {toast && (
+        <div role="status" data-testid="drop-toast" className="fixed inset-x-3 bottom-5 z-50 mx-auto flex min-h-12 w-fit max-w-md items-center gap-2 rounded-xl bg-foreground py-1 pr-1 pl-4 text-sm text-background shadow-lg">
+          <span className="min-w-0 truncate">{toast.text}</span>
+          <button type="button" onClick={toast.undo} className={`${quiet} !min-h-11 underline`}>Undo</button>
+          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" data-tooltip="Dismiss" className={smallIconButton}>✕</button>
+        </div>
+      )}
+    </Arranging.Provider>
   );
 }
