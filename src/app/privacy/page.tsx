@@ -4,8 +4,7 @@ import { Footer } from "../_components/footer";
 
 export const metadata: Metadata = { title: "Privacy · todo-max" };
 
-// Replace before deploying.
-const CONTACT = "[contact address]";
+const CONTACT = "todomax.app@gmail.com";
 
 const sections: { title: string; items: string[] }[] = [
   {
@@ -53,7 +52,9 @@ const sections: { title: string; items: string[] }[] = [
   },
   {
     title: "Credits",
-    items: ["The hand-drawn emoji are from OpenMoji (openmoji.org), the open-source emoji and icon project, used under the CC BY-SA 4.0 license."],
+    items: [
+      "The hand-drawn emoji are from OpenMoji (openmoji.org), the open-source emoji and icon project, used under the CC BY-SA 4.0 license.",
+    ],
   },
   {
     title: "Cookies and your device",
@@ -68,20 +69,32 @@ const sections: { title: string; items: string[] }[] = [
 export default function PrivacyPage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 px-4 pt-10 pb-2">
-      <Link href="/" className="flex min-h-11 items-center self-start font-hand text-3xl font-bold">todo-max</Link>
+      <Link
+        href="/"
+        className="flex min-h-11 items-center self-start font-hand text-3xl font-bold"
+      >
+        todo-max
+      </Link>
       <article className="flex flex-col gap-6 rounded-2xl bg-surface p-6 text-sm leading-6 sm:p-8">
         <h1 className="font-hand text-3xl">Privacy</h1>
         {sections.map((s) => (
           <section key={s.title}>
             <h2 className="mb-2 text-base font-semibold">{s.title}</h2>
             <ul className="flex list-disc flex-col gap-1.5 pl-5">
-              {s.items.map((item) => <li key={item}>{item}</li>)}
+              {s.items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
           </section>
         ))}
         <section>
-          <h2 className="mb-2 text-base font-semibold">Questions or deleting your data</h2>
-          <p>To ask a question, or to have your account and data deleted, write to {CONTACT}.</p>
+          <h2 className="mb-2 text-base font-semibold">
+            Questions or deleting your data
+          </h2>
+          <p>
+            To ask a question, or to have your account and data deleted, write
+            to {CONTACT}.
+          </p>
         </section>
       </article>
       <Footer />
