@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef,
 import { useRouter } from "next/navigation";
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, DragOverlay, type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { arrangeNotes } from "../actions";
+import { arrangeNotes, setPinned } from "../actions";
 import { moveNote } from "@/lib/todos/order";
 import { quiet, smallIconButton } from "./buttons";
 import { useFiltering } from "./filters";
@@ -23,6 +23,10 @@ export const useArranging = () => useContext(Arranging);
 export type Crossing = { id: string; kind: "blocked" | "pin" | "unpin" | "leave" };
 const Over = createContext<Crossing | null>(null);
 export const useCrossing = () => useContext(Over);
+
+/** Pins or unpins a note from the board and says so, with Undo. Outside the board it just does it. */
+const Pinning = createContext<(todo: { id: string; title: string }, pinned: boolean) => void>(({ id }, pinned) => void setPinned(id, pinned).catch(() => {}));
+export const usePin = () => useContext(Pinning);
 
 type Item = { id: string; title: string; node: React.ReactNode };
 
@@ -109,6 +113,31 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins }: { it
     }
     swapped.current = { x: delta.x, y: delta.y };
     setOrder(next);
+  };
+  const pin = (note: { id: string; title: string }, next: boolean) => {
+    const was = custom;
+    start(async () => {
+      try {
+        await setPinned(note.id, next);
+      } catch {
+        router.refresh();
+      }
+    });
+    const text = `${next ? "Pinned" : "Unpinned"} “${note.title}”.${!next && leaves.includes(note.id) ? " It left the board." : ""}`;
+    setToast({
+      text,
+      undo: () => {
+        setToast(null);
+        setOrder(was);
+        start(async () => {
+          try {
+            await arrangeNotes(was, { id: note.id, pinned: !next });
+          } catch {
+            router.refresh();
+          }
+        });
+      },
+    });
   };
   const done = () => {
     setCarried(null);
@@ -202,6 +231,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins }: { it
   const shown = [...order, ...items.map((i) => i.id).filter((id) => !order.includes(id))];
   return (
     <Arranging.Provider value={!filtering}>
+      <Pinning.Provider value={pin}>
       <Over.Provider value={crossing}>
       <DndContext sensors={sensors} collisionDetection={detect} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={() => { swallowClick(); setOrder(startOrder.current); done(); }}>
         <SortableContext items={order} strategy={() => null} disabled={filtering}>
@@ -214,6 +244,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins }: { it
         </DragOverlay>
       </DndContext>
       </Over.Provider>
+      </Pinning.Provider>
       {crossing && (
         <>
           <style>{`li[data-testid="todo"][data-pinned="${crossing.kind === "pin" ? "true" : "false"}"]${crossing.kind === "blocked" ? ":not(*)" : ""}{outline:2px dashed ${crossing.kind === "leave" ? "#d97706" : "#059669"}80;outline-offset:5px;border-radius:12px}`}</style>

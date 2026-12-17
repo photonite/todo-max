@@ -15,7 +15,7 @@ import { DueDate } from "./due-date";
 import { FrameMark } from "./frame";
 import { Rich } from "./rich";
 import { Assignees, Count } from "./subtasks";
-import { useArranging, useCrossing } from "./bricks";
+import { useArranging, useCrossing, usePin } from "./bricks";
 import { Icon, type IconName } from "./icon";
 
 const statusIcons = { accepted: "🤝", in_progress: "✍️" } as const;
@@ -30,6 +30,9 @@ function Mark({ icon, label }: { icon: IconName; label: string }) {
   );
 }
 
+// A press on the pin is not the start of a drag.
+const stopDrag = { onMouseDown: (e: React.SyntheticEvent) => e.stopPropagation(), onPointerDown: (e: React.SyntheticEvent) => e.stopPropagation(), onTouchStart: (e: React.SyntheticEvent) => e.stopPropagation(), onKeyDown: (e: React.KeyboardEvent) => e.stopPropagation() };
+
 /** One sticky note on the board. */
 export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { todo: Todo; subtasks: Todo[]; comments: number; parentTitle?: string; userId: string }) {
   const { crossing, toggle } = useCompletion();
@@ -37,6 +40,7 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
   // Dragging: by mouse or a press and hold on the note, and by keyboard from a handle that shows when it is focused.
   const arranging = useArranging() && todo.status !== "done";
   const over = useCrossing();
+  const pin = usePin();
   const dropKind = over?.id === todo.id ? over.kind : null;
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: todo.id, disabled: !arranging });
   const { onKeyDown, ...pointer } = listeners ?? {};
@@ -60,7 +64,7 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
   const href = `/t/${todo.id}${todo.parentId ? "?from=board" : ""}`;
 
   return (
-    <li ref={(el) => { item.current = el; setNodeRef(el); }} {...pointer} style={{ transform: isDragging ? undefined : CSS.Translate.toString(transform), transition: isDragging ? undefined : transition }} data-testid="todo" data-pinned={todo.pinned ? "true" : "false"} data-id={todo.id} data-seed={JSON.stringify(seedOf(todo, subtasks, userId, todo.parentId && parentTitle ? { id: todo.parentId, title: parentTitle } : null))} data-size={todo.size ?? undefined} className={`${isCrossing ? "note-crossing" : ""} ${large ? "col-span-2" : ""} ${isDragging ? "relative z-30" : ""} ${dropKind === "blocked" ? "cursor-not-allowed" : ""}`}>
+    <li ref={(el) => { item.current = el; setNodeRef(el); }} {...pointer} style={{ transform: isDragging ? undefined : CSS.Translate.toString(transform), transition: isDragging ? undefined : transition }} data-testid="todo" data-pinned={todo.pinned ? "true" : "false"} data-id={todo.id} data-seed={JSON.stringify(seedOf(todo, subtasks, userId, todo.parentId && parentTitle ? { id: todo.parentId, title: parentTitle } : null))} data-size={todo.size ?? undefined} className={`group/note ${isCrossing ? "note-crossing" : ""} ${large ? "col-span-2" : ""} ${isDragging ? "relative z-30" : ""} ${dropKind === "blocked" ? "cursor-not-allowed" : ""}`}>
       <div
         data-color={todo.color}
         data-paper={todo.paper}
@@ -93,11 +97,22 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
             <span aria-hidden>⠿</span>
           </button>
         )}
-        {todo.pinned && (
+        {/* The pin sits at the center of the top border: pressing it pins or unpins, and never opens the note or starts a drag. */}
+        {todo.pinned ? (
           <>
-            <span aria-hidden data-testid="pushpin" className="pointer-events-none absolute -top-[30px] left-1/2 z-10 -translate-x-1/2 -rotate-12 text-[28px] drop-shadow"><Icon e="📌" /></span>
+            <button type="button" data-testid="pushpin" aria-label={`Unpin ${todo.title}`} data-tooltip="Unpin" onClick={() => pin(todo, false)} {...stopDrag} className="group/pin absolute -top-[36px] left-1/2 z-10 flex size-10 -translate-x-1/2 cursor-pointer items-center justify-center">
+              <span aria-hidden className="-rotate-12 text-[28px] drop-shadow motion-safe:transition motion-safe:duration-200 group-hover/pin:-translate-y-2 group-hover/pin:rotate-6 group-hover/pin:scale-110 group-focus-visible/pin:-translate-y-2 group-focus-visible/pin:rotate-6"><Icon e="📌" /></span>
+            </button>
             <span className="sr-only">Pinned</span>
           </>
+        ) : (
+          !isDragging && !done && (
+            <button type="button" data-testid="pin" aria-label={`Pin ${todo.title}`} data-tooltip="Pin" onClick={() => pin(todo, true)} {...stopDrag} className="group/pin absolute -top-[36px] left-1/2 z-10 flex size-10 -translate-x-1/2 cursor-pointer items-center justify-center opacity-0 motion-safe:transition-opacity focus-visible:opacity-100 group-hover/note:opacity-100 [@media(hover:none)]:opacity-100">
+              {/* On a touch screen the pin is not drawn, only a faint red glow on the border says where to tap. */}
+              <span aria-hidden data-testid="pin-hint" className="pointer-events-none absolute top-[calc(100%-4px)] left-1/2 hidden h-2 w-9 -translate-x-1/2 rounded-b-full bg-[rgb(200_35_30/0.13)] motion-safe:transition group-active/pin:bg-[rgb(200_35_30/0.35)] [@media(hover:none)]:block" />
+              <span aria-hidden data-pin-icon className="[@media(hover:none)]:opacity-0 [@media(hover:none)]:group-active/pin:opacity-100 -rotate-12 text-[28px] opacity-60 grayscale motion-safe:transition motion-safe:duration-200 group-active/pin:translate-y-2 group-hover/pin:translate-y-1.5 group-hover/pin:rotate-0 group-hover/pin:opacity-100 group-hover/pin:grayscale-0 group-focus-visible/pin:translate-y-1.5 group-focus-visible/pin:rotate-0 group-focus-visible/pin:opacity-100 group-focus-visible/pin:grayscale-0"><Icon e="📌" /></span>
+            </button>
+          )
         )}
         <div className="flex items-start">
           <label data-testid="complete" className="mt-1 flex size-11 shrink-0 cursor-pointer items-center justify-center">
