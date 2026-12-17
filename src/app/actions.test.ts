@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
 import {
   acceptShare, createTodo, deleteTodo, invitePeople, leaveTodo, removeMember, replaceLink, turnOffLink, withdrawInvite, markAllNotificationsRead, removeSuggestion,
   rejectShare, undoComplete,
-  setLook, setPinned, setStatus, updateDescription, updateTodo,
+  setFrame, setSize, setLook, setPinned, setStatus, updateDescription, updateTodo,
   addComment, deleteComment, editComment,
   addSubtask, setAssigned, addAttachment, removeAttachment,
 } from "./actions";
@@ -115,6 +115,40 @@ describe("create and edit", () => {
 describe("note look", () => {
   test.each([{ color: "brown" }, { paper: "papyrus" }])("refuses %o", async (look) => {
     await expect(setLook("1", look)).rejects.toThrow("Unknown color or paper.");
+  });
+});
+
+describe("frames", () => {
+  test("a new todo can be created framed", async () => {
+    await createTodo({}, form({ title: "x", frame: "heart" }));
+    expect(insert).toHaveBeenCalledWith({ user_id: "user-a", todo_id: "share-1", frame: "heart" });
+  });
+  test("refuses an unknown frame", async () => {
+    await expect(setFrame("1", "gold")).rejects.toThrow("Unknown frame.");
+    expect(from).not.toHaveBeenCalled();
+  });
+  test("sets the caller's own frame", async () => {
+    await setFrame("1", "tape");
+    expect(upsert).toHaveBeenCalledWith({ user_id: "user-a", todo_id: "1", frame: "tape" });
+  });
+  test("clears it", async () => {
+    await setFrame("1", null);
+    expect(remove).toHaveBeenCalled();
+    expect(eq).toHaveBeenCalledWith("todo_id", "1");
+  });
+});
+
+describe("note size", () => {
+  test("refuses an unknown size", async () => {
+    await expect(setSize("1", "huge")).rejects.toThrow("Unknown size.");
+  });
+  test("sets the caller's own size", async () => {
+    await setSize("1", "large");
+    expect(upsert).toHaveBeenCalledWith({ user_id: "user-a", todo_id: "1", size: "large" });
+  });
+  test("normal removes it", async () => {
+    await setSize("1", null);
+    expect(remove).toHaveBeenCalled();
   });
 });
 

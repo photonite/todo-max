@@ -8,11 +8,12 @@ import { PeopleList } from "./assign";
 import { Attachments } from "./attachments";
 import { Subtasks } from "./subtasks";
 import { hasUnsaved } from "./unsaved";
-import { deleteTodo, leaveTodo, setLook, setPinned, setStatus, updateTodo } from "../actions";
-import { COLORS, PAPERS } from "@/lib/todos/notes";
+import { deleteTodo, leaveTodo, setFrame, setLook, setSize, setPinned, setStatus, updateTodo } from "../actions";
+import { SIZES, paperMarks, COLORS, PAPERS } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
 import { statusLabels, type Profiles, type Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
+import { FrameMark, FramePicker } from "./frame";
 import { Rich } from "./rich";
 import { Timeline } from "./timeline";
 import type { CommentRow } from "@/lib/todos/timeline";
@@ -27,14 +28,8 @@ import { TodoForm } from "./todo-form";
 import { Icon } from "./icon";
 
 // Narrower than it is tall, so all ten choices and the delete button share a line on a phone.
-const swatch = "flex h-11 w-7 items-center justify-center motion-safe:transition hover:scale-110 active:scale-95 disabled:opacity-50";
+const swatch = "flex size-11 rounded-full items-center justify-center motion-safe:transition hover:scale-110 active:scale-95 disabled:opacity-50";
 // The real paper patterns are too fine to read at swatch size, so each gets a drawing of itself.
-const paperMarks = {
-  plain: "",
-  lined: "M4 6.5h12M4 10h12M4 13.5h12",
-  grid: "M7 3v14M13 3v14M3 7h14M3 13h14",
-  dotted: "M5.5 5.5h.01M10 5.5h.01M14.5 5.5h.01M5.5 10h.01M10 10h.01M14.5 10h.01M5.5 14.5h.01M10 14.5h.01M14.5 14.5h.01",
-};
 
 /**
  * Remounted to put its forms away when it is opened again after being closed. Not while it is
@@ -163,9 +158,10 @@ function OpenTodo({
       data-testid="todo-screen"
       data-color={todo.color}
       data-paper={todo.paper}
-      className="note note-lift flex min-h-dvh w-full flex-col gap-6 !rounded-none px-4 pb-10 lg:min-h-0 lg:max-w-lg lg:!rounded-[3px] lg:px-6"
+      className="note note-lift relative flex min-h-dvh w-full flex-col gap-6 !rounded-none px-4 pb-10 lg:min-h-0 lg:max-w-lg lg:!rounded-[3px] lg:px-6"
     >
-      {parent && destination !== "/" ? (
+      <FrameMark frame={todo.frame} />
+      {parent && destination !== "/" ? mode !== "edit" && (
         // On a subtask the way back is up, and says where to.
         <Link href={destination} scroll={false} onNavigate={(e) => { e.preventDefault(); closeTodo(); }} data-testid="parent" aria-label={`Back to ${parent.title}`} className="-mx-1 -mb-6 mt-2 flex min-h-10 max-w-full items-center gap-1.5 self-start rounded-full py-1 pr-3 pl-2 text-sm note-muted motion-safe:transition hover:bg-foreground/[0.08]">
           <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4 4 9l5 5" /><path d="M4 9h10a6 6 0 0 1 6 6v5" /></svg>
@@ -178,7 +174,7 @@ function OpenTodo({
         </Link>
       )}
       <div className="-mx-2 flex items-start gap-1 pt-2">
-        {destination === "/" && (
+        {destination === "/" && mode !== "edit" && (
           <Link href="/" scroll={false} onNavigate={(e) => { e.preventDefault(); closeTodo(); }} className={iconButton} aria-label="Back to your todos" data-tooltip="Back">
             <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
           </Link>
@@ -301,29 +297,48 @@ function OpenTodo({
             <p data-testid="status" className="sr-only">{statusLabels[todo.status]}</p>
           </Timeline>
 
-          <div className="flex items-center justify-between gap-1">
-            {owner && !parent && mode === "view" && (
-              <div className="flex min-w-0 items-center">
-                <div role="group" aria-label="Color" className="flex">
-                  {COLORS.map((c) => (
-                    <button key={c} type="button" className={swatch} disabled={pending} aria-label={c} aria-pressed={c === todo.color} data-tooltip={c} onClick={() => run(() => setLook(todo.id, { color: c }))}>
-                      <span aria-hidden data-color={c} className={`block size-[22px] rounded-full border border-foreground/30 bg-[var(--note)] ${c === todo.color ? "ring-2 ring-foreground" : ""}`} />
-                    </button>
-                  ))}
+          <div className="flex items-center gap-1">
+            {mode === "view" && (
+              <>
+                <button type="button" popoverTarget={`style-${todo.id}`} className={`${iconButton} ml-auto`} aria-label="Style" data-tooltip="Style">
+                  <Icon e="🎨" />
+                </button>
+                <div id={`style-${todo.id}`} popover="auto" data-testid="style" className="style-menu note paper p-2">
+                  {owner && !parent && (
+                    <>
+                      <div role="group" aria-label="Color" className="flex">
+                        {COLORS.map((c) => (
+                          <button key={c} type="button" className={swatch} disabled={pending} aria-label={c} aria-pressed={c === todo.color} data-tooltip={c} onClick={() => run(() => setLook(todo.id, { color: c }))}>
+                            <span aria-hidden data-color={c} className={`m-auto block size-7 rounded-[50%_45%_55%_48%] border border-foreground/30 bg-[var(--note)] ${c === todo.color ? "ring-2 ring-foreground" : ""}`} />
+                          </button>
+                        ))}
+                      </div>
+                      <div role="group" aria-label="Paper" className="flex">
+                        {PAPERS.map((p) => (
+                          <button key={p} type="button" className={swatch} disabled={pending} aria-label={p} aria-pressed={p === todo.paper} data-tooltip={p} onClick={() => run(() => setLook(todo.id, { paper: p }))}>
+                            <svg aria-hidden viewBox="0 0 22 22" className={`m-auto size-7 rounded-[4px] border border-foreground/30 ${p === todo.paper ? "ring-2 ring-foreground" : ""}`} fill="none" stroke="currentColor" strokeWidth={p === "dotted" ? 2 : 1} strokeLinecap="round">
+                              <path d={paperMarks[p]} />
+                            </svg>
+                          </button>
+                        ))}
+                      </div>
+                      <div className="my-1 border-t border-dashed border-current/20" />
+                    </>
+                  )}
+                  <div role="group" aria-label="Size" className="flex">
+                    {([SIZES[0], null, SIZES[1]] as const).map((z) => (
+                      <button key={z ?? "normal"} type="button" className={swatch} disabled={pending} aria-label={z ?? "normal"} aria-pressed={z === todo.size} data-tooltip={z ?? "normal"} onClick={() => run(() => setSize(todo.id, z))}>
+                        <span aria-hidden className={`m-auto flex size-7 items-center justify-center rounded-[4px] ${z === todo.size ? "ring-2 ring-foreground" : ""}`}>
+                          <span data-color={todo.color} className={`block bg-[var(--note)] shadow-[0_0_0_1px_rgb(0_0_0/0.25)] ${z === "small" ? "h-2.5 w-3.5" : z === "large" ? "h-[18px] w-6" : "h-3.5 w-[18px]"}`} />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <FramePicker value={todo.frame} color={todo.color} disabled={pending} onPick={(f) => run(() => setFrame(todo.id, f))} />
                 </div>
-                <span aria-hidden className="mx-1 h-6 w-px bg-foreground/20" />
-                <div role="group" aria-label="Paper" className="flex">
-                  {PAPERS.map((p) => (
-                    <button key={p} type="button" className={swatch} disabled={pending} aria-label={p} aria-pressed={p === todo.paper} data-tooltip={p} onClick={() => run(() => setLook(todo.id, { paper: p }))}>
-                      <svg aria-hidden viewBox="0 0 22 22" className={`size-[22px] rounded-[3px] border border-foreground/30 ${p === todo.paper ? "ring-2 ring-foreground" : ""}`} fill="none" stroke="currentColor" strokeWidth={p === "dotted" ? 2.25 : 1.25} strokeLinecap="round">
-                        <path d={paperMarks[p]} />
-                      </svg>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              </>
             )}
-            <div className="ml-auto">
+            <div className={mode === "view" ? "" : "ml-auto"}>
             {mode === "delete" || mode === "leave" ? (
               <div className="flex flex-wrap items-center justify-end gap-3">
                 <span className="text-sm">{mode === "leave" ? "Leave this todo?" : below ? `Delete this and its ${below === 1 ? "subtask" : `${below} subtasks`} permanently?` : "Delete permanently?"}</span>

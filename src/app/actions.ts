@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { sendInviteEmail, type InviteEmailOutcome } from "@/lib/sharing/invite-email";
 import { hashToken, newToken } from "@/lib/sharing/token";
 import { validateTodo } from "@/lib/todos/validation";
-import { isColor, isPaper } from "@/lib/todos/notes";
+import { isColor, isFrame, isPaper, isSize } from "@/lib/todos/notes";
 import { COMMENT_MAX, isBlank } from "@/lib/todos/timeline";
 import type { Status } from "@/lib/todos/view";
 
@@ -55,8 +55,17 @@ export async function createTodo(_: FormState, form: FormData): Promise<FormStat
   const result = validateTodo(values);
   if (!result.ok) return { error: result.error, values };
 
-  const { error } = await supabase.from("todos").insert({ ...result.value, owner_id: user.id });
-  if (error) return { error: "Couldn't save the todo. Please try again.", values };
+  const frame = String(form.get("frame") ?? "");
+  const insert = supabase.from("todos").insert({ ...result.value, owner_id: user.id });
+  if (isFrame(frame)) {
+    const { data, error } = await insert.select("id").single();
+    if (error) return { error: "Couldn't save the todo. Please try again.", values };
+    // The todo is saved either way: a frame that didn't stick can be chosen again on it.
+    await supabase.from("todo_frames").insert({ user_id: user.id, todo_id: data.id, frame });
+  } else {
+    const { error } = await insert;
+    if (error) return { error: "Couldn't save the todo. Please try again.", values };
+  }
 
   revalidatePath("/", "layout");
   return { saved: Date.now() };
@@ -132,6 +141,28 @@ export async function setLook(id: string, look: { color: string } | { paper: str
   if (!value) throw new Error("Unknown color or paper.");
   const { data, error } = await supabase.from("todos").update(value).eq("id", id).select("id");
   if (error || !data?.length) throw new Error("Couldn't change the note.");
+  revalidatePath("/", "layout");
+}
+
+/** Sets or clears the caller's own frame around a todo's note. RLS limits it to todos they can see. */
+export async function setFrame(id: string, frame: string | null) {
+  const { supabase, user } = await requireUser();
+  if (frame !== null && !isFrame(frame)) throw new Error("Unknown frame.");
+  const { error } = frame
+    ? await supabase.from("todo_frames").upsert({ user_id: user.id, todo_id: id, frame })
+    : await supabase.from("todo_frames").delete().eq("todo_id", id);
+  if (error) throw new Error("Couldn't change the frame.");
+  revalidatePath("/", "layout");
+}
+
+/** Sets how big a todo's note is on the caller's own board. Null is the normal size. */
+export async function setSize(id: string, size: string | null) {
+  const { supabase, user } = await requireUser();
+  if (size !== null && !isSize(size)) throw new Error("Unknown size.");
+  const { error } = size
+    ? await supabase.from("todo_sizes").upsert({ user_id: user.id, todo_id: id, size })
+    : await supabase.from("todo_sizes").delete().eq("todo_id", id);
+  if (error) throw new Error("Couldn't change the size.");
   revalidatePath("/", "layout");
 }
 

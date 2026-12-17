@@ -1,4 +1,4 @@
-import type { Color, Paper } from "./notes";
+import type { Color, Frame, Paper, Size } from "./notes";
 
 export type Person = { id: string; name: string; avatar: string | null };
 export type Profiles = Map<string, { name: string; avatar: string | null }>;
@@ -21,6 +21,9 @@ export type TodoRow = {
   status: Status;
   created_at: string;
   todo_pins: { user_id: string }[];
+  /** RLS returns the caller's own only. */
+  todo_frames?: { frame: Frame }[];
+  todo_sizes?: { size: Size }[];
   todo_members: { user_id: string; joined_at: string; ended_at: string | null }[];
   /** RLS returns these to the owner only. */
   todo_invites: { id: string; invited_email: string; accepted_at: string | null; declined_at: string | null; revoked_at: string | null }[];
@@ -52,6 +55,10 @@ export type Todo = {
   status: Status;
   created_at: string;
   pinned: boolean;
+  /** The viewer's own frame around the note. */
+  frame: Frame | null;
+  /** The viewer's own size for the note. Null is normal. */
+  size: Size | null;
   role: "owner" | "recipient";
   owner: Person;
   /** Current members, in the order they joined. */
@@ -129,6 +136,8 @@ export function toTodo(row: TodoRow, userId: string, profiles: Profiles, overvie
     status: row.status,
     created_at: row.created_at,
     pinned: row.todo_pins.length > 0,
+    frame: row.todo_frames?.[0]?.frame ?? null,
+    size: row.todo_sizes?.[0]?.size ?? null,
     role: row.owner_id === userId ? "owner" : "recipient",
     owner: person(row.owner_id),
     members,

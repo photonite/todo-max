@@ -299,7 +299,12 @@ export function Timeline({
   const [shown, setShown] = useState(FIRST);
   const [editing, setEditing] = useState<number | null>(null);
   const list = useRef<HTMLOListElement>(null);
-  const items = timeline(activity, comments);
+  const [only, setOnly] = useState(false);
+  const all = timeline(activity, comments);
+  const said = all.filter((i) => i.type === "comment");
+  // Worth offering only when there is both talk and other activity to hide.
+  const mixed = said.length > 0 && said.length < all.length;
+  const items = only && mixed ? said : all;
   const older = Math.min(PAGE, items.length - shown);
   const latestComment = comments.reduce((max, c) => Math.max(max, c.id), 0);
   useMarkRead(todoId, latestComment);
@@ -321,6 +326,17 @@ export function Timeline({
   return (
     <section data-testid="activity" aria-label="Activity" className="rounded-xl bg-foreground/5 p-4 text-sm">
       {children}
+      {mixed && (
+        <div role="group" aria-label="Show" className="-mt-2 mb-1 flex justify-end">
+          {([[false, "✨", "All activity"], [true, "💬", "Comments only"]] as const).map(([value, icon, label]) => (
+            <button key={label} type="button" className={`${smallIconButton} max-sm:!size-11 max-sm:before:!inset-1.5 ${only === value ? "before:bg-foreground/10" : "opacity-50"}`} aria-label={label} aria-pressed={only === value} data-tooltip={label} onClick={() => setOnly(value)}>
+              {value ? <Icon e={icon} className="text-base" /> : (
+                <svg aria-hidden viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.500 12a8.500 8.500 0 1 1 2.500 6M3.500 12 1.800 9.800M3.500 12l2.400-1.500M12 7.500V12l3 2" /></svg>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
       {items.length > FIRST && (
         <div className="mb-1 flex justify-center gap-4">
           {older > 0 && (

@@ -12,11 +12,23 @@ export function useSheet() {
 }
 
 /** A modal that rises from the bottom on small screens and is centered on large ones. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({
+  title,
+  onClose,
+  bare = false,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  /** The content brings its own surface, such as a sticky note: no heading and no background. */
+  bare?: boolean;
+  children: React.ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    dialog?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     return () => dialog?.close();
   }, []);
 
@@ -32,8 +44,15 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         // A click on the dialog element itself is a click on the backdrop.
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-surface p-0 text-foreground backdrop:bg-black/40 sm:m-auto sm:max-w-md sm:rounded-2xl"
+      className={`m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto p-0 text-foreground backdrop:bg-black/40 sm:m-auto sm:max-w-md ${bare ? "bg-transparent" : "rounded-t-2xl bg-surface sm:rounded-2xl"}`}
     >
+      {bare ? (
+        <div className="relative px-2 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
+          {children}
+          {/* After the content, so it isn't the first thing focused. */}
+          <button type="button" onClick={onClose} aria-label="Close" data-tooltip="Close" className={`${iconButton} !absolute top-5 right-3 !text-base text-[#262420] sm:top-5 sm:right-5`}>✕</button>
+        </div>
+      ) : (
       <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
@@ -41,6 +60,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         </div>
         {children}
       </div>
+      )}
     </dialog>
   );
 }

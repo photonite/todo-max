@@ -91,14 +91,14 @@ The system SHALL let a user pin and unpin any number of the todos they can acces
 - **THEN** no pin data is returned or changed
 
 ### Requirement: List own todos
-The system SHALL show a signed-in user the todos they own and the todos shared with them that they accepted. They are shown as a board of sticky notes. Todos that are not done come first, and done todos are grouped in a collapsed "Done" section below them. Within each, the todos the user pinned come first and the rest after, each newest first. A due date does not affect the order.
+The system SHALL show a signed-in user the todos they own and the todos shared with them that they accepted. They are shown as a board of sticky notes. Done todos are hidden unless the done filter is on. The todos the user pinned come first and the rest after, each newest first. A due date does not affect the order.
 #### Scenario: Pinned and unpinned todos
 - **WHEN** a user has pinned an older todo that is not done and opens their list
 - **THEN** that todo appears above newer unpinned todos
 
 #### Scenario: User has todos
 - **WHEN** a user with several todos that are not done opens their list
-- **THEN** all of them are shown, newest first, one note each with its owner's photo, its title and any due date
+- **THEN** all of them are shown, newest first, one note each with its title, any due date, and the owner's photo if it is someone else
 
 #### Scenario: User has no todos
 - **WHEN** a user with no todos opens their list
@@ -114,11 +114,11 @@ The system SHALL show a signed-in user the todos they own and the todos shared w
 
 #### Scenario: Done todos
 - **WHEN** a user with three done todos opens their list
-- **THEN** those todos are behind a collapsed "Done (3)" section below the rest, which the user can expand
+- **THEN** those todos are not shown until the user selects the done filter
 
 #### Scenario: Pinned and done
 - **WHEN** a pinned todo is marked done
-- **THEN** it moves into the Done section, above the unpinned done todos
+- **THEN** it leaves the board, and with the done filter on it is above the unpinned done todos
 
 #### Scenario: Completing and reopening from the list
 - **WHEN** a user uses a note's completion control
@@ -207,7 +207,7 @@ The system SHALL show the same "not available" screen, with a way back to the li
 - **THEN** they see the same screen
 
 ### Requirement: Create from the list
-The system SHALL offer creating a todo through an add button that stays reachable on the list, opening a form for the title, description and due date.
+The system SHALL offer creating a todo through a control drawn as a pad of sticky notes in the list's header, which stays in view as the list scrolls. It opens a form for the title, description and due date. The pad's top sheet SHALL be the color the form starts with.
 
 #### Scenario: Successful creation
 - **WHEN** a user opens the form and submits a valid todo
@@ -220,6 +220,18 @@ The system SHALL offer creating a todo through an add button that stays reachabl
 #### Scenario: Dismissed
 - **WHEN** a user dismisses the form without submitting
 - **THEN** no todo is created
+
+#### Scenario: Long list
+- **WHEN** a user has scrolled to the bottom of a long list
+- **THEN** the pad is still in view and opens the form
+
+#### Scenario: Next color
+- **WHEN** the pad's top sheet is pink and a user opens it and submits without choosing a color
+- **THEN** the new todo is pink
+
+#### Scenario: Reduced motion
+- **WHEN** a user who prefers reduced motion presses the pad
+- **THEN** the form opens without the tear-off animation
 
 ### Requirement: Overdue todos
 The system SHALL mark a due date as overdue when it is earlier than the viewer's current calendar day and the todo is not done. The marking MUST NOT rely on color alone.
@@ -256,8 +268,8 @@ Every signed-in screen SHALL be usable on a viewport 375 CSS pixels wide, withou
 - **THEN** the notes are laid out in two columns
 
 #### Scenario: Compact controls on a phone
-- **WHEN** the owner opens a todo at 375 pixels wide
-- **THEN** all color and paper choices and the delete control fit on one line, each at least 24 by 24 pixels
+- **WHEN** the owner opens the style control on a todo at 375 pixels wide
+- **THEN** all color, paper and frame choices fit on the screen without horizontal scrolling, each at least 24 by 24 pixels
 
 ### Requirement: Wide screens
 On a wide viewport, the system SHALL show an open todo as its note lifted over the dimmed board, centered, and SHALL return to the board when the note is dismissed.
@@ -275,7 +287,7 @@ On a wide viewport, the system SHALL show an open todo as its note lifted over t
 - **THEN** the note closes and the address returns to the list
 
 ### Requirement: Note color and paper
-Every todo SHALL have a color, one of yellow, pink, blue, green, orange or lilac, and a paper, one of plain, lined, grid or dotted. Its owner chooses both when creating it and can change either from the todo's screen, without entering edit mode. Everyone involved sees the same.
+Every todo SHALL have a color, one of yellow, pink, blue, green, orange or lilac, and a paper, one of plain, lined, grid or dotted. Its owner chooses both when creating it and can change either from the style control on the todo's screen, without entering edit mode. Everyone involved sees the same.
 
 #### Scenario: Created without choosing
 - **WHEN** a user creates a todo without touching the pickers
@@ -333,7 +345,7 @@ After a user marks a todo done, the system SHALL offer Undo for a few seconds. U
 
 #### Scenario: Visible feedback
 - **WHEN** a user marks a note done on the board
-- **THEN** the note is shown crossed out before it moves into Done, and Undo stays reachable after it has moved
+- **THEN** the note is shown crossed out before it leaves the board, and Undo stays reachable after it has gone
 
 ### Requirement: Edit in place
 The system SHALL let a user edit a todo's text on its note, in place of the text being edited, without opening another screen or dialog. Anyone on the todo can edit the title, description and due date together.
@@ -400,15 +412,15 @@ The system SHALL show a due date with an icon. On a note it SHALL be the icon an
 - **THEN** the date is shown with a calendar icon, level with the people's photos
 
 ### Requirement: People on a board note
-A note SHALL show the owner's photo to the left of its title, and the photos of the other members, apart from the viewer, beside its completion control. Who a todo is from or shared with SHALL be conveyed by these photos, and remain available as text to assistive technology.
+A note owned by someone other than the viewer SHALL show the owner's photo. A note the viewer owns SHALL NOT show the viewer's photo. The photos of the other members, apart from the viewer, SHALL be shown on the note. Who a todo is from or shared with SHALL remain available as text to assistive technology.
 
 #### Scenario: Own todo
 - **WHEN** a user sees one of their own todos on the board
-- **THEN** their photo is to the left of its title
+- **THEN** their own photo is not on the note
 
 #### Scenario: Accepted todo
 - **WHEN** a user sees a todo they accepted from Alaa
-- **THEN** Alaa's photo is to the left of its title, and no "From Alaa" text is printed
+- **THEN** Alaa's photo is on the note, and no "From Alaa" text is printed
 
 ### Requirement: Icons for status and sharing state
 A note SHALL NOT print its status or sharing state as text. It SHALL show `accepted` as 🤝, `in_progress` as ✍️, waiting for someone to join as ⏳ and a declined invite as 🚫, each with its meaning as a tooltip and as text for assistive technology.
@@ -458,3 +470,25 @@ The system SHALL leave a subtask out of the user's list when the user can see it
 #### Scenario: Pinned
 - **WHEN** the user has pinned one of those subtasks
 - **THEN** that subtask also has a note, among their pinned todos
+
+### Requirement: Compact notes
+A note's completion control SHALL be beside the start of its title, and a note SHALL be no taller than its content needs, above a small minimum.
+
+#### Scenario: A short todo
+- **WHEN** a todo has a two-word title and nothing else
+- **THEN** its note shows the checkbox and the title on the same line, with no empty row below them
+
+### Requirement: Writing a new todo on its note
+The form for a new todo SHALL be drawn as the sticky note it will become, in the color and paper currently chosen, with the title focused when it opens. Color and paper SHALL be chosen with named swatches on that note.
+
+#### Scenario: Choosing a look while writing
+- **WHEN** a user picks pink and lined while writing a new todo
+- **THEN** the note they are writing on becomes pink lined paper
+- **AND** the saved todo has that color and paper
+
+### Requirement: No way back while editing
+While a todo or subtask is being edited, its screen SHALL NOT show a back control. Saving or cancelling brings it back.
+
+#### Scenario: Editing
+- **WHEN** a user selects Edit on a todo
+- **THEN** the back control is hidden until the edit is saved or cancelled

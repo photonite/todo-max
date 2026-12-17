@@ -5,6 +5,7 @@ import { iconButton } from "./buttons";
 import { signOut } from "../actions";
 import { forgetDriveAccess } from "@/lib/google-drive/picker";
 import { Avatar } from "./avatar";
+import { clearFilters } from "./filters";
 import { ThemeSwitch } from "./theme-switch";
 
 export function AccountMenu({ name, email, avatar }: { name: string; email: string; avatar: string | null }) {
@@ -13,11 +14,25 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
       <button type="button" popoverTarget="account-menu" aria-label="Account" data-tooltip="Account" className={iconButton}>
         <Avatar name={name} url={avatar} size={32} />
       </button>
-      <div id="account-menu" popover="auto" className="fixed inset-auto top-16 right-4 m-0 w-64 rounded-xl border border-foreground/15 bg-surface p-2 text-sm text-foreground shadow-lg">
-        <p className="px-2 py-2 break-all">{email}</p>
+      <div id="account-menu" popover="auto" className="note paper menu w-64 p-2 text-sm">
+        <div className="flex items-center gap-3 px-2 py-2">
+          <Avatar name={name} url={avatar} size={44} />
+          <div className="min-w-0">
+            <p className="font-hand text-xl leading-6 break-words">{name}</p>
+            <p className="text-xs break-all note-muted">{email}</p>
+          </div>
+        </div>
+        <div className="my-1 border-t border-dashed border-current/20" />
         <ThemeSwitch />
-        <form action={signOut} onSubmit={forgetDriveAccess} className="mt-1">
-          <button className="flex min-h-11 w-full items-center rounded-lg px-2 text-left hover:bg-foreground/10">Sign out</button>
+        <div className="my-1 border-t border-dashed border-current/20" />
+        <form action={signOut} onSubmit={() => {
+          forgetDriveAccess();
+          clearFilters();
+        }}>
+          <button className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left hover:bg-foreground/[0.07]">
+            <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" /></svg>
+            Sign out
+          </button>
         </form>
       </div>
     </>

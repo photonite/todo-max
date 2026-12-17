@@ -26,6 +26,10 @@ export type Notification = {
   /** For `commented`: how many comments it covers, and who wrote them. */
   comment_count: number;
   actor_names: string[];
+  /** For `commented`: the start of the latest comment the viewer can still read. */
+  preview?: string;
+  /** The photo of the person who acted, when the viewer can see who that is. */
+  avatar?: string;
 };
 
 const phrases: Record<Exclude<NotificationKind, "commented">, (actor: string, title: string) => string> = {

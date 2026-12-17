@@ -9,15 +9,48 @@
   --surface: light-dark(#fffdf8, #282622);
   --danger: light-dark(#8f1232, #ffb3ad);
 
-  --ink: light-dark(#262420, #f0ece3);
-  --ink-muted: light-dark(#453f35, #d6d0c3);
-  --note-yellow: light-dark(#fdf0a0, #4d4616);
-  --note-pink: light-dark(#fbd0df, #55293a);
-  --note-blue: light-dark(#cde5f7, #1f3a4f);
-  --note-green: light-dark(#d5edc4, #2c4023);
-  --note-orange: light-dark(#fcd9b6, #523219);
-  --note-lilac: light-dark(#e4daf5, #3b3154);
-  --paper-line: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.07));
+  /* What is written on paper. Paper is light in both modes (see .note), so only the light side shows. */
+  --ink: #262420;
+  --ink-muted: #3d382f;
+  --note-yellow: #fdf0a0;
+  --note-pink: #fbd0df;
+  --note-blue: #cde5f7;
+  --note-green: #d5edc4;
+  --note-orange: #fcd9b6;
+  --note-lilac: #e4daf5;
+  --note-paper: #fffdf4;
+  --paper-line: rgb(0 0 0 / 0.07);
+  /* The page behind the paper. Plain values, because notes need it and have a color scheme of their own. */
+  --page: #ece6d8;
+  --page-dot: rgb(60 50 30 / 0.09);
+  --page-edge: rgb(90 70 30 / 0.07);
+}
+/* At night the paper is the same paper with the lamp turned down. */
+:root[data-theme="dark"] {
+  --note-yellow: #d6ca84;
+  --note-pink: #d9adbd;
+  --note-blue: #a9c2d5;
+  --note-green: #b2c9a2;
+  --note-orange: #d9b795;
+  --note-lilac: #c2b7d8;
+  --note-paper: #d9d3c3;
+  --page: #1c1b19;
+  --page-dot: rgb(255 255 255 / 0.055);
+  --page-edge: rgb(0 0 0 / 0.35);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --note-yellow: #d6ca84;
+    --note-pink: #d9adbd;
+    --note-blue: #a9c2d5;
+    --note-green: #b2c9a2;
+    --note-orange: #d9b795;
+    --note-lilac: #c2b7d8;
+    --note-paper: #d9d3c3;
+    --page: #1c1b19;
+    --page-dot: rgb(255 255 255 / 0.055);
+    --page-edge: rgb(0 0 0 / 0.35);
+  }
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -30,14 +63,29 @@
   --font-hand: var(--font-kalam), ui-rounded, cursive;
 }
 
+/* The board: a faint dot grid, a little darker toward the edges. Fixed, so anything that repeats it lines up. */
+body, .board {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(var(--page-dot) 1px, transparent 1.3px),
+    radial-gradient(120% 90% at 50% 30%, transparent 55%, var(--page-edge));
+  background-size: 22px 22px, 100% 100%;
+  background-attachment: fixed;
+}
 body {
-  background: var(--background);
   color: var(--foreground);
   font-family: ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Sticky notes */
 .note {
+  /* Paper is light in both modes, and so is everything drawn on it. */
+  color-scheme: light;
+  /* Said again here: the build resolves light-dark() where a variable is declared. */
+  --danger: #8f1232;
+  --color-danger: #8f1232;
+  --surface: #fffdf8;
+  --color-surface: #fffdf8;
   background-color: var(--note);
   color: var(--ink);
   --foreground: var(--ink);
@@ -51,6 +99,7 @@ body {
 [data-color="green"] { --note: var(--note-green); }
 [data-color="orange"] { --note: var(--note-orange); }
 [data-color="lilac"] { --note: var(--note-lilac); }
+.paper { --note: var(--note-paper); }
 
 [data-paper="lined"] {
   background-image: repeating-linear-gradient(to bottom, transparent 0 27px, var(--paper-line) 27px 28px);
@@ -80,6 +129,13 @@ body {
   .detail-closing { animation: detail-out 200ms ease forwards; pointer-events: none; }
   .detail-closing .note-lift { animation: note-lower 200ms ease forwards; }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .tear { animation: tear 320ms ease-in both; }
+}
+@keyframes tear {
+  30% { transform: translate(2px, -6px) rotate(8deg); }
+  to { opacity: 0; transform: translate(10px, 34px) rotate(26deg); }
+}
 @keyframes detail-out {
   to { opacity: 0; }
 }
@@ -95,6 +151,38 @@ body {
 @keyframes note-cross {
   60% { opacity: 1; transform: none; }
   to { opacity: 0.35; transform: scale(0.94) translateY(8px); }
+}
+
+/* A header menu: a slip of paper under its button, or up from the bottom of a phone. */
+.menu {
+  position: fixed;
+  inset: auto;
+  top: 4.25rem;
+  right: max(1rem, calc((100vw - 64rem) / 2 + 1rem));
+  margin: 0;
+  border: 0;
+  border-radius: 6px;
+  max-width: calc(100vw - 2rem);
+  overflow: visible;
+}
+@media (max-width: 639px) {
+  .menu {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .menu::backdrop { background: rgb(0 0 0 / 0.4); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu:popover-open {
+    transition: opacity 140ms ease, translate 180ms ease;
+    @starting-style { opacity: 0; translate: 0 6px; }
+  }
 }
 
 /* The one shared tooltip, positioned by tooltips.tsx. */
@@ -170,21 +258,9 @@ body {
   height: 1.5em;
   translate: -50% -50%;
   background: var(--ink) center / contain no-repeat;
-  /* The drawings have dark outlines, which need an edge of light to show up on dark paper. */
+  /* The drawings have dark outlines, which need an edge of light to show up on a dark surface. */
   filter: drop-shadow(0 0 1px light-dark(transparent, rgb(255 255 255 / 0.85)));
   pointer-events: none;
-}
-
-/* The app's own icons are drawn with black lines. Dark mode uses copies with light lines and the same colors. */
-:root[data-theme="dark"] .ink-icon::before {
-  background-image: var(--ink-dark);
-  filter: none;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .ink-icon::before {
-    background-image: var(--ink-dark);
-    filter: none;
-  }
 }
 
 /* A comment: a small slip of the same paper as its todo, a shade lighter so it sits on top. */
@@ -209,4 +285,393 @@ body {
   background-origin: padding-box;
   background-image: radial-gradient(var(--paper-line) 1.5px, transparent 1.6px);
   background-size: 18px 18px;
+}
+
+/* A strip of tape holding a note up by its top edge. */
+.taped {
+  position: relative;
+}
+.taped::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 92px;
+  height: 22px;
+  transform: translateX(-50%) rotate(-2deg);
+  background: rgb(255 252 235 / 0.65);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  pointer-events: none;
+}
+
+/* The footer is as wide as the window, which with a visible scrollbar is a little wider than the page. */
+body {
+  overflow-x: clip;
+}
+
+/* Frames a person draws around a note. They sit just outside it, so they cover nothing. */
+.frame {
+  position: absolute;
+  inset: -4px;
+  z-index: 1;
+  pointer-events: none;
+}
+.frame[data-frame="marker"] {
+  border: 3px solid #c4314b;
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+.frame[data-frame="dashed"] {
+  border: 2px dashed currentColor;
+  border-radius: 6px;
+  opacity: 0.65;
+}
+.frame[data-frame="double"] {
+  inset: -7px;
+  border: 5px double currentColor;
+  border-radius: 6px;
+  opacity: 0.6;
+}
+/* A mid pencil grey: it has to show on the light board and on the dark one. */
+.frame:not([data-frame="tape"]) {
+  color: #857b6b;
+  opacity: 1;
+}
+.frame[data-frame="tape"]::before,
+.frame[data-frame="tape"]::after {
+  content: "";
+  position: absolute;
+  width: 46px;
+  height: 14px;
+  background: rgb(233 196 106 / 0.75);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+}
+.frame[data-frame="tape"]::before {
+  top: -3px;
+  left: -16px;
+  transform: rotate(-45deg);
+}
+.frame[data-frame="tape"]::after {
+  bottom: -3px;
+  right: -16px;
+  transform: rotate(-45deg);
+}
+/* The open todo fills the window on a phone, so there the frame is just inside its edges. */
+@media (max-width: 1023px) {
+  [data-testid="todo-screen"] > .frame {
+    inset: 3px;
+  }
+  [data-testid="todo-screen"] > .frame[data-frame="tape"] {
+    display: none;
+  }
+}
+
+.frame-sample {
+  inset: -3px !important;
+}
+.frame-sample[data-frame="marker"] {
+  border-width: 2px;
+}
+.frame-sample[data-frame="double"] {
+  border-width: 3px;
+}
+.frame-sample[data-frame="tape"]::before,
+.frame-sample[data-frame="tape"]::after {
+  width: 14px;
+  height: 5px;
+}
+.frame-sample[data-frame="tape"]::before {
+  top: 1px;
+  left: -5px;
+}
+.frame-sample[data-frame="tape"]::after {
+  bottom: 1px;
+  right: -5px;
+}
+/* The style choices: a small slip in the middle of the screen, or a sheet from the bottom on a phone. */
+.style-menu {
+  position: fixed;
+  inset: auto 0 15dvh;
+  margin: 0 auto;
+  width: fit-content;
+  border: 0;
+  border-radius: 14px;
+}
+.style-menu::backdrop {
+  background: rgb(0 0 0 / 0.2);
+}
+@media (max-width: 639px) {
+  .style-menu {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  .style-menu > [role="group"] {
+    justify-content: center;
+  }
+}
+
+/* A star or a flower is a fine border with one sticker on the top right corner. Glitter is a foil border with sparkles on two corners. */
+.frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"]) {
+  inset: -4px;
+  border-radius: 6px;
+  opacity: 1;
+}
+.frame[data-frame="stars"] {
+  border: 2px solid #e0a92c;
+  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20transform%3D%22translate%2832%2033%29%20scale%282.750%29%22%3E%3Cpath%20d%3D%22M0%20-10C1.500%20-6%202.500%20-4%203.300%20-3.800C5%20-3.500%207%20-3.500%209.500%20-3.100C7%20-.5%205.800%20.8%205.300%202C5.500%204%206%206%206%208.200C3.500%207%201.800%206%200%205.500C-1.800%206%20-3.500%207%20-6%208.200C-6%206%20-5.500%204%20-5.300%202C-5.800%20.8%20-7%20-.5%20-9.500%20-3.100C-7%20-3.500%20-5%20-3.500%20-3.300%20-3.800C-2.500%20-4%20-1.500%20-6%200%20-10Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.200%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M0%20-10C1.500%20-6%202.500%20-4%203.300%20-3.800C5%20-3.500%207%20-3.500%209.500%20-3.100C7%20-.5%205.800%20.8%205.300%202C5.500%204%206%206%206%208.200C3.500%207%201.800%206%200%205.500C-1.800%206%20-3.500%207%20-6%208.200C-6%206%20-5.500%204%20-5.300%202C-5.800%20.8%20-7%20-.5%20-9.500%20-3.100C-7%20-3.500%20-5%20-3.500%20-3.300%20-3.800C-2.500%20-4%20-1.500%20-6%200%20-10Z%22%20fill%3D%22%23f6c343%22%20stroke%3D%22%237a5a12%22%20stroke-width%3D%22.75%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M-3.500%20-1C-3.300%20-2.200%20-2.500%20-2.600%20-1.800%20-2.700%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%22.9%22%20stroke-linecap%3D%22round%22/%3E%3C/g%3E%3C/svg%3E");
+}
+.frame[data-frame="flowers"] {
+  border: 2px solid #e08aa9;
+  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20transform%3D%22translate%2832%2033%29%20scale%282%29%22%3E%3Cg%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223.200%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%280%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%2872%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28144%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28216%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28288%29%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23f09ab8%22%20stroke%3D%22%237d3a55%22%20stroke-width%3D%221%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%280%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%2872%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28144%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28216%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28288%29%22/%3E%3C/g%3E%3Ccircle%20r%3D%224.800%22%20fill%3D%22%23f7cf4a%22%20stroke%3D%22%237d3a55%22%20stroke-width%3D%221%22/%3E%3C/g%3E%3C/svg%3E");
+}
+.frame[data-frame="glitter"] {
+  border: 3px solid #e58fc0;
+  border-radius: 0;
+  border-image: linear-gradient(115deg, #f2c230, #ff8fc8 20%, #b79aff 40%, #6fc3ff 58%, #6fe0b8 76%, #f2c230) 3;
+  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3CradialGradient%20id%3D%22g1%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff9bd2%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ff9bd2%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2837%2028%29%20scale%281.75%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g1%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%23ffb3dc%22%20stroke%3D%22%23b03a7e%22%20stroke-width%3D%220.69%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3CradialGradient%20id%3D%22g2%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238ccaff%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238ccaff%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2813%2013%29%20scale%280.78%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g2%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%23a9d8ff%22%20stroke%3D%22%232f6da8%22%20stroke-width%3D%221.54%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3CradialGradient%20id%3D%22g3%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffe066%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffe066%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2851%2052%29%20scale%280.82%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g3%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%23ffe066%22%20stroke%3D%22%239a7208%22%20stroke-width%3D%221.46%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3C/svg%3E");
+  --bottom: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3CradialGradient%20id%3D%22g1%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23b79aff%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b79aff%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2825%2039%29%20scale%281.35%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g1%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%23c8b0ff%22%20stroke%3D%22%235b3fa6%22%20stroke-width%3D%220.89%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3CradialGradient%20id%3D%22g2%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238aeac5%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238aeac5%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2849%2052%29%20scale%280.72%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g2%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%239ff0d0%22%20stroke%3D%22%231f7a5c%22%20stroke-width%3D%221.67%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3C/svg%3E");
+}
+.frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::before,
+.frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
+  content: "";
+  position: absolute;
+  background: center / contain no-repeat;
+}
+.frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::before {
+  width: 42px;
+  height: 42px;
+  top: -20px;
+  right: -15px;
+  background-image: var(--top);
+}
+.frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
+  width: 34px;
+  height: 34px;
+  bottom: -17px;
+  left: -15px;
+  background-image: var(--bottom);
+}
+.frame.frame-sample:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"]) {
+  inset: -3px !important;
+  border-width: 1.5px;
+  border-radius: 3px;
+}
+.frame.frame-sample:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::before {
+  width: 25px;
+  height: 25px;
+  top: -10px;
+  right: -10px;
+}
+.frame.frame-sample:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
+  display: none;
+}
+.frame:is([data-frame="stars"], [data-frame="flowers"])::after {
+  display: none;
+}
+.frame:is([data-frame="stars"], [data-frame="flowers"])::before {
+  width: 46px;
+  height: 46px;
+  top: -18px;
+  right: -14px;
+  transform: rotate(12deg);
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.22));
+}
+.frame.frame-sample:is([data-frame="stars"], [data-frame="flowers"])::before {
+  width: 30px;
+  height: 30px;
+  top: -5px;
+  right: -7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frame[data-frame="glitter"]:not(.frame-sample)::before,
+  .frame[data-frame="glitter"]:not(.frame-sample)::after {
+    animation: flare 5s ease-in-out infinite;
+  }
+  .frame[data-frame="glitter"]:not(.frame-sample)::after {
+    animation-delay: -2.5s;
+  }
+}
+@keyframes flare {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.93);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (max-width: 1023px) {
+  /* On the open todo the top corner is where the buttons are, so only the bottom sticker shows. */
+  [data-testid="todo-screen"] > .frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"]) {
+    inset: 3px;
+  }
+  [data-testid="todo-screen"] > .frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::before {
+    display: none;
+  }
+  [data-testid="todo-screen"] > .frame:is([data-frame="stars"], [data-frame="flowers"])::before {
+    display: block;
+    top: auto;
+    bottom: 5px;
+    left: auto;
+    right: 5px;
+    width: 38px;
+    height: 38px;
+  }
+  [data-testid="todo-screen"] > .frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
+    bottom: 5px;
+    left: 5px;
+    width: 38px;
+    height: 38px;
+  }
+}
+/* Once measured, the gap between bricks is a margin on each, counted into the rows it spans. */
+.bricks[data-bricks] {
+  grid-auto-rows: 4px;
+  /* A later note that fits moves up into a space a wider one had to leave. */
+  grid-auto-flow: row dense;
+  row-gap: 0;
+}
+.bricks[data-bricks] > li {
+  margin-bottom: 32px;
+}
+@media (min-width: 640px) {
+  .bricks[data-bricks] > li {
+    margin-bottom: 36px;
+  }
+}
+
+/* More frames. Each is a border, something stuck on, or both, and all of them keep clear of the checkbox. */
+.frame:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="fire"], [data-frame="heart"], [data-frame="corners"], [data-frame="seal"], [data-frame="coffee"]) {
+  inset: -4px;
+  border-radius: 6px;
+}
+.frame[data-frame="fire"] {
+  border: 2px solid #f07a2c;
+  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M33%206C36%2018%2050%2024%2050%2040C50%2051%2042%2058%2032%2058C22%2058%2014%2051%2014%2040C14%2031%2020%2026%2022%2019C26%2023%2027%2027%2027%2031C31%2025%2034%2017%2033%206Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M33%206C36%2018%2050%2024%2050%2040C50%2051%2042%2058%2032%2058C22%2058%2014%2051%2014%2040C14%2031%2020%2026%2022%2019C26%2023%2027%2027%2027%2031C31%2025%2034%2017%2033%206Z%22%20fill%3D%22%23f5792a%22%20stroke%3D%22%238a3506%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M32%2030C37%2037%2042%2040%2042%2047C42%2053%2037%2056%2032%2056C27%2056%2022%2053%2022%2047C22%2040%2028%2038%2032%2030Z%22%20fill%3D%22%23fbcf3f%22/%3E%3C/svg%3E");
+}
+.frame[data-frame="heart"] {
+  border: 2px solid #e0526b;
+  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M32%2055C16%2043%208%2034%208%2024C8%2016%2014%2010%2022%2010C27%2010%2030%2013%2032%2018C34%2013%2037%2010%2042%2010C50%2010%2056%2016%2056%2024C56%2034%2048%2043%2032%2055Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M32%2055C16%2043%208%2034%208%2024C8%2016%2014%2010%2022%2010C27%2010%2030%2013%2032%2018C34%2013%2037%2010%2042%2010C50%2010%2056%2016%2056%2024C56%2034%2048%2043%2032%2055Z%22%20fill%3D%22%23ea5a6e%22%20stroke%3D%22%237f1d2c%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M16%2023C16%2019%2019%2017%2022%2017%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");
+}
+.frame[data-frame="seal"] {
+  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpolygon%20points%3D%2256.5%2032.0%2058.1%2039.0%2053.2%2044.2%2051.1%2051.1%2044.2%2053.2%2039.0%2058.1%2032.0%2056.5%2025.0%2058.1%2019.8%2053.2%2012.9%2051.1%2010.8%2044.2%205.9%2039.0%207.5%2032.0%205.9%2025.0%2010.8%2019.8%2012.9%2012.9%2019.7%2010.8%2025.0%205.9%2032.0%207.5%2039.0%205.9%2044.2%2010.8%2051.1%2012.9%2053.2%2019.7%2058.1%2025.0%22%20fill%3D%22%23b3202c%22%20stroke%3D%22%237a1019%22%20stroke-width%3D%222.500%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2217%22%20fill%3D%22none%22%20stroke%3D%22%238d1620%22%20stroke-width%3D%222.500%22/%3E%3Cpath%20d%3D%22M23%2033l7%207%2012-16%22%20fill%3D%22none%22%20stroke%3D%22%23f3c9c4%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E");
+}
+.frame[data-frame="paperclip"] {
+  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2028%2064%22%3E%3Cpath%20d%3D%22M19%2018V46C19%2053%206%2053%206%2046V12C6%202%2023%202%2023%2012V49C23%2063%202%2063%202%2049V20%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225.500%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M19%2018V46C19%2053%206%2053%206%2046V12C6%202%2023%202%2023%2012V49C23%2063%202%2063%202%2049V20%22%20fill%3D%22none%22%20stroke%3D%22%237d8b99%22%20stroke-width%3D%222.800%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");
+}
+.frame[data-frame="coffee"] {
+  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%237a4a1e%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2226%22%20stroke-width%3D%223%22%20stroke-opacity%3D%22.38%22%20stroke-dasharray%3D%22120%208%2026%2010%22/%3E%3Ccircle%20cx%3D%2233%22%20cy%3D%2231%22%20r%3D%2224%22%20stroke-width%3D%221.300%22%20stroke-opacity%3D%22.28%22%20stroke-dasharray%3D%2270%2014%2050%2017%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2257%22%20cy%3D%2252%22%20r%3D%222.500%22%20fill%3D%22%237a4a1e%22%20fill-opacity%3D%22.32%22/%3E%3C/svg%3E");
+}
+.frame:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="fire"], [data-frame="heart"], [data-frame="seal"], [data-frame="coffee"])::before {
+  content: "";
+  position: absolute;
+  background: var(--top) center / contain no-repeat;
+}
+.frame:is([data-frame="fire"], [data-frame="heart"], [data-frame="seal"])::before {
+  width: 42px;
+  height: 42px;
+  top: -18px;
+  right: -12px;
+  transform: rotate(10deg);
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.22));
+}
+.frame[data-frame="paperclip"]::before {
+  width: 20px;
+  height: 46px;
+  top: -17px;
+  right: 16px;
+  transform: rotate(8deg);
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2));
+}
+.frame[data-frame="coffee"]::before {
+  width: 66px;
+  height: 66px;
+  top: -24px;
+  right: -12px;
+}
+.frame[data-frame="washi"]::before {
+  width: 40%;
+  max-width: 100px;
+  height: 17px;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
+  background: repeating-linear-gradient(-45deg, rgb(240 138 170 / 0.8) 0 8px, rgb(255 228 237 / 0.85) 8px 16px);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+}
+.frame[data-frame="corners"] {
+  --c: #3b362e;
+  --s: 19px;
+  background:
+    linear-gradient(135deg, var(--c) 50%, transparent 50%) top left,
+    linear-gradient(225deg, var(--c) 50%, transparent 50%) top right,
+    linear-gradient(45deg, var(--c) 50%, transparent 50%) bottom left,
+    linear-gradient(315deg, var(--c) 50%, transparent 50%) bottom right;
+  background-size: var(--s) var(--s);
+  background-repeat: no-repeat;
+  border-radius: 0;
+}
+.frame.frame-sample:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="fire"], [data-frame="heart"], [data-frame="corners"], [data-frame="seal"], [data-frame="coffee"]) {
+  inset: -3px !important;
+  border-width: 1.5px;
+  border-radius: 3px;
+}
+.frame.frame-sample[data-frame="corners"] {
+  --s: 7px;
+}
+.frame.frame-sample:is([data-frame="fire"], [data-frame="heart"], [data-frame="seal"])::before {
+  width: 25px;
+  height: 25px;
+  top: -6px;
+  right: -7px;
+}
+.frame.frame-sample[data-frame="paperclip"]::before {
+  width: 12px;
+  height: 27px;
+  top: -8px;
+  right: 3px;
+}
+.frame.frame-sample[data-frame="coffee"]::before {
+  width: 31px;
+  height: 31px;
+  top: -7px;
+  right: -7px;
+}
+.frame.frame-sample[data-frame="washi"]::before {
+  width: 22px;
+  height: 8px;
+  top: -3px;
+}
+@media (max-width: 639px) {
+  /* A note in the right column is close to the edge of the screen. */
+  :not([data-testid="todo-screen"]) > .frame:not(.frame-sample):is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"], [data-frame="fire"], [data-frame="heart"], [data-frame="seal"], [data-frame="coffee"])::before {
+    right: -9px;
+  }
+}
+@media (max-width: 1023px) {
+  [data-testid="todo-screen"] > .frame:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="fire"], [data-frame="heart"], [data-frame="corners"], [data-frame="seal"], [data-frame="coffee"]) {
+    inset: 3px;
+  }
+  [data-testid="todo-screen"] > .frame:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="coffee"])::before {
+    display: none;
+  }
+  [data-testid="todo-screen"] > .frame:is([data-frame="fire"], [data-frame="heart"], [data-frame="seal"])::before {
+    top: auto;
+    bottom: 5px;
+    left: auto;
+    right: 5px;
+    width: 38px;
+    height: 38px;
+  }
+  [data-testid="todo-screen"] > .frame[data-frame="corners"] {
+    --s: 12px;
+  }
+}
+
+/* Stickers may hang over the edge of the screen. That is not something to scroll to. */
+html {
+  overflow-x: clip;
 }

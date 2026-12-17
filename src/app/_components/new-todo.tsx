@@ -1,27 +1,63 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { createTodo } from "../actions";
+import { randomColor, type Color } from "@/lib/todos/notes";
 import { Sheet, useSheet } from "./sheet";
+import { clearFilters } from "./filters";
 import { TodoForm } from "./todo-form";
 
+// The color of the sheet on top of the pad, which is the color of the next todo.
+let next: Color | null = null;
+const listeners = new Set<() => void>();
+function subscribe(onChange: () => void) {
+  listeners.add(onChange);
+  return () => listeners.delete(onChange);
+}
+const current = () => (next ??= randomColor());
+function turn() {
+  next = randomColor();
+  listeners.forEach((f) => f());
+}
+
+const sheet = "note absolute inset-0";
+
+/** A pad of sticky notes. Taking the top one starts a new todo. */
 export function NewTodo() {
   const [open, setOpen] = useSheet();
+  const [tearing, setTearing] = useState<Color | null>(null);
+  const color = useSyncExternalStore(subscribe, current, () => "yellow" as Color);
   const close = useCallback(() => setOpen(false), [setOpen]);
+  const saved = useCallback(() => {
+    setOpen(false);
+    turn();
+    // Otherwise the new note might be one the filters hide.
+    clearFilters();
+  }, [setOpen]);
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setTearing(color);
+          setOpen(true);
+        }}
         aria-label="New todo"
         data-tooltip="New todo"
-        className="!fixed right-5 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-10 flex size-14 items-center justify-center rounded-full bg-foreground text-background shadow-lg hover:opacity-90"
+        className="group relative flex h-12 w-12 shrink-0 -rotate-3 items-center justify-center text-[#262420] active:scale-95"
       >
-        <svg aria-hidden viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+        <span aria-hidden className="absolute inset-1">
+          <span data-color={color} className={`${sheet} translate-x-[3px] translate-y-[3px] rotate-6 brightness-90`} />
+          <span data-color={color} className={`${sheet} translate-x-[1.5px] translate-y-[1.5px] rotate-3 brightness-95`} />
+          <span data-color={color} data-testid="pad" className={`${sheet} flex items-center justify-center motion-safe:transition-transform motion-safe:duration-200 group-hover:-translate-y-1 group-hover:-rotate-3`}>
+            <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round"><path d="M12 5.5c-.3 4 .3 9 0 13M5.500 12.300c4-.6 9 .2 13-.3" /></svg>
+          </span>
+          {tearing && <span data-color={tearing} className={`${sheet} tear pointer-events-none motion-reduce:hidden`} onAnimationEnd={() => setTearing(null)} />}
+        </span>
       </button>
       {open && (
-        <Sheet title="New todo" onClose={close}>
-          <TodoForm action={createTodo} submitLabel="Stick it" onSaved={close} onCancel={close} />
+        <Sheet title="New todo" bare onClose={close}>
+          <TodoForm action={createTodo} initial={{ title: "", description: "", dueDate: "", color }} submitLabel="Stick it" onSaved={saved} onCancel={close} />
         </Sheet>
       )}
     </>

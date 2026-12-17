@@ -15,10 +15,14 @@ describe("tilt", () => {
 
 describe("contrast", () => {
   const css = readFileSync("src/app/globals.css", "utf8");
-  const token = (name: string, mode: 0 | 1) => {
-    const match = css.match(new RegExp(`--${name}: light-dark\\((#[0-9a-f]{6}), (#[0-9a-f]{6})\\)`));
-    if (!match) throw new Error(`no token --${name}`);
-    return match[mode + 1];
+  const dark = css.slice(css.indexOf(':root[data-theme="dark"] {'));
+  // Paper colors are plain values, overridden for dark. Ink is the same in both. The rest are light-dark().
+  const token = (name: string, mode: 0 | 1, onPaper = false) => {
+    const pair = css.match(new RegExp(`--${name}: light-dark\\((#[0-9a-f]{6}), (#[0-9a-f]{6})\\)`));
+    if (pair) return pair[onPaper ? 1 : mode + 1];
+    const plain = (mode ? dark : css).match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) ?? css.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
+    if (!plain) throw new Error(`no token --${name}`);
+    return plain[1];
   };
   const luminance = (hex: string) => {
     const [r, g, b] = [1, 3, 5].map((i) => {
@@ -38,7 +42,8 @@ describe("contrast", () => {
   ];
   describe.each([0, 1] as const)("color mode %i", (mode) => {
     test.each(pairs)("%s on %s is at least 4.5:1", (text, background) => {
-      expect(ratio(token(text, mode), token(background, mode))).toBeGreaterThanOrEqual(4.5);
+      // Paper keeps the light color scheme in both modes, so what is written on it does too.
+      expect(ratio(token(text, mode, background.startsWith("note-")), token(background, mode))).toBeGreaterThanOrEqual(4.5);
     });
   });
 });

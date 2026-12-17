@@ -5,6 +5,12 @@ import { useSyncExternalStore } from "react";
 const MODES = ["system", "light", "dark"] as const;
 type Mode = (typeof MODES)[number];
 
+const drawings: Record<Mode, string> = {
+  system: "M4 5h16v11H4zM9 20h6M12 16v4",
+  light: "M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8ZM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400",
+  dark: "M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z",
+};
+
 const listeners = new Set<() => void>();
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
@@ -30,10 +36,10 @@ function choose(mode: Mode) {
 export function ThemeSwitch() {
   const mode = useSyncExternalStore(subscribe, current, () => "system" as Mode);
   return (
-    <div role="group" aria-label="Color mode" className="grid grid-cols-3 gap-1 rounded-lg bg-foreground/5 p-1">
+    <div role="group" aria-label="Color mode" className="grid grid-cols-3 gap-1 p-1">
       {MODES.map((m) => (
-        <button key={m} type="button" aria-pressed={m === mode} onClick={() => choose(m)} className={`min-h-10 rounded-md text-xs capitalize ${m === mode ? "bg-surface shadow-sm" : "hover:bg-foreground/5"}`}>
-          {m}
+        <button key={m} type="button" aria-label={m} data-tooltip={m[0].toUpperCase() + m.slice(1)} aria-pressed={m === mode} onClick={() => choose(m)} className={`flex min-h-11 items-center justify-center rounded-lg ${m === mode ? "bg-foreground/10 ring-1 ring-current/30" : "hover:bg-foreground/[0.06]"}`}>
+          <svg aria-hidden viewBox="0 0 24 24" className="size-[22px]" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d={drawings[m]} /></svg>
         </button>
       ))}
     </div>

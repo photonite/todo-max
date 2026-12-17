@@ -9,15 +9,30 @@ import { markAllNotificationsRead } from "../actions";
 import { createClient } from "@/lib/supabase/client";
 import { describeNotification, type Notification } from "@/lib/notifications/copy";
 import { Icon } from "./icon";
+import { Avatar } from "./avatar";
+import { Rich } from "./rich";
+import { ago, groupByDay } from "@/lib/notifications/group";
 
-function Body({ notification: n }: { notification: Notification }) {
+function Body({ notification: n, unread }: { notification: Notification; unread: boolean }) {
+  // The todo's title is set in the same hand as on its note.
+  const sentence = describeNotification(n);
+  const title = `“${n.todo_title}”`;
+  const at = sentence.lastIndexOf(title);
+  const now = new Date();
   return (
-    <>
-      <span className="block break-words">{describeNotification(n)}</span>
-      <time className="mt-1 block text-xs opacity-70" dateTime={n.created_at} suppressHydrationWarning>
-        {new Date(n.created_at).toLocaleString()}
-      </time>
-    </>
+    <span className="flex items-start gap-2.5">
+      <Avatar name={n.actor_name} url={n.avatar ?? null} size={30} />
+      <span className="min-w-0 flex-1">
+        <span className="block break-words leading-5">
+          {at < 0 ? sentence : <>{sentence.slice(0, at)}<span className="font-hand text-base">{title}</span>{sentence.slice(at + title.length)}</>}
+        </span>
+        {n.preview && <span data-testid="notification-preview" className="mt-0.5 block truncate text-xs note-muted"><Rich text={n.preview} /></span>}
+      </span>
+      <span className="flex shrink-0 flex-col items-end gap-1.5 pt-0.5">
+        <time className="text-[11px] leading-4 note-muted" dateTime={n.created_at} data-tooltip={now && new Date(n.created_at).toLocaleString()}>{ago(n.created_at, now)}</time>
+        {unread && <span data-testid="notification-dot" className="size-2 rounded-full bg-red-600"><span className="sr-only">New</span></span>}
+      </span>
+    </span>
   );
 }
 
@@ -100,16 +115,19 @@ export function NotificationsBell({
     return () => clearTimeout(timer);
   }, [toast]);
 
-  function toggle() {
-    if (!open) setHighlighted(new Set(notifications.filter((n) => !n.read_at).map((n) => n.id)));
-    setOpen(!open);
+  const menu = useRef<HTMLDivElement>(null);
+  function onToggle(e: React.ToggleEvent<HTMLDivElement>) {
+    const opening = e.newState === "open";
+    if (opening) setHighlighted(new Set(notifications.filter((n) => !n.read_at).map((n) => n.id)));
+    setOpen(opening);
   }
+  const groups = open ? groupByDay(notifications, new Date()) : null;
 
   return (
-    <div className="relative">
+    <>
       <button
         type="button"
-        onClick={toggle}
+        popoverTarget="notifications-menu"
         aria-expanded={open}
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
         data-tooltip="Notifications"
@@ -126,33 +144,45 @@ export function NotificationsBell({
         )}
       </button>
 
-      {open && (
-        <div className="absolute right-0 z-10 mt-1 w-72 rounded-xl border border-foreground/15 bg-surface p-2 text-sm shadow-lg">
-          <p className="px-2 py-1 font-medium">Notifications</p>
-          {error && <p role="alert" className="px-2 py-1 text-danger">Something went wrong. Please try again.</p>}
-          {notifications.length === 0 ? (
-            <div className="flex flex-col items-center gap-1 px-2 py-6 text-center">
-              <Icon e="🔕" className="text-3xl" />
-              <p className="font-hand text-lg">All quiet</p>
-              <p className="text-xs">When someone joins or finishes something, it shows up here.</p>
-            </div>
-          ) : (
-            <ul className="max-h-80 overflow-y-auto">
-              {notifications.map((n) => (
-                <li key={n.id} data-testid="notification" className={`rounded-lg px-2 py-2 ${n.read_at && !highlighted.has(n.id) ? "" : "bg-foreground/10"}`}>
-                  {n.todo_id ? (
-                    <Link href={`/t/${n.todo_id}`} scroll={false} onClick={() => setOpen(false)} className="-m-2 block min-h-11 rounded-lg p-2 hover:bg-foreground/5">
-                      <Body notification={n} />
-                    </Link>
-                  ) : (
-                    <Body notification={n} />
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      <div ref={menu} id="notifications-menu" popover="auto" onToggle={onToggle} className="note paper menu w-80 p-2 text-sm">
+        {groups && (
+          <>
+            <p className="sr-only">Notifications</p>
+            {error && <p role="alert" className="px-2 py-1 text-danger">Something went wrong. Please try again.</p>}
+            {notifications.length === 0 ? (
+              <div className="flex flex-col items-center gap-1 px-2 py-6 text-center">
+                <Icon e="🔕" className="text-3xl" />
+                <p className="font-hand text-lg">All quiet</p>
+                <p className="text-xs">When someone joins or finishes something, it shows up here.</p>
+              </div>
+            ) : (
+              <div className="max-h-[min(26rem,65dvh)] overflow-y-auto overscroll-contain">
+                {([["Today", groups.today], ["Earlier", groups.earlier]] as const).map(([name, list]) => list.length > 0 && (
+                  <section key={name} aria-label={name}>
+                    <h3 className="px-2 pt-2 pb-1 font-hand text-base note-muted">{name}</h3>
+                    <ul>
+                      {list.map((n) => {
+                        const unread = !n.read_at || highlighted.has(n.id);
+                        return (
+                          <li key={n.id} data-testid="notification" className={`rounded-lg p-2 ${unread ? "bg-foreground/[0.06]" : ""}`}>
+                            {n.todo_id ? (
+                              <Link href={`/t/${n.todo_id}`} scroll={false} onClick={() => menu.current?.hidePopover()} className="-m-2 block min-h-11 rounded-lg p-2 hover:bg-foreground/[0.06]">
+                                <Body notification={n} unread={unread} />
+                              </Link>
+                            ) : (
+                              <Body notification={n} unread={unread} />
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       {toast && (
         <div role="status" data-testid="toast" className="fixed right-4 bottom-24 z-40 flex max-w-xs items-start gap-3 rounded-xl bg-foreground px-4 py-3 text-sm text-background shadow-lg">
@@ -160,6 +190,6 @@ export function NotificationsBell({
           <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" data-tooltip="Dismiss" className={`${smallIconButton} -m-2`}>✕</button>
         </div>
       )}
-    </div>
+    </>
   );
 }
