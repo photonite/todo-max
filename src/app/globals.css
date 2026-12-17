@@ -104,9 +104,36 @@ body {
   --foreground: var(--ink);
   --color-foreground: var(--ink);
   border-radius: 3px;
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.12),
-    0 6px 14px -6px rgb(0 0 0 / 0.28);
+  box-shadow: var(--shadow-rest);
+}
+/* A note rests with a small flat shadow and, when lifted, throws a drop shadow straight down from the middle of its bottom edge: sharp close to the note and softer farther out. It is as wide as the note and a little beyond, deep and soft, as if the note is raised off the board; negative spreads keep it off the top. A dark board hides soft shadows, so --shade makes them stronger there. */
+:root {
+  --shade: 1;
+  --shadow-rest: 0 1px 2px rgb(0 0 0 / 0.12), 0 6px 14px -6px rgb(0 0 0 / 0.28);
+  --shadow-lift:
+    0 2px 2px -1px rgb(0 0 0 / calc(0.12 * var(--shade))),
+    0 10px 12px -4px rgb(0 0 0 / calc(0.12 * var(--shade))),
+    0 22px 28px -8px rgb(0 0 0 / calc(0.14 * var(--shade))),
+    0 36px 44px -14px rgb(0 0 0 / calc(0.12 * var(--shade)));
+}
+:root[data-theme="dark"] {
+  --shade: 1.9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --shade: 1.9;
+  }
+}
+/* A note on the board lifts when it is hovered or focused, and while it is carried. */
+.lifts:hover,
+.lifts:focus-within,
+.carried .note {
+  box-shadow: var(--shadow-lift);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tilt.lifts {
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
 }
 [data-color="yellow"] {
   --note: var(--note-yellow);

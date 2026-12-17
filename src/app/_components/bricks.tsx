@@ -244,7 +244,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins }: { it
           </ul>
         </SortableContext>
         <DragOverlay dropAnimation={null}>
-          {carried && <div aria-hidden style={{ width: carried.width }} className="pointer-events-none list-none opacity-95 *:!m-0" dangerouslySetInnerHTML={{ __html: carried.html }} />}
+          {carried && <div aria-hidden style={{ width: carried.width }} className="carried pointer-events-none list-none opacity-95 *:!m-0" dangerouslySetInnerHTML={{ __html: carried.html }} />}
         </DragOverlay>
       </DndContext>
       </Over.Provider>

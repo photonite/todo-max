@@ -73,7 +73,7 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
         data-paper={todo.paper}
         data-status={todo.status}
         data-testid="note"
-        className={`note tilt relative flex min-h-16 flex-col ${isDragging ? "brightness-0 opacity-40 dark:opacity-30 dark:invert" : ""}`}
+        className={`note tilt lifts relative flex min-h-16 flex-col ${isDragging ? "brightness-0 opacity-40 dark:opacity-30 dark:invert" : ""}`}
         style={{ "--tilt": `${tilt(todo.id)}deg` } as React.CSSProperties}
       >
         <FrameMark frame={todo.frame} />
