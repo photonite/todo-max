@@ -66,11 +66,11 @@ jobs:
       - name: Link production
         run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF" < /dev/null
       - name: Pending migrations (dry run)
-        run: npx supabase db push --dry-run < /dev/null
+        run: npx supabase db push --remote --dry-run < /dev/null
       - name: Apply migrations
-        run: npx supabase db push --yes < /dev/null
+        run: npx supabase db push --remote --yes < /dev/null
       - name: Migrations after push
-        run: npx supabase migration list < /dev/null
+        run: npx supabase migration list --remote < /dev/null
 
   deploy:
     needs: migrate
