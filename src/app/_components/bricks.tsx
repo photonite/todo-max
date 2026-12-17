@@ -151,6 +151,26 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins }: { it
     if (change) setToast({ text: `${change.pinned ? "Pinned" : "Unpinned"} “${title}”.`, undo: () => { setToast(null); setOrder(custom); save(custom, { id, pinned: wasPinned }); } });
   };
 
+  // Notes slide to their new places, from where they were, instead of jumping.
+  const places = useRef(new Map<string, { x: number; y: number }>());
+  useLayoutEffect(() => {
+    const ul = list.current;
+    if (!ul) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const now = new Map<string, { x: number; y: number }>();
+    for (const li of ul.children as HTMLCollectionOf<HTMLElement>) {
+      const id = li.dataset.id;
+      if (!id || !li.offsetHeight) continue;
+      const at = { x: li.offsetLeft, y: li.offsetTop };
+      now.set(id, at);
+      const was = places.current.get(id);
+      if (!calm && was && (Math.abs(was.x - at.x) > 1 || Math.abs(was.y - at.y) > 1)) {
+        li.animate([{ transform: `translate(${was.x - at.x}px, ${was.y - at.y}px)` }, { transform: "translate(0, 0)" }], { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+      }
+    }
+    places.current = now;
+  }, [order, items]);
+
   useLayoutEffect(() => {
     const ul = list.current;
     if (!ul) return;
