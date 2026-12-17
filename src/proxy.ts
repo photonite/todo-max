@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isTodoPath } from "@/lib/sharing/return-path";
+import { isTodoPath, safeReturnPath } from "@/lib/sharing/return-path";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
 // Refreshes the session cookies. Authorization happens in requireUser() and in RLS.
@@ -26,7 +26,9 @@ export async function proxy(request: NextRequest) {
   if (!user && request.method === "GET" && isTodoPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.search = `?next=${encodeURIComponent(pathname)}`;
+    // With the step an email button asked for, if that is all the query is.
+    const withStep = safeReturnPath(pathname + request.nextUrl.search);
+    url.search = `?next=${encodeURIComponent(withStep === "/" ? pathname : withStep)}`;
     const redirect = NextResponse.redirect(url);
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     return redirect;

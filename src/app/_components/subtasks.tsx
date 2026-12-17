@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { deleteSubtask } from "../actions";
-import { PeopleList } from "./assign";
+import { PeopleList, type Lookup } from "./assign";
 import { statusLabels, type Todo } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
 import { smallIconButton } from "./buttons";
@@ -42,7 +42,7 @@ export function Assignees({ people, userId }: { people: Todo["assignees"]; userI
   );
 }
 
-function Line({ todo, userId }: { todo: Todo; userId: string }) {
+function Line({ todo, userId, lookup }: { todo: Todo; userId: string; lookup: Lookup }) {
   const { crossing, toggle } = useCompletion();
   const done = todo.status === "done";
   const struck = done || crossing.has(todo.id);
@@ -65,6 +65,8 @@ function Line({ todo, userId }: { todo: Todo; userId: string }) {
     // Escape closes the list first, and only then the note.
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
+      // Unless it is for the list of suggested addresses.
+      if (e.target instanceof Element && e.target.matches('[role="combobox"][aria-expanded="true"]')) return;
       e.preventDefault();
       setAssigning(false);
     }
@@ -118,7 +120,7 @@ function Line({ todo, userId }: { todo: Todo; userId: string }) {
       )}
       {assigning && (
         <div className="note-drop mb-2 ml-11 rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] p-2">
-          <PeopleList todo={todo} userId={userId} assignOnly />
+          <PeopleList todo={todo} userId={userId} lookup={lookup} assignOnly />
         </div>
       )}
     </li>
@@ -126,12 +128,12 @@ function Line({ todo, userId }: { todo: Todo; userId: string }) {
 }
 
 /** A todo's direct subtasks, one line each. New ones are written in the comment box. */
-export function Subtasks({ subtasks, userId }: { subtasks: Todo[]; userId: string }) {
+export function Subtasks({ subtasks, userId, lookup }: { subtasks: Todo[]; userId: string; lookup: Lookup }) {
   if (!subtasks.length) return null;
   return (
     <section data-testid="subtasks" aria-label="Subtasks" className="-mx-2 -mt-2">
       <ul className="flex flex-col">
-        {subtasks.map((t) => <Line key={t.id} todo={t} userId={userId} />)}
+        {subtasks.map((t) => <Line key={t.id} todo={t} userId={userId} lookup={lookup} />)}
       </ul>
     </section>
   );

@@ -25,7 +25,15 @@ export function EmailCombobox({
   onPick,
   suggestions,
   user,
+  label = "Email address",
+  placeholder = "Their Google email",
+  readOnly = false,
+  className = "h-10 w-full rounded-lg border border-foreground/20 bg-transparent px-3 text-sm",
 }: {
+  label?: string;
+  placeholder?: string;
+  readOnly?: boolean;
+  className?: string;
   value: string;
   onChange: (value: string) => void;
   /** Called with the address when a suggestion is chosen. */
@@ -177,13 +185,14 @@ export function EmailCombobox({
         type="email"
         name="email"
         role="combobox"
-        aria-label="Email address"
+        aria-label={label}
+        readOnly={readOnly}
         aria-autocomplete="list"
         aria-expanded={expanded}
         aria-controls={`${id}-list`}
         aria-activedescendant={current >= 0 ? `${id}-${current}` : undefined}
         autoComplete="off"
-        placeholder="Their Google email"
+        placeholder={placeholder}
         value={value}
         onChange={(e) => {
           onChange(e.target.value);
@@ -197,7 +206,7 @@ export function EmailCombobox({
         }}
         onClick={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className="h-10 w-full rounded-lg border border-foreground/20 bg-transparent px-3 text-sm"
+        className={className}
       />
       {(expanded || (open && message)) && (
         <div className="mt-1 rounded-lg border border-foreground/15 bg-surface p-1">

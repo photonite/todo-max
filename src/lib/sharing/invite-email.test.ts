@@ -2,25 +2,55 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const sendMail = vi.fn();
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) } }));
+const hasAccount = vi.fn();
+vi.mock("./invite-has-account", () => ({ inviteHasAccount: (id: string) => hasAccount(id) }));
 
 import { renderInviteEmail, sendInviteEmail } from "./invite-email";
 
 describe("renderInviteEmail", () => {
-  test("has the sender's name and the link", () => {
-    const mail = renderInviteEmail("Alice", "https://todo.test/s/abc");
+  const url = "https://todo.test/s/abc";
+  const render = (o: Partial<Parameters<typeof renderInviteEmail>[0]> = {}) =>
+    renderInviteEmail({ sender: "Alice", title: "book dentist", hasAccount: false, ...o }, url);
+
+  test("has the sender, the title and the link, with the title out of the subject", () => {
+    const mail = render();
     expect(mail.subject).toBe("Alice invited you to a todo on todo-max");
-    expect(mail.text).toContain("https://todo.test/s/abc");
-    expect(mail.html).toContain('href="https://todo.test/s/abc"');
+    for (const part of [mail.text, mail.html]) {
+      expect(part).toContain("book dentist");
+      expect(part).toContain(url);
+      expect(part).toContain(`${url}?do=decline`);
+    }
   });
 
-  test("escapes the name in HTML", () => {
-    const mail = renderInviteEmail('<img src=x onerror="1">', "https://todo.test/s/abc");
-    expect(mail.html).not.toContain("<img");
+  test("introduces the app to someone without an account", () => {
+    const mail = render();
+    expect(mail.text).toContain("board of sticky notes");
+    expect(mail.text).toContain("3. Tick it off");
+    expect(mail.text).toContain(`Join Alice: ${url}`);
+  });
+
+  test("doesn't to someone with one", () => {
+    const mail = render({ hasAccount: true });
+    expect(mail.text).not.toContain("board of sticky notes");
+    expect(mail.text).toContain(`Accept: ${url}`);
+  });
+
+  test("says when it is a job", () => {
+    const mail = render({ assigned: "book flights" });
+    expect(mail.text).toContain("Alice has a job for you");
+    expect(mail.text).toContain("book flights");
+  });
+
+  test("escapes and de-links what the sender wrote", () => {
+    const mail = render({ sender: '<img src=x onerror="1">', title: "claim your prize at scam.com" });
+    expect(mail.html).not.toContain("<img src=x");
     expect(mail.html).toContain("&lt;img");
+    expect(mail.html).not.toContain("scam.com");
+    expect(mail.text).not.toContain("scam.com");
   });
 
   test("strips line breaks and caps the length of the name", () => {
-    const mail = renderInviteEmail(`Eve\r\nBcc: x@y.z ${"a".repeat(500)}`, "https://todo.test/s/abc");
+    const mail = render({ sender: `Eve\r\nBcc: x@y.z ${"a".repeat(500)}` });
     expect(mail.subject).not.toMatch(/[\r\n]/);
     expect(mail.subject.length).toBeLessThan(130);
   });
@@ -37,7 +67,7 @@ describe("sendInviteEmail", () => {
     vi.stubEnv("SMTP_URL", "smtp://mail.test:25");
     vi.stubEnv("MAIL_FROM", "app@todo.test");
     vi.stubEnv("APP_URL", "https://todo.test");
-    rpc.mockResolvedValue({ data: { status: "send", email: "sam@x.test", sender: "Alice" }, error: null });
+    rpc.mockResolvedValue({ data: { status: "send", email: "sam@x.test", sender: "Alice", title: "book dentist" }, error: null });
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -60,6 +90,12 @@ describe("sendInviteEmail", () => {
     rpc.mockResolvedValue({ data: { status }, error: null });
     expect(await send()).toBe(outcome);
     expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  test.each([true, false])("the outcome is the same whether or not they have an account (%s)", async (known) => {
+    hasAccount.mockResolvedValue(known);
+    expect(await send()).toBe("sent");
+    expect(hasAccount).toHaveBeenCalledWith("invite-1");
   });
 
   test("a database error is reported as failed", async () => {

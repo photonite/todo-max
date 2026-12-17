@@ -14,6 +14,7 @@ import type { Todo } from "@/lib/todos/view";
 import { PeopleList } from "./assign";
 import { Checkbox } from "./checkbox";
 import { EmailCombobox } from "./email-combobox";
+import { Icon } from "./icon";
 
 // Small controls in a tight space: the plain font, and all the same height as the text fields.
 
@@ -77,6 +78,7 @@ export function PeoplePanel({
   const [chips, setChips] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [notify, setNotify] = useState(true);
+  const [assign, setAssign] = useState(false);
   const [error, setError] = useState<string>();
   const [link, setLink] = useState<string>();
   const [busy, startTransition] = useTransition();
@@ -118,7 +120,7 @@ export function PeoplePanel({
 
   return (
     <div data-testid="people" className="flex flex-col gap-2 text-[13px]">
-      <PeopleList todo={todo} userId={userId} />
+      <PeopleList todo={todo} userId={userId} lookup={{ suggestions, user }} />
       <ul className="flex flex-col empty:hidden">
         {todo.invites.map((i) => (
           <li key={i.id} data-testid="invite" className="flex items-center justify-between gap-2">
@@ -168,6 +170,10 @@ export function PeoplePanel({
           <Checkbox size={18} name="notify" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
           Email them the invitation
         </label>
+        <label className="-mt-2 flex min-h-10 items-center gap-2 self-start">
+          <Checkbox size={18} name="assign" checked={assign} onChange={(e) => setAssign(e.target.checked)} />
+          <span><Icon e="🎯" /> It&apos;s for them</span>
+        </label>
         {state.error && <p role="alert" className="text-danger">{state.error}</p>}
       </form>
 
@@ -175,7 +181,7 @@ export function PeoplePanel({
         <ul className="flex flex-col gap-2">
           {state.results.map((r) => (
             <li key={r.email} data-testid="invite-result" className="flex flex-col gap-1">
-              <p role="status">{resultMessage(r)}</p>
+              <p role="status">{resultMessage(r)}{r.status === "created" && r.assigned === true && " It's theirs once they accept."}{r.status === "created" && r.assigned === false && " It couldn't be assigned to them: tick them in the list to retry."}</p>
               {r.status === "created" && <LinkField path={r.path} label={`Invite link for ${r.email}`} />}
             </li>
           ))}

@@ -4,13 +4,18 @@ import { useState, useTransition } from "react";
 import { inviteAndAssign, removeMember, setAssigned, setInviteAssigned } from "../actions";
 import { useUnsaved } from "./unsaved";
 import type { Todo } from "@/lib/todos/view";
+import type { Suggestion } from "@/lib/sharing/suggestions";
+import { EmailCombobox } from "./email-combobox";
 import { Avatar } from "./avatar";
 import { secondary, smallIconButton } from "./buttons";
 import { Checkbox } from "./checkbox";
 import { Icon } from "./icon";
 
+/** What the field for a new address completes from: the same as when sharing. */
+export type Lookup = { suggestions: Suggestion[]; user: string };
+
 /** Everyone on a todo, each with a tick for whether it's for them. Managers can also remove direct members. */
-export function PeopleList({ todo, userId, assignOnly = false }: { todo: Todo; userId: string; assignOnly?: boolean }) {
+export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo: Todo; userId: string; lookup: Lookup; assignOnly?: boolean }) {
   const [error, setError] = useState<string>();
   const [removing, setRemoving] = useState<string>();
   const [pending, startTransition] = useTransition();
@@ -86,10 +91,23 @@ export function PeopleList({ todo, userId, assignOnly = false }: { todo: Todo; u
           </li>
         ))}
       </ul>
-      {todo.manages && (
+      {/* Where sharing is on the same panel, its box does this too. */}
+      {assignOnly && todo.manages && (
         <form onSubmit={invite} noValidate className="flex flex-col gap-1 pt-1">
-          <div className="flex items-center gap-2">
-            <input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(undefined); }} readOnly={pending} aria-label="Assign to someone new" placeholder="Assign to someone new…" className="h-10 min-w-0 flex-1 border-b border-dashed border-current/35 bg-transparent px-1 outline-none placeholder:text-current/50 focus:border-solid focus:border-current/70" />
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <EmailCombobox
+                value={email}
+                onChange={(value) => { setEmail(value); setError(undefined); }}
+                onPick={(picked) => { setEmail(picked); setError(undefined); }}
+                suggestions={lookup.suggestions.filter((s) => !todo.invitees.some((i) => i.email === s.email))}
+                user={lookup.user}
+                readOnly={pending}
+                label="Assign to someone new"
+                placeholder="Assign to someone new…"
+                className="h-10 w-full min-w-0 border-b border-dashed border-current/35 bg-transparent px-1 outline-none placeholder:text-current/50 focus:border-solid focus:border-current/70"
+              />
+            </div>
             {email.trim() && <button className={secondary} disabled={pending}>Invite &amp; assign</button>}
           </div>
           {email.trim() && <p className="note-muted text-xs">They&apos;ll be emailed an invite, and will see this, what has been said on it and everything under it.</p>}

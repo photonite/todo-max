@@ -11,8 +11,8 @@ function Submit({ className, children }: { className: string; children: React.Re
   return <button className={className} disabled={pending}>{children}</button>;
 }
 
-export function Respond({ accept, reject }: { accept: () => Promise<void>; reject: () => Promise<void> }) {
-  const [confirming, setConfirming] = useState(false);
+export function Respond({ accept, reject, declining = false }: { accept: () => Promise<void>; reject: () => Promise<void>; declining?: boolean }) {
+  const [confirming, setConfirming] = useState(declining);
 
   if (confirming)
     return (

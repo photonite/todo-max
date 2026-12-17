@@ -154,7 +154,7 @@ export async function undoComplete(id: string) {
 export type InviteResult =
   | { email: string; status: "invalid" | "exists" | "member" | "error" }
   /** `outcome` is absent when the owner chose not to email the invitation. */
-  | { email: string; status: "created"; path: string; outcome?: InviteEmailOutcome };
+  | { email: string; status: "created"; path: string; outcome?: InviteEmailOutcome; assigned?: boolean };
 export type InviteState = { error?: string; results?: InviteResult[] };
 
 export async function invitePeople(id: string, _: InviteState, form: FormData): Promise<InviteState> {
@@ -181,9 +181,13 @@ export async function invitePeople(id: string, _: InviteState, form: FormData): 
     } else if (data.status !== "created") {
       results.push({ email, status: data.status });
     } else {
+      // Before the email, so that it can say the todo is for them.
+      const assigned = form.get("assign") === "on"
+        ? !(await supabase.rpc("set_invite_assigned", { p_todo_id: id, p_invite_id: data.id, p_assigned: true })).error
+        : undefined;
       // One at a time: each send is claimed against the daily limit separately.
       const outcome = form.get("notify") === "on" ? await sendInviteEmail(supabase, data.id, token) : undefined;
-      results.push({ email, status: "created", path: `/s/${token}`, ...(outcome && { outcome }) });
+      results.push({ email, status: "created", path: `/s/${token}`, ...(outcome && { outcome }), ...(assigned !== undefined && { assigned }) });
     }
   }
   revalidatePath("/", "layout");

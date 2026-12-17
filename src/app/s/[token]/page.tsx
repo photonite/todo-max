@@ -18,8 +18,11 @@ type Preview =
 
 const primary = "w-full rounded-lg bg-foreground px-4 py-2.5 font-medium text-background hover:opacity-90";
 
-async function Share({ params }: { params: Promise<{ token: string }> }) {
+type Props = { params: Promise<{ token: string }>; searchParams: Promise<{ [key: string]: string | string[] | undefined }> };
+
+async function Share({ params, searchParams }: Props) {
   const { token } = await params;
+  const declining = (await searchParams).do === "decline";
   const supabase = await createClient();
   const [{ data, error }, { data: auth }] = await Promise.all([
     supabase.rpc("get_share_preview", { p_token: token }),
@@ -28,7 +31,7 @@ async function Share({ params }: { params: Promise<{ token: string }> }) {
   if (error) throw new Error("Couldn't load this link.");
 
   const preview = data as Preview;
-  const path = `/s/${token}`;
+  const path = `/s/${token}${declining ? "?do=decline" : ""}`;
   switch (preview.state) {
     case "unavailable":
       return (
@@ -82,7 +85,7 @@ async function Share({ params }: { params: Promise<{ token: string }> }) {
             {preview.due_date && <p className="note-muted mt-2 text-xs">Due {formatDueDate(preview.due_date)}</p>}
           </div>
           {auth.user ? (
-            <Respond accept={acceptShare.bind(null, token)} reject={rejectShare.bind(null, token)} />
+            <Respond accept={acceptShare.bind(null, token)} reject={rejectShare.bind(null, token)} declining={declining} />
           ) : (
             <GoogleButton returnTo={path} />
           )}
@@ -91,12 +94,12 @@ async function Share({ params }: { params: Promise<{ token: string }> }) {
   }
 }
 
-export default function SharePage({ params }: { params: Promise<{ token: string }> }) {
+export default function SharePage(props: Props) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xs flex-col justify-center gap-4 py-10 text-center">
       <h1 className="font-hand text-4xl font-bold">todo-max</h1>
       <Suspense fallback={<p className="opacity-70">Loading...</p>}>
-        <Share params={params} />
+        <Share {...props} />
       </Suspense>
     </main>
   );

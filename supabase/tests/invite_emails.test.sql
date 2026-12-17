@@ -45,7 +45,7 @@ select pg_temp.act_as('e1');
 select is(pg_temp.claim((select accepted from ids)), 'refused', 'an accepted invite is refused');
 select is(pg_temp.claim((select revoked from ids)), 'refused', 'a revoked share is refused');
 select is(pg_temp.claim(gen_random_uuid()), 'refused', 'an unknown share is refused');
-select is(public.claim_invite_email((select invite from ids)),
+select is(public.claim_invite_email((select invite from ids)) - 'title' - 'assigned',
   '{"status":"send","email":"sam@invite.test","sender":"Alice"}'::jsonb, 'the owner gets the stored address and their own name');
 select is(pg_temp.claim((select invite from ids)), 'refused', 'a second request for the same share is refused');
 select throws_ok('select * from public.invite_email_attempts', '42501', null, 'users cannot read attempts');

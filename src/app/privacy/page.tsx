@@ -30,7 +30,7 @@ const sections: { title: string; items: string[] }[] = [
       "Someone invited only to a subtask sees that subtask, its people, comments and activity, and everything under it, including what is added later. They are not shown the todos above it or beside it, or that there are any.",
       "Activity shows that an invitation was sent or declined, but only the todo's owner sees the address it was sent to.",
       "Anyone who opens an active invite link can see the todo's title and the owner's name before signing in, and its description and due date after signing in.",
-      "An invitation email contains your name and the invite link.",
+      "An invitation email contains your name, the todo's title and the invite link. Emails about a todo, which only go to people on it, contain its title, description, due date, subtasks and, for comments, the new comments. They stay in the recipient's inbox even if the todo is later changed or deleted.",
     ],
   },
   {

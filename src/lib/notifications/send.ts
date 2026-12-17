@@ -1,9 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { createTransport } from "@/lib/mail";
 import type { NotificationKind } from "./copy";
-import { renderEmail } from "./email";
+import { renderEmail, type EmailDetails } from "./email";
 
-type Claimed = { id: number; kind: NotificationKind; actor_name: string; todo_id: string; todo_title: string; email: string; comment_count: number; actor_names: string[] };
+type Claimed = { id: number; kind: NotificationKind; actor_name: string; todo_id: string; todo_title: string; email: string; comment_count: number; actor_names: string[]; details: EmailDetails | null };
 
 /**
  * Sends the notification emails that are due. This is the only code that uses the

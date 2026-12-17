@@ -89,7 +89,22 @@ function OpenTodo({
   const closeTodo = useContext(CloseTodo);
   const setDestination = useContext(CloseTo);
   // A pinned subtask opened from its own note closes back to the board.
-  const fromBoard = useSearchParams().get("from") === "board";
+  const search = useSearchParams();
+  const fromBoard = search.get("from") === "board";
+  // What a button in an email asked for. Nothing is changed until it is confirmed here.
+  const step = search.get("do");
+  const root = useRef<HTMLDivElement>(null);
+  const clearStep = useCallback(() => window.history.replaceState(null, "", window.location.pathname), []);
+  useEffect(() => {
+    if (step !== "reply" && step !== "share") return;
+    // After the note has finished opening, which moves the focus itself.
+    const timer = setTimeout(() => {
+      if (step === "reply") root.current?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Write a comment"]')?.focus();
+      else if (todo.manages) setPeople(true);
+      clearStep();
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [step, todo.manages, setPeople, clearStep]);
   const destination = parent && !fromBoard ? `/t/${parent.id}` : "/";
   useLayoutEffect(() => {
     setDestination(destination);
@@ -136,9 +151,15 @@ function OpenTodo({
   const writer = edit?.actor_name
     ? { id: edit.actor_id, name: edit.actor_name, avatar: (edit.actor_id && avatars.get(edit.actor_id)?.avatar) || null }
     : todo.owner;
+  const asking =
+    step === "reopen" && done ? { question: "Reopen this?", yes: () => toggle(todo) }
+    : step === "done" && !done ? { question: "Mark this as done?", yes: () => toggle(todo) }
+    : step === "start" && canStart ? { question: "Start this?", yes: () => run(() => setStatus(todo.id, "in_progress")) }
+    : null;
   const writerLabel = `${edit ? "Last edited" : "Written"} by ${writer.id === user.id ? "you" : writer.name}`;
   return (
     <div
+      ref={root}
       data-testid="todo-screen"
       data-color={todo.color}
       data-paper={todo.paper}
@@ -189,6 +210,20 @@ function OpenTodo({
           <Icon e="📌" className={`text-xl motion-safe:transition ${todo.pinned ? "-rotate-45 drop-shadow" : "opacity-40 grayscale"}`} />
         </button>
       </div>
+
+      {asking && mode === "view" && (
+        <div data-testid="email-step" className="note-drop -mt-2 flex items-center justify-between gap-2 rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] py-1 pr-1 pl-4">
+          <span>{asking.question}</span>
+          <span className="flex">
+            <button type="button" className={iconButton} disabled={pending} aria-label="Yes" data-tooltip="Yes" onClick={() => { clearStep(); asking.yes(); }}>
+              <Icon e="✅" />
+            </button>
+            <button type="button" className={iconButton} disabled={pending} aria-label="Not now" data-tooltip="Not now" onClick={clearStep}>
+              <Icon e="✖️" />
+            </button>
+          </span>
+        </div>
+      )}
 
       {mode === "edit" ? (
         <div className="-mt-3">
@@ -252,14 +287,14 @@ function OpenTodo({
               {manages ? (
                 <PeoplePanel todo={todo} userId={user.id} warning={sharingWarning(hasEarlierText(activity))} suggestions={suggestions} user={user.email} onClose={closePeople} />
               ) : (
-                <PeopleList todo={todo} userId={user.id} />
+                <PeopleList todo={todo} userId={user.id} lookup={{ suggestions, user: user.email }} />
               )}
             </section>
           )}
 
           <Attachments todo={todo} userId={user.id} />
 
-          <Subtasks subtasks={subtasks} userId={user.id} />
+          <Subtasks subtasks={subtasks} userId={user.id} lookup={{ suggestions, user: user.email }} />
 
           <Timeline todoId={todo.id} activity={activity} comments={comments} userId={user.id} owner={manages} avatars={avatars}>
             {/* The activity says how the todo got here; this is for screen readers. */}

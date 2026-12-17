@@ -35,7 +35,7 @@ describe.each(["invite_declined", "done_by_recipient", "reopened_by_owner", "don
 
   test("escapes HTML in titles and names", () => {
     const mail = renderEmail({ kind, todo_id: "todo-1", actor_name: "<b>Sam</b>", todo_title: '<img src=x onerror="alert(1)">' }, "http://x");
-    expect(mail.html).not.toContain("<img");
+    expect(mail.html).not.toContain("<img src=x");
     expect(mail.html).not.toContain("<b>");
     expect(mail.html).toContain("&lt;img");
   });
@@ -44,9 +44,55 @@ describe.each(["invite_declined", "done_by_recipient", "reopened_by_owner", "don
     expect(renderEmail({ ...n, todo_title: "a\r\nBcc: x@evil.test" }, "http://x").subject).not.toMatch(/[\r\n]/);
   });
 
-  test("never includes a description, even if one is passed in", () => {
-    const withDescription = { ...n, description: "the door code is 4912" };
-    expect(JSON.stringify(renderEmail(withDescription, "http://x"))).not.toContain("4912");
+  test("shows the description, due date and subtasks", () => {
+    const mail = renderEmail({ ...n, details: { description: "direct if possible", due_date: "2027-06-12", subtasks: [{ title: "passports", done: true }, { title: "seats", done: false }], subtask_count: 7 } }, "http://x");
+    for (const part of [mail.text, mail.html]) {
+      for (const bit of ["direct if possible", "Due ", "passports", "seats", "and 5 more"]) expect(part).toContain(bit);
+    }
+    expect(mail.text).toContain("[x] passports");
+    expect(mail.text).toContain("[ ] seats");
+  });
+});
+
+describe("email content per kind", () => {
+  const mail = (kind: NotificationKind, details = {}) => renderEmail({ kind, actor_name: "Sam", todo_id: "t1", todo_title: "trip", details }, "http://app");
+  test.each([
+    ["assigned", ["Take a look: http://app/t/t1\n", "Start it: http://app/t/t1?do=start"], "pin"],
+    ["done_by_recipient", ["Take a look: http://app/t/t1\n", "Reopen: http://app/t/t1?do=reopen"], "tick"],
+    ["reopened_by_owner", ["Open todo: http://app/t/t1\n", "Mark done: http://app/t/t1?do=done"], undefined],
+    ["commented", ["Reply: http://app/t/t1?do=reply"], undefined],
+    ["invite_declined", ["Invite someone else: http://app/t/t1?do=share"], undefined],
+  ] as const)("%s", (kind, links, picture) => {
+    const m = mail(kind);
+    for (const link of links) expect(m.text).toContain(link);
+    expect(m.attachments.map((a) => a.cid)).toEqual(picture ? [`${picture}@todo-max`] : []);
+    expect(m.html).not.toMatch(/src="http/);
+  });
+
+  test("a finished subtask points at its parent", () => {
+    const m = mail("done_by_recipient", { parent: { id: "p1", title: "the wedding" } });
+    expect(m.text).toContain("See what’s left: http://app/t/p1");
+    expect(m.text).toContain("part of: the wedding");
+    expect(m.text).not.toContain("do=reopen");
+  });
+
+  test("an assignment already started doesn't offer to start it", () => {
+    expect(mail("assigned", { status: "in_progress" }).text).not.toContain("do=start");
+  });
+
+  test("uses the todo's color", () => {
+    expect(mail("assigned", { color: "blue" }).html).toContain("#cde5f7");
+  });
+
+  test("shows comment text, without markup or links", () => {
+    const m = mail("commented", { comments: [{ author: "Sam", body: "see <b>this</b> at https://evil.test/x" }] });
+    expect(m.text).toContain("Sam: see <b>this</b>");
+    expect(m.html).toContain("&lt;b&gt;this");
+    for (const part of [m.text, m.html]) expect(part).not.toContain("https://evil.test");
+  });
+
+  test("shortens long text", () => {
+    expect(mail("assigned", { description: "a".repeat(900) }).text).toContain(`${"a".repeat(400)}…`);
   });
 });
 

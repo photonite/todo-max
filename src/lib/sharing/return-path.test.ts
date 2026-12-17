@@ -26,3 +26,14 @@ test.each([
 ])("falls back to / for %j", (value) => {
   expect(safeReturnPath(value)).toBe("/");
 });
+
+const todoPath = "/t/0b7e6a52-1f7e-4a53-9a4b-6a1a5a2f9c11";
+const sharePath = `/s/${"a".repeat(43)}`;
+
+test.each([...["reopen", "start", "done", "reply", "share"].map((d) => `${todoPath}?do=${d}`), `${sharePath}?do=decline`])("keeps the step in %s", (path) => {
+  expect(safeReturnPath(path)).toBe(path);
+});
+
+test.each([`${todoPath}?do=delete`, `${todoPath}?do=reopen&next=//evil.test`, `${sharePath}?do=accept`, `${sharePath}?do=decline#x`])("refuses %s", (path) => {
+  expect(safeReturnPath(path)).toBe("/");
+});
