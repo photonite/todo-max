@@ -149,8 +149,8 @@ select is((select count(*)::int from public.todos where title like 'level %'), 0
 
 -- Color and paper
 select pg_temp.act_as('e1');
-update public.todos set color = 'blue', paper = 'grid' where title = 'trip';
-select is((select string_agg(distinct color || ' ' || paper, ',') from public.todos), 'blue grid', 'recoloring the top recolors the tree');
+update public.todos set color = 'blue', paper = 'checks' where title = 'trip';
+select is((select string_agg(distinct color || ' ' || paper, ',') from public.todos), 'blue checks', 'recoloring the top recolors the tree');
 select throws_ok($$ update public.todos set color = 'green' where title = 'hotel' $$, '42501', null, 'a subtask has no color of its own');
 
 -- Managing

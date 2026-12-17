@@ -75,7 +75,7 @@ Text on every note color and paper SHALL meet a contrast ratio of at least 4.5:1
 - **THEN** its title, description and details meet the contrast ratio
 
 ### Requirement: Notes in dark mode
-In dark mode a note SHALL keep its color as a dimmed pastel of the same hue, with dark text and icons on it. The page around the notes SHALL be dark.
+In dark mode a note SHALL keep its color as a deeper version of the same hue that still looks like that color, not a greyed or dusty one, with dark text and icons on it that meet the contrast requirement. The page around the notes SHALL be dark.
 
 #### Scenario: A yellow note at night
 - **WHEN** a user in dark mode looks at a yellow note
@@ -84,6 +84,10 @@ In dark mode a note SHALL keep its color as a dimmed pastel of the same hue, wit
 #### Scenario: Icons on a note
 - **WHEN** a note with a due date, comments and subtasks is shown in dark mode
 - **THEN** its icons and checkboxes are as legible as in light mode
+
+#### Scenario: Orange and green at night
+- **WHEN** a user in dark mode looks at an orange note and a green one
+- **THEN** they read as orange and green, not as tan and grey, and each is clearly distinct from the other notes
 
 ### Requirement: Board background
 The board SHALL have a subtle patterned background in both modes. The pattern MUST NOT reduce the legibility of any text shown directly on it.
@@ -109,3 +113,22 @@ Pages with a footer SHALL show it across the full width of the window under a to
 #### Scenario: The board
 - **WHEN** a user scrolls to the bottom of their board
 - **THEN** the footer spans the window and shows "Built by Alaa Saleh" with GitHub and LinkedIn links
+
+### Requirement: Papers are crisp and visible
+Every paper's lines, dots, margin and texture SHALL be visible in light and in dark mode without making text on it harder to read, and SHALL stay whole on a tilted note. A comment slip SHALL match the paper of its todo.
+
+#### Scenario: Polka dots in dark mode
+- **WHEN** a user in dark mode looks at a note on polka dot paper
+- **THEN** the dots can be seen
+
+#### Scenario: Patterned paper
+- **WHEN** a note on a striped, checked, polka dot, diagonal, wave, confetti, grain, starry, heart, linen, leaf or cloud paper shows text
+- **THEN** the pattern is light enough that the text stays easy to read
+
+#### Scenario: Kraft and crumpled
+- **WHEN** a note is on kraft or crumpled paper in either mode
+- **THEN** its text meets the contrast requirement and the texture does not hide it
+
+#### Scenario: Slips
+- **WHEN** a todo on striped paper has comments
+- **THEN** each comment slip is on striped paper too

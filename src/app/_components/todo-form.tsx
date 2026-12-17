@@ -7,7 +7,7 @@ import { DateField } from "./date-field";
 import { EmojiPicker } from "./emoji-picker";
 import { FrameMark, FramePicker } from "./frame";
 import { useUnsaved } from "./unsaved";
-import { COLORS, PAPERS, paperMarks, randomColor, type Color, type Frame, type Paper } from "@/lib/todos/notes";
+import { COLORS, PAPERS, randomColor, type Color, type Frame, type Paper } from "@/lib/todos/notes";
 
 type Values = { title: string; description: string; dueDate: string; color?: Color; paper?: Paper };
 // Editing in place: the text stays where it was, with a dashed line to say it can be written on.
@@ -95,23 +95,21 @@ export function TodoForm({
               <input type="hidden" name="color" value={color} />
               <input type="hidden" name="paper" value={paper} />
               {frame && <input type="hidden" name="frame" value={frame} />}
-              <div role="group" aria-label="Color" className="-mx-2 flex">
+              <div role="group" aria-label="Color" className="-mx-2 flex flex-wrap">
                 {COLORS.map((c) => (
-                  <button key={c} type="button" aria-label={c} aria-pressed={c === color} data-tooltip={c} onClick={() => setColor(c)} className="group flex size-11 items-center justify-center rounded-full">
-                    <span aria-hidden data-color={c} className={`block size-7 rounded-[50%_45%_55%_48%] border border-current/30 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${c === color ? "ring-2 ring-[#262420]/80" : ""}`} />
+                  <button key={c} type="button" aria-label={c} aria-pressed={c === color} data-tooltip={c} onClick={() => setColor(c)} className="group flex size-9 items-center justify-center rounded-full">
+                    <span aria-hidden data-color={c} className={`block size-6 rounded-[50%_45%_55%_48%] border border-current/30 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${c === color ? "ring-2 ring-[#262420]/80" : ""}`} />
                   </button>
                 ))}
               </div>
-              <div role="group" aria-label="Paper" className="-mx-2 flex">
+              <div role="group" aria-label="Paper" className="-mx-2 mt-2 grid grid-cols-8">
                 {PAPERS.map((p) => (
-                  <button key={p} type="button" aria-label={p} aria-pressed={p === paper} data-tooltip={p} onClick={() => setPaper(p)} className="group flex size-11 items-center justify-center rounded-full">
-                    <svg aria-hidden viewBox="0 0 22 22" className={`size-7 rounded-[4px] border border-current/30 motion-safe:transition-transform group-hover:scale-110 ${p === paper ? "ring-2 ring-[#262420]/80" : ""}`} fill="none" stroke="currentColor" strokeWidth={p === "dotted" ? 2 : 1} strokeLinecap="round">
-                      <path d={paperMarks[p]} />
-                    </svg>
+                  <button key={p} type="button" aria-label={p} aria-pressed={p === paper} data-tooltip={p} onClick={() => setPaper(p)} className="group flex size-9 items-center justify-center rounded-full">
+                    <span aria-hidden data-color={color} data-paper={p} className={`block size-7 rounded-[5px] border border-current/30 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${p === paper ? "ring-2 ring-[#262420]/80" : ""}`} />
                   </button>
                 ))}
               </div>
-              <FramePicker value={frame} color={color} onPick={setFrame} className="-mx-2 border-t border-current/15 pt-1" />
+              <FramePicker value={frame} color={color} onPick={setFrame} className="-mx-2 mt-2" />
             </div>
           )}
         </>

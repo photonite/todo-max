@@ -34,11 +34,11 @@ function Lines({ widths }: { widths: string[] }) {
 // A fixed set, so the fallback never changes between visits and nothing shifts at random.
 const NOTES = [
   { color: "yellow", tilt: -0.8, paper: "plain", title: "70%", lines: ["95%", "80%", "55%"] },
-  { color: "pink", tilt: 0.7, paper: "lined", title: "55%", lines: ["90%", "60%"] },
+  { color: "pink", tilt: 0.7, paper: "hstripes", title: "55%", lines: ["90%", "60%"] },
   { color: "blue", tilt: -0.5, paper: "plain", title: "80%", lines: ["85%", "92%", "70%", "40%"] },
-  { color: "green", tilt: 0.9, paper: "dotted", title: "60%", lines: ["75%"] },
+  { color: "green", tilt: 0.9, paper: "polka", title: "60%", lines: ["75%"] },
   { color: "orange", tilt: -0.9, paper: "plain", title: "65%", lines: ["90%", "50%", "78%"] },
-  { color: "lilac", tilt: 0.5, paper: "lined", title: "75%", lines: ["82%", "65%"] },
+  { color: "lilac", tilt: 0.5, paper: "hstripes", title: "75%", lines: ["82%", "65%"] },
 ] as const;
 
 function Placeholder({ note }: { note: (typeof NOTES)[number] }) {

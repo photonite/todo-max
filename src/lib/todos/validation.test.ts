@@ -50,7 +50,7 @@ describe("look", () => {
     expect(check({})).toEqual({ ok: true, value: { title: "book the flights", description: null, due_date: null } });
   });
   test("is kept when valid", () => {
-    expect(check({ color: "pink", paper: "lined" })).toMatchObject({ ok: true, value: { color: "pink", paper: "lined" } });
+    expect(check({ color: "pink", paper: "hstripes" })).toMatchObject({ ok: true, value: { color: "pink", paper: "hstripes" } });
   });
   test.each([{ color: "brown" }, { color: "" }, { paper: "papyrus" }])("rejects %j", (over) => {
     expect(check(over).ok).toBe(false);

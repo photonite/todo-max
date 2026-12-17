@@ -7,7 +7,7 @@
   --background: light-dark(#ece6d8, #1c1b19);
   --foreground: light-dark(#262420, #ece8df);
   --surface: light-dark(#fffdf8, #282622);
-  --danger: light-dark(#8f1232, #ffb3ad);
+  --danger: light-dark(#7a0e2a, #ffb3ad);
 
   /* What is written on paper. Paper is light in both modes (see .note), so only the light side shows. */
   --ink: #262420;
@@ -19,7 +19,9 @@
   --note-orange: #fcd9b6;
   --note-lilac: #e4daf5;
   --note-paper: #fffdf4;
-  --paper-line: rgb(0 0 0 / 0.07);
+  /* One scale for every paper: dots are the lightest mark, then the ruled lines. Lines are two pixels, which stay whole on a tilted note. */
+  --paper-line: rgb(0 0 0 / 0.12);
+  --paper-rule: rgb(0 0 0 / 0.1);
   /* The page behind the paper. Plain values, because notes need it and have a color scheme of their own. */
   --page: #ece6d8;
   --page-dot: rgb(60 50 30 / 0.09);
@@ -27,12 +29,12 @@
 }
 /* At night the paper is the same paper with the lamp turned down. */
 :root[data-theme="dark"] {
-  --note-yellow: #d6ca84;
-  --note-pink: #d9adbd;
-  --note-blue: #a9c2d5;
-  --note-green: #b2c9a2;
-  --note-orange: #d9b795;
-  --note-lilac: #c2b7d8;
+  --note-yellow: #dac862;
+  --note-pink: #dd98b0;
+  --note-blue: #7bb0d5;
+  --note-green: #98c577;
+  --note-orange: #dda46e;
+  --note-lilac: #b8a4da;
   --note-paper: #d9d3c3;
   --page: #1c1b19;
   --page-dot: rgb(255 255 255 / 0.055);
@@ -40,20 +42,24 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --note-yellow: #d6ca84;
-    --note-pink: #d9adbd;
-    --note-blue: #a9c2d5;
-    --note-green: #b2c9a2;
-    --note-orange: #d9b795;
-    --note-lilac: #c2b7d8;
+    --note-yellow: #dac862;
+    --note-pink: #dd98b0;
+    --note-blue: #7bb0d5;
+    --note-green: #98c577;
+    --note-orange: #dda46e;
+    --note-lilac: #b8a4da;
     --note-paper: #d9d3c3;
     --page: #1c1b19;
     --page-dot: rgb(255 255 255 / 0.055);
     --page-edge: rgb(0 0 0 / 0.35);
   }
 }
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -64,12 +70,15 @@
 }
 
 /* The board: a faint dot grid, a little darker toward the edges. Fixed, so anything that repeats it lines up. */
-body, .board {
+body,
+.board {
   background-color: var(--background);
   background-image:
     radial-gradient(var(--page-dot) 1px, transparent 1.3px),
     radial-gradient(120% 90% at 50% 30%, transparent 55%, var(--page-edge));
-  background-size: 22px 22px, 100% 100%;
+  background-size:
+    22px 22px,
+    100% 100%;
   background-attachment: fixed;
 }
 body {
@@ -82,8 +91,8 @@ body {
   /* Paper is light in both modes, and so is everything drawn on it. */
   color-scheme: light;
   /* Said again here: the build resolves light-dark() where a variable is declared. */
-  --danger: #8f1232;
-  --color-danger: #8f1232;
+  --danger: #7a0e2a;
+  --color-danger: #7a0e2a;
   --surface: #fffdf8;
   --color-surface: #fffdf8;
   background-color: var(--note);
@@ -91,88 +100,352 @@ body {
   --foreground: var(--ink);
   --color-foreground: var(--ink);
   border-radius: 3px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 6px 14px -6px rgb(0 0 0 / 0.28);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 6px 14px -6px rgb(0 0 0 / 0.28);
 }
-[data-color="yellow"] { --note: var(--note-yellow); }
-[data-color="pink"] { --note: var(--note-pink); }
-[data-color="blue"] { --note: var(--note-blue); }
-[data-color="green"] { --note: var(--note-green); }
-[data-color="orange"] { --note: var(--note-orange); }
-[data-color="lilac"] { --note: var(--note-lilac); }
-.paper { --note: var(--note-paper); }
+[data-color="yellow"] {
+  --note: var(--note-yellow);
+}
+[data-color="pink"] {
+  --note: var(--note-pink);
+}
+[data-color="blue"] {
+  --note: var(--note-blue);
+}
+[data-color="green"] {
+  --note: var(--note-green);
+}
+[data-color="orange"] {
+  --note: var(--note-orange);
+}
+[data-color="lilac"] {
+  --note: var(--note-lilac);
+}
+.paper {
+  --note: var(--note-paper);
+}
 
-[data-paper="lined"] {
-  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, var(--paper-line) 27px 28px);
+.slip {
+  --rule: 24px;
+  --cell: 22px;
 }
-[data-paper="grid"] {
+/* A paper's second color comes from the note: the hue turned a third of the way round the wheel one way, and the other way for a third. */
+[data-paper],
+[data-paper] .slip {
+  --accent-a: oklch(from var(--note, #ddd) 0.66 0.19 calc(h + 125));
+  --accent-b: oklch(from var(--note, #ddd) 0.66 0.19 calc(h - 125));
+}
+/* In dark mode the second color is lighter, so it never makes the paper darker under the text. */
+:root[data-theme="dark"] [data-paper],
+:root[data-theme="dark"] [data-paper] .slip {
+  --accent-a: oklch(from var(--note, #ddd) 0.86 0.14 calc(h + 125));
+  --accent-b: oklch(from var(--note, #ddd) 0.86 0.14 calc(h - 125));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-paper],
+  :root:not([data-theme="light"]) [data-paper] .slip {
+    --accent-a: oklch(from var(--note, #ddd) 0.86 0.14 calc(h + 125));
+    --accent-b: oklch(from var(--note, #ddd) 0.86 0.14 calc(h - 125));
+  }
+}
+/* Stripes both ways, checks (the bands crossed, darker where they meet) and a beehive of hexagons. */
+[data-paper="vstripes"],
+[data-paper="vstripes"] .slip {
+  background-origin: padding-box;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 11px,
+    color-mix(in oklab, var(--accent-a) 15%, transparent) 11px 22px
+  );
+}
+[data-paper="hstripes"],
+[data-paper="hstripes"] .slip {
+  background-origin: padding-box;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 11px,
+    color-mix(in oklab, var(--accent-a) 15%, transparent) 11px 22px
+  );
+}
+[data-paper="checks"],
+[data-paper="checks"] .slip {
+  background-origin: padding-box;
   background-image:
-    repeating-linear-gradient(to bottom, transparent 0 21px, var(--paper-line) 21px 22px),
-    repeating-linear-gradient(to right, transparent 0 21px, var(--paper-line) 21px 22px);
+    repeating-linear-gradient(
+      to right,
+      transparent 0 12px,
+      color-mix(in oklab, var(--accent-a) 10%, transparent) 12px 24px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 12px,
+      color-mix(in oklab, var(--accent-a) 10%, transparent) 12px 24px
+    );
 }
-[data-paper="dotted"] {
-  background-image: radial-gradient(var(--paper-line) 1.5px, transparent 1.6px);
-  background-size: 18px 18px;
+/* Polka dots: large soft dots, every other row shifted. */
+[data-paper="polka"],
+[data-paper="polka"] .slip {
+  background-origin: padding-box;
+  background-size: 44px 44px;
+  background-image:
+    radial-gradient(
+      circle at 11px 11px,
+      color-mix(in oklab, var(--accent-a) 18%, transparent) 3.4px,
+      transparent 4px
+    ),
+    radial-gradient(
+      circle at 33px 33px,
+      color-mix(in oklab, var(--accent-b) 18%, transparent) 3.4px,
+      transparent 4px
+    );
+}
+[data-paper="diagonal"],
+[data-paper="diagonal"] .slip {
+  background-origin: padding-box;
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 10px,
+    color-mix(in oklab, var(--accent-a) 15%, transparent) 10px 20px
+  );
+}
+/* Waves: rows of soft scallops. */
+[data-paper="waves"],
+[data-paper="waves"] .slip {
+  background-origin: padding-box;
+  background-size: 40px 14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='14' viewBox='0 0 40 14'%3E%3Cpath d='M0 7Q10 0 20 7T40 7' fill='none' stroke='%232f78d0' stroke-opacity='.13' stroke-width='1.6'/%3E%3C/svg%3E");
+}
+/* Confetti: a few small flecks and dashes, scattered. */
+[data-paper="confetti"],
+[data-paper="confetti"] .slip {
+  background-origin: padding-box;
+  background-size: 120px 120px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill-opacity='.4' opacity='.34'%3E%3Crect x='14' y='18' width='9' height='3' rx='1.5' fill='%23e0453f' transform='rotate(35 18 19)'/%3E%3Crect x='72' y='10' width='3' height='9' rx='1.5' fill='%232f78d0' transform='rotate(20 73 14)'/%3E%3Ccircle cx='98' cy='44' r='2.6' fill='%23e8a020'/%3E%3Crect x='40' y='50' width='9' height='3' rx='1.5' fill='%232fa070' transform='rotate(-30 44 51)'/%3E%3Ccircle cx='12' cy='82' r='2.6' fill='%23d0489a'/%3E%3Crect x='84' y='88' width='9' height='3' rx='1.5' fill='%23e0453f' transform='rotate(60 88 89)'/%3E%3Crect x='52' y='102' width='3' height='9' rx='1.5' fill='%232f78d0' transform='rotate(-25 53 106)'/%3E%3Ccircle cx='62' cy='74' r='2.6' fill='%23e8a020'/%3E%3C/g%3E%3C/svg%3E");
+}
+/* Grain: a fine speckle, like recycled paper. */
+[data-paper="grain"],
+[data-paper="grain"] .slip {
+  background-origin: padding-box;
+  background-size: 140px 140px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* Stars, hearts, linen, leaves and clouds. */
+[data-paper="starry"],
+[data-paper="starry"] .slip {
+  background-origin: padding-box;
+  background-size: 64px 64px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath fill='%23e29a14' fill-opacity='.28' d='M16 10Q16 16 22 16Q16 16 16 22Q16 16 10 16Q16 16 16 10zM48 41.5Q48 46 52.5 46Q48 46 48 50.5Q48 46 43.5 46Q48 46 48 41.5zM50 9.5Q50 12 52.5 12Q50 12 50 14.5Q50 12 47.5 12Q50 12 50 9.5zM12 47.5Q12 50 14.5 50Q12 50 12 52.5Q12 50 9.5 50Q12 50 12 47.5z'/%3E%3C/svg%3E");
+}
+[data-paper="hearts"],
+[data-paper="hearts"] .slip {
+  background-origin: padding-box;
+  background-size: 60px 60px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg fill='%23e0405e' fill-opacity='.13'%3E%3Cpath d='M0 5C-7 0 -5-6 0-2.5C5-6 7 0 0 5z' transform='translate(15 17)'/%3E%3Cpath d='M0 5C-7 0 -5-6 0-2.5C5-6 7 0 0 5z' transform='translate(45 47) scale(.8)'/%3E%3C/g%3E%3C/svg%3E");
+}
+[data-paper="linen"],
+[data-paper="linen"] .slip {
+  background-origin: padding-box;
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      transparent 0 3px,
+      color-mix(in oklab, var(--accent-a) 9%, transparent) 3px 4px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 3px,
+      color-mix(in oklab, var(--accent-b) 9%, transparent) 3px 4px
+    );
+}
+[data-paper="leaves"],
+[data-paper="leaves"] .slip {
+  background-origin: padding-box;
+  background-size: 80px 80px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='%233a9a4a' fill-opacity='.06' stroke='%233a9a4a' stroke-opacity='.17' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M0 9Q0 0 9 0Q9 9 0 9zM1 8L7 2' transform='translate(14 16) rotate(-20)'/%3E%3Cpath d='M0 9Q0 0 9 0Q9 9 0 9zM1 8L7 2' transform='translate(56 30) rotate(60)'/%3E%3Cpath d='M0 9Q0 0 9 0Q9 9 0 9zM1 8L7 2' transform='translate(26 62) rotate(150)'/%3E%3C/g%3E%3C/svg%3E");
+}
+[data-paper="clouds"],
+[data-paper="clouds"] .slip {
+  background-origin: padding-box;
+  background-size: 140px 90px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='90' viewBox='0 0 140 90'%3E%3Cg fill='%23fff' fill-opacity='.6'%3E%3Cg transform='translate(4 4) scale(1)'%3E%3Ccircle cx='13' cy='17' r='7'/%3E%3Ccircle cx='24' cy='11' r='10'/%3E%3Ccircle cx='35' cy='16' r='8'/%3E%3Ccircle cx='44' cy='20' r='5.5'/%3E%3Crect x='8' y='18' width='42' height='8' rx='4'/%3E%3C/g%3E%3Cg transform='translate(82 52) scale(0.7)'%3E%3Ccircle cx='13' cy='17' r='7'/%3E%3Ccircle cx='24' cy='11' r='10'/%3E%3Ccircle cx='35' cy='16' r='8'/%3E%3Ccircle cx='44' cy='20' r='5.5'/%3E%3Crect x='8' y='18' width='42' height='8' rx='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+/* Kraft: a warm brown cast over the note's color, with faint fibers. */
+[data-paper="kraft"],
+[data-paper="kraft"] .slip {
+  background-origin: padding-box;
+  background-image:
+    repeating-linear-gradient(
+      115deg,
+      rgb(90 60 30 / 0.03) 0 1px,
+      transparent 1px 5px
+    ),
+    repeating-linear-gradient(
+      25deg,
+      rgb(255 255 255 / 0.07) 0 1px,
+      transparent 1px 7px
+    ),
+    linear-gradient(rgb(150 105 55 / 0.07), rgb(150 105 55 / 0.07));
+}
+/* Crumpled: soft creases, a light side and a shaded side to each. */
+[data-paper="crumpled"],
+[data-paper="crumpled"] .slip {
+  background-origin: padding-box;
+  background-image:
+    linear-gradient(
+      112deg,
+      transparent 8%,
+      rgb(255 255 255 / 0.28) 12%,
+      rgb(0 0 0 / 0.03) 16%,
+      transparent 22%
+    ),
+    linear-gradient(
+      68deg,
+      transparent 40%,
+      rgb(255 255 255 / 0.22) 44%,
+      rgb(0 0 0 / 0.03) 48%,
+      transparent 55%
+    ),
+    linear-gradient(
+      135deg,
+      transparent 62%,
+      rgb(0 0 0 / 0.028) 70%,
+      rgb(255 255 255 / 0.2) 74%,
+      transparent 82%
+    ),
+    linear-gradient(
+      35deg,
+      transparent 20%,
+      rgb(255 255 255 / 0.16) 24%,
+      rgb(0 0 0 / 0.025) 28%,
+      transparent 34%
+    );
 }
 
-.note-muted { color: var(--ink-muted); }
-.tilt { transform: rotate(var(--tilt)); }
+.note-muted {
+  color: var(--ink-muted);
+}
+.tilt {
+  transform: rotate(var(--tilt));
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .tilt { transition: transform 180ms ease; }
-  @media (hover: hover) {
-    .tilt:hover, .tilt:focus-within { transform: none; }
+  .tilt {
+    transition: transform 180ms ease;
   }
-  .note-drop { animation: note-drop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
-  .note-lift { animation: note-lift 220ms ease both; }
-  .note-back { animation: note-back 240ms ease both; }
-  .note-crossing { animation: note-cross 600ms ease both; }
+  @media (hover: hover) {
+    .tilt:hover,
+    .tilt:focus-within {
+      transform: none;
+    }
+  }
+  .note-drop {
+    animation: note-drop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+  .note-lift {
+    animation: note-lift 220ms ease both;
+  }
+  .note-back {
+    animation: note-back 240ms ease both;
+  }
+  .note-crossing {
+    animation: note-cross 600ms ease both;
+  }
   /* Closing is opening in reverse: the note settles back down and the board comes through. */
-  .detail-closing { animation: detail-out 200ms ease forwards; pointer-events: none; }
-  .detail-closing .note-lift { animation: note-lower 200ms ease forwards; }
+  .detail-closing {
+    animation: detail-out 200ms ease forwards;
+    pointer-events: none;
+  }
+  .detail-closing .note-lift {
+    animation: note-lower 200ms ease forwards;
+  }
 }
 /* A skeleton that would be gone in a blink is never seen: it only shows if the wait is long enough to notice. */
-.skeleton-late { animation: skeleton-late 150ms ease 180ms both; }
+.skeleton-late {
+  animation: skeleton-late 150ms ease 180ms both;
+}
 @keyframes skeleton-late {
-  from { opacity: 0; }
+  from {
+    opacity: 0;
+  }
 }
 /* A todo that replaced its skeleton: what was already shown holds still, what is new fades in. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-testid="todo-screen"] :is([data-testid="people-section"], [data-testid="assigned-summary"], [data-testid="activity"]) { animation: arrive 240ms ease both; }
+  [data-testid="todo-screen"]
+    :is(
+      [data-testid="people-section"],
+      [data-testid="assigned-summary"],
+      [data-testid="activity"]
+    ) {
+    animation: arrive 240ms ease both;
+  }
 }
 @keyframes arrive {
-  from { opacity: 0; }
+  from {
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .skeleton-bar { animation: skeleton-pulse 2s ease-in-out infinite; }
+  .skeleton-bar {
+    animation: skeleton-pulse 2s ease-in-out infinite;
+  }
 }
 @keyframes skeleton-pulse {
-  50% { opacity: 0.7; }
+  50% {
+    opacity: 0.7;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .tear { animation: tear 320ms ease-in both; }
+  .tear {
+    animation: tear 320ms ease-in both;
+  }
 }
 @keyframes tear {
-  30% { transform: translate(2px, -6px) rotate(8deg); }
-  to { opacity: 0; transform: translate(10px, 34px) rotate(26deg); }
+  30% {
+    transform: translate(2px, -6px) rotate(8deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(10px, 34px) rotate(26deg);
+  }
 }
 @keyframes detail-out {
-  to { opacity: 0; }
+  to {
+    opacity: 0;
+  }
 }
 @keyframes note-lower {
-  to { transform: translateY(14px) scale(0.96); }
+  to {
+    transform: translateY(14px) scale(0.96);
+  }
 }
 @keyframes note-drop {
-  from { opacity: 0; transform: translateY(-18px) scale(1.08) rotate(-4deg); }
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(1.08) rotate(-4deg);
+  }
 }
 @keyframes note-lift {
-  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
 }
 @keyframes note-back {
-  from { opacity: 0; transform: translateX(-28px) scale(0.98); }
+  from {
+    opacity: 0;
+    transform: translateX(-28px) scale(0.98);
+  }
 }
 @keyframes note-cross {
-  60% { opacity: 1; transform: none; }
-  to { opacity: 0.35; transform: scale(0.94) translateY(8px); }
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0.35;
+    transform: scale(0.94) translateY(8px);
+  }
 }
 
 /* A header menu: a slip of paper under its button, or up from the bottom of a phone. */
@@ -198,12 +471,19 @@ body {
     border-radius: 16px 16px 0 0;
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
-  .menu::backdrop { background: rgb(0 0 0 / 0.4); }
+  .menu::backdrop {
+    background: rgb(0 0 0 / 0.4);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .menu:popover-open {
-    transition: opacity 140ms ease, translate 180ms ease;
-    @starting-style { opacity: 0; translate: 0 6px; }
+    transition:
+      opacity 140ms ease,
+      translate 180ms ease;
+    @starting-style {
+      opacity: 0;
+      translate: 0 6px;
+    }
   }
 }
 
@@ -219,14 +499,19 @@ body {
   pointer-events: none;
   border-radius: 6px;
   padding: 6px 8px;
-  font: 500 12px/1.25 ui-sans-serif, system-ui, sans-serif;
+  font:
+    500 12px/1.25 ui-sans-serif,
+    system-ui,
+    sans-serif;
   background: light-dark(#262420, #ece8df);
   color: light-dark(#fffdf8, #1c1b19);
 }
 @media (prefers-reduced-motion: no-preference) {
   .tooltip:popover-open {
     transition: opacity 120ms ease;
-    @starting-style { opacity: 0; }
+    @starting-style {
+      opacity: 0;
+    }
   }
 }
 
@@ -254,8 +539,12 @@ body {
 /* Anything you can press eases into its hover state, unless less motion was asked for. */
 @media (prefers-reduced-motion: no-preference) {
   @layer base {
-    a, button, summary {
-      transition-property: color, background-color, border-color, opacity, box-shadow, transform, translate, scale, rotate;
+    a,
+    button,
+    summary {
+      transition-property:
+        color, background-color, border-color, opacity, box-shadow, transform,
+        translate, scale, rotate;
       transition-duration: 160ms;
       transition-timing-function: ease;
     }
@@ -287,28 +576,21 @@ body {
 
 /* A comment: a small slip of the same paper as its todo, a shade lighter so it sits on top. */
 .slip {
-  background-color: color-mix(in srgb, var(--note), light-dark(white 45%, white 7%));
+  background-color: color-mix(
+    in srgb,
+    var(--note),
+    light-dark(white 45%, white 7%)
+  );
   background-origin: content-box;
   border-radius: 2px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 4px 10px -5px rgb(0 0 0 / 0.3);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 4px 10px -5px rgb(0 0 0 / 0.3);
   rotate: -0.6deg;
 }
-.slip-mine { rotate: 0.6deg; }
-[data-paper="lined"] .slip {
-  background-image: repeating-linear-gradient(to bottom, transparent 0 23px, var(--paper-line) 23px 24px);
+.slip-mine {
+  rotate: 0.6deg;
 }
-[data-paper="grid"] .slip {
-  background-origin: padding-box;
-  background-image:
-    repeating-linear-gradient(to bottom, transparent 0 21px, var(--paper-line) 21px 22px),
-    repeating-linear-gradient(to right, transparent 0 21px, var(--paper-line) 21px 22px);
-}
-[data-paper="dotted"] .slip {
-  background-origin: padding-box;
-  background-image: radial-gradient(var(--paper-line) 1.5px, transparent 1.6px);
-  background-size: 18px 18px;
-}
-
 /* A strip of tape holding a note up by its top edge. */
 .taped {
   position: relative;
@@ -326,7 +608,9 @@ body {
   pointer-events: none;
 }
 /* A frame takes the place of the tape. */
-.taped[data-framed]::before { display: none; }
+.taped[data-framed]::before {
+  display: none;
+}
 
 /* The footer is as wide as the window, which with a visible scrollbar is a little wider than the page. */
 body {
@@ -335,13 +619,18 @@ body {
 
 /* Frames a person draws around a note. They sit just outside it, so they cover nothing. */
 .frame {
+  /* A deeper shade of the note on the light board, a lighter one on the dark board: always visible, never the note's own color. */
+  --line: light-dark(
+    color-mix(in oklab, var(--note) 30%, #2a2118),
+    color-mix(in oklab, var(--note) 75%, #fff)
+  );
   position: absolute;
   inset: -4px;
   z-index: 1;
   pointer-events: none;
 }
 .frame[data-frame="marker"] {
-  border: 3px solid #c4314b;
+  border: 3px solid color-mix(in oklab, #c4314b 55%, var(--line));
   border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
 }
 .frame[data-frame="dashed"] {
@@ -357,7 +646,7 @@ body {
 }
 /* A mid pencil grey: it has to show on the light board and on the dark one. */
 .frame:not([data-frame="tape"]) {
-  color: #857b6b;
+  color: var(--line);
   opacity: 1;
 }
 .frame[data-frame="tape"]::before,
@@ -384,7 +673,8 @@ body {
   :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame {
     inset: 3px;
   }
-  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame[data-frame="tape"] {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-frame="tape"] {
     display: none;
   }
 }
@@ -420,6 +710,25 @@ body {
   border: 0;
   border-radius: 14px;
 }
+/* At night the menu is a dark slip with light writing, not a bright one. */
+:root[data-theme="dark"] .style-menu {
+  --note-paper: #2b2926;
+  --ink: #ece6d8;
+  --ink-muted: #cfc8b8;
+  --foreground: #ece6d8;
+  --color-foreground: #ece6d8;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .style-menu {
+    --note-paper: #2b2926;
+    --ink: #ece6d8;
+    --ink-muted: #cfc8b8;
+    --foreground: #ece6d8;
+    --color-foreground: #ece6d8;
+    color-scheme: dark;
+  }
+}
 .style-menu::backdrop {
   background: rgb(0 0 0 / 0.2);
 }
@@ -437,58 +746,99 @@ body {
 }
 
 /* A star or a flower is a fine border with one sticker on the top right corner. Glitter is a foil border with sparkles on two corners. */
-.frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"]) {
+.frame:is(
+  [data-frame="stars"],
+  [data-frame="flowers"],
+  [data-frame="glitter"]
+) {
   inset: -4px;
   border-radius: 6px;
   opacity: 1;
 }
 .frame[data-frame="stars"] {
-  border: 2px solid #e0a92c;
+  border: 2px solid color-mix(in oklab, #e0a92c 65%, var(--line));
   --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20transform%3D%22translate%2832%2033%29%20scale%282.750%29%22%3E%3Cpath%20d%3D%22M0%20-10C1.500%20-6%202.500%20-4%203.300%20-3.800C5%20-3.500%207%20-3.500%209.500%20-3.100C7%20-.5%205.800%20.8%205.300%202C5.500%204%206%206%206%208.200C3.500%207%201.800%206%200%205.500C-1.800%206%20-3.500%207%20-6%208.200C-6%206%20-5.500%204%20-5.300%202C-5.800%20.8%20-7%20-.5%20-9.500%20-3.100C-7%20-3.500%20-5%20-3.500%20-3.300%20-3.800C-2.500%20-4%20-1.500%20-6%200%20-10Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.200%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M0%20-10C1.500%20-6%202.500%20-4%203.300%20-3.800C5%20-3.500%207%20-3.500%209.500%20-3.100C7%20-.5%205.800%20.8%205.300%202C5.500%204%206%206%206%208.200C3.500%207%201.800%206%200%205.500C-1.800%206%20-3.500%207%20-6%208.200C-6%206%20-5.500%204%20-5.300%202C-5.800%20.8%20-7%20-.5%20-9.500%20-3.100C-7%20-3.500%20-5%20-3.500%20-3.300%20-3.800C-2.500%20-4%20-1.500%20-6%200%20-10Z%22%20fill%3D%22%23f6c343%22%20stroke%3D%22%237a5a12%22%20stroke-width%3D%22.75%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M-3.500%20-1C-3.300%20-2.200%20-2.500%20-2.600%20-1.800%20-2.700%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%22.9%22%20stroke-linecap%3D%22round%22/%3E%3C/g%3E%3C/svg%3E");
 }
 .frame[data-frame="flowers"] {
-  border: 2px solid #e08aa9;
+  border: 2px solid color-mix(in oklab, #e08aa9 65%, var(--line));
   --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20transform%3D%22translate%2832%2033%29%20scale%282%29%22%3E%3Cg%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223.200%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%280%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%2872%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28144%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28216%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28288%29%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23f09ab8%22%20stroke%3D%22%237d3a55%22%20stroke-width%3D%221%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%280%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%2872%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28144%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28216%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28288%29%22/%3E%3C/g%3E%3Ccircle%20r%3D%224.800%22%20fill%3D%22%23f7cf4a%22%20stroke%3D%22%237d3a55%22%20stroke-width%3D%221%22/%3E%3C/g%3E%3C/svg%3E");
 }
 .frame[data-frame="glitter"] {
   border: 3px solid #e58fc0;
   border-radius: 0;
-  border-image: linear-gradient(115deg, #f2c230, #ff8fc8 20%, #b79aff 40%, #6fc3ff 58%, #6fe0b8 76%, #f2c230) 3;
+  border-image: linear-gradient(
+      115deg,
+      #f2c230,
+      #ff8fc8 20%,
+      #b79aff 40%,
+      #6fc3ff 58%,
+      #6fe0b8 76%,
+      #f2c230
+    )
+    3;
   --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3CradialGradient%20id%3D%22g1%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff9bd2%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ff9bd2%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2837%2028%29%20scale%281.75%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g1%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%23ffb3dc%22%20stroke%3D%22%23b03a7e%22%20stroke-width%3D%220.69%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3CradialGradient%20id%3D%22g2%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238ccaff%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238ccaff%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2813%2013%29%20scale%280.78%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g2%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%23a9d8ff%22%20stroke%3D%22%232f6da8%22%20stroke-width%3D%221.54%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3CradialGradient%20id%3D%22g3%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffe066%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffe066%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2851%2052%29%20scale%280.82%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g3%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%23ffe066%22%20stroke%3D%22%239a7208%22%20stroke-width%3D%221.46%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3C/svg%3E");
   --bottom: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3CradialGradient%20id%3D%22g1%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23b79aff%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b79aff%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2825%2039%29%20scale%281.35%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g1%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%23c8b0ff%22%20stroke%3D%22%235b3fa6%22%20stroke-width%3D%220.89%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3CradialGradient%20id%3D%22g2%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238aeac5%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238aeac5%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2849%2052%29%20scale%280.72%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g2%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%239ff0d0%22%20stroke%3D%22%231f7a5c%22%20stroke-width%3D%221.67%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3C/svg%3E");
 }
-.frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::before,
-.frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
+.frame:is(
+    [data-frame="stars"],
+    [data-frame="flowers"],
+    [data-frame="glitter"]
+  )::before,
+.frame:is(
+    [data-frame="stars"],
+    [data-frame="flowers"],
+    [data-frame="glitter"]
+  )::after {
   content: "";
   position: absolute;
   background: center / contain no-repeat;
 }
-.frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::before {
+.frame:is(
+    [data-frame="stars"],
+    [data-frame="flowers"],
+    [data-frame="glitter"]
+  )::before {
   width: 42px;
   height: 42px;
   top: -20px;
   right: -15px;
   background-image: var(--top);
 }
-.frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
+.frame:is(
+    [data-frame="stars"],
+    [data-frame="flowers"],
+    [data-frame="glitter"]
+  )::after {
   width: 34px;
   height: 34px;
   bottom: -17px;
   left: -15px;
   background-image: var(--bottom);
 }
-.frame.frame-sample:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"]) {
+.frame.frame-sample:is(
+    [data-frame="stars"],
+    [data-frame="flowers"],
+    [data-frame="glitter"]
+  ) {
   inset: -3px !important;
   border-width: 1.5px;
   border-radius: 3px;
 }
-.frame.frame-sample:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::before {
+.frame.frame-sample:is(
+    [data-frame="stars"],
+    [data-frame="flowers"],
+    [data-frame="glitter"]
+  )::before {
   width: 25px;
   height: 25px;
   top: -10px;
   right: -10px;
 }
-.frame.frame-sample:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
+.frame.frame-sample:is(
+    [data-frame="stars"],
+    [data-frame="flowers"],
+    [data-frame="glitter"]
+  )::after {
   display: none;
 }
 .frame:is([data-frame="stars"], [data-frame="flowers"])::after {
@@ -518,7 +868,8 @@ body {
   }
 }
 @keyframes flare {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.65;
     transform: scale(0.93);
   }
@@ -529,20 +880,24 @@ body {
 }
 @media (max-width: 1023px) {
   /* On the open todo the top corner is where the buttons are, so only the bottom sticker shows. */
-  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"]) {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame:is(
+      [data-frame="stars"],
+      [data-frame="flowers"],
+      [data-frame="glitter"]
+    ) {
     inset: 3px;
   }
-  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::before {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-frame="glitter"]::before {
     display: none;
   }
-  /* A heart, flame or seal sits in the bottom left too. */
-  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="fire"], [data-frame="heart"], [data-frame="seal"])::before {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-frame="glitter"]::after,
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame:is([data-frame="stars"], [data-frame="flowers"])::before {
     top: auto;
     right: auto;
-    bottom: -10px;
-    left: -6px;
-  }
-  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
     bottom: 5px;
     left: 5px;
     width: 38px;
@@ -566,16 +921,16 @@ body {
 }
 
 /* More frames. Each is a border, something stuck on, or both, and all of them keep clear of the checkbox. */
-.frame:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="fire"], [data-frame="heart"], [data-frame="corners"], [data-frame="seal"], [data-frame="coffee"]) {
+.frame:is([data-kind="sticker"], [data-kind="tape"]) {
   inset: -4px;
   border-radius: 6px;
 }
 .frame[data-frame="fire"] {
-  border: 2px solid #f07a2c;
+  border: 2px solid color-mix(in oklab, #f07a2c 65%, var(--line));
   --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M33%206C36%2018%2050%2024%2050%2040C50%2051%2042%2058%2032%2058C22%2058%2014%2051%2014%2040C14%2031%2020%2026%2022%2019C26%2023%2027%2027%2027%2031C31%2025%2034%2017%2033%206Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M33%206C36%2018%2050%2024%2050%2040C50%2051%2042%2058%2032%2058C22%2058%2014%2051%2014%2040C14%2031%2020%2026%2022%2019C26%2023%2027%2027%2027%2031C31%2025%2034%2017%2033%206Z%22%20fill%3D%22%23f5792a%22%20stroke%3D%22%238a3506%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M32%2030C37%2037%2042%2040%2042%2047C42%2053%2037%2056%2032%2056C27%2056%2022%2053%2022%2047C22%2040%2028%2038%2032%2030Z%22%20fill%3D%22%23fbcf3f%22/%3E%3C/svg%3E");
 }
 .frame[data-frame="heart"] {
-  border: 2px solid #e0526b;
+  border: 2px solid color-mix(in oklab, #e0526b 65%, var(--line));
   --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M32%2055C16%2043%208%2034%208%2024C8%2016%2014%2010%2022%2010C27%2010%2030%2013%2032%2018C34%2013%2037%2010%2042%2010C50%2010%2056%2016%2056%2024C56%2034%2048%2043%2032%2055Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M32%2055C16%2043%208%2034%208%2024C8%2016%2014%2010%2022%2010C27%2010%2030%2013%2032%2018C34%2013%2037%2010%2042%2010C50%2010%2056%2016%2056%2024C56%2034%2048%2043%2032%2055Z%22%20fill%3D%22%23ea5a6e%22%20stroke%3D%22%237f1d2c%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M16%2023C16%2019%2019%2017%2022%2017%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");
 }
 .frame[data-frame="seal"] {
@@ -584,19 +939,16 @@ body {
 .frame[data-frame="paperclip"] {
   --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2028%2064%22%3E%3Cpath%20d%3D%22M19%2018V46C19%2053%206%2053%206%2046V12C6%202%2023%202%2023%2012V49C23%2063%202%2063%202%2049V20%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225.500%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M19%2018V46C19%2053%206%2053%206%2046V12C6%202%2023%202%2023%2012V49C23%2063%202%2063%202%2049V20%22%20fill%3D%22none%22%20stroke%3D%22%237d8b99%22%20stroke-width%3D%222.800%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");
 }
-.frame[data-frame="coffee"] {
-  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%237a4a1e%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2226%22%20stroke-width%3D%223%22%20stroke-opacity%3D%22.38%22%20stroke-dasharray%3D%22120%208%2026%2010%22/%3E%3Ccircle%20cx%3D%2233%22%20cy%3D%2231%22%20r%3D%2224%22%20stroke-width%3D%221.300%22%20stroke-opacity%3D%22.28%22%20stroke-dasharray%3D%2270%2014%2050%2017%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2257%22%20cy%3D%2252%22%20r%3D%222.500%22%20fill%3D%22%237a4a1e%22%20fill-opacity%3D%22.32%22/%3E%3C/svg%3E");
-}
-.frame:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="fire"], [data-frame="heart"], [data-frame="seal"], [data-frame="coffee"])::before {
+.frame:is([data-kind="sticker"], [data-kind="tape"]):not(:where([data-frame="corners"]))::before {
   content: "";
   position: absolute;
   background: var(--top) center / contain no-repeat;
 }
-.frame:is([data-frame="fire"], [data-frame="heart"], [data-frame="seal"])::before {
-  width: 42px;
-  height: 42px;
-  top: -18px;
-  right: -12px;
+.frame[data-kind="sticker"]::before {
+  width: 58px;
+  height: 58px;
+  top: -26px;
+  right: -18px;
   transform: rotate(10deg);
   filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.22));
 }
@@ -608,12 +960,6 @@ body {
   transform: rotate(8deg);
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2));
 }
-.frame[data-frame="coffee"]::before {
-  width: 66px;
-  height: 66px;
-  top: -24px;
-  right: -12px;
-}
 .frame[data-frame="washi"]::before {
   width: 40%;
   max-width: 100px;
@@ -621,11 +967,15 @@ body {
   top: -8px;
   left: 50%;
   transform: translateX(-50%) rotate(-3deg);
-  background: repeating-linear-gradient(-45deg, rgb(240 138 170 / 0.8) 0 8px, rgb(255 228 237 / 0.85) 8px 16px);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(240 138 170 / 0.8) 0 8px,
+    rgb(255 228 237 / 0.85) 8px 16px
+  );
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
 }
 .frame[data-frame="corners"] {
-  --c: #3b362e;
+  --c: color-mix(in oklab, var(--note) 40%, #2a2118);
   --s: 19px;
   background:
     linear-gradient(135deg, var(--c) 50%, transparent 50%) top left,
@@ -636,7 +986,15 @@ body {
   background-repeat: no-repeat;
   border-radius: 0;
 }
-.frame.frame-sample:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="fire"], [data-frame="heart"], [data-frame="corners"], [data-frame="seal"], [data-frame="coffee"]) {
+/* On a small note the title is under the middle of the top edge, so the tape goes across the corner. */
+[data-size="small"] .frame[data-frame="washi"]::before {
+  left: auto;
+  right: -12px;
+  top: 2px;
+  width: 38px;
+  transform: rotate(45deg);
+}
+.frame.frame-sample:is([data-kind="sticker"], [data-kind="tape"]) {
   inset: -3px !important;
   border-width: 1.5px;
   border-radius: 3px;
@@ -644,23 +1002,17 @@ body {
 .frame.frame-sample[data-frame="corners"] {
   --s: 7px;
 }
-.frame.frame-sample:is([data-frame="fire"], [data-frame="heart"], [data-frame="seal"])::before {
-  width: 25px;
-  height: 25px;
-  top: -6px;
-  right: -7px;
+.frame.frame-sample[data-kind="sticker"]::before {
+  width: 32px;
+  height: 32px;
+  top: -10px;
+  right: -9px;
 }
 .frame.frame-sample[data-frame="paperclip"]::before {
   width: 12px;
   height: 27px;
   top: -8px;
   right: 3px;
-}
-.frame.frame-sample[data-frame="coffee"]::before {
-  width: 31px;
-  height: 31px;
-  top: -7px;
-  right: -7px;
 }
 .frame.frame-sample[data-frame="washi"]::before {
   width: 22px;
@@ -669,27 +1021,381 @@ body {
 }
 @media (max-width: 639px) {
   /* A note in the right column is close to the edge of the screen. */
-  :not([data-testid="todo-screen"]) > .frame:not(.frame-sample):is([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"], [data-frame="fire"], [data-frame="heart"], [data-frame="seal"], [data-frame="coffee"])::before {
+  :not([data-testid="todo-screen"])
+    > .frame:not(.frame-sample):is([data-kind="sticker"], [data-frame="stars"], [data-frame="glitter"], [data-frame="flowers"])::before {
     right: -9px;
   }
 }
 @media (max-width: 1023px) {
-  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="fire"], [data-frame="heart"], [data-frame="corners"], [data-frame="seal"], [data-frame="coffee"]) {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame:is([data-kind="sticker"], [data-kind="tape"]) {
     inset: 3px;
   }
-  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="paperclip"], [data-frame="washi"], [data-frame="coffee"])::before {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame:is(
+      [data-frame="paperclip"],
+      [data-frame="pushpin"],
+      [data-frame="binder"],
+      [data-frame="washi"]
+    )::before {
     display: none;
   }
-  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame:is([data-frame="fire"], [data-frame="heart"], [data-frame="seal"])::before {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-kind="sticker"]::before {
+    /* On the open todo the top corner is where the buttons are, so these sit in the bottom left. */
     top: auto;
     bottom: 5px;
-    left: auto;
-    right: 5px;
-    width: 38px;
-    height: 38px;
+    left: 5px;
+    right: auto;
+    width: 48px;
+    height: 48px;
   }
-  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame[data-frame="corners"] {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-frame="corners"] {
     --s: 12px;
+  }
+}
+
+/* Nine more frames: pushpin and binder clip (stuck on), ribbon, moon, sun, butterfly and sunflower (stickers), and stitched, stamp, rainbow and polaroid (borders). */
+.frame[data-frame="pushpin"] {
+  --top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 40'%3E%3Ccircle cx='14' cy='12' r='10' fill='%23e0453f'/%3E%3Cellipse cx='10.5' cy='8.5' rx='3' ry='2' fill='%23fff' fill-opacity='.5'/%3E%3Crect x='10' y='20' width='8' height='6' rx='1.5' fill='%23b8312c'/%3E%3Cpath d='M14 26V38' stroke='%238a8f98' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.frame[data-frame="binder"] {
+  --top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 44'%3E%3Cpath d='M4 16H36L33 42H7Z' fill='%232b2b2e'/%3E%3Cpath d='M10 17V6a3 3 0 0 1 6 0V17M30 17V6a3 3 0 0 0-6 0V17' fill='none' stroke='%239aa0a8' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.frame[data-frame="ribbon"] {
+  --top: url(/emoji/1F380.svg);
+}
+.frame[data-frame="moon"] {
+  --top: url(/emoji/1F319.svg);
+}
+.frame[data-frame="sun"] {
+  --top: url(/emoji/2600.svg);
+}
+.frame[data-frame="butterfly"] {
+  --top: url(/emoji/1F98B.svg);
+}
+.frame[data-frame="sunflower"] {
+  --top: url(/emoji/1F33B.svg);
+}
+/* Each sticker brings its own kind of border. */
+.frame[data-frame="seal"] {
+  border: 5px double color-mix(in oklab, #c4314b 70%, var(--line));
+}
+.frame[data-frame="butterfly"] {
+  inset: -4px;
+  border: 2px solid color-mix(in oklab, #c9a24a 75%, var(--line));
+  border-radius: 8px 3px 8px 3px;
+  box-shadow: 0 0 0 2px rgb(201 162 74 / 0.18);
+}
+.frame[data-frame="ribbon"] {
+  inset: -9px;
+  border: 3px dotted color-mix(in oklab, #e0526b 75%, var(--line));
+  border-radius: 14px;
+}
+.frame[data-frame="moon"] {
+  inset: -8px;
+  border: 2px solid color-mix(in oklab, #e6b422 70%, var(--line));
+  border-radius: 12px;
+  box-shadow: 0 0 10px 1px rgb(246 199 68 / 0.55);
+}
+.frame[data-frame="sun"] {
+  inset: -10px;
+  border: 3px dashed color-mix(in oklab, #f2972c 75%, var(--line));
+  border-radius: 16px;
+  box-shadow: 0 0 12px 2px rgb(247 183 49 / 0.45);
+}
+.frame[data-frame="sunflower"] {
+  inset: -6px;
+  border: 5px solid #eab308;
+  border-radius: 10px;
+  outline: 2px solid #7a4a12;
+}
+/* Stickers for what the todos are about: a vacation, a flight, a trip, a wedding, a game, shopping, a gift, a birthday, a party, school and work. */
+.frame[data-frame="vacation"] {
+  /* a crystal sea blue border, and two palm trees on the top right corner */
+  --top: url(/emoji/1F334.svg);
+  inset: -13px;
+  border: 12px solid transparent;
+  border-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='30'%20height='30'%20viewBox='0%200%2030%2030'%3E%3Cpath%20d='M5%2020%20L5.00%2020.00%20L4.44%2019.50%20L3.94%2019.00%20L3.54%2018.50%20L3.29%2018.00%20L3.20%2017.50%20L3.29%2017.00%20L3.54%2016.50%20L3.94%2016.00%20L4.44%2015.50%20L5.00%2015.00%20L5.56%2014.50%20L6.06%2014.00%20L6.46%2013.50%20L6.71%2013.00%20L6.80%2012.50%20L6.71%2012.00%20L6.46%2011.50%20L6.06%2011.00%20L5.56%2010.50%20L5.00%2010.00%20A5%205%200%200%201%2010%205%20L10.00%205.00%20L10.50%205.56%20L11.00%206.06%20L11.50%206.46%20L12.00%206.71%20L12.50%206.80%20L13.00%206.71%20L13.50%206.46%20L14.00%206.06%20L14.50%205.56%20L15.00%205.00%20L15.50%204.44%20L16.00%203.94%20L16.50%203.54%20L17.00%203.29%20L17.50%203.20%20L18.00%203.29%20L18.50%203.54%20L19.00%203.94%20L19.50%204.44%20L20.00%205.00%20A5%205%200%200%201%2025%2010%20L25.00%2010.00%20L25.56%2010.50%20L26.06%2011.00%20L26.46%2011.50%20L26.71%2012.00%20L26.80%2012.50%20L26.71%2013.00%20L26.46%2013.50%20L26.06%2014.00%20L25.56%2014.50%20L25.00%2015.00%20L24.44%2015.50%20L23.94%2016.00%20L23.54%2016.50%20L23.29%2017.00%20L23.20%2017.50%20L23.29%2018.00%20L23.54%2018.50%20L23.94%2019.00%20L24.44%2019.50%20L25.00%2020.00%20A5%205%200%200%201%2020%2025%20L20.00%2025.00%20L19.50%2024.44%20L19.00%2023.94%20L18.50%2023.54%20L18.00%2023.29%20L17.50%2023.20%20L17.00%2023.29%20L16.50%2023.54%20L16.00%2023.94%20L15.50%2024.44%20L15.00%2025.00%20L14.50%2025.56%20L14.00%2026.06%20L13.50%2026.46%20L13.00%2026.71%20L12.50%2026.80%20L12.00%2026.71%20L11.50%2026.46%20L11.00%2026.06%20L10.50%2025.56%20L10.00%2025.00%20A5%205%200%200%201%205%2020Z'%20fill='none'%20stroke='%231fb8d3'%20stroke-width='2.4'%20stroke-linejoin='round'/%3E%3C/svg%3E") 10 / 12px round;
+}
+.frame[data-frame="flight"] {
+  --top: url(/emoji/2708.svg);
+  inset: -7px;
+  border: 3px dashed color-mix(in oklab, #3d8fe0 75%, var(--line));
+  border-radius: 14px;
+  box-shadow: 0 0 10px 1px rgb(61 143 224 / 0.3);
+}
+.frame[data-frame="trip"] {
+  --top: url(/emoji/1F9F3.svg);
+  inset: -7px;
+  border: 3px dotted color-mix(in oklab, #a8693a 75%, var(--line));
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px rgb(168 105 58 / 0.15);
+}
+.frame[data-frame="wedding"] {
+  /* two wedding rings, linked, one with a diamond */
+  --top: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2056'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='1'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23fff1b8'/%3E%3Cstop%20offset='.45'%20stop-color='%23f2c94c'/%3E%3Cstop%20offset='1'%20stop-color='%23b8860b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle%20cx='40'%20cy='34'%20r='14'%20fill='none'%20stroke='%237a5a10'%20stroke-width='7.4'/%3E%3Ccircle%20cx='40'%20cy='34'%20r='14'%20fill='none'%20stroke='url%28%23g%29'%20stroke-width='5'/%3E%3Ccircle%20cx='24'%20cy='36'%20r='14'%20fill='none'%20stroke='%237a5a10'%20stroke-width='7.4'/%3E%3Ccircle%20cx='24'%20cy='36'%20r='14'%20fill='none'%20stroke='url%28%23g%29'%20stroke-width='5'/%3E%3Cpath%20d='M35%2021A14%2014%200%200%201%2037.5%2020.2'%20fill='none'%20stroke='%237a5a10'%20stroke-width='7.4'/%3E%3Cpath%20d='M30%2048.6A14%2014%200%200%200%2033%2047'%20fill='none'%20stroke='%237a5a10'%20stroke-width='7.4'/%3E%3Cpath%20d='M27.6%2049.5A14%2014%200%200%200%2033.4%2046.6'%20fill='none'%20stroke='url%28%23g%29'%20stroke-width='5'/%3E%3Cpath%20d='M18%2026A10%2010%200%200%201%2026%2023'%20fill='none'%20stroke='%23fff'%20stroke-opacity='.8'%20stroke-width='1.4'%20stroke-linecap='round'/%3E%3Cpath%20d='M34%2024A10%2010%200%200%201%2042%2021'%20fill='none'%20stroke='%23fff'%20stroke-opacity='.8'%20stroke-width='1.4'%20stroke-linecap='round'/%3E%3Cpath%20d='M18%2015L22%2010H30L34%2015L26%2024Z'%20fill='%23cdeffd'%20stroke='%234a90c0'%20stroke-width='1.1'%20stroke-linejoin='round'/%3E%3Cpath%20d='M18%2015H34M22%2010L24.5%2015L26%2024L27.5%2015L30%2010'%20fill='none'%20stroke='%234a90c0'%20stroke-width='.8'/%3E%3Cpath%20d='M21%2013L23%2011'%20stroke='%23fff'%20stroke-width='1.2'%20stroke-linecap='round'/%3E%3Cg%20fill='%23fff'%3E%3Cpath%20d='M50%208l1%203%203%201-3%201-1%203-1-3-3-1%203-1z'/%3E%3Cpath%20d='M8%2014l.7%202%202%20.7-2%20.7-.7%202-.7-2-2-.7%202-.7z'/%3E%3C/g%3E%3C/svg%3E");
+  inset: -7px;
+  border: 5px double color-mix(in oklab, #d4a73c 70%, var(--line));
+  border-radius: 14px;
+  box-shadow: 0 0 10px 1px rgb(255 255 255 / 0.55);
+}
+.frame[data-frame="sport"] {
+  --top: url(/emoji/26BD.svg);
+  inset: -7px;
+  border: 4px solid #3c9a4a;
+  border-radius: 6px;
+  outline: 2px dashed #fff;
+  outline-offset: -7px;
+}
+.frame[data-frame="shopping"] {
+  --top: url(/emoji/1F6D2.svg);
+  inset: -7px;
+  border: 3px solid color-mix(in oklab, #e0457b 75%, var(--line));
+  border-radius: 4px 16px 4px 16px;
+  box-shadow: 0 0 0 3px rgb(224 69 123 / 0.16);
+}
+.frame[data-frame="gift"] {
+  --top: url(/emoji/1F381.svg);
+  inset: -7px;
+  border: 5px double color-mix(in oklab, #d63b3b 70%, var(--line));
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px rgb(244 211 94 / 0.5);
+}
+.frame[data-frame="birthday"] {
+  --top: url(/emoji/1F382.svg);
+  inset: -7px;
+  border: 4px dotted color-mix(in oklab, #ec6fa6 75%, var(--line));
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px rgb(255 220 120 / 0.3);
+}
+.frame[data-frame="party"] {
+  --top: url(/emoji/1F389.svg);
+  inset: -7px;
+  border: 3px dashed color-mix(in oklab, #8f5fd8 75%, var(--line));
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px rgb(244 114 182 / 0.2);
+}
+.frame[data-frame="school"] {
+  --top: url(/emoji/1F393.svg);
+  inset: -7px;
+  border: 4px solid color-mix(in oklab, #2f4a8f 70%, var(--line));
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px rgb(244 197 66 / 0.5);
+}
+.frame[data-frame="work"] {
+  --top: url(/emoji/1F4BC.svg);
+  inset: -7px;
+  border: 2px solid color-mix(in oklab, #6b4f3a 75%, var(--line));
+  border-radius: 3px;
+  box-shadow: 0 0 0 3px rgb(107 79 58 / 0.14);
+}
+/* The butterfly brings its own place: a meadow corner. */
+.frame:is([data-frame="butterfly"])::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: -22px;
+  height: 46px;
+}
+.frame[data-frame="flight"]::after {
+  /* postage stamps, one over the other, postmarked, hanging off the bottom left corner so they stay clear of the text */
+  content: "";
+  position: absolute;
+  left: -18px;
+  bottom: -16px;
+  width: 52px;
+  height: 40px;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2076%2058'%3E%3Cg%20transform='rotate%287%2052%2030%29'%3E%3Crect%20x='38'%20y='6'%20width='30'%20height='36'%20fill='%23fff'%20stroke='%23fff'%20stroke-width='3'%20stroke-dasharray='3%202.2'/%3E%3Crect%20x='42'%20y='10'%20width='22'%20height='28'%20fill='%23f7d56b'%20stroke='%23b4741f'%20stroke-width='1'/%3E%3Ccircle%20cx='53'%20cy='22'%20r='6'%20fill='%23e0573b'/%3E%3Cpath%20d='M42%2033H64V38H42Z'%20fill='%23b4741f'/%3E%3Ctext%20x='53'%20y='36.5'%20font-size='4.2'%20text-anchor='middle'%20fill='%23fff'%20font-family='serif'%3E1ST%3C/text%3E%3C/g%3E%3Cg%20transform='translate%2815%20-3%29%20rotate%28-9%2024%2036%29'%3E%3Crect%20x='6'%20y='14'%20width='32'%20height='38'%20fill='%23fff'%20stroke='%23fff'%20stroke-width='3'%20stroke-dasharray='3%202.2'/%3E%3Crect%20x='10'%20y='18'%20width='24'%20height='30'%20fill='%23bfe3f7'%20stroke='%232f6fa8'%20stroke-width='1'/%3E%3Cpath%20d='M10%2040Q22%2030%2034%2038V48H10Z'%20fill='%236bb26b'/%3E%3Cpath%20d='M16%2028L28%2024L24%2028L28%2031Z'%20fill='%23fff'%20stroke='%232f6fa8'%20stroke-width='.8'/%3E%3Ctext%20x='22'%20y='46'%20font-size='5'%20text-anchor='middle'%20fill='%232f4a6b'%20font-family='serif'%3EAIR%3C/text%3E%3C/g%3E%3Cg%20fill='none'%20stroke='%235b3a2a'%20stroke-opacity='.65'%20stroke-width='1'%3E%3Ccircle%20cx='46'%20cy='30'%20r='9'/%3E%3Cpath%20d='M34%2028Q40%2025%2046%2028T58%2028M34%2033Q40%2030%2046%2033T58%2033'/%3E%3C/g%3E%3C/svg%3E")
+    center / contain no-repeat;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.3));
+}
+.frame.frame-sample[data-frame="flight"]::after {
+  left: -9px;
+  bottom: -9px;
+  width: 30px;
+  height: 23px;
+}
+/* The plane and the palm tree are cut-out paper stickers: a white edge all round and a soft shadow. */
+.frame:is([data-frame="flight"], [data-frame="vacation"])::before {
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff)
+    drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)
+    drop-shadow(0 2px 2.5px rgb(0 0 0 / 0.35));
+  transform: rotate(8deg);
+}
+.frame.frame-sample:is([data-frame="flight"], [data-frame="vacation"])::before {
+  filter: drop-shadow(0.8px 0 0 #fff) drop-shadow(-0.8px 0 0 #fff)
+    drop-shadow(0 0.8px 0 #fff) drop-shadow(0 -0.8px 0 #fff)
+    drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
+}
+.frame[data-frame="vacation"]::before {
+  /* two palm trees on the top right corner */
+  top: -14px;
+  right: -7px;
+  left: auto;
+  bottom: auto;
+  width: 31px;
+  height: 59px;
+  background: url(/stickers/vacation.svg) center / contain no-repeat;
+  filter: drop-shadow(1px 0 0 #262420) drop-shadow(-1px 0 0 #262420) drop-shadow(0 1px 0 #262420) drop-shadow(0 -1px 0 #262420) drop-shadow(0 2px 2.5px rgb(0 0 0 / 0.3));
+  transform: rotate(-12deg);
+}
+.frame.frame-sample[data-frame="vacation"]::before {
+  width: 11px;
+  height: 20px;
+  top: -6px;
+  right: -3px;
+}
+.frame[data-frame="butterfly"]::after {
+  /* an old-fashioned corner ornament: roses, buds and leaves in ink and soft color, hugging the bottom left corner */
+  right: auto;
+  left: -6px;
+  bottom: -9px;
+  width: 104px;
+  height: 86px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 108'%3E%3Cg fill='none' stroke='%234a3322' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M30 88C52 94 72 92 100 88'/%3E%3Cpath d='M17 70C9 54 12 36 19 20'/%3E%3C/g%3E%3Cg transform='translate(44 91) rotate(14)'%3E%3Cpath d='M0 0C5.5 -8.5 16.5 -8.5 22 0C16.5 8.5 5.5 8.5 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L20.9 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M6.2 0L8.8 -4.5M6.2 0L8.8 4.5'/%3E%3Cpath d='M11.0 0L13.6 -4.5M11.0 0L13.6 4.5'/%3E%3Cpath d='M15.8 0L18.5 -4.5M15.8 0L18.5 4.5'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(60 86) rotate(-24)'%3E%3Cpath d='M0 0C5.0 -7.8 15.0 -7.8 20 0C15.0 7.8 5.0 7.8 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L19.0 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M5.6 0L8.0 -4.2M5.6 0L8.0 4.2'/%3E%3Cpath d='M10.0 0L12.4 -4.2M10.0 0L12.4 4.2'/%3E%3Cpath d='M14.4 0L16.8 -4.2M14.4 0L16.8 4.2'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(78 92) rotate(16)'%3E%3Cpath d='M0 0C5.0 -7.8 15.0 -7.8 20 0C15.0 7.8 5.0 7.8 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L19.0 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M5.6 0L8.0 -4.2M5.6 0L8.0 4.2'/%3E%3Cpath d='M10.0 0L12.4 -4.2M10.0 0L12.4 4.2'/%3E%3Cpath d='M14.4 0L16.8 -4.2M14.4 0L16.8 4.2'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(94 86) rotate(-18)'%3E%3Cpath d='M0 0C4.5 -7.2 13.5 -7.2 18 0C13.5 7.2 4.5 7.2 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L17.1 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M5.0 0L7.2 -3.8M5.0 0L7.2 3.8'/%3E%3Cpath d='M9.0 0L11.2 -3.8M9.0 0L11.2 3.8'/%3E%3Cpath d='M13.0 0L15.1 -3.8M13.0 0L15.1 3.8'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(11 60) rotate(-128)'%3E%3Cpath d='M0 0C5.0 -7.8 15.0 -7.8 20 0C15.0 7.8 5.0 7.8 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L19.0 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M5.6 0L8.0 -4.2M5.6 0L8.0 4.2'/%3E%3Cpath d='M10.0 0L12.4 -4.2M10.0 0L12.4 4.2'/%3E%3Cpath d='M14.4 0L16.8 -4.2M14.4 0L16.8 4.2'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(14 44) rotate(-52)'%3E%3Cpath d='M0 0C4.5 -7.2 13.5 -7.2 18 0C13.5 7.2 4.5 7.2 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L17.1 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M5.0 0L7.2 -3.8M5.0 0L7.2 3.8'/%3E%3Cpath d='M9.0 0L11.2 -3.8M9.0 0L11.2 3.8'/%3E%3Cpath d='M13.0 0L15.1 -3.8M13.0 0L15.1 3.8'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(11 30) rotate(-130)'%3E%3Cpath d='M0 0C4.0 -6.5 12.0 -6.5 16 0C12.0 6.5 4.0 6.5 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L15.2 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M4.5 0L6.4 -3.5M4.5 0L6.4 3.5'/%3E%3Cpath d='M8.0 0L9.9 -3.5M8.0 0L9.9 3.5'/%3E%3Cpath d='M11.5 0L13.4 -3.5M11.5 0L13.4 3.5'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(112 89) rotate(90)'%3E%3Cpath d='M0 0C-7 -4 -6 -13 0 -17C6 -13 7 -4 0 0Z' fill='%23d96a7f' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 -17C-2 -11 -2 -6 0 0M0 -17C2 -11 2 -6 0 0' fill='none' stroke='%234a3322' stroke-width='.6'/%3E%3Cpath d='M-6 -3C-10 -9 -5 -11 0 -6M6 -3C10 -9 5 -11 0 -6' fill='%239dbb84' stroke='%234a3322' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(20 19) rotate(0)'%3E%3Cpath d='M0 0C-7 -4 -6 -13 0 -17C6 -13 7 -4 0 0Z' fill='%23e8a0b0' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 -17C-2 -11 -2 -6 0 0M0 -17C2 -11 2 -6 0 0' fill='none' stroke='%234a3322' stroke-width='.6'/%3E%3Cpath d='M-6 -3C-10 -9 -5 -11 0 -6M6 -3C10 -9 5 -11 0 -6' fill='%239dbb84' stroke='%234a3322' stroke-width='.8'/%3E%3C/g%3E%3Cpath transform='translate(120 98) rotate(10) scale(0.9)' d='M0 0C8 -2 14 -9 9 -14C5 -17 0 -13 3 -9C5 -7 8 -9 7 -11' fill='none' stroke='%234a3322' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath transform='translate(8 16) rotate(-30) scale(0.9)' d='M0 0C8 -2 14 -9 9 -14C5 -17 0 -13 3 -9C5 -7 8 -9 7 -11' fill='none' stroke='%234a3322' stroke-width='1.2' stroke-linecap='round'/%3E%3Cg transform='translate(70 98)'%3E%3Cg fill='%23a9c8ec' stroke='%234a3322' stroke-width='.6'%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(0)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(72)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(144)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(216)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='1.1' fill='%23f2c04a'/%3E%3C/g%3E%3Cg transform='translate(6 50)'%3E%3Cg fill='%23a9c8ec' stroke='%234a3322' stroke-width='.6'%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(0)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(72)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(144)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(216)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='1.1' fill='%23f2c04a'/%3E%3C/g%3E%3Cg transform='translate(34 104)'%3E%3Cg fill='%23a9c8ec' stroke='%234a3322' stroke-width='.6'%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(0)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(72)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(144)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(216)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='1.1' fill='%23f2c04a'/%3E%3C/g%3E%3Cg transform='translate(20 86)'%3E%3Cg fill='%23e49aa8' stroke='%234a3322' stroke-width='.9'%3E%3Ccircle cx='0.0' cy='-11.8' r='9.5'/%3E%3Ccircle cx='10.2' cy='-5.9' r='9.5'/%3E%3Ccircle cx='10.2' cy='5.9' r='9.5'/%3E%3Ccircle cx='0.0' cy='11.8' r='9.5'/%3E%3Ccircle cx='-10.2' cy='5.9' r='9.5'/%3E%3Ccircle cx='-10.2' cy='-5.9' r='9.5'/%3E%3C/g%3E%3Ccircle r='11.8' fill='%23d1566d' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 -1.2C2.4 -4.8 7.1 -2.4 5.9 2.4C4.8 8.3 -3.6 8.3 -7.1 2.4C-9.5 -4.8 -2.4 -10.7 4.8 -9.5' fill='none' stroke='%234a3322' stroke-width='1.1' stroke-linecap='round'/%3E%3Ccircle r='3.8' fill='%23f3c9d0' stroke='%234a3322' stroke-width='.7'/%3E%3Cpath d='M-10.5 -1.9q3.8 9.5 10.5 13.3M5.7 -10.5q9.5 3.8 10.5 9.5' fill='none' stroke='%234a3322' stroke-width='.6' opacity='.7'/%3E%3C/g%3E%3Cg fill='%234a3322'%3E%3Ccircle cx='40' cy='76' r='.9'/%3E%3Ccircle cx='47' cy='73' r='.9'/%3E%3Ccircle cx='28' cy='66' r='.9'/%3E%3Ccircle cx='34' cy='70' r='.9'/%3E%3C/g%3E%3C/svg%3E")
+    left bottom / 104px 86px no-repeat;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.15));
+}
+.frame.frame-sample[data-frame="butterfly"]::after {
+  width: 34px;
+  height: 28px;
+  left: -5px;
+  bottom: -5px;
+  background-size: 34px 28px;
+}
+@media (max-width: 1023px) {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-frame="flight"]::after {
+    /* the stamps next to the plane */
+    left: 48px;
+    bottom: 2px;
+  }
+  /* the butterfly itself goes beside the corner ornament */
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-frame="butterfly"]::before {
+    left: 12px;
+    bottom: 18px;
+  }
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-frame="vacation"]::before {
+    top: auto;
+    right: auto;
+    bottom: 5px;
+    left: 8px;
+    width: 30px;
+    height: 58px;
+  }
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-frame="butterfly"]::after {
+    bottom: -4px;
+    left: -10px;
+    width: 104px;
+    height: 86px;
+    background-size: 104px 86px;
+  }
+}
+.frame[data-frame="pushpin"]::before {
+  width: 24px;
+  height: 34px;
+  top: -12px;
+  right: 30px;
+  transform: rotate(14deg);
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25));
+}
+.frame[data-frame="binder"]::before {
+  width: 36px;
+  height: 40px;
+  top: -15px;
+  right: 20px;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
+}
+.frame[data-frame="stitched"] {
+  inset: -6px;
+  border: 2px dashed color-mix(in oklab, #d9534f 50%, var(--line));
+  border-radius: 10px;
+}
+.frame[data-frame="stamp"] {
+  inset: -10px;
+  border: 8px solid #fffdf6;
+  outline: 3px dotted var(--line);
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+.frame[data-frame="rainbow"] {
+  inset: -6px;
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background: linear-gradient(
+      135deg,
+      #e8505b,
+      #f59a3d,
+      #f2d04a,
+      #5fb35f,
+      #4a90d9,
+      #9a6fd0
+    )
+    border-box;
+  -webkit-mask:
+    linear-gradient(#000 0 0) padding-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) padding-box exclude,
+    linear-gradient(#000 0 0);
+}
+.frame[data-frame="polaroid"] {
+  inset: -10px -10px -24px;
+  border: 10px solid #fffdf6;
+  border-bottom-width: 24px;
+  border-radius: 2px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+}
+.frame.frame-sample[data-frame="stitched"] {
+  border-width: 1.5px;
+  border-radius: 4px;
+}
+.frame.frame-sample[data-frame="stamp"] {
+  border-width: 3px;
+  outline-width: 1.5px;
+}
+.frame.frame-sample[data-frame="rainbow"] {
+  border-width: 2px;
+}
+.frame.frame-sample[data-frame="polaroid"] {
+  inset: -3px -3px -8px !important;
+  border-width: 3px;
+  border-bottom-width: 8px;
+}
+.frame.frame-sample[data-frame="pushpin"]::before {
+  width: 12px;
+  height: 17px;
+  top: -9px;
+  right: 6px;
+}
+.frame.frame-sample[data-frame="binder"]::before {
+  width: 18px;
+  height: 20px;
+  top: -11px;
+  right: 4px;
+}
+@media (max-width: 1023px) {
+  /* On the open todo the frame is just inside the edges, so these borders are thinner there. */
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame:is([data-frame="stamp"], [data-frame="polaroid"]) {
+    inset: 0;
+    border-width: 5px;
+    outline: 0;
+  }
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-frame="polaroid"] {
+    border-bottom-width: 12px;
+  }
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame:is([data-frame="stitched"], [data-frame="rainbow"]) {
+    inset: 3px;
   }
 }
 

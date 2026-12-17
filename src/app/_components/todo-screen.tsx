@@ -10,7 +10,7 @@ import { Attachments } from "./attachments";
 import { Subtasks } from "./subtasks";
 import { hasUnsaved } from "./unsaved";
 import { deleteTodo, leaveTodo, setFrame, setLook, setSize, setPinned, setStatus, updateTodo } from "../actions";
-import { SIZES, paperMarks, COLORS, PAPERS } from "@/lib/todos/notes";
+import { SIZES, COLORS, PAPERS } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
 import { statusLabels, type Profiles, type Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
@@ -29,8 +29,7 @@ import { TodoForm } from "./todo-form";
 import { Icon } from "./icon";
 
 // Narrower than it is tall, so all ten choices and the delete button share a line on a phone.
-const swatch = "flex size-11 rounded-full items-center justify-center motion-safe:transition hover:scale-110 active:scale-95 disabled:opacity-50";
-// The real paper patterns are too fine to read at swatch size, so each gets a drawing of itself.
+const swatch = "flex size-9 rounded-full items-center justify-center motion-safe:transition hover:scale-110 active:scale-95 disabled:opacity-50";
 
 /**
  * Remounted to put its forms away when it is opened again after being closed. Not while it is
@@ -307,38 +306,36 @@ function OpenTodo({
                 <button type="button" popoverTarget={`style-${todo.id}`} className={`${iconButton} ml-auto`} aria-label="Style" data-tooltip="Style">
                   <Icon e="🎨" />
                 </button>
-                <div id={`style-${todo.id}`} popover="auto" data-testid="style" className="style-menu note paper p-2">
+                <div id={`style-${todo.id}`} popover="auto" data-testid="style" className="style-menu note paper min-w-[19rem] p-2">
                   {owner && !parent && (
                     <>
                       <div role="group" aria-label="Color" className="flex">
                         {COLORS.map((c) => (
                           <button key={c} type="button" className={swatch} disabled={pending} aria-label={c} aria-pressed={c === todo.color} data-tooltip={c} onClick={() => run(() => setLook(todo.id, { color: c }))}>
-                            <span aria-hidden data-color={c} className={`m-auto block size-7 rounded-[50%_45%_55%_48%] border border-foreground/30 bg-[var(--note)] ${c === todo.color ? "ring-2 ring-foreground" : ""}`} />
+                            <span aria-hidden data-color={c} className={`m-auto block size-6 rounded-[50%_45%_55%_48%] border border-foreground/30 bg-[var(--note)] ${c === todo.color ? "ring-2 ring-foreground" : ""}`} />
                           </button>
                         ))}
                       </div>
-                      <div role="group" aria-label="Paper" className="flex">
+                      <div role="group" aria-label="Paper" className="mt-2 grid grid-cols-8">
                         {PAPERS.map((p) => (
                           <button key={p} type="button" className={swatch} disabled={pending} aria-label={p} aria-pressed={p === todo.paper} data-tooltip={p} onClick={() => run(() => setLook(todo.id, { paper: p }))}>
-                            <svg aria-hidden viewBox="0 0 22 22" className={`m-auto size-7 rounded-[4px] border border-foreground/30 ${p === todo.paper ? "ring-2 ring-foreground" : ""}`} fill="none" stroke="currentColor" strokeWidth={p === "dotted" ? 2 : 1} strokeLinecap="round">
-                              <path d={paperMarks[p]} />
-                            </svg>
+                            <span aria-hidden data-color={todo.color} data-paper={p} className={`m-auto block size-7 rounded-[5px] border border-foreground/30 bg-[var(--note)] ${p === todo.paper ? "ring-2 ring-foreground" : ""}`} />
                           </button>
                         ))}
                       </div>
                       <div className="my-1 border-t border-dashed border-current/20" />
                     </>
                   )}
-                  <div role="group" aria-label="Size" className="flex">
+                  <div role="group" aria-label="Size" className="mt-2 flex">
                     {([SIZES[0], null, SIZES[1]] as const).map((z) => (
                       <button key={z ?? "normal"} type="button" className={swatch} disabled={pending} aria-label={z ?? "normal"} aria-pressed={z === todo.size} data-tooltip={z ?? "normal"} onClick={() => run(() => setSize(todo.id, z))}>
-                        <span aria-hidden className={`m-auto flex size-7 items-center justify-center rounded-[4px] ${z === todo.size ? "ring-2 ring-foreground" : ""}`}>
+                        <span aria-hidden className={`m-auto flex size-6 items-center justify-center rounded-[4px] ${z === todo.size ? "ring-2 ring-foreground" : ""}`}>
                           <span data-color={todo.color} className={`block bg-[var(--note)] shadow-[0_0_0_1px_rgb(0_0_0/0.25)] ${z === "small" ? "h-2.5 w-3.5" : z === "large" ? "h-[18px] w-6" : "h-3.5 w-[18px]"}`} />
                         </span>
                       </button>
                     ))}
                   </div>
-                  <FramePicker value={todo.frame} color={todo.color} disabled={pending} onPick={(f) => run(() => setFrame(todo.id, f))} />
+                  <FramePicker value={todo.frame} color={todo.color} disabled={pending} className="mt-2" onPick={(f) => run(() => setFrame(todo.id, f))} />
                 </div>
               </>
             )}

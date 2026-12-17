@@ -4,7 +4,7 @@ import { Footer } from "../_components/footer";
 import { GoogleButton } from "./google-button";
 
 const notes = [
-  { color: "yellow", paper: "lined", tilt: "-rotate-2", title: "Stick it up", text: "Write down what needs doing, on a note you pick the color of." },
+  { color: "yellow", paper: "hstripes", tilt: "-rotate-2", title: "Stick it up", text: "Write down what needs doing, on a note you pick the color of." },
   { color: "pink", paper: "plain", tilt: "rotate-2", title: "Do it together", text: "Invite people by email or with a link. You all see the same note, live." },
   { color: "blue", paper: "grid", tilt: "-rotate-1", title: "Know when it's done", text: "See who's on it, who started, and get told when someone finishes." },
 ];

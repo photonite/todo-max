@@ -58,7 +58,7 @@ update public.todos set title = 'the trip', due_date = '2030-03-01' where id = p
 select is(pg_temp.fresh(), 'renamed:Alice,due_date:Alice', 'two fields in one save are two entries');
 update public.todos set title = 'the trip' where id = pg_temp.t();
 select is(pg_temp.fresh(), 'none', 'a save that changes nothing logs nothing');
-update public.todos set color = 'pink', paper = 'grid' where id = pg_temp.t();
+update public.todos set color = 'pink', paper = 'checks' where id = pg_temp.t();
 select is(pg_temp.fresh(), 'none', 'color and paper are not logged');
 insert into public.todo_pins (user_id, todo_id) values (pg_temp.uid('c1'), pg_temp.t());
 select is(pg_temp.fresh(), 'none', 'pinning is not logged');

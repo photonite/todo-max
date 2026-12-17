@@ -55,11 +55,26 @@ select throws_ok($$ update public.todos set paper = 'papyrus' where id = pg_temp
 insert into public.todo_members (todo_id, user_id) values (pg_temp.t(), pg_temp.uid('b2')), (pg_temp.t(), pg_temp.uid('b3'));
 select pg_temp.fresh('accepted');
 select pg_temp.act_as('b1');
-update public.todos set color = 'blue', paper = 'lined' where id = pg_temp.t();
-select is((select color || ' ' || paper from public.todos where id = pg_temp.t()), 'blue lined', 'the owner changes color and paper');
+update public.todos set color = 'blue', paper = 'hstripes' where id = pg_temp.t();
+select is((select color || ' ' || paper from public.todos where id = pg_temp.t()), 'blue hstripes', 'the owner changes color and paper');
+update public.todos set paper = 'kraft' where id = pg_temp.t();
+select is((select paper from public.todos where id = pg_temp.t()), 'kraft', 'kraft paper is allowed');
+update public.todos set paper = 'crumpled' where id = pg_temp.t();
+select is((select paper from public.todos where id = pg_temp.t()), 'crumpled', 'crumpled paper is allowed');
+update public.todos set paper = 'vstripes' where id = pg_temp.t();
+select is((select paper from public.todos where id = pg_temp.t()), 'vstripes', 'vertical stripes are allowed');
+update public.todos set paper = 'checks' where id = pg_temp.t();
+select is((select paper from public.todos where id = pg_temp.t()), 'checks', 'checked paper is allowed');
+update public.todos set paper = 'polka' where id = pg_temp.t();
+select is((select paper from public.todos where id = pg_temp.t()), 'polka', 'polka dots are allowed');
+update public.todos set paper = 'clouds' where id = pg_temp.t();
+select is((select paper from public.todos where id = pg_temp.t()), 'clouds', 'the newest papers are allowed');
+select throws_ok($$ update public.todos set paper = 'torn' where id = pg_temp.t() $$, '23514', null, 'the retired torn paper is gone');
+select throws_ok($$ update public.todos set paper = 'lined' where id = pg_temp.t() $$, '23514', null, 'the retired papers are gone');
+update public.todos set paper = 'hstripes' where id = pg_temp.t();
 select is(pg_temp.notes(), 'none', 'changing the look notifies nobody');
 select pg_temp.act_as('b2');
-select throws_ok($$ update public.todos set color = 'pink', paper = 'grid' where id = pg_temp.t() $$, '42501', null, 'a member cannot change them');
+select throws_ok($$ update public.todos set color = 'pink', paper = 'checks' where id = pg_temp.t() $$, '42501', null, 'a member cannot change them');
 
 -- Photos
 select pg_temp.act_system();

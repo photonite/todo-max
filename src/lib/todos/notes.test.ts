@@ -15,7 +15,8 @@ describe("tilt", () => {
 
 describe("contrast", () => {
   const css = readFileSync("src/app/globals.css", "utf8");
-  const dark = css.slice(css.indexOf(':root[data-theme="dark"] {'));
+  const from = css.indexOf(':root[data-theme="dark"] {');
+  const dark = css.slice(from, css.indexOf("\n}", from));
   // Paper colors are plain values, overridden for dark. Ink is the same in both. The rest are light-dark().
   const token = (name: string, mode: 0 | 1, onPaper = false) => {
     const pair = css.match(new RegExp(`--${name}: light-dark\\((#[0-9a-f]{6}), (#[0-9a-f]{6})\\)`));
