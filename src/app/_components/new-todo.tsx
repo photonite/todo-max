@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { createTodo } from "../actions";
+import { useTranslations } from "next-intl";
 import { randomColor, type Color } from "@/lib/todos/notes";
 import { Sheet, useSheet } from "./sheet";
 import { clearFilters } from "./filters";
@@ -24,6 +25,7 @@ const sheet = "note absolute inset-0";
 
 /** A pad of sticky notes. Taking the top one starts a new todo. */
 export function NewTodo() {
+  const t = useTranslations("newTodo");
   const [open, setOpen] = useSheet();
   const [tearing, setTearing] = useState<Color | null>(null);
   const color = useSyncExternalStore(subscribe, current, () => "yellow" as Color);
@@ -42,8 +44,8 @@ export function NewTodo() {
           setTearing(color);
           setOpen(true);
         }}
-        aria-label="New todo"
-        data-tooltip="New todo"
+        aria-label={t("label")}
+        data-tooltip={t("label")}
         className="group relative flex h-12 w-12 shrink-0 -rotate-3 items-center justify-center text-[#262420] active:scale-95"
       >
         <span aria-hidden className="absolute inset-1">
@@ -56,8 +58,8 @@ export function NewTodo() {
         </span>
       </button>
       {open && (
-        <Sheet title="New todo" bare onClose={close}>
-          <TodoForm action={createTodo} initial={{ title: "", description: "", dueDate: "", color }} submitLabel="Stick it" onSaved={saved} onCancel={close} />
+        <Sheet title={t("label")} bare onClose={close}>
+          <TodoForm action={createTodo} initial={{ title: "", description: "", dueDate: "", color }} submitLabel={t("submit")} onSaved={saved} onCancel={close} />
         </Sheet>
       )}
     </>

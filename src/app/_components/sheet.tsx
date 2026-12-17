@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { iconButton } from "./buttons";
 
 import { useLayoutEffect, useRef, useState } from "react";
@@ -24,6 +25,7 @@ export function Sheet({
   bare?: boolean;
   children: React.ReactNode;
 }) {
+  const t = useTranslations("sheet");
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current;
@@ -51,13 +53,13 @@ export function Sheet({
         <div className="relative px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {children}
           {/* After the content, so it isn't the first thing focused. */}
-          <button type="button" onClick={onClose} aria-label="Close" data-tooltip="Close" className={`${iconButton} !absolute top-7 right-7 !text-base text-[#262420]`}>✕</button>
+          <button type="button" onClick={onClose} aria-label={t("close")} data-tooltip={t("close")} className={`${iconButton} !absolute top-7 end-7 !text-base text-[#262420]`}>✕</button>
         </div>
       ) : (
       <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" data-tooltip="Close" className={`${iconButton} -mr-2 !text-base`}>✕</button>
+          <button type="button" onClick={onClose} aria-label={t("close")} data-tooltip={t("close")} className={`${iconButton} -me-2 !text-base`}>✕</button>
         </div>
         {children}
       </div>

@@ -33,9 +33,9 @@ export function moveNote(ids: string[], pinned: ReadonlySet<string>, id: string,
   return [...moved.filter((x) => pinned.has(x)), ...moved.filter((x) => !pinned.has(x))];
 }
 
-export function formatDueDate(value: string): string {
+export function formatDueDate(value: string, tag = "en-US"): string {
   // A due date is a calendar day: format in UTC so it never shifts with the timezone.
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(tag, {
     month: "short",
     day: "numeric",
     year: "numeric",

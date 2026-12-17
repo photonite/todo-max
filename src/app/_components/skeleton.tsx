@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useContext, useLayoutEffect, useState } from "react";
 import { CloseTo } from "./close-todo";
@@ -54,11 +55,12 @@ const circle = "skeleton-bar size-10 shrink-0 rounded-full bg-foreground/10";
 
 /** Shown while the board loads: the real bar with its controls dimmed, and a few blank notes. */
 export function BoardSkeleton() {
+  const t = useTranslations("loading");
   return (
-    <div role="status" aria-busy="true" aria-label="Loading your todos" data-testid="board-skeleton">
+    <div role="status" aria-busy="true" aria-label={t("board")} data-testid="board-skeleton">
       <BoardBar>
         <span aria-hidden className="skeleton-late block h-10 w-28 rounded-[3px] bg-foreground/10 sm:w-40" />
-        <div aria-hidden className="skeleton-late ml-auto flex items-center gap-1">
+        <div aria-hidden className="skeleton-late ms-auto flex items-center gap-1">
           <span className={circle} />
           <span className={circle} />
           <span className={circle} />
@@ -81,6 +83,8 @@ export function known(path: string): Seed | null {
 
 /** Shown while an open todo loads. The way back works straight away. */
 export function TodoSkeleton() {
+  const t = useTranslations("loading");
+  const todo = useTranslations("todo");
   const path = usePathname();
   const [seen] = useState(() => known(path));
   const fromBoard = useSearchParams().get("from") === "board";
@@ -96,30 +100,30 @@ export function TodoSkeleton() {
   const done = seen?.status === "done";
   const inert = "pointer-events-none flex size-11 shrink-0 items-center justify-center opacity-60";
   return (
-    <div role="status" aria-busy="true" aria-label="Loading the todo" data-testid="todo-skeleton" className="contents">
+    <div role="status" aria-busy="true" aria-label={t("todo")} data-testid="todo-skeleton" className="contents">
       {/* The same rows as the loaded note, so what is already known stays put and only the rest arrives. */}
       {seen?.parent && (up ? (
-        <Link href={`/t/${seen.parent.id}`} scroll={false} onClick={() => { document.documentElement.dataset.nav = "up"; }} aria-label={`Back to ${seen.parent.title}`} className="-mx-1 -mb-6 mt-2 flex min-h-10 max-w-full items-center gap-1.5 self-start rounded-full py-1 pr-3 pl-2 text-sm note-muted motion-safe:transition hover:bg-foreground/[0.08]">
-          <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4 4 9l5 5" /><path d="M4 9h10a6 6 0 0 1 6 6v5" /></svg>
-          <span className="min-w-0 truncate"><Rich text={seen.parent.title} /></span>
+        <Link href={`/t/${seen.parent.id}`} scroll={false} onClick={() => { document.documentElement.dataset.nav = "up"; }} aria-label={`Back to ${seen.parent.title}`} className="-mx-1 -mb-6 mt-2 flex min-h-10 max-w-full items-center gap-1.5 self-start rounded-full py-1 pe-3 ps-2 text-sm note-muted motion-safe:transition hover:bg-foreground/[0.08]">
+          <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4 4 9l5 5" /><path d="M4 9h10a6 6 0 0 1 6 6v5" /></svg>
+          <span dir="auto" className="min-w-0 truncate"><Rich text={seen.parent.title} /></span>
         </Link>
       ) : (
         <p className="-mb-7 flex min-h-9 max-w-full items-center gap-1.5 self-start pt-2 text-sm note-muted">
           <span className="shrink-0">in</span>
-          <span className="min-w-0 truncate"><Rich text={seen.parent.title} /></span>
+          <span dir="auto" className="min-w-0 truncate"><Rich text={seen.parent.title} /></span>
         </p>
       ))}
       <div className="-mx-2 flex items-start gap-1 pt-2">
         {!up && (
-          <Link href="/" scroll={false} className={iconButton} aria-label="Back to your todos" data-tooltip="Back">
-            <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
+          <Link href="/" scroll={false} className={iconButton} aria-label={todo("backAll")} data-tooltip={todo("back")}>
+            <svg aria-hidden viewBox="0 0 24 24" className="size-6 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
           </Link>
         )}
         <span className={inert} aria-hidden>
           {seen ? <Checkbox size={30} checked={done} disabled readOnly tabIndex={-1} /> : <span className={`${dim} size-[30px]`} />}
         </span>
         {seen ? (
-          <h2 data-testid="todo-skeleton-title" className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${done ? "line-through decoration-2" : ""}`}><Rich text={seen.title} /></h2>
+          <h2 dir="auto" data-testid="todo-skeleton-title" className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${done ? "line-through decoration-2" : ""}`}><Rich text={seen.title} /></h2>
         ) : (
           <span aria-hidden className="min-w-0 flex-1 py-3.5"><span className={`${bar} h-5`} style={{ width: "60%" }} /></span>
         )}
@@ -133,7 +137,7 @@ export function TodoSkeleton() {
         seen.description && (
           <div className="-mt-3 flex items-start gap-3">
             <span aria-hidden className="mt-2.5 flex shrink-0"><Avatar name={seen.owner.name} url={seen.owner.avatar} /></span>
-            <p data-testid="todo-skeleton-description" className="min-w-0 flex-1 pt-2 text-xl leading-8 break-words whitespace-pre-wrap"><Rich text={seen.description} /></p>
+            <p dir="auto" data-testid="todo-skeleton-description" className="min-w-0 flex-1 pt-2 text-xl leading-8 break-words whitespace-pre-wrap"><Rich text={seen.description} /></p>
           </div>
         )
       ) : (
@@ -142,12 +146,12 @@ export function TodoSkeleton() {
       <div className="-mt-4 flex items-center justify-between gap-3">
         <p className="note-muted text-sm">{seen?.due && <DueDate date={seen.due} status={seen.status} />}</p>
         {seen && (
-          <ul aria-hidden className="flex min-w-0 flex-wrap justify-end pl-4">
+          <ul aria-hidden className="flex min-w-0 flex-wrap justify-end ps-4">
             {seen.people.map((p) => (
-              <li key={p.id} className="-ml-4">
+              <li key={p.id} className="-ms-4">
                 <span className="relative flex h-11 w-9 items-center justify-center">
                   <span className="flex rounded-full ring-2 ring-[var(--note)]"><Avatar name={p.name} url={p.avatar} /></span>
-                  {seen.assignees.includes(p.id) && <Icon e="🎯" className="!absolute right-0 bottom-0.5 text-xs leading-none" />}
+                  {seen.assignees.includes(p.id) && <Icon e="🎯" className="!absolute end-0 bottom-0.5 text-xs leading-none" />}
                 </span>
               </li>
             ))}
@@ -160,7 +164,7 @@ export function TodoSkeleton() {
             <li key={i} className="flex items-center gap-1 text-sm">
               <span className="slip flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-1">
                 <AttachmentMark url={a.url} />
-                <span className="min-w-0 break-words"><Rich text={a.name} /></span>
+                <span dir="auto" className="min-w-0 break-words"><Rich text={a.name} /></span>
               </span>
             </li>
           ))}
@@ -177,7 +181,7 @@ export function TodoSkeleton() {
                   <div className="flex items-start">
                     <span className="flex size-11 shrink-0 items-center justify-center"><Checkbox size={24} checked={ticked} disabled readOnly tabIndex={-1} /></span>
                     <span className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-1 py-1">
-                      <span className={`min-w-0 flex-1 basis-24 font-hand text-lg leading-6 break-words ${ticked ? "line-through decoration-2" : ""}`}><Rich text={t.title} /></span>
+                      <span dir="auto" className={`min-w-0 flex-1 basis-24 font-hand text-lg leading-6 break-words ${ticked ? "line-through decoration-2" : ""}`}><Rich text={t.title} /></span>
                       {t.status === "in_progress" && <span className="shrink-0 text-base"><Icon e="✍️" /></span>}
                       <Count subtasks={t.count} />
                       {t.due && <span className="note-muted shrink-0 text-xs whitespace-nowrap"><DueDate date={t.due} status={t.status} compact /></span>}
@@ -200,8 +204,9 @@ export function TodoSkeleton() {
 
 /** Shown while an invitation loads. */
 export function InviteSkeleton() {
+  const t = useTranslations("loading");
   return (
-    <div role="status" aria-busy="true" aria-label="Loading the invitation" data-testid="invite-skeleton" className="skeleton-late">
+    <div role="status" aria-busy="true" aria-label={t("invite")} data-testid="invite-skeleton" className="skeleton-late">
       <div aria-hidden data-color="yellow" className="note mx-auto flex w-full flex-col gap-3 p-6">
         <span className="skeleton-bar mx-auto block h-5 rounded-full bg-foreground/25" style={{ width: "60%" }} />
         <span className="skeleton-bar mx-auto block h-3 rounded-full bg-foreground/15" style={{ width: "85%" }} />

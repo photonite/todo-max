@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { describeNotification, type NotificationKind } from "./copy";
 import { renderEmail } from "./email";
+import { translatorFor } from "@/i18n/translate";
 
 const kinds: [NotificationKind, string][] = [
   ["accepted", "Sam joined “book the flights”"],
@@ -18,7 +19,7 @@ const kinds: [NotificationKind, string][] = [
 ];
 
 test.each(kinds)("copy for %s", (kind, expected) => {
-  expect(describeNotification({ kind, actor_name: "Sam", todo_title: "book the flights" })).toBe(expected);
+  expect(describeNotification({ kind, actor_name: "Sam", todo_title: "book the flights" }, translatorFor("en", "notifications"))).toBe(expected);
 });
 
 describe.each(["invite_declined", "done_by_recipient", "reopened_by_owner", "done_by_owner", "assigned"] as const)("email for %s", (kind) => {

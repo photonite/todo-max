@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { removeSuggestion } from "../actions";
 import { AccessError, connect, hasAccess, searchContacts, type Contact } from "@/lib/google-contacts/client";
 import { mergeSuggestions, type Suggestion } from "@/lib/sharing/suggestions";
@@ -12,11 +13,11 @@ type Item =
   | { kind: "contact"; contact: Contact }
   | { kind: "connect" };
 
-const connectErrors: Record<AccessError["reason"], string | null> = {
+const connectErrors: Record<AccessError["reason"], "blocked" | "failed" | null> = {
   declined: null,
   expired: null,
-  blocked: "Your browser blocked the Google window. Try the search again.",
-  failed: "Couldn't reach Google. You can still type the address.",
+  blocked: "blocked",
+  failed: "failed",
 };
 
 export function EmailCombobox({
@@ -25,8 +26,8 @@ export function EmailCombobox({
   onPick,
   suggestions,
   user,
-  label = "Email address",
-  placeholder = "Their Google email",
+  label,
+  placeholder,
   readOnly = false,
   className = "h-10 w-full rounded-lg border border-foreground/20 bg-transparent px-3 text-sm",
 }: {
@@ -42,6 +43,7 @@ export function EmailCombobox({
   /** The signed-in user's address. */
   user: string;
 }) {
+  const t = useTranslations("combobox");
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const pressing = useRef(false);
@@ -111,7 +113,7 @@ export function EmailCombobox({
   const items: Item[] = offer ? [...matches, { kind: "connect" }] : matches;
   let message = error;
   if (!message && done && !matches.length && !complete)
-    message = done.failed ? "Couldn't search your contacts. You can still type the address." : done.contacts.length ? null : "No contacts match. You can still invite this address.";
+    message = done.failed ? t("searchFailed") : done.contacts.length ? null : t("noMatch");
 
   const expanded = open && items.length > 0;
   const current = expanded && active < items.length ? active : -1;
@@ -127,7 +129,10 @@ export function EmailCombobox({
         setOpen(true);
       },
       (e) => {
-        setError(connectErrors[e instanceof AccessError ? e.reason : "failed"]);
+        {
+          const key = connectErrors[e instanceof AccessError ? e.reason : "failed"];
+          setError(key ? t(key) : null);
+        }
         input.current?.focus();
       },
     );
@@ -147,7 +152,7 @@ export function EmailCombobox({
         await removeSuggestion(s.canonical);
       } catch (e) {
         if (e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT")) throw e;
-        setError("Couldn't remove that address. Please try again.");
+        setError(t("removeFailed"));
       }
     });
   }
@@ -185,14 +190,14 @@ export function EmailCombobox({
         type="email"
         name="email"
         role="combobox"
-        aria-label={label}
+        aria-label={label ?? t("email")}
         readOnly={readOnly}
         aria-autocomplete="list"
         aria-expanded={expanded}
         aria-controls={`${id}-list`}
         aria-activedescendant={current >= 0 ? `${id}-${current}` : undefined}
         autoComplete="off"
-        placeholder={placeholder}
+        placeholder={placeholder ?? t("placeholder")}
         value={value}
         onChange={(e) => {
           onChange(e.target.value);
@@ -211,7 +216,7 @@ export function EmailCombobox({
       {(expanded || (open && message)) && (
         <div className="mt-1 rounded-lg border border-foreground/15 bg-surface p-1">
           {expanded && (
-            <ul id={`${id}-list`} role="listbox" aria-label="Suggestions">
+            <ul id={`${id}-list`} role="listbox" aria-label={t("suggestions")}>
               {items.map((item, i) => (
                 <li key={key(item)} role="presentation" className={`flex items-center rounded-md ${i === current ? "bg-foreground/10" : "hover:bg-foreground/5"}`}>
                   <div
@@ -224,7 +229,7 @@ export function EmailCombobox({
                     className="min-w-0 flex-1 cursor-pointer truncate px-2 py-1"
                   >
                     {item.kind === "connect" ? (
-                      "Search my Google contacts"
+                      t("searchContacts")
                     ) : item.kind === "remembered" ? (
                       item.suggestion.email
                     ) : (
@@ -237,8 +242,8 @@ export function EmailCombobox({
                   {item.kind === "remembered" && (
                     <button
                       type="button"
-                      aria-label={`Remove ${item.suggestion.email} from suggestions`}
-                      data-tooltip="Forget this address"
+                      aria-label={t("removeFrom", { email: item.suggestion.email })}
+                      data-tooltip={t("forget")}
                       disabled={pending}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => remove(item.suggestion)}

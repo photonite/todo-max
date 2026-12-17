@@ -10,17 +10,20 @@ import { countBelow, toProfiles, toTodos, type OverviewRow, type TodoRow } from 
 import { TodoScreen } from "../../../_components/todo-screen";
 import { Icon } from "../../../_components/icon";
 
+import { useTranslations } from "next-intl";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // One response for deleted, never existed and not yours, so a URL says nothing about which.
 function NotAvailable() {
+  const t = useTranslations("notAvailable");
   return (
     <div data-testid="not-available" className="note-lift m-auto flex w-full max-w-sm flex-col items-center gap-3 px-6 py-16 text-center lg:rounded-2xl lg:bg-surface lg:py-10">
       <NoCard />
       <Icon e="🗒️" className="text-5xl" />
-      <p className="font-hand text-2xl">This todo isn&apos;t available.</p>
-      <p className="text-sm">It may have been deleted, or it isn&apos;t shared with you.</p>
-      <Link href="/" scroll={false} className="flex min-h-11 items-center underline">Back to your todos</Link>
+      <p className="font-hand text-2xl">{t("title")}</p>
+      <p className="text-sm">{t("hint")}</p>
+      <Link href="/" scroll={false} className="flex min-h-11 items-center underline">{t("back")}</Link>
     </div>
   );
 }

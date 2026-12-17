@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { isSort, orderTodos, splitDone } from "@/lib/todos/order";
@@ -12,15 +13,17 @@ import { Footer } from "../_components/footer";
 import { PinMode, SortMenu } from "../_components/sort-menu";
 import { factsOf } from "@/lib/todos/filters";
 import { LiveRefresh } from "../_components/live-refresh";
+import { LocaleSync } from "../_components/locale-sync";
 import { NewTodo } from "../_components/new-todo";
 import { NotificationsBell } from "../_components/notifications-bell";
 import { BoardBar, BoardSkeleton } from "../_components/skeleton";
 import { TodoNote } from "../_components/todo-row";
 
 async function TodoList() {
+  const t = await getTranslations("board");
   const { supabase, user } = await requireUser();
   // RLS limits every query: todos owned or joined, and profiles of connected people.
-  const [{ data, error }, overview, comments, profiles, notifications, unread, spots, preference] = await Promise.all([
+  const [{ data, error }, overview, comments, profiles, notifications, unread, spots, preference, settings] = await Promise.all([
     supabase.from("todos").select(TODO_COLUMNS),
     supabase.rpc("todo_overview"),
     supabase.from("todo_entries").select("todo_id").is("deleted_at", null),
@@ -34,6 +37,7 @@ async function TodoList() {
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     supabase.from("todo_positions").select("todo_id, position"),
     supabase.from("board_preferences").select("sort, drop_pins").maybeSingle(),
+    supabase.from("user_settings").select("locale").maybeSingle(),
   ]);
   if (error || overview.error || comments.error || profiles.error || notifications.error || unread.error || spots.error || preference.error) throw new Error("Couldn't load your todos.");
 
@@ -88,9 +92,10 @@ async function TodoList() {
   return (
     <>
       <LiveRefresh />
+      <LocaleSync saved={settings.data?.locale ?? null} />
       <BoardBar>
         <NewTodo />
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           <PinMode dropPins={dropPins} />
           <SortMenu sort={sort} dropPins={dropPins} />
           <Filters {...filters} />
@@ -100,15 +105,15 @@ async function TodoList() {
       </BoardBar>
       {active.length + done.length === 0 ? (
         <div data-color="yellow" className="note mx-auto mt-10 flex w-56 -rotate-2 flex-col gap-2 p-6 text-center">
-          <p className="font-hand text-2xl">No todos yet</p>
-          <p className="text-sm">Tear your first one off the pad at the top.</p>
+          <p className="font-hand text-2xl">{t("empty")}</p>
+          <p className="text-sm">{t("emptyHint")}</p>
         </div>
       ) : (
         <>
           {active.length === 0 && (
             <div data-testid="all-done" data-color="green" className="note mx-auto mt-10 flex w-56 rotate-2 flex-col gap-2 p-6 text-center">
-              <p className="font-hand text-2xl">All done</p>
-              <p className="text-sm">Nothing left on the board.</p>
+              <p className="font-hand text-2xl">{t("allDone")}</p>
+              <p className="text-sm">{t("allDoneHint")}</p>
             </div>
           )}
           {/* Done notes are here too, hidden until the done filter is on. */}

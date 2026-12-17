@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const rpc = vi.fn();
+const chosen = vi.fn();
+// The recipient of notification 7, and the language they chose.
+const from = (table: string) => ({
+  select: () => ({ in: async () => (table === "notifications" ? { data: [{ id: 7, user_id: "u1" }] } : { data: chosen() }) }),
+});
 const sendMail = vi.fn();
-vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ rpc }) }));
+vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ rpc, from }) }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) } }));
 
 import { POST } from "./route";
@@ -13,6 +18,7 @@ const call = (authorization?: string) =>
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
+  chosen.mockReturnValue([]);
   vi.stubEnv("NOTIFICATIONS_SECRET", "s3cret");
   vi.stubEnv("SMTP_URL", "smtp://127.0.0.1:1025");
   vi.stubEnv("MAIL_FROM", "todo-max@localhost");
@@ -61,4 +67,15 @@ test("with SMTP_URL unset nothing is claimed or sent", async () => {
   expect(await (await call("Bearer s3cret")).json()).toEqual({ sent: 0, failed: 0 });
   expect(rpc).not.toHaveBeenCalled();
   expect(sendMail).not.toHaveBeenCalled();
+});
+
+test("each email is written in its recipient's language, English when they chose none", async () => {
+  await call("Bearer s3cret");
+  expect(sendMail).toHaveBeenLastCalledWith(expect.objectContaining({ subject: "Sam finished “flights”" }));
+  chosen.mockReturnValue([{ user_id: "u1", locale: "es" }]);
+  await call("Bearer s3cret");
+  expect(sendMail).toHaveBeenLastCalledWith(expect.objectContaining({ subject: "Sam terminó “flights”" }));
+  chosen.mockReturnValue([{ user_id: "u1", locale: "ar" }]);
+  await call("Bearer s3cret");
+  expect(sendMail).toHaveBeenLastCalledWith(expect.objectContaining({ html: expect.stringContaining('dir="rtl"') }));
 });

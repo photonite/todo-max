@@ -8,6 +8,8 @@ import { arrangeNotes, setPinned } from "../actions";
 import { moveNote } from "@/lib/todos/order";
 import { quiet, smallIconButton } from "./buttons";
 import { useFiltering } from "./filters";
+import { useLocale, useTranslations } from "next-intl";
+import { directionOf } from "@/i18n/locales";
 
 // Rows this fine let a note take just the height it needs.
 const ROW = 4;
@@ -35,6 +37,8 @@ type Item = { id: string; title: string; node: React.ReactNode };
  * The notes still to do can be dragged into an order of the person's own.
  */
 export function Bricks({ items, active, custom, pinned, leaves, dropPins }: { items: Item[]; active: string[]; custom: string[]; pinned: string[]; leaves: string[]; dropPins: boolean }) {
+  const t = useTranslations("board");
+  const locale = useLocale();
   const list = useRef<HTMLUListElement>(null);
   const router = useRouter();
   const [, start] = useTransition();
@@ -123,7 +127,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins }: { it
         router.refresh();
       }
     });
-    const text = `${next ? "Pinned" : "Unpinned"} “${note.title}”.${!next && leaves.includes(note.id) ? " It left the board." : ""}`;
+    const text = `${next ? t("pinned", { title: note.title }) : t("unpinned", { title: note.title })}${!next && leaves.includes(note.id) ? ` ${t("leftBoard")}` : ""}`;
     setToast({
       text,
       undo: () => {
@@ -177,7 +181,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins }: { it
       });
     setOrder(next);
     save(next, change);
-    if (change) setToast({ text: `${change.pinned ? "Pinned" : "Unpinned"} “${title}”.`, undo: () => { setToast(null); setOrder(custom); save(custom, { id, pinned: wasPinned }); } });
+    if (change) setToast({ text: change.pinned ? t("pinned", { title }) : t("unpinned", { title }), undo: () => { setToast(null); setOrder(custom); save(custom, { id, pinned: wasPinned }); } });
   };
 
   // Notes slide to their new places, from where they were, instead of jumping.
@@ -248,22 +252,22 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins }: { it
       {crossing && (
         <>
           <style>{`li[data-testid="todo"][data-pinned="${crossing.kind === "pin" ? "true" : "false"}"]${crossing.kind === "blocked" ? ":not(*)" : ""}{outline:2px dashed ${crossing.kind === "leave" ? "#d97706" : "#059669"}80;outline-offset:5px;border-radius:12px}`}</style>
-          <div role="status" data-testid="crossing-banner" data-kind={crossing.kind} className={`fixed inset-x-3 top-20 z-50 mx-auto flex w-fit max-w-md items-center gap-2.5 rounded-xl border px-4 py-2.5 text-sm font-medium shadow-lg ${crossing.kind === "blocked" ? "border-red-500/40 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-100" : crossing.kind === "leave" ? "border-amber-500/40 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100" : "border-emerald-500/40 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"}`}>
+          <div role="status" dir={directionOf(locale)} data-testid="crossing-banner" data-kind={crossing.kind} className={`fixed inset-x-3 top-20 z-50 mx-auto flex w-fit max-w-md items-center gap-2.5 rounded-xl border px-4 py-2.5 text-sm font-medium shadow-lg ${crossing.kind === "blocked" ? "border-red-500/40 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-100" : crossing.kind === "leave" ? "border-amber-500/40 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100" : "border-emerald-500/40 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"}`}>
             <span aria-hidden className="text-xl">{crossing.kind === "blocked" ? "🚫" : "📌"}</span>
             <span>
-              {crossing.kind === "blocked" && "Pinned notes stay first, so it can’t go here."}
-              {crossing.kind === "pin" && "Drop here to pin this note."}
-              {crossing.kind === "unpin" && "Drop here to unpin this note."}
-              {crossing.kind === "leave" && "Drop here to unpin this subtask. It will leave the board."}
+              {crossing.kind === "blocked" && t("blocked")}
+              {crossing.kind === "pin" && t("dropPin")}
+              {crossing.kind === "unpin" && t("dropUnpin")}
+              {crossing.kind === "leave" && t("dropLeave")}
             </span>
           </div>
         </>
       )}
       {toast && (
-        <div role="status" data-testid="drop-toast" className="fixed inset-x-3 bottom-5 z-50 mx-auto flex min-h-12 w-fit max-w-md items-center gap-2 rounded-xl bg-foreground py-1 pr-1 pl-4 text-sm text-background shadow-lg">
+        <div role="status" dir={directionOf(locale)} data-testid="drop-toast" className="fixed inset-x-3 bottom-5 z-50 mx-auto flex min-h-12 w-fit max-w-md items-center gap-2 rounded-xl bg-foreground py-1 pe-1 ps-4 text-sm text-background shadow-lg">
           <span className="min-w-0 truncate">{toast.text}</span>
-          <button type="button" onClick={toast.undo} className={`${quiet} !min-h-11 underline`}>Undo</button>
-          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" data-tooltip="Dismiss" className={smallIconButton}>✕</button>
+          <button type="button" onClick={toast.undo} className={`${quiet} !min-h-11 underline`}>{t("undo")}</button>
+          <button type="button" onClick={() => setToast(null)} aria-label={t("dismiss")} data-tooltip={t("dismiss")} className={smallIconButton}>✕</button>
         </div>
       )}
     </Arranging.Provider>

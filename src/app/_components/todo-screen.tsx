@@ -12,7 +12,10 @@ import { hasUnsaved } from "./unsaved";
 import { deleteTodo, leaveTodo, setFrame, setLook, setSize, setPinned, setStatus, updateTodo } from "../actions";
 import { SIZES, COLORS, PAPERS } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
-import { statusLabels, type Profiles, type Todo } from "@/lib/todos/view";
+import { useLocale, useTranslations } from "next-intl";
+import { directionOf } from "@/i18n/locales";
+import { textDirection } from "@/lib/text-direction";
+import type { Profiles, Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { FramePicker } from "./frame";
 import { Rich } from "./rich";
@@ -85,6 +88,12 @@ function OpenTodo({
   suggestions: Suggestion[];
   user: { id: string; email: string };
 }) {
+  const t = useTranslations("todo");
+  const dir = directionOf(useLocale());
+  const c = useTranslations("common");
+  const look = useTranslations("look");
+  const statusT = useTranslations("status");
+  const activityT = useTranslations("activity");
   const [mode, setMode] = useState<"view" | "edit" | "delete" | "leave">("view");
   const [people, setPeople] = useSheet();
   const [error, setError] = useState<string>();
@@ -103,7 +112,7 @@ function OpenTodo({
     if (step !== "reply" && step !== "share") return;
     // After the note has finished opening, which moves the focus itself.
     const timer = setTimeout(() => {
-      if (step === "reply") root.current?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Write a comment"]')?.focus();
+      if (step === "reply") root.current?.querySelector<HTMLTextAreaElement>('textarea[data-composer]')?.focus();
       else if (todo.manages) setPeople(true);
       clearStep();
     }, 350);
@@ -114,7 +123,7 @@ function OpenTodo({
     setDestination(destination);
     return () => setDestination("/");
   }, [destination, setDestination]);
-  const close = useCallback(() => setMode("view"), []);
+  const close = useCallback(() => setMode("view"), [setMode]);
   const closePeople = useCallback(() => setPeople(false), [setPeople]);
   useEffect(() => {
     if (!people) return;
@@ -137,7 +146,7 @@ function OpenTodo({
         setMode("view");
       } catch (e) {
         if (e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT")) throw e;
-        setError("Something went wrong. Please try again.");
+        setError(t("error"));
       }
     });
   }
@@ -156,68 +165,69 @@ function OpenTodo({
     ? { id: edit.actor_id, name: edit.actor_name, avatar: (edit.actor_id && avatars.get(edit.actor_id)?.avatar) || null }
     : todo.owner;
   const asking =
-    step === "reopen" && done ? { question: "Reopen this?", yes: () => toggle(todo) }
-    : step === "done" && !done ? { question: "Mark this as done?", yes: () => toggle(todo) }
-    : step === "start" && canStart ? { question: "Start this?", yes: () => run(() => setStatus(todo.id, "in_progress")) }
+    step === "reopen" && done ? { question: t("askReopen"), yes: () => toggle(todo) }
+    : step === "done" && !done ? { question: t("askDone"), yes: () => toggle(todo) }
+    : step === "start" && canStart ? { question: t("askStart"), yes: () => run(() => setStatus(todo.id, "in_progress")) }
     : null;
   useCardLook(todo.color, todo.paper, todo.frame);
-  const writerLabel = `${edit ? "Last edited" : "Written"} by ${writer.id === user.id ? "you" : writer.name}`;
+  const writerName = writer.id === user.id ? t("you") : writer.name;
+  const writerLabel = edit ? t("lastEdited", { name: writerName }) : t("writtenBy", { name: writerName });
   return (
     <div ref={root} className="contents">
       {parent && destination !== "/" ? mode !== "edit" && (
         // On a subtask the way back is up, and says where to.
-        <Link href={destination} scroll={false} onNavigate={(e) => { e.preventDefault(); closeTodo(); }} data-testid="parent" aria-label={`Back to ${parent.title}`} className="-mx-1 -mb-6 mt-2 flex min-h-10 max-w-full items-center gap-1.5 self-start rounded-full py-1 pr-3 pl-2 text-sm note-muted motion-safe:transition hover:bg-foreground/[0.08]">
-          <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4 4 9l5 5" /><path d="M4 9h10a6 6 0 0 1 6 6v5" /></svg>
-          <span className="min-w-0 truncate"><Rich text={parent.title} /></span>
+        <Link href={destination} scroll={false} onNavigate={(e) => { e.preventDefault(); closeTodo(); }} data-testid="parent" aria-label={t("backTo", { title: parent.title })} className="-mx-1 -mb-6 mt-2 flex min-h-10 max-w-full items-center gap-1.5 self-start rounded-full py-1 pe-3 ps-2 text-sm note-muted motion-safe:transition hover:bg-foreground/[0.08]">
+          <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4 4 9l5 5" /><path d="M4 9h10a6 6 0 0 1 6 6v5" /></svg>
+          <span dir="auto" className="min-w-0 truncate"><Rich text={parent.title} /></span>
         </Link>
       ) : parent && (
         <Link href={`/t/${parent.id}`} scroll={false} onNavigate={(e) => { if (hasUnsaved()) { e.preventDefault(); closeTodo(); } }} data-testid="parent" className="-mb-7 flex min-h-9 max-w-full items-center gap-1.5 self-start pt-2 text-sm note-muted hover:underline">
-          <span className="shrink-0">in</span>
-          <span className="min-w-0 truncate"><Rich text={parent.title} /></span>
+          <span className="shrink-0">{t("in")}</span>
+          <span dir="auto" className="min-w-0 truncate"><Rich text={parent.title} /></span>
         </Link>
       )}
       <div className="-mx-2 flex items-start gap-1 pt-2">
         {destination === "/" && mode !== "edit" && (
-          <Link href="/" scroll={false} onNavigate={(e) => { e.preventDefault(); closeTodo(); }} className={iconButton} aria-label="Back to your todos" data-tooltip="Back">
-            <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
+          <Link href="/" scroll={false} onNavigate={(e) => { e.preventDefault(); closeTodo(); }} className={iconButton} aria-label={t("backAll")} data-tooltip={t("back")}>
+            <svg aria-hidden viewBox="0 0 24 24" className="size-6 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
           </Link>
         )}
         {mode !== "edit" && (
           <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
             <Checkbox
               size={30}
-              aria-label={done ? `Reopen ${todo.title}` : `Mark ${todo.title} as done`}
+              aria-label={done ? t("reopen", { title: todo.title }) : t("mark", { title: todo.title })}
               checked={struck}
               disabled={pending || crossing.has(todo.id)}
               onChange={() => toggle(todo)}
             />
           </label>
         )}
-        <h2 hidden={mode === "edit"} className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${struck && mode !== "edit" ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></h2>
+        <h2 dir="auto" hidden={mode === "edit"} className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${struck && mode !== "edit" ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></h2>
         {mode === "edit" && <span className="flex-1" />}
         {mode !== "edit" && (
-          <button type="button" className={iconButton} disabled={pending} aria-label="Edit" data-tooltip="Edit" onClick={() => setMode("edit")}>
+          <button type="button" className={iconButton} disabled={pending} aria-label={t("edit")} data-tooltip={t("edit")} onClick={() => setMode("edit")}>
             <Icon e="✏️" />
           </button>
         )}
         {canStart && (
-          <button type="button" className={iconButton} disabled={pending} aria-label="Start" data-tooltip="Start" onClick={() => run(() => setStatus(todo.id, "in_progress"))}>
+          <button type="button" className={iconButton} disabled={pending} aria-label={t("start")} data-tooltip={t("start")} onClick={() => run(() => setStatus(todo.id, "in_progress"))}>
             <Icon e="✍️" />
           </button>
         )}
-        <button type="button" className={`${iconButton} ${todo.pinned ? "before:bg-foreground/10" : ""}`} disabled={pending} aria-label={todo.pinned ? "Unpin" : "Pin"} data-tooltip={todo.pinned ? "Unpin" : "Pin"} onClick={() => run(() => setPinned(todo.id, !todo.pinned))}>
+        <button type="button" className={`${iconButton} ${todo.pinned ? "before:bg-foreground/10" : ""}`} disabled={pending} aria-label={todo.pinned ? t("unpin") : t("pin")} data-tooltip={todo.pinned ? t("unpin") : t("pin")} onClick={() => run(() => setPinned(todo.id, !todo.pinned))}>
           <Icon e="📌" className={`text-xl motion-safe:transition ${todo.pinned ? "-rotate-45 drop-shadow" : "opacity-40 grayscale"}`} />
         </button>
       </div>
 
       {asking && mode === "view" && (
-        <div data-testid="email-step" className="note-drop -mt-2 flex items-center justify-between gap-2 rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] py-1 pr-1 pl-4">
+        <div data-testid="email-step" className="note-drop -mt-2 flex items-center justify-between gap-2 rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] py-1 pe-1 ps-4">
           <span>{asking.question}</span>
           <span className="flex">
-            <button type="button" className={iconButton} disabled={pending} aria-label="Yes" data-tooltip="Yes" onClick={() => { clearStep(); asking.yes(); }}>
+            <button type="button" className={iconButton} disabled={pending} aria-label={t("yes")} data-tooltip={t("yes")} onClick={() => { clearStep(); asking.yes(); }}>
               <Icon e="✅" />
             </button>
-            <button type="button" className={iconButton} disabled={pending} aria-label="Not now" data-tooltip="Not now" onClick={clearStep}>
+            <button type="button" className={iconButton} disabled={pending} aria-label={t("notNow")} data-tooltip={t("notNow")} onClick={clearStep}>
               <Icon e="✖️" />
             </button>
           </span>
@@ -231,47 +241,47 @@ function OpenTodo({
             initial={{ title: todo.title, description: todo.description ?? "", dueDate: todo.due_date ?? "", color: todo.color, paper: todo.paper }}
             version={todo.descriptionVersion}
             pickers={false}
-            submitLabel="Save"
+            submitLabel={t("save")}
             onSaved={close}
             onCancel={close}
           />
         </div>
       ) : (
           todo.description && (
-          <div className="-mt-3 flex items-start gap-3">
+          <div dir={textDirection(todo.description, dir)} className="-mt-3 flex items-start gap-3">
             <span data-testid="description-author" className="mt-2.5 flex shrink-0" data-tooltip={writerLabel}>
               <Avatar name={writer.name} url={writer.avatar} />
               <span className="sr-only">{writerLabel}</span>
             </span>
-            <p data-testid="description" className="min-w-0 flex-1 pt-2 text-xl leading-8 break-words whitespace-pre-wrap"><Rich text={todo.description} /></p>
+            <p dir="auto" data-testid="description" className="min-w-0 flex-1 pt-2 text-xl leading-8 break-words whitespace-pre-wrap"><Rich text={todo.description} /></p>
           </div>
           )
       )}
-          <div className="-mt-4 flex items-center justify-between gap-3">
+          <div dir={dir} className="-mt-4 flex items-center justify-between gap-3">
             <p className="note-muted text-sm">{mode !== "edit" && todo.due_date && <DueDate date={todo.due_date} status={todo.status} />}</p>
             <div className="flex min-w-0 items-center gap-1">
             {todo.assignees.length > 0 && (
               <span data-testid="assigned-summary" className="flex items-center">
-                {assignedToMe && <span aria-hidden data-testid="assigned-to-you" className="rounded-full border border-current/40 px-1.5 text-[11px] leading-4 whitespace-nowrap">for you</span>}
-                <span className="sr-only">For {todo.assignees.map((p) => (p.id === user.id ? "you" : p.name)).join(", ")}</span>
+                {assignedToMe && <span aria-hidden data-testid="assigned-to-you" className="rounded-full border border-current/40 px-1.5 text-[11px] leading-4 whitespace-nowrap">{t("forYou")}</span>}
+                <span className="sr-only">{t("forNames", { names: todo.assignees.map((p) => (p.id === user.id ? t("you") : p.name)).join(", ") })}</span>
               </span>
             )}
-            <ul data-testid="people-section" aria-label="People" className="flex min-w-0 flex-wrap justify-end pl-4">
+            <ul data-testid="people-section" aria-label={t("people")} className="flex min-w-0 flex-wrap justify-end ps-4">
               {todo.people.map((person, i) => {
-                const name = person.id === user.id ? "You" : person.name;
-                const label = i === 0 ? `${name} (owner)` : name;
+                const name = person.id === user.id ? t("You") : person.name;
+                const label = i === 0 ? t("ownerTip", { name }) : name;
                 return (
-                  <li key={person.id} data-testid={i === 0 ? "owner" : "person"} className="-ml-4">
+                  <li key={person.id} data-testid={i === 0 ? "owner" : "person"} className="-ms-4">
                     <button type="button" className="relative flex h-11 w-9 items-center justify-center motion-safe:transition hover:z-10 hover:-translate-y-1 focus-visible:z-10 focus-visible:-translate-y-1" aria-label={label} aria-expanded={people} data-tooltip={label} onClick={() => setPeople(!people)}>
                       <span className="flex rounded-full ring-2 ring-[var(--note)]"><Avatar name={person.name} url={person.avatar} /></span>
-                      {todo.assignees.some((a) => a.id === person.id) && <Icon e="🎯" className="!absolute right-0 bottom-0.5 text-xs leading-none" />}
+                      {todo.assignees.some((a) => a.id === person.id) && <Icon e="🎯" className="!absolute end-0 bottom-0.5 text-xs leading-none" />}
                     </button>
                   </li>
                 );
               })}
             </ul>
             {manages && (
-              <button type="button" className={iconButton} aria-label="Share" aria-expanded={people} data-tooltip="Share" onClick={() => setPeople(!people)}>
+              <button type="button" className={iconButton} aria-label={t("share")} aria-expanded={people} data-tooltip={t("share")} onClick={() => setPeople(!people)}>
                 <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="10" cy="8" r="3.6" />
                   <path d="M3.5 20c.4-3.6 3-5.6 6.5-5.6s6.1 2 6.500 5.600M19 7.500v6M16 10.500h6" />
@@ -282,9 +292,9 @@ function OpenTodo({
           </div>
 
           {people && (
-            <section aria-label="People" className="note-drop rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] p-3">
+            <section aria-label={t("people")} className="note-drop rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] p-3">
               {manages ? (
-                <PeoplePanel todo={todo} userId={user.id} warning={sharingWarning(hasEarlierText(activity))} suggestions={suggestions} user={user.email} onClose={closePeople} />
+                <PeoplePanel todo={todo} userId={user.id} warning={sharingWarning(hasEarlierText(activity), activityT)} suggestions={suggestions} user={user.email} onClose={closePeople} />
               ) : (
                 <PeopleList todo={todo} userId={user.id} lookup={{ suggestions, user: user.email }} />
               )}
@@ -297,28 +307,28 @@ function OpenTodo({
 
           <Timeline todoId={todo.id} activity={activity} comments={comments} userId={user.id} owner={manages} avatars={avatars}>
             {/* The activity says how the todo got here; this is for screen readers. */}
-            <p data-testid="status" className="sr-only">{statusLabels[todo.status]}</p>
+            <p data-testid="status" className="sr-only">{statusT(todo.status)}</p>
           </Timeline>
 
           <div className="flex items-center gap-1">
             {mode === "view" && (
               <>
-                <button type="button" popoverTarget={`style-${todo.id}`} className={`${iconButton} ml-auto`} aria-label="Style" data-tooltip="Style">
+                <button type="button" popoverTarget={`style-${todo.id}`} className={`${iconButton} ms-auto`} aria-label={look("style")} data-tooltip={look("style")}>
                   <Icon e="🎨" />
                 </button>
                 <div id={`style-${todo.id}`} popover="auto" data-testid="style" className="style-menu note paper min-w-[19rem] p-2">
                   {owner && !parent && (
                     <>
-                      <div role="group" aria-label="Color" className="flex">
-                        {COLORS.map((c) => (
-                          <button key={c} type="button" className={swatch} disabled={pending} aria-label={c} aria-pressed={c === todo.color} data-tooltip={c} onClick={() => run(() => setLook(todo.id, { color: c }))}>
-                            <span aria-hidden data-color={c} className={`m-auto block size-6 rounded-[50%_45%_55%_48%] border border-foreground/30 bg-[var(--note)] ${c === todo.color ? "ring-2 ring-foreground" : ""}`} />
+                      <div role="group" aria-label={look("color")} className="flex">
+                        {COLORS.map((col) => (
+                          <button key={col} type="button" className={swatch} disabled={pending} aria-label={look(`colors.${col}`)} aria-pressed={col === todo.color} data-tooltip={look(`colors.${col}`)} onClick={() => run(() => setLook(todo.id, { color: col }))}>
+                            <span aria-hidden data-color={col} className={`m-auto block size-6 rounded-[50%_45%_55%_48%] border border-foreground/30 bg-[var(--note)] ${col === todo.color ? "ring-2 ring-foreground" : ""}`} />
                           </button>
                         ))}
                       </div>
-                      <div role="group" aria-label="Paper" className="mt-2 grid grid-cols-8">
+                      <div role="group" aria-label={look("paper")} className="mt-2 grid grid-cols-8">
                         {PAPERS.map((p) => (
-                          <button key={p} type="button" className={swatch} disabled={pending} aria-label={p} aria-pressed={p === todo.paper} data-tooltip={p} onClick={() => run(() => setLook(todo.id, { paper: p }))}>
+                          <button key={p} type="button" className={swatch} disabled={pending} aria-label={look(`papers.${p}`)} aria-pressed={p === todo.paper} data-tooltip={look(`papers.${p}`)} onClick={() => run(() => setLook(todo.id, { paper: p }))}>
                             <span aria-hidden data-color={todo.color} data-paper={p} className={`m-auto block size-7 rounded-[5px] border border-foreground/30 bg-[var(--note)] ${p === todo.paper ? "ring-2 ring-foreground" : ""}`} />
                           </button>
                         ))}
@@ -326,9 +336,9 @@ function OpenTodo({
                       <div className="my-1 border-t border-dashed border-current/20" />
                     </>
                   )}
-                  <div role="group" aria-label="Size" className="mt-2 flex">
+                  <div role="group" aria-label={look("size")} className="mt-2 flex">
                     {([SIZES[0], null, SIZES[1]] as const).map((z) => (
-                      <button key={z ?? "normal"} type="button" className={swatch} disabled={pending} aria-label={z ?? "normal"} aria-pressed={z === todo.size} data-tooltip={z ?? "normal"} onClick={() => run(() => setSize(todo.id, z))}>
+                      <button key={z ?? "normal"} type="button" className={swatch} disabled={pending} aria-label={look(z ?? "normal")} aria-pressed={z === todo.size} data-tooltip={look(z ?? "normal")} onClick={() => run(() => setSize(todo.id, z))}>
                         <span aria-hidden className={`m-auto flex size-6 items-center justify-center rounded-[4px] ${z === todo.size ? "ring-2 ring-foreground" : ""}`}>
                           <span data-color={todo.color} className={`block bg-[var(--note)] shadow-[0_0_0_1px_rgb(0_0_0/0.25)] ${z === "small" ? "h-2.5 w-3.5" : z === "large" ? "h-[18px] w-6" : "h-3.5 w-[18px]"}`} />
                         </span>
@@ -339,19 +349,19 @@ function OpenTodo({
                 </div>
               </>
             )}
-            <div className={mode === "view" ? "" : "ml-auto"}>
+            <div className={mode === "view" ? "" : "ms-auto"}>
             {mode === "delete" || mode === "leave" ? (
               <div className="flex flex-wrap items-center justify-end gap-3">
-                <span className="text-sm">{mode === "leave" ? "Leave this todo?" : below ? `Delete this and its ${below === 1 ? "subtask" : `${below} subtasks`} permanently?` : "Delete permanently?"}</span>
-                <button type="button" className={iconButton} disabled={pending} aria-label="Confirm" data-tooltip={mode === "delete" ? "Yes, delete" : "Yes, leave"} onClick={() => run(() => (mode === "delete" ? deleteTodo : leaveTodo)(todo.id))}>
+                <span className="text-sm">{mode === "leave" ? t("leaveAsk") : below ? t("deleteSubs", { count: below }) : t("deletePerm")}</span>
+                <button type="button" className={iconButton} disabled={pending} aria-label={c("confirm")} data-tooltip={mode === "delete" ? t("yesDelete") : t("yesLeave")} onClick={() => run(() => (mode === "delete" ? deleteTodo : leaveTodo)(todo.id))}>
                   <Icon e="✅" />
                 </button>
-                <button type="button" className={iconButton} disabled={pending} aria-label="Cancel" data-tooltip="Cancel" onClick={close}>
+                <button type="button" className={iconButton} disabled={pending} aria-label={c("cancel")} data-tooltip={c("cancel")} onClick={close}>
                   <Icon e="✖️" />
                 </button>
               </div>
             ) : manages || member ? (
-              <button type="button" className={iconButton} disabled={pending} aria-label={manages ? "Delete todo" : "Leave todo"} data-tooltip={manages ? "Delete todo" : "Leave todo"} onClick={() => setMode(manages ? "delete" : "leave")}>
+              <button type="button" className={iconButton} disabled={pending} aria-label={manages ? t("deleteTodo") : t("leaveTodo")} data-tooltip={manages ? t("deleteTodo") : t("leaveTodo")} onClick={() => setMode(manages ? "delete" : "leave")}>
                 <Icon e={manages ? "🗑️" : "👋"} />
               </button>
             ) : null}

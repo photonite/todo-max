@@ -1,8 +1,9 @@
+import { translatorFor } from "@/i18n/translate";
 import { describe, expect, test } from "vitest";
 import { validateTodo } from "./validation";
 
 const check = (over: Partial<Parameters<typeof validateTodo>[0]>) =>
-  validateTodo({ title: "book the flights", description: "", dueDate: "", ...over });
+  validateTodo({ title: "book the flights", description: "", dueDate: "", ...over }, translatorFor("en", "errors"));
 
 describe("title", () => {
   test("is trimmed", () => {

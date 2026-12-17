@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { countBelow, reopenTarget, sharingLabel, toTodo, toTodos, type OverviewRow, type TodoRow } from "./view";
+import { translatorFor } from "@/i18n/translate";
 
 const names = new Map(["Alice", "Sam", "Mia", "Jo"].map((name) => [name.toLowerCase(), { name, avatar: null as string | null }]));
 const row = (over: Partial<TodoRow> = {}): TodoRow => ({
@@ -9,7 +10,7 @@ const row = (over: Partial<TodoRow> = {}): TodoRow => ({
 });
 const member = (id: string, joined: string, ended: string | null = null) => ({ user_id: id, joined_at: joined, ended_at: ended });
 const invite = (over = {}) => ({ id: "i1", invited_email: "x@y.z", accepted_at: null, declined_at: null, revoked_at: null, ...over });
-const label = (over: Partial<TodoRow>, as = "alice") => sharingLabel(toTodo(row(over), as, names), as);
+const label = (over: Partial<TodoRow>, as = "alice") => sharingLabel(toTodo(row(over), as, names), as, translatorFor("en", "sharing"));
 
 describe("toTodo", () => {
   test("role", () => {

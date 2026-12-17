@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import { setBoardSort, setDropPins } from "../actions";
 import { SORTS, type Sort } from "@/lib/todos/order";
+import { useTranslations } from "next-intl";
 import { iconButton } from "./buttons";
 
-const labels: Record<Sort, string> = { newest: "Newest first", oldest: "Oldest first", due: "Due date", title: "Title", custom: "My order" };
 
 /** One small drawing for each way to sort: a clock, a clock looking back, a calendar, the letters, and a grip. */
 function SortIcon({ sort, className = "size-6" }: { sort: Sort; className?: string }) {
@@ -25,6 +25,7 @@ function SortIcon({ sort, className = "size-6" }: { sort: Sort; className?: stri
 
 /** How the board is ordered. My order is the one arranged by dragging, and it is kept while another sort is shown. */
 export function SortMenu({ sort, dropPins }: { sort: Sort; dropPins: boolean }) {
+  const t = useTranslations("sort");
   const [drop, chooseDrop] = useDropPins(dropPins, "sort-menu");
   const [chosen, setChosen] = useState(sort);
   const [from, setFrom] = useState(sort);
@@ -38,7 +39,7 @@ export function SortMenu({ sort, dropPins }: { sort: Sort; dropPins: boolean }) 
   const place = (button: HTMLElement) => {
     const menu = document.getElementById("sort-menu");
     if (!menu) return;
-    menu.style.right = window.innerWidth >= 640 ? `${Math.max(8, window.innerWidth - button.getBoundingClientRect().right)}px` : "";
+    menu.style.insetInlineEnd = window.innerWidth >= 640 ? `${Math.max(8, document.documentElement.dir === "rtl" ? button.getBoundingClientRect().left : window.innerWidth - button.getBoundingClientRect().right)}px` : "";
   };
   const choose = (next: Sort) => {
     setChosen(next);
@@ -53,13 +54,13 @@ export function SortMenu({ sort, dropPins }: { sort: Sort; dropPins: boolean }) 
   };
   return (
     <>
-      <button type="button" popoverTarget="sort-menu" onClick={(e) => place(e.currentTarget)} aria-label={`Sort: ${labels[chosen]}`} data-tooltip="Sort" data-testid="sort" className={`${iconButton} ${chosen !== "newest" ? "before:bg-foreground/10" : ""}`}>
+      <button type="button" popoverTarget="sort-menu" onClick={(e) => place(e.currentTarget)} aria-label={t("current", { sort: t(chosen) })} data-tooltip={t("label")} data-testid="sort" className={`${iconButton} ${chosen !== "newest" ? "before:bg-foreground/10" : ""}`}>
         <SortIcon sort={chosen} />
       </button>
       <div id="sort-menu" popover="auto" data-testid="sort-menu" className="note paper menu p-2">
-        <div role="group" aria-label="Sort" className="flex">
+        <div role="group" aria-label={t("label")} className="flex">
           {SORTS.map((s) => (
-            <button key={s} type="button" aria-label={labels[s]} aria-pressed={chosen === s} data-tooltip={labels[s]} onClick={() => choose(s)} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-full motion-safe:transition hover:bg-foreground/[0.07] aria-pressed:bg-foreground/[0.12] aria-pressed:ring-2 aria-pressed:ring-foreground/40">
+            <button key={s} type="button" aria-label={t(s)} aria-pressed={chosen === s} data-tooltip={t(s)} onClick={() => choose(s)} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-full motion-safe:transition hover:bg-foreground/[0.07] aria-pressed:bg-foreground/[0.12] aria-pressed:ring-2 aria-pressed:ring-foreground/40">
               <SortIcon sort={s} />
             </button>
           ))}
@@ -107,9 +108,10 @@ function useDropPins(dropPins: boolean, menu: string) {
 
 /** The two choices for dropping across the pinned line. */
 function PinChoices({ drop, choose }: { drop: boolean; choose: (next: boolean) => void }) {
+  const t = useTranslations("pinMode");
   return (
-    <div role="group" aria-label="Dropping a note across the pinned ones" className="flex">
-      {([[false, "Not allowed"], [true, "Pins or unpins it"]] as const).map(([on, text]) => (
+    <div role="group" aria-label={t("label")} className="flex">
+      {([[false, t("blockedChoice")], [true, t("pinsChoice")]] as const).map(([on, text]) => (
         <button key={text} type="button" aria-label={text} aria-pressed={drop === on} data-tooltip={text} onClick={() => choose(on)} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-full motion-safe:transition hover:bg-foreground/[0.07] aria-pressed:bg-foreground/[0.12] aria-pressed:ring-2 aria-pressed:ring-foreground/40">
           <PinIcon slashed={!on} />
         </button>
@@ -119,15 +121,16 @@ function PinChoices({ drop, choose }: { drop: boolean; choose: (next: boolean) =
 }
 
 export function PinMode({ dropPins }: { dropPins: boolean }) {
+  const t = useTranslations("pinMode");
   const [drop, choose] = useDropPins(dropPins, "pin-menu");
   const place = (button: HTMLElement) => {
     const menu = document.getElementById("pin-menu");
     if (!menu) return;
-    menu.style.right = window.innerWidth >= 640 ? `${Math.max(8, window.innerWidth - button.getBoundingClientRect().right)}px` : "";
+    menu.style.insetInlineEnd = window.innerWidth >= 640 ? `${Math.max(8, document.documentElement.dir === "rtl" ? button.getBoundingClientRect().left : window.innerWidth - button.getBoundingClientRect().right)}px` : "";
   };
   return (
     <>
-      <button type="button" popoverTarget="pin-menu" onClick={(e) => place(e.currentTarget)} aria-label={`Dropping across pinned notes: ${drop ? "pins or unpins" : "not allowed"}`} data-tooltip="Pinning by dropping" data-testid="pin-mode" className={`${iconButton} max-sm:!hidden ${drop ? "before:bg-foreground/10" : ""}`}>
+      <button type="button" popoverTarget="pin-menu" onClick={(e) => place(e.currentTarget)} aria-label={t("trigger", { mode: drop ? t("pins") : t("blocked") })} data-tooltip={t("tooltip")} data-testid="pin-mode" className={`${iconButton} max-sm:!hidden ${drop ? "before:bg-foreground/10" : ""}`}>
         <PinIcon slashed={!drop} />
       </button>
       <div id="pin-menu" popover="auto" data-testid="pin-menu" className="note paper menu p-2">

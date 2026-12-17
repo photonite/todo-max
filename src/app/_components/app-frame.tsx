@@ -7,6 +7,7 @@ import { CloseTo, CloseTodo, RESET_TODO, SETTLE_TODO } from "./close-todo";
 import { CompletionProvider } from "./completion";
 import { Sheet, useSheet } from "./sheet";
 import { hasUnsaved } from "./unsaved";
+import { useTranslations } from "next-intl";
 
 /** As long as the closing animation in globals.css. */
 const CLOSING_MS = 200;
@@ -16,6 +17,7 @@ const CLOSING_MS = 200;
  * there's room, full screen when there isn't. The board stays rendered, so it keeps its scroll.
  */
 export function AppFrame({ list, children }: { list: React.ReactNode; children: React.ReactNode }) {
+  const t = useTranslations("leave");
   const router = useRouter();
   const open = useSelectedLayoutSegment() === "t";
   const [asking, setAsking] = useSheet();
@@ -93,11 +95,11 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
         </CloseTo>
       </aside>
       {asking && (
-        <Sheet title="Leave without saving?" onClose={() => setAsking(false)}>
-          <p className="mb-4 text-sm">You have changes here that haven’t been saved. Closing this todo will discard them.</p>
+        <Sheet title={t("title")} onClose={() => setAsking(false)}>
+          <p className="mb-4 text-sm">{t("body")}</p>
           <div className="flex justify-end gap-2">
-            <button type="button" className={`${secondary} text-danger`} onClick={leave}>Discard</button>
-            <button type="button" className={primary} autoFocus onClick={() => setAsking(false)}>Keep editing</button>
+            <button type="button" className={`${secondary} text-danger`} onClick={leave}>{t("discard")}</button>
+            <button type="button" className={primary} autoFocus onClick={() => setAsking(false)}>{t("keep")}</button>
           </div>
         </Sheet>
       )}

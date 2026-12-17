@@ -1,5 +1,8 @@
 import { expect, test } from "vitest";
-import { ago, groupByDay } from "./group";
+import { ago as agoIn, groupByDay } from "./group";
+import { translatorFor } from "@/i18n/translate";
+
+const ago = (iso: string, now: Date) => agoIn(iso, now, translatorFor("en", "notifications"));
 
 const now = new Date(2026, 11, 16, 15, 0);
 const at = (...args: [number, number, number, number, number]) => ({ created_at: new Date(...args).toISOString() });

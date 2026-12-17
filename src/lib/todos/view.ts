@@ -1,4 +1,5 @@
 import type { Color, Frame, Paper, Size } from "./notes";
+import type { Translate } from "@/i18n/translate";
 
 export type Person = { id: string; name: string; avatar: string | null };
 export type Profiles = Map<string, { name: string; avatar: string | null }>;
@@ -148,20 +149,22 @@ export function toTodo(row: TodoRow, userId: string, profiles: Profiles, overvie
   };
 }
 
-function list(names: string[]) {
-  if (names.length <= 2) return names.join(" and ");
-  return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
+function list(names: string[], t: Translate) {
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return t("and", { a: names[0], b: names[1] });
+  return t("andMore", { a: names[0], b: names[1], count: names.length - 2 });
 }
 
 /** Who else is on the todo, for the line under its title. */
-export function sharingLabel(todo: Todo, userId: string): string | null {
+/** `t` is the translator for the "sharing" messages. */
+export function sharingLabel(todo: Todo, userId: string, t: Translate): string | null {
   if (todo.role === "recipient") {
     const others = todo.members.filter((m) => m.id !== userId).map((m) => m.name);
-    return `From ${todo.owner.name}${others.length ? `, with ${list(others)}` : ""}`;
+    return others.length ? t("fromWith", { owner: todo.owner.name, others: list(others, t) }) : t("from", { owner: todo.owner.name });
   }
-  if (todo.members.length) return `Shared with ${list(todo.members.map((m) => m.name))}`;
-  if (todo.linkOn || todo.invites.some((i) => !i.declined)) return "Waiting for someone to join";
-  if (todo.invites.length) return "Invite declined";
+  if (todo.members.length) return t("sharedWith", { names: list(todo.members.map((m) => m.name), t) });
+  if (todo.linkOn || todo.invites.some((i) => !i.declined)) return t("waiting");
+  if (todo.invites.length) return t("declined");
   return null;
 }
 
@@ -169,4 +172,3 @@ export function reopenTarget(todo: Pick<Todo, "members">): Status {
   return todo.members.length ? "accepted" : "open";
 }
 
-export const statusLabels: Record<Status, string> = { open: "Open", accepted: "Accepted", in_progress: "In progress", done: "Done" };

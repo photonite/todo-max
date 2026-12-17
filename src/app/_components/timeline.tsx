@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { dayTag } from "@/lib/todos/activity";
+import { intlTag } from "@/i18n/translate";
+import { directionOf } from "@/i18n/locales";
 import { addComment, addSubtask, deleteComment, editComment, markCommentsRead } from "../actions";
 import { EmojiPicker } from "./emoji-picker";
 import { AttachBox } from "./attachments";
@@ -20,16 +24,16 @@ const PAGE = 10;
 const field = "field-sizing-content max-h-48 min-h-11 w-full resize-none rounded-none border-0 border-b border-dashed border-current/35 bg-transparent px-0 py-2 text-base leading-6 outline-none placeholder:text-current/50 focus:border-solid focus:border-current/70";
 
 /** Only as much of the date as is needed: the time today, the day this year, the year before that. */
-function when(iso: string) {
+function when(iso: string, tag: string) {
   const date = new Date(iso);
   const now = new Date();
-  if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return date.toLocaleDateString([], { day: "numeric", month: "short", year: date.getFullYear() === now.getFullYear() ? undefined : "numeric" });
+  if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" });
+  return date.toLocaleDateString(tag, { day: "numeric", month: "short", year: date.getFullYear() === now.getFullYear() ? undefined : "numeric" });
 }
 
 function Body({ text }: { text: string }) {
   return (
-    <p data-testid="comment-body" className="break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
+    <p dir="auto" data-testid="comment-body" className="break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
       {tokenize(text).map((t, i) =>
         t.type === "text" ? (
           <Rich key={i} text={t.text} />
@@ -59,22 +63,24 @@ const eventIcons: Record<ActivityRow["kind"], IconName> = {
 };
 
 function Event({ row, userId }: { row: ActivityRow; userId: string }) {
-  const text = changedText(row);
+  const t = useTranslations("activity");
+  const locale = useLocale();
+  const text = changedText(row, t);
   const line = (
     <>
-      <span>{sentence(row, userId)}</span>
-      <time className="ml-1 opacity-75" dateTime={row.created_at} suppressHydrationWarning>{when(row.created_at)}</time>
+      <span>{sentence(row, userId, t, dayTag(locale), locale !== "en")}</span>{" "}
+      <bdi><time className="ms-1 opacity-75" dateTime={row.created_at} suppressHydrationWarning>{when(row.created_at, intlTag(locale))}</time></bdi>
     </>
   );
   return (
-    <li data-testid="activity-entry" data-kind={row.kind} className="note-muted flex gap-2 text-xs">
+    <li data-testid="activity-entry" data-kind={row.kind} dir={directionOf(locale)} className="note-muted flex gap-2 text-xs">
       <span className="flex w-7 shrink-0 justify-center text-sm leading-4"><Icon e={eventIcons[row.kind]} /></span>
       <div className="min-w-0 flex-1">
         {text ? (
           <details className="group">
             <summary className="cursor-pointer list-none rounded break-words [&::-webkit-details-marker]:hidden">
               {line}
-              <span aria-hidden className="ml-1 inline-block motion-safe:transition-transform group-open:rotate-90">›</span>
+              <span aria-hidden className="ms-1 inline-block motion-safe:transition-transform group-open:rotate-90">›</span>
             </summary>
             <div className="mt-1 rounded-md bg-foreground/5 p-2 break-words">
               <p className="whitespace-pre-wrap line-through">{text.previous}</p>
@@ -90,6 +96,9 @@ function Event({ row, userId }: { row: ActivityRow; userId: string }) {
 }
 
 function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comment: CommentRow & { body: string }; userId: string; owner: boolean; avatar: string | null; editing: boolean; onEditing: (editing: boolean) => void }) {
+  const t = useTranslations("timeline");
+  const c = useTranslations("common");
+  const tag = intlTag(useLocale());
   const [deleting, setDeleting] = useState(false);
   const mode = editing ? "edit" : deleting ? "delete" : "view";
   const input = useRef<HTMLTextAreaElement>(null);
@@ -114,7 +123,7 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
 
   return (
     // Like a chat: what you said is on the right, what others said is on the left.
-    <li data-testid="comment" data-mine={mine || undefined} className={`group flex gap-2 ${mine ? "flex-row-reverse pl-6" : "pr-6"}`}>
+    <li data-testid="comment" data-mine={mine || undefined} className={`group flex gap-2 ${mine ? "flex-row-reverse ps-6 rtl:flex-row rtl:ps-0 rtl:pe-6" : "pe-6"}`}>
       <Avatar name={comment.author_name} url={avatar} />
       <div className="min-w-0 flex-1">
         {mode === "edit" ? (
@@ -123,7 +132,8 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
             <textarea
               ref={input}
               autoFocus
-              aria-label="Edit your comment"
+              dir="auto"
+              aria-label={t("editYours")}
               className={field}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -134,46 +144,46 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
             />
             <EmojiPicker input={input} onChange={setDraft} />
             </div>
-            <div className={`flex -space-x-2 ${mine ? "justify-end" : ""}`}>
-              <button type="button" className={smallIconButton} disabled={pending || isBlank(draft)} aria-label="Save" data-tooltip="Save" onClick={save}>
+            <div className={`flex -space-x-2 ${mine ? "justify-end rtl:justify-start" : ""}`}>
+              <button type="button" className={smallIconButton} disabled={pending || isBlank(draft)} aria-label={t("save")} data-tooltip={t("save")} onClick={save}>
                 <Icon e="✅" />
               </button>
-              <button type="button" className={smallIconButton} disabled={pending} aria-label="Cancel" data-tooltip="Cancel" onClick={() => onEditing(false)}>
+              <button type="button" className={smallIconButton} disabled={pending} aria-label={c("cancel")} data-tooltip={c("cancel")} onClick={() => onEditing(false)}>
                 <Icon e="✖️" />
               </button>
             </div>
           </div>
         ) : (
-          <div className={`slip w-fit max-w-full px-3 py-2 text-base leading-6 ${mine ? "slip-mine ml-auto" : ""}`}>
+          <div className={`slip w-fit max-w-full px-3 py-2 text-base leading-6 ${mine ? "slip-mine ms-auto rtl:ms-0" : ""}`}>
             <Body text={comment.body} />
           </div>
         )}
-        <div className={`flex min-h-6 items-center gap-1 ${mine ? "flex-row-reverse" : ""}`}>
+        <div className={`flex min-h-6 items-center gap-1 ${mine ? "flex-row-reverse rtl:flex-row" : ""}`}>
           <p className={`min-w-0 text-[11px] leading-4 break-words`}>
-            <span className="font-medium">{mine ? "You" : comment.author_name}</span>
-            <time className="note-muted ml-1" dateTime={comment.created_at} suppressHydrationWarning>{when(comment.created_at)}</time>
-            {comment.edited_at && <span className="note-muted ml-1">· edited</span>}
+            <span className="font-medium">{mine ? t("you") : comment.author_name}</span>
+            <time className="note-muted ms-2" dateTime={comment.created_at} suppressHydrationWarning>{when(comment.created_at, tag)}</time>
+            {comment.edited_at && <span className="note-muted ms-1">{t("edited")}</span>}
           </p>
           {mode === "view" && (mine || owner) && (
             // With a mouse they wait until you reach for the comment. A touch screen has no hover, so there they stay.
             <span data-testid="comment-actions" className="-my-1.5 flex -space-x-2 motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
               {mine && (
-                <button type="button" className={smallIconButton} aria-label="Edit comment" data-tooltip="Edit" onClick={() => { setDraft(comment.body); setError(undefined); onEditing(true); }}>
+                <button type="button" className={smallIconButton} aria-label={t("editComment")} data-tooltip={t("edit")} onClick={() => { setDraft(comment.body); setError(undefined); onEditing(true); }}>
                   <Icon e="✏️" />
                 </button>
               )}
-              <button type="button" className={smallIconButton} aria-label="Delete comment" data-tooltip="Delete" onClick={() => { setError(undefined); setDeleting(true); }}>
+              <button type="button" className={smallIconButton} aria-label={t("deleteComment")} data-tooltip={t("delete")} onClick={() => { setError(undefined); setDeleting(true); }}>
                 <Icon e="🗑️" />
               </button>
             </span>
           )}
           {mode === "delete" && (
             <span className="-my-1.5 flex items-center -space-x-2">
-              <span className="pr-3 text-xs">Delete?</span>
-              <button type="button" className={smallIconButton} disabled={pending} aria-label="Confirm" data-tooltip="Yes, delete" onClick={() => run(() => deleteComment(comment.id))}>
+              <span className="pe-3 text-xs">{t("deleteAsk")}</span>
+              <button type="button" className={smallIconButton} disabled={pending} aria-label={c("confirm")} data-tooltip={t("yesDelete")} onClick={() => run(() => deleteComment(comment.id))}>
                 <Icon e="✅" />
               </button>
-              <button type="button" className={smallIconButton} disabled={pending} aria-label="Cancel" data-tooltip="Cancel" onClick={() => setDeleting(false)}>
+              <button type="button" className={smallIconButton} disabled={pending} aria-label={c("cancel")} data-tooltip={c("cancel")} onClick={() => setDeleting(false)}>
                 <Icon e="✖️" />
               </button>
             </span>
@@ -186,6 +196,7 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
 }
 
 function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolean; onPosted: () => void }) {
+  const t = useTranslations("timeline");
   const [text, setText] = useState("");
   const [subtask, setSubtask] = useState(false);
   const [attaching, setAttaching] = useState(false);
@@ -204,7 +215,7 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
         setText("");
         if (!subtask) onPosted();
       } catch {
-        setError(subtask ? "Couldn't add the subtask. Please try again." : "Couldn't post your comment. Please try again.");
+        setError(subtask ? t("subtaskFail") : t("commentFail"));
       }
     });
   }
@@ -216,10 +227,10 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
 
   const toggles = (
     <>
-        <button type="button" className={`${iconButton} ${subtask ? "before:bg-foreground/10" : "opacity-80"}`} aria-label="Subtask" aria-pressed={subtask} data-tooltip={subtask ? "Write a comment instead" : "Add a subtask"} onClick={() => { setSubtask(!subtask); setAttaching(false); setError(undefined); input.current?.focus(); }}>
+        <button type="button" className={`${iconButton} ${subtask ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subtask")} aria-pressed={subtask} data-tooltip={subtask ? t("writeInstead") : t("addSubtaskTip")} onClick={() => { setSubtask(!subtask); setAttaching(false); setError(undefined); input.current?.focus(); }}>
           <Icon e="☑️" />
         </button>
-        <button type="button" className={`${iconButton} -ml-4 ${attaching ? "before:bg-foreground/10" : "opacity-80"}`} aria-label="Attach" aria-expanded={attaching} data-tooltip="Attach a link or file" onClick={() => { setAttaching(!attaching); setSubtask(false); setError(undefined); }}>
+        <button type="button" className={`${iconButton} -ms-4 ${attaching ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("attach")} aria-expanded={attaching} data-tooltip={t("attachTip")} onClick={() => { setAttaching(!attaching); setSubtask(false); setError(undefined); }}>
           <Icon e="📎" className="text-[15px]" />
         </button>
     </>
@@ -241,8 +252,10 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
         <textarea
           ref={input}
           rows={1}
-          aria-label={subtask ? "New subtask" : "Write a comment"}
-          placeholder={subtask ? "Name the subtask…" : "Write something…"}
+          data-composer
+          dir="auto"
+          aria-label={subtask ? t("newSubtask") : t("writeComment")}
+          placeholder={subtask ? t("namePlaceholder") : t("writePlaceholder")}
           className={field}
           value={text}
           readOnly={pending}
@@ -256,7 +269,7 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
           }}
         />
         <EmojiPicker input={input} onChange={change} />
-        <button type="button" className={`${iconButton} -ml-4`} aria-label={subtask ? "Add subtask" : "Send"} data-tooltip={subtask ? "Add subtask" : "Send"} disabled={pending || isBlank(text)} onClick={send}>
+        <button type="button" className={`${iconButton} -ms-4`} aria-label={subtask ? t("addSubtask") : t("send")} data-tooltip={subtask ? t("addSubtask") : t("send")} disabled={pending || isBlank(text)} onClick={send}>
           {sendIcon}
         </button>
       </div>
@@ -296,6 +309,7 @@ export function Timeline({
   avatars: Profiles;
   children: React.ReactNode;
 }) {
+  const t = useTranslations("timeline");
   const [shown, setShown] = useState(FIRST);
   const [editing, setEditing] = useState<number | null>(null);
   const list = useRef<HTMLOListElement>(null);
@@ -324,11 +338,11 @@ export function Timeline({
     );
 
   return (
-    <section data-testid="activity" aria-label="Activity" className="rounded-xl bg-foreground/5 p-4 text-sm">
+    <section data-testid="activity" aria-label={t("activity")} className="rounded-xl bg-foreground/5 p-4 text-sm">
       {children}
       {mixed && (
-        <div role="group" aria-label="Show" className="-mt-2 mb-1 flex justify-end">
-          {([[false, "✨", "All activity"], [true, "💬", "Comments only"]] as const).map(([value, icon, label]) => (
+        <div role="group" aria-label={t("show")} className="-mt-2 mb-1 flex justify-end">
+          {([[false, "✨", t("allActivity")], [true, "💬", t("commentsOnly")]] as const).map(([value, icon, label]) => (
             <button key={label} type="button" className={`${smallIconButton} max-sm:!size-11 max-sm:before:!inset-1.5 ${only === value ? "before:bg-foreground/10" : "opacity-50"}`} aria-label={label} aria-pressed={only === value} data-tooltip={label} onClick={() => setOnly(value)}>
               {value ? <Icon e={icon} className="text-base" /> : (
                 <svg aria-hidden viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.500 12a8.500 8.500 0 1 1 2.500 6M3.500 12 1.800 9.800M3.500 12l2.400-1.500M12 7.500V12l3 2" /></svg>
@@ -341,18 +355,18 @@ export function Timeline({
         <div className="mb-1 flex justify-center gap-4">
           {older > 0 && (
             <button type="button" className="note-muted min-h-8 px-1 text-xs underline-offset-2 hover:underline" onClick={() => setShown(shown + older)}>
-              Show {older} older
+              {t("showOlder", { count: older })}
             </button>
           )}
           {shown > FIRST && (
             <button type="button" className="note-muted min-h-8 px-1 text-xs underline-offset-2 hover:underline" onClick={() => setShown(FIRST)}>
-              Show less
+              {t("showLess")}
             </button>
           )}
         </div>
       )}
       {items.length === 0 ? (
-        <p className="note-muted">No activity yet</p>
+        <p className="note-muted">{t("none")}</p>
       ) : (
         <ol ref={list} className="flex flex-col gap-3">
           {items.slice(-shown).map(entry)}

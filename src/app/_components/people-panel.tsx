@@ -1,6 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useUnsaved } from "./unsaved";
+import type { Translate } from "@/i18n/translate";
 
 import { primary, quiet, secondary, smallIconButton } from "./buttons";
 
@@ -20,40 +22,36 @@ import { Icon } from "./icon";
 
 const field = "h-10 w-full min-w-0 rounded-lg border border-foreground/20 bg-transparent px-3 text-sm";
 
-function resultMessage(r: InviteResult) {
+function resultMessage(r: InviteResult, t: Translate) {
+  const email = r.email;
   switch (r.status) {
     case "invalid":
-      return `${r.email} isn't a valid email address.`;
     case "exists":
-      return `${r.email} already has a pending invite.`;
     case "member":
-      return `${r.email} is already on this todo.`;
     case "error":
-      return `Couldn't invite ${r.email}. Please try again.`;
+      return t(r.status, { email });
     case "created":
       switch (r.outcome) {
         case "sent":
-          return `Invite sent to ${r.email}.`;
         case "limited":
-          return `${r.email} is invited, but you've reached the limit of 20 invite emails a day. Send them this link.`;
         case "failed":
-          return `${r.email} is invited, but we couldn't send the email. Send them this link.`;
         case "unconfigured":
-          return `${r.email} is invited. Email isn't set up on this server, so send them this link.`;
+          return t(r.outcome, { email });
         default:
-          return `${r.email} is invited. Send them this link.`;
+          return t("invited", { email });
       }
   }
 }
 
 function LinkField({ path, label }: { path: string; label: string }) {
+  const t = useTranslations("people");
   const [copied, setCopied] = useState(false);
   const url = `${window.location.origin}${path}`;
   return (
     <div className="flex gap-2">
       <input readOnly value={url} aria-label={label} onFocus={(e) => e.target.select()} className={field} />
       <button type="button" className={secondary} onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => setCopied(false))}>
-        {copied ? "Copied" : "Copy"}
+        {copied ? t("copied") : t("copy")}
       </button>
     </div>
   );
@@ -75,6 +73,8 @@ export function PeoplePanel({
   user: string;
   onClose: () => void;
 }) {
+  const t = useTranslations("people");
+  const c = useTranslations("common");
   const [chips, setChips] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [notify, setNotify] = useState(true);
@@ -113,7 +113,7 @@ export function PeoplePanel({
         await fn();
       } catch (e) {
         if (e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT")) throw e;
-        setError("Something went wrong. Please try again.");
+        setError(c("tryAgain"));
       }
     });
   }
@@ -126,8 +126,8 @@ export function PeoplePanel({
           <li key={i.id} data-testid="invite" className="flex items-center justify-between gap-2">
             <span className="min-w-0 truncate">{i.email}</span>
             <span className="flex shrink-0 items-center gap-1">
-              <span className="text-xs opacity-60">{i.declined ? "declined" : "invited"}</span>
-              <button type="button" className={smallIconButton} disabled={busy} aria-label={`Cancel invite for ${i.email}`} data-tooltip="Cancel invite" onClick={() => run(() => withdrawInvite(i.id))}>✕</button>
+              <span className="text-xs opacity-60">{i.declined ? t("declined") : t("inviteStatus")}</span>
+              <button type="button" className={smallIconButton} disabled={busy} aria-label={t("cancelInviteFor", { email: i.email })} data-tooltip={t("cancelInvite")} onClick={() => run(() => withdrawInvite(i.id))}>✕</button>
             </span>
           </li>
         ))}
@@ -140,11 +140,11 @@ export function PeoplePanel({
       <form action={action} noValidate className="flex flex-col">
         {chips.length > 0 && (
           <ul className="flex flex-wrap gap-1">
-            {chips.map((c) => (
-              <li key={c} data-testid="chip" className="flex max-w-full items-center gap-1 rounded-full bg-foreground/10 py-0.5 pr-1 pl-2">
-                <span className="truncate">{c}</span>
-                <button type="button" aria-label={`Don't invite ${c}`} data-tooltip="Don't invite" className="px-1 opacity-60" onClick={() => setChips(chips.filter((x) => x !== c))}>✕</button>
-                <input type="hidden" name="email" value={c} />
+            {chips.map((chip) => (
+              <li key={chip} data-testid="chip" className="flex max-w-full items-center gap-1 rounded-full bg-foreground/10 py-0.5 pe-1 ps-2">
+                <span className="truncate">{chip}</span>
+                <button type="button" aria-label={t("dontInviteFor", { email: chip })} data-tooltip={t("dontInvite")} className="px-1 opacity-60" onClick={() => setChips(chips.filter((x) => x !== chip))}>✕</button>
+                <input type="hidden" name="email" value={chip} />
               </li>
             ))}
           </ul>
@@ -163,16 +163,16 @@ export function PeoplePanel({
         />
         </div>
           <button className={primary} disabled={pending || (!chips.length && !draft.trim())}>
-            {pending ? "Inviting..." : "Invite"}
+            {pending ? t("inviting") : t("invite")}
           </button>
         </div>
         <label className="flex min-h-10 items-center gap-2 self-start">
           <Checkbox size={18} name="notify" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-          Email them the invitation
+          {t("emailThem")}
         </label>
         <label className="-mt-2 flex min-h-10 items-center gap-2 self-start">
           <Checkbox size={18} name="assign" checked={assign} onChange={(e) => setAssign(e.target.checked)} />
-          <span><Icon e="🎯" /> It&apos;s for them</span>
+          <span><Icon e="🎯" /> {t("forThem")}</span>
         </label>
         {state.error && <p role="alert" className="text-danger">{state.error}</p>}
       </form>
@@ -181,8 +181,8 @@ export function PeoplePanel({
         <ul className="flex flex-col gap-2">
           {state.results.map((r) => (
             <li key={r.email} data-testid="invite-result" className="flex flex-col gap-1">
-              <p role="status">{resultMessage(r)}{r.status === "created" && r.assigned === true && " It's theirs once they accept."}{r.status === "created" && r.assigned === false && " It couldn't be assigned to them: tick them in the list to retry."}</p>
-              {r.status === "created" && <LinkField path={r.path} label={`Invite link for ${r.email}`} />}
+              <p role="status">{resultMessage(r, t)}{r.status === "created" && r.assigned === true && t("theirs")}{r.status === "created" && r.assigned === false && t("notAssigned")}</p>
+              {r.status === "created" && <LinkField path={r.path} label={t("linkFor", { email: r.email })} />}
             </li>
           ))}
         </ul>
@@ -191,25 +191,25 @@ export function PeoplePanel({
       <div className="flex flex-col gap-2 border-t border-foreground/10 pt-3">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-medium">Invite link</p>
+            <p className="text-sm font-medium">{t("inviteLink")}</p>
             <p className="text-xs opacity-70">
-              {todo.linkOn ? "On. Anyone who has it can join." : "Anyone who has it can join and edit this todo."}
+              {todo.linkOn ? t("linkOn") : t("linkOff")}
             </p>
           </div>
           {!todo.linkOn && (
-            <button type="button" className={secondary} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}>Create link</button>
+            <button type="button" className={secondary} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}>{t("createLink")}</button>
           )}
         </div>
-        {todo.linkOn && link && <LinkField path={link} label="Invite link" />}
+        {todo.linkOn && link && <LinkField path={link} label={t("inviteLink")} />}
         {todo.linkOn && (
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" className={secondary} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}>Get a new link</button>
-            <button type="button" className={secondary} disabled={busy} onClick={() => run(() => turnOffLink(todo.id))}>Turn off</button>
+            <button type="button" className={secondary} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}>{t("newLink")}</button>
+            <button type="button" className={secondary} disabled={busy} onClick={() => run(() => turnOffLink(todo.id))}>{t("turnOff")}</button>
           </div>
         )}
       </div>
 
-      <button type="button" className={`${quiet} self-center`} onClick={onClose}>Done</button>
+      <button type="button" className={`${quiet} self-center`} onClick={onClose}>{t("done")}</button>
 
       {error && <p role="alert" className="text-danger">{error}</p>}
     </div>

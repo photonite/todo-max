@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { directionOf } from "@/i18n/locales";
 import { addAttachment, removeAttachment } from "../actions";
 import { pickFiles, pickerConfig } from "@/lib/google-drive/picker";
 import { googleFile } from "@/lib/todos/timeline";
@@ -25,6 +27,9 @@ export function AttachmentMark({ url }: { url: string }) {
 }
 
 function Item({ attachment, removable }: { attachment: Todo["attachments"][number]; removable: boolean }) {
+  const t = useTranslations("attach");
+  const locale = useLocale();
+  const c = useTranslations("common");
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -39,29 +44,30 @@ function Item({ attachment, removable }: { attachment: Todo["attachments"][numbe
     });
   }
   return (
-    <li data-testid="attachment" className="flex items-center gap-1 text-sm">
+    <li data-testid="attachment" dir={directionOf(locale)} className="flex items-center gap-1 text-sm">
       <a href={attachment.url} target="_blank" rel="noopener noreferrer" className="slip flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-1">
         <AttachmentMark url={attachment.url} />
-        <span className="min-w-0 break-words"><Rich text={attachment.name} /></span>
+        <span dir="auto" className="min-w-0 break-words"><Rich text={attachment.name} /></span>
       </a>
       {asking ? (
         <>
-          <button type="button" className={smallIconButton} disabled={pending} aria-label="Confirm" data-tooltip="Yes, remove" onClick={remove}><Icon e="✅" /></button>
-          <button type="button" className={smallIconButton} disabled={pending} aria-label="Cancel" data-tooltip="Cancel" onClick={() => setAsking(false)}><Icon e="✖️" /></button>
+          <button type="button" className={smallIconButton} disabled={pending} aria-label={c("confirm")} data-tooltip={t("confirmRemove")} onClick={remove}><Icon e="✅" /></button>
+          <button type="button" className={smallIconButton} disabled={pending} aria-label={c("cancel")} data-tooltip={c("cancel")} onClick={() => setAsking(false)}><Icon e="✖️" /></button>
         </>
       ) : (
-        removable && <button type="button" className={smallIconButton} aria-label={`Remove ${attachment.name}`} data-tooltip="Remove" onClick={() => setAsking(true)}><Icon e="🗑️" /></button>
+        removable && <button type="button" className={smallIconButton} aria-label={t("removeTitle", { name: attachment.name })} data-tooltip={t("remove")} onClick={() => setAsking(true)}><Icon e="🗑️" /></button>
       )}
-      {failed && <span role="alert" className="text-xs text-danger">Try again.</span>}
+      {failed && <span role="alert" className="text-xs text-danger">{t("tryAgain")}</span>}
     </li>
   );
 }
 
 /** The files and pages a todo holds. */
 export function Attachments({ todo, userId }: { todo: Todo; userId: string }) {
+  const t = useTranslations("attach");
   if (!todo.attachments.length) return null;
   return (
-    <ul data-testid="attachments" aria-label="Attachments" className="flex flex-col gap-1.5">
+    <ul data-testid="attachments" aria-label={t("list")} className="flex flex-col gap-1.5">
       {todo.attachments.map((a) => <Item key={a.id} attachment={a} removable={todo.manages || a.addedBy === userId} />)}
     </ul>
   );
@@ -69,6 +75,7 @@ export function Attachments({ todo, userId }: { todo: Todo; userId: string }) {
 
 /** Where an attachment is added: a pasted link, or files picked from Drive. */
 export function AttachBox({ todoId, onDone, toggles, field, sendIcon }: { todoId: string; onDone: () => void; toggles: React.ReactNode; field: string; sendIcon: React.ReactNode }) {
+  const t = useTranslations("attach");
   const [url, setUrl] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
@@ -89,7 +96,7 @@ export function AttachBox({ todoId, onDone, toggles, field, sendIcon }: { todoId
         }
         onDone();
       } catch {
-        setError("Couldn't attach that. Please try again.");
+        setError(t("couldnt"));
       }
     });
   }
@@ -105,18 +112,18 @@ export function AttachBox({ todoId, onDone, toggles, field, sendIcon }: { todoId
     >
       <div className="flex items-end gap-1">
         {toggles}
-        <input className={field} value={url} onChange={(e) => { setUrl(e.target.value); setError(undefined); }} readOnly={pending} aria-label="Link" placeholder="Paste a link…" autoFocus inputMode="url" />
+        <input className={field} value={url} onChange={(e) => { setUrl(e.target.value); setError(undefined); }} readOnly={pending} aria-label={t("link")} placeholder={t("paste")} autoFocus inputMode="url" />
         {picker && (
-          <button type="button" className={iconButton} disabled={pending} aria-label="From Drive" data-tooltip="Choose from Drive" onClick={() => save(() => pickFiles(picker))}>
+          <button type="button" className={iconButton} disabled={pending} aria-label={t("fromDrive")} data-tooltip={t("chooseDrive")} onClick={() => save(() => pickFiles(picker))}>
             {driveLogo}
           </button>
         )}
-        <button className={`${iconButton} ${picker ? "-ml-4" : ""}`} disabled={pending || !url.trim()} aria-label="Attach link" data-tooltip="Attach link">{sendIcon}</button>
+        <button className={`${iconButton} ${picker ? "-ms-4" : ""}`} disabled={pending || !url.trim()} aria-label={t("attachLink")} data-tooltip={t("attachLink")}>{sendIcon}</button>
       </div>
       {url.trim() !== "" && (
-        <input className={`${field} mt-2`} value={name} onChange={(e) => setName(e.target.value)} readOnly={pending} aria-label="Name" placeholder="Name it (optional)" maxLength={200} />
+        <input className={`${field} mt-2`} value={name} onChange={(e) => setName(e.target.value)} readOnly={pending} aria-label={t("name")} placeholder={t("nameIt")} maxLength={200} />
       )}
-      <p className="note-muted mt-1.5 px-1 text-[11px] leading-snug">Attaching doesn&apos;t share the file. Everyone on this todo will see its name.</p>
+      <p className="note-muted mt-1.5 px-1 text-[11px] leading-snug">{t("note")}</p>
       {error && <p role="alert" className="mt-1 px-1 text-xs text-danger">{error}</p>}
     </form>
   );

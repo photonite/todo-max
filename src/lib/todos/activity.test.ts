@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { changedText, hasEarlierText, sentence, sharingWarning, type ActivityKind, type ActivityRow } from "./activity";
+import { changedText as changed, hasEarlierText, sentence as say, sharingWarning as warn, type ActivityKind, type ActivityRow } from "./activity";
+import { translatorFor } from "@/i18n/translate";
+
+const T = translatorFor("en", "activity");
+const sentence = (r: ActivityRow, viewer: string) => say(r, viewer, T);
+const changedText = (r: ActivityRow) => changed(r, T);
+const sharingWarning = (earlier: boolean) => warn(earlier, T);
 
 const row = (kind: ActivityKind, over: Partial<ActivityRow> = {}): ActivityRow => ({
   id: 1, kind, actor_id: "alaa", actor_name: "Alaa", subject_id: null, subject_name: null,
@@ -116,4 +122,10 @@ describe("attachments", () => {
   ])("%s %s seen by %s", (kind, next, viewer, text) => {
     expect(sentence(row(kind, { next }), viewer)).toBe(text);
   });
+});
+
+test("Spanish says what you did differently from what someone else did", () => {
+  const es = translatorFor("es", "activity");
+  expect(say(row("created"), "alaa", es)).toBe("Creaste esta tarea");
+  expect(say(row("created"), "sam", es)).toBe("Alaa creó esta tarea");
 });

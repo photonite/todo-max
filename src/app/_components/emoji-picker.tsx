@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useId, useRef } from "react";
 import { INK_EMOJI } from "@/lib/emoji";
 import { iconButton } from "./buttons";
 
 /** A button that opens the drawn emoji and puts the chosen one in `input`, at the cursor. Without `onChange` the field is uncontrolled. */
 export function EmojiPicker({ input, onChange }: { input: React.RefObject<HTMLInputElement | HTMLTextAreaElement | null>; onChange?: (value: string) => void }) {
+  const t = useTranslations("emoji");
   const id = useId();
   const picker = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -32,7 +34,7 @@ export function EmojiPicker({ input, onChange }: { input: React.RefObject<HTMLIn
 
   return (
     <>
-      <button ref={opener} type="button" popoverTarget={id} className={iconButton} aria-label="Add an emoji" data-tooltip="Emoji">
+      <button ref={opener} type="button" popoverTarget={id} className={iconButton} aria-label={t("add")} data-tooltip={t("tip")}>
         <span aria-hidden className="ink" style={{ "--ink": "url(/emoji/1F642.svg)" } as React.CSSProperties} />
       </button>
       <div
@@ -40,7 +42,7 @@ export function EmojiPicker({ input, onChange }: { input: React.RefObject<HTMLIn
         id={id}
         popover="auto"
         role="group"
-        aria-label="Emoji"
+        aria-label={t("label")}
         onToggle={(e) => {
           if (e.newState === "open") {
             place();

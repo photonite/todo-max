@@ -2,6 +2,8 @@ import type { createClient } from "@/lib/supabase/server";
 import { renderLayout, userText } from "@/lib/email/layout";
 import { createTransport } from "@/lib/mail";
 import { inviteHasAccount } from "./invite-has-account";
+import { translatorFor } from "@/i18n/translate";
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/locales";
 
 export type InviteEmailOutcome = "sent" | "failed" | "limited" | "unconfigured";
 
@@ -14,27 +16,29 @@ type Invitation = {
   hasAccount: boolean;
 };
 
-export function renderInviteEmail(invite: Invitation, url: string) {
+export function renderInviteEmail(invite: Invitation, url: string, locale: Locale = DEFAULT_LOCALE) {
+  const t = translatorFor(locale, "email");
   // The display name is chosen by the sender, so keep it short and on one line.
-  const plain = invite.sender.replace(/\s+/g, " ").trim().slice(0, 80) || "Someone";
+  const plain = invite.sender.replace(/\s+/g, " ").trim().slice(0, 80) || t("someone");
   const name = userText(plain, 80);
   const first = name.split(" ")[0];
   const rendered = renderLayout({
-    headline: invite.assigned ? `${name} has a job for you` : `${name} wants to do something with you`,
+    headline: invite.assigned ? t("jobForYou", { name }) : t("wantsToDo", { name }),
     picture: invite.assigned ? "pin" : "pass",
-    note: { title: userText(invite.assigned || invite.title, 120), meta: [`from ${name}`] },
+    note: { title: userText(invite.assigned || invite.title, 120), meta: [t("from", { name })] },
     ...(invite.hasAccount
-      ? { body: ["It'll show up on your board, next to your other notes."] }
+      ? { body: [t("hasAccount")] }
       : {
-          body: ["todo-max is a board of sticky notes you share with people, so you can get things done together. It's free, and you sign in with Google."],
-          steps: ["Share a note", "Split it up", "Tick it off"],
+          body: [t("pitch")],
+          steps: [t("step1"), t("step2"), t("step3")],
         }),
-    main: { label: invite.hasAccount ? "Accept" : `Join ${first}`, url },
-    secondary: { label: "Decline", url: `${url}?do=decline` },
-    footer: "If you weren't expecting this, you can ignore it.",
+    main: { label: invite.hasAccount ? t("accept") : t("join", { first }), url },
+    secondary: { label: t("decline"), url: `${url}?do=decline` },
+    footer: t("ignore"),
+    locale,
   });
   // The title stays out of the subject, which shows on lock screens.
-  return { subject: `${plain} invited you to a todo on todo-max`, ...rendered };
+  return { subject: t("inviteSubject", { sender: plain }), ...rendered };
 }
 
 /** Never throws: the share already exists, and the caller must still show its link. */

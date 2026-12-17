@@ -6,7 +6,6 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { tilt } from "@/lib/todos/notes";
 import { sharingLabel, type Todo } from "@/lib/todos/view";
-import { statusLabels } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
 import { seedOf } from "./seed";
 import { Checkbox } from "./checkbox";
@@ -17,6 +16,7 @@ import { Rich } from "./rich";
 import { Assignees, Count } from "./subtasks";
 import { useArranging, useCrossing, usePin } from "./bricks";
 import { Icon, type IconName } from "./icon";
+import { useTranslations } from "next-intl";
 
 const statusIcons = { accepted: "🤝", in_progress: "✍️" } as const;
 
@@ -35,6 +35,9 @@ const stopDrag = { onMouseDown: (e: React.SyntheticEvent) => e.stopPropagation()
 
 /** One sticky note on the board. */
 export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { todo: Todo; subtasks: Todo[]; comments: number; parentTitle?: string; userId: string }) {
+  const t = useTranslations("note");
+  const sharing = useTranslations("sharing");
+  const status = useTranslations("status");
   const { crossing, toggle } = useCompletion();
   const item = useRef<HTMLLIElement>(null);
   // Dragging: by mouse or a press and hold on the note, and by keyboard from a handle that shows when it is focused.
@@ -53,11 +56,11 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
     if (Date.now() - Date.parse(todo.created_at) < 5000) item.current?.classList.add("note-drop");
   }, [todo.created_at]);
 
-  const label = sharingLabel(todo, userId);
+  const label = sharingLabel(todo, userId, sharing);
   const others = todo.people.slice(1).filter((p) => p.id !== userId);
   const theirOwner = todo.owner.id !== userId;
   const statusIcon = todo.status === "accepted" || todo.status === "in_progress" ? statusIcons[todo.status] : undefined;
-  const labelIcon = label === "Waiting for someone to join" ? ("⏳" as const) : label === "Invite declined" ? ("🚫" as const) : undefined;
+  const labelIcon = label === sharing("waiting") ? ("⏳" as const) : label === sharing("declined") ? ("🚫" as const) : undefined;
   // A small note is its title and nothing else.
   const small = todo.size === "small";
   const large = todo.size === "large";
@@ -78,9 +81,9 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
           <span aria-hidden data-testid={dropKind === "blocked" ? "blocked" : "crossing"} data-kind={dropKind} className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-0.5 rounded-[inherit] text-center text-xs font-semibold outline-2 [outline-offset:3px] ${dropKind === "blocked" ? "bg-red-500/15 outline-red-500/60" : dropKind === "leave" ? "bg-amber-500/15 outline-amber-500/60" : "bg-emerald-500/15 outline-emerald-500/60"}`}>
             <span className="flex flex-col items-center gap-0.5 rounded-lg bg-background/90 px-2 py-1 text-foreground shadow">
               <Icon e={dropKind === "blocked" ? "🚫" : "📌"} className="text-3xl" />
-              {dropKind === "pin" && "Drop to pin"}
-              {dropKind === "unpin" && "Drop to unpin"}
-              {dropKind === "leave" && "Drop to unpin: it leaves the board"}
+              {dropKind === "pin" && t("dropPin")}
+              {dropKind === "unpin" && t("dropUnpin")}
+              {dropKind === "leave" && t("dropLeave")}
             </span>
           </span>
         )}
@@ -90,9 +93,9 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
             ref={setActivatorNodeRef}
             {...attributes}
             onKeyDown={onKeyDown as React.KeyboardEventHandler<HTMLButtonElement>}
-            aria-label={`Move ${todo.title}`}
+            aria-label={t("move", { title: todo.title })}
             data-testid="move"
-            className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:right-1 focus-visible:top-1 focus-visible:z-20 focus-visible:flex focus-visible:size-7 focus-visible:items-center focus-visible:justify-center focus-visible:rounded-full focus-visible:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-foreground"
+            className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:end-1 focus-visible:top-1 focus-visible:z-20 focus-visible:flex focus-visible:size-7 focus-visible:items-center focus-visible:justify-center focus-visible:rounded-full focus-visible:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-foreground"
           >
             <span aria-hidden>⠿</span>
           </button>
@@ -100,14 +103,14 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
         {/* The pin sits at the center of the top border: pressing it pins or unpins, and never opens the note or starts a drag. */}
         {todo.pinned ? (
           <>
-            <button type="button" data-testid="pushpin" aria-label={`Unpin ${todo.title}`} data-tooltip="Unpin" onClick={() => pin(todo, false)} {...stopDrag} className="group/pin absolute -top-[36px] left-1/2 z-10 flex size-10 -translate-x-1/2 cursor-pointer items-center justify-center">
+            <button type="button" data-testid="pushpin" aria-label={t("unpin", { title: todo.title })} data-tooltip={t("unpinTip")} onClick={() => pin(todo, false)} {...stopDrag} className="group/pin absolute -top-[36px] left-1/2 z-10 flex size-10 -translate-x-1/2 cursor-pointer items-center justify-center">
               <span aria-hidden className="-rotate-12 text-[28px] drop-shadow motion-safe:transition motion-safe:duration-200 group-hover/pin:-translate-y-2 group-hover/pin:rotate-6 group-hover/pin:scale-110 group-focus-visible/pin:-translate-y-2 group-focus-visible/pin:rotate-6"><Icon e="📌" /></span>
             </button>
-            <span className="sr-only">Pinned</span>
+            <span className="sr-only">{t("pinned")}</span>
           </>
         ) : (
           !isDragging && !done && (
-            <button type="button" data-testid="pin" aria-label={`Pin ${todo.title}`} data-tooltip="Pin" onClick={() => pin(todo, true)} {...stopDrag} className="group/pin absolute -top-[36px] left-1/2 z-10 flex size-10 -translate-x-1/2 cursor-pointer items-center justify-center opacity-0 motion-safe:transition-opacity focus-visible:opacity-100 group-hover/note:opacity-100 [@media(hover:none)]:opacity-100">
+            <button type="button" data-testid="pin" aria-label={t("pin", { title: todo.title })} data-tooltip={t("pinTip")} onClick={() => pin(todo, true)} {...stopDrag} className="group/pin absolute -top-[36px] left-1/2 z-10 flex size-10 -translate-x-1/2 cursor-pointer items-center justify-center opacity-0 motion-safe:transition-opacity focus-visible:opacity-100 group-hover/note:opacity-100 [@media(hover:none)]:opacity-100">
               {/* On a touch screen the pin is not drawn, only a faint red glow on the border says where to tap. */}
               <span aria-hidden data-testid="pin-hint" className="pointer-events-none absolute top-[calc(100%-4px)] left-1/2 hidden h-2 w-9 -translate-x-1/2 rounded-b-full bg-[rgb(200_35_30/0.13)] motion-safe:transition group-active/pin:bg-[rgb(200_35_30/0.35)] [@media(hover:none)]:block" />
               <span aria-hidden data-pin-icon className="[@media(hover:none)]:opacity-0 [@media(hover:none)]:group-active/pin:opacity-100 -rotate-12 text-[28px] opacity-60 grayscale motion-safe:transition motion-safe:duration-200 group-active/pin:translate-y-2 group-hover/pin:translate-y-1.5 group-hover/pin:rotate-0 group-hover/pin:opacity-100 group-hover/pin:grayscale-0 group-focus-visible/pin:translate-y-1.5 group-focus-visible/pin:rotate-0 group-focus-visible/pin:opacity-100 group-focus-visible/pin:grayscale-0"><Icon e="📌" /></span>
@@ -117,29 +120,29 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
         <div className="flex items-start">
           <label data-testid="complete" className="mt-1 flex size-11 shrink-0 cursor-pointer items-center justify-center">
             <Checkbox
-              aria-label={done ? `Reopen ${todo.title}` : `Mark ${todo.title} as done`}
+              aria-label={done ? t("reopen", { title: todo.title }) : t("markDone", { title: todo.title })}
               checked={struck}
               disabled={isCrossing}
               onChange={() => toggle(todo, 600)}
             />
           </label>
-          <Link href={href} scroll={false} data-testid="note-link" className={`flex min-h-13 min-w-0 flex-1 flex-col justify-center gap-1 pb-2 pr-3 break-words ${todo.pinned && parentTitle ? "pt-4" : "pt-2"}`}>
-            {parentTitle && <span data-testid="note-parent" className="note-muted truncate text-xs">in <Rich text={parentTitle} /></span>}
-            <span data-testid="note-title" className={`min-w-0 font-hand ${large ? "text-2xl leading-8" : small ? "text-lg leading-6" : "text-xl leading-7"} break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></span>
-            {todo.description && !small && <span data-testid="note-description" className={`note-muted ${large ? "line-clamp-6 text-sm" : "line-clamp-2 text-xs"}`}><Rich text={todo.description} /></span>}
+          <Link href={href} scroll={false} data-testid="note-link" className={`flex min-h-13 min-w-0 flex-1 flex-col justify-center gap-1 pb-2 pe-3 break-words ${todo.pinned && parentTitle ? "pt-4" : "pt-2"}`}>
+            {parentTitle && <span dir="auto" data-testid="note-parent" className="note-muted truncate text-xs">{t("inParent")} <Rich text={parentTitle} /></span>}
+            <span dir="auto" data-testid="note-title" className={`min-w-0 font-hand ${large ? "text-2xl leading-8" : small ? "text-lg leading-6" : "text-xl leading-7"} break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></span>
+            {todo.description && !small && <span dir="auto" data-testid="note-description" className={`note-muted ${large ? "line-clamp-6 text-sm" : "line-clamp-2 text-xs"}`}><Rich text={todo.description} /></span>}
             {!small && (todo.subtasks.total > 0 || todo.assignees.length > 0 || comments > 0 || todo.attachments.length > 0) && (
               <span data-testid="note-meta" className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <Count subtasks={todo.subtasks} />
                 {comments > 0 && (
-                  <span data-testid="note-comments" className="shrink-0 text-xs whitespace-nowrap tabular-nums" data-tooltip={comments === 1 ? "1 comment" : `${comments} comments`}>
+                  <span data-testid="note-comments" className="shrink-0 text-xs whitespace-nowrap tabular-nums" data-tooltip={t("comments", { count: comments })}>
                     <span aria-hidden><Icon e="💬" /> {comments}</span>
-                    <span className="sr-only">{comments === 1 ? "1 comment" : `${comments} comments`}</span>
+                    <span className="sr-only">{t("comments", { count: comments })}</span>
                   </span>
                 )}
                 {todo.attachments.length > 0 && (
-                  <span data-testid="note-attachments" className="shrink-0 text-xs whitespace-nowrap tabular-nums" data-tooltip={todo.attachments.length === 1 ? "1 attachment" : `${todo.attachments.length} attachments`}>
+                  <span data-testid="note-attachments" className="shrink-0 text-xs whitespace-nowrap tabular-nums" data-tooltip={t("attachments", { count: todo.attachments.length })}>
                     <span aria-hidden><Icon e="📎" /> {todo.attachments.length}</span>
-                    <span className="sr-only">{todo.attachments.length === 1 ? "1 attachment" : `${todo.attachments.length} attachments`}</span>
+                    <span className="sr-only">{t("attachments", { count: todo.attachments.length })}</span>
                   </span>
                 )}
                 <Assignees people={todo.assignees} userId={userId} />
@@ -148,41 +151,41 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
           </Link>
         </div>
         {!small && subtasks.length > 0 && (
-          <ul data-testid="note-subtasks" className="flex flex-col pr-1 pb-1 pl-5">
-            {subtasks.slice(0, 4).map((t) => {
-              const ticked = t.status === "done" || crossing.has(t.id);
-              const theirs = t.assignees.length > 0 && !t.assignees.some((p) => p.id === userId);
+          <ul data-testid="note-subtasks" className="flex flex-col pe-1 pb-1 ps-5">
+            {subtasks.slice(0, 4).map((sub) => {
+              const ticked = sub.status === "done" || crossing.has(sub.id);
+              const theirs = sub.assignees.length > 0 && !sub.assignees.some((p) => p.id === userId);
               return (
-                <li key={t.id} className="flex items-center">
-                  <label className={`flex size-8 shrink-0 items-center justify-center ${theirs ? "opacity-40" : "cursor-pointer"}`} data-tooltip={theirs ? `For ${t.assignees.map((p) => p.name).join(", ")}` : undefined}>
-                    <Checkbox size={17} aria-label={t.status === "done" ? `Reopen ${t.title}` : `Mark ${t.title} as done`} checked={ticked} disabled={theirs || crossing.has(t.id)} onChange={() => toggle(t)} />
+                <li key={sub.id} className="flex items-center">
+                  <label className={`flex size-8 shrink-0 items-center justify-center ${theirs ? "opacity-40" : "cursor-pointer"}`} data-tooltip={theirs ? t("forWho", { names: sub.assignees.map((p) => p.name).join(", ") }) : undefined}>
+                    <Checkbox size={17} aria-label={sub.status === "done" ? t("reopen", { title: sub.title }) : t("markDone", { title: sub.title })} checked={ticked} disabled={theirs || crossing.has(sub.id)} onChange={() => toggle(sub)} />
                   </label>
-                  <Link href={href} scroll={false} tabIndex={-1} className={`min-w-0 flex-1 truncate py-1 font-hand text-sm ${ticked ? "line-through opacity-60" : ""}`}><Rich text={t.title} /></Link>
+                  <Link dir="auto" href={href} scroll={false} tabIndex={-1} className={`min-w-0 flex-1 truncate py-1 font-hand text-sm ${ticked ? "line-through opacity-60" : ""}`}><Rich text={sub.title} /></Link>
                 </li>
               );
             })}
-            {subtasks.length > 4 && <li className="note-muted pl-8 text-xs">+{subtasks.length - 4} more</li>}
+            {subtasks.length > 4 && <li className="note-muted ps-8 text-xs">{t("more", { count: subtasks.length - 4 })}</li>}
           </ul>
         )}
         {/* Who it's from or shared with is said by the faces. A label without an icon is for screen readers only. */}
         {label && !labelIcon && <span className="sr-only">{label}</span>}
         {!small && (statusIcon || labelIcon || theirOwner || others.length > 0 || todo.due_date) && (
-          <div data-testid="note-footer" className="flex min-h-9 flex-wrap items-center gap-1 pr-3 pb-2 pl-3">
+          <div data-testid="note-footer" className="flex min-h-9 flex-wrap items-center gap-1 pe-3 pb-2 ps-3">
             {theirOwner && (
-              <span data-testid="note-owner" className="flex shrink-0" data-tooltip={`${todo.owner.name} (owner)`}>
+              <span data-testid="note-owner" className="flex shrink-0" data-tooltip={t("ownerTip", { name: todo.owner.name })}>
                 <Avatar name={todo.owner.name} url={todo.owner.avatar} size={26} />
               </span>
             )}
             {others.length > 0 && (
               <span className="flex items-center -space-x-1.5">
                 {others.slice(0, 3).map((p) => <Avatar key={p.id} name={p.name} url={p.avatar} size={26} />)}
-                {others.length > 3 && <span className="pl-2.5 text-xs">+{others.length - 3}</span>}
+                {others.length > 3 && <span className="ps-2.5 text-xs">+{others.length - 3}</span>}
               </span>
             )}
-            {statusIcon && <Mark icon={statusIcon} label={statusLabels[todo.status]} />}
+            {statusIcon && <Mark icon={statusIcon} label={status(todo.status)} />}
             {label && labelIcon && <Mark icon={labelIcon} label={label} />}
             {todo.due_date && (
-              <span data-testid="note-due" className="note-muted ml-auto shrink-0 pl-1 text-xs leading-none whitespace-nowrap">
+              <span data-testid="note-due" className="note-muted ms-auto shrink-0 ps-1 text-xs leading-none whitespace-nowrap">
                 <DueDate date={todo.due_date} status={todo.status} compact />
               </span>
             )}

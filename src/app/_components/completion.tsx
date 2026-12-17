@@ -1,12 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { quiet } from "./buttons";
 
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { setStatus, undoComplete } from "../actions";
 import { reopenTarget, type Todo } from "@/lib/todos/view";
 
-type Toast = { kind: "undo"; id: string; title: string } | { kind: "message"; text: string };
+type Toast = { kind: "undo"; id: string; title: string } | { kind: "message"; key: string; count?: number };
 type Completion = {
   /** Ids shown crossed out, on their way to Done. */
   crossing: ReadonlySet<string>;
@@ -17,13 +18,14 @@ const Context = createContext<Completion>({ crossing: new Set(), toggle: () => {
 export const useCompletion = () => useContext(Context);
 
 const isRedirect = (e: unknown) => !!e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT");
-const failure: Toast = { kind: "message", text: "Something went wrong. Please try again." };
+const failure: Toast = { kind: "message", key: "common.tryAgain" };
 
 /**
  * Completing lives above the board and the open note, because the note that was
  * ticked moves or unmounts while its animation and its Undo are still going.
  */
 export function CompletionProvider({ children }: { children: React.ReactNode }) {
+  const t = useTranslations();
   const [crossing, setCrossing] = useState<ReadonlySet<string>>(new Set());
   const [toast, setToast] = useState<Toast | null>(null);
   const busy = useRef(new Set<string>());
@@ -60,7 +62,7 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
     const left = todo.subtasks.total - todo.subtasks.done;
     if (left > 0) {
       busy.current.delete(id);
-      return setToast({ kind: "message", text: left === 1 ? "Finish its last subtask first." : `Finish its ${left} subtasks first.` });
+      return setToast({ kind: "message", key: "completion.finishLast", count: left });
     }
 
     setCrossing((current) => new Set(current).add(id));
@@ -75,7 +77,7 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
   function undo(id: string) {
     setToast(null);
     call(async () => {
-      if (!(await undoComplete(id))) setToast({ kind: "message", text: "That can't be undone any more." });
+      if (!(await undoComplete(id))) setToast({ kind: "message", key: "completion.cantUndo" });
     }, () => {});
   }
 
@@ -84,14 +86,14 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
     <Context.Provider value={value}>
       {children}
       {toast && (
-        <div role="status" data-testid="undo-toast" className="fixed bottom-5 left-4 z-40 flex min-h-12 max-w-[calc(100vw-6.5rem)] items-center gap-2 rounded-xl bg-foreground py-1 pr-1 pl-4 text-sm text-background shadow-lg">
+        <div role="status" data-testid="undo-toast" className="fixed bottom-5 start-4 z-40 flex min-h-12 max-w-[calc(100vw-6.5rem)] items-center gap-2 rounded-xl bg-foreground py-1 pe-1 ps-4 text-sm text-background shadow-lg">
           {toast.kind === "undo" ? (
             <>
-              <span className="min-w-0 truncate">Finished “{toast.title}”</span>
-              <button type="button" onClick={() => undo(toast.id)} className={`${quiet} !min-h-11 underline`}>Undo</button>
+              <span className="min-w-0 truncate">{t("completion.finished", { title: toast.title })}</span>
+              <button type="button" onClick={() => undo(toast.id)} className={`${quiet} !min-h-11 underline`}>{t("common.undo")}</button>
             </>
           ) : (
-            <span className="py-2 pr-3">{toast.text}</span>
+            <span className="py-2 pe-3">{t(toast.key, { count: toast.count ?? 0 })}</span>
           )}
         </div>
       )}

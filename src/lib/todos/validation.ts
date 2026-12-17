@@ -1,3 +1,4 @@
+import type { Translate } from "@/i18n/translate";
 import { isColor, isPaper, type Color, type Paper } from "./notes";
 
 export type TodoFields = {
@@ -31,23 +32,23 @@ export function validateTodo(input: {
   /** Absent leaves it to the database: a random color, plain paper, or unchanged. */
   color?: string;
   paper?: string;
-}): ValidationResult {
+}, t: Translate): ValidationResult {
   const title = input.title.trim();
-  if (!title) return { ok: false, error: "Enter a title." };
+  if (!title) return { ok: false, error: t("titleRequired") };
   if (length(title) > TITLE_MAX)
-    return { ok: false, error: `Keep the title to ${TITLE_MAX} characters or fewer.` };
+    return { ok: false, error: t("titleMax", { max: TITLE_MAX }) };
 
   // Browsers submit textarea line breaks as CRLF.
   const description = input.description.replace(/\r\n/g, "\n");
   if (length(description) > DESCRIPTION_MAX)
-    return { ok: false, error: `Keep the description to ${DESCRIPTION_MAX} characters or fewer.` };
+    return { ok: false, error: t("descriptionMax", { max: DESCRIPTION_MAX }) };
 
   if (input.dueDate && !isCalendarDate(input.dueDate))
-    return { ok: false, error: "Enter a valid due date." };
+    return { ok: false, error: t("dueDate") };
 
   const { color, paper } = input;
-  if (color !== undefined && !isColor(color)) return { ok: false, error: "Pick one of the colors." };
-  if (paper !== undefined && !isPaper(paper)) return { ok: false, error: "Pick one of the papers." };
+  if (color !== undefined && !isColor(color)) return { ok: false, error: t("pickColor") };
+  if (paper !== undefined && !isPaper(paper)) return { ok: false, error: t("pickPaper") };
 
   return {
     ok: true,

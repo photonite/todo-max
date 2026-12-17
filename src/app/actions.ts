@@ -1,8 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { isLocale, LOCALE_COOKIE } from "@/i18n/locales";
 import { createClient } from "@/lib/supabase/server";
 import { sendInviteEmail, type InviteEmailOutcome } from "@/lib/sharing/invite-email";
 import { hashToken, newToken } from "@/lib/sharing/token";
@@ -20,7 +23,10 @@ export type FormState = {
   conflict?: { version: number; description: string };
 };
 
-const CONFLICT = "The description was changed while you were editing. Check it below. Saving again will replace it.";
+/** A message for whoever is asking, in their language. */
+async function msg(key: string, values?: Record<string, string | number>) {
+  return (await getTranslations("errors"))(key, values);
+}
 const normalize = (s: string) => s.replace(/\r\n/g, "\n");
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -34,9 +40,9 @@ async function conflictState(
     .select("description, description_version")
     .eq("id", id)
     .maybeSingle();
-  if (!data) return { error: "This todo is no longer available to you.", values };
+  if (!data) return { error: await msg("thisTodoIsNoLongerAvailableTo"), values };
   return {
-    error: CONFLICT,
+    error: await msg("conflict"),
     values,
     conflict: { version: data.description_version, description: data.description ?? "" },
   };
@@ -53,19 +59,19 @@ const read = (form: FormData) => ({
 export async function createTodo(_: FormState, form: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser();
   const values = read(form);
-  const result = validateTodo(values);
+  const result = validateTodo(values, await getTranslations("errors"));
   if (!result.ok) return { error: result.error, values };
 
   const frame = String(form.get("frame") ?? "");
   const insert = supabase.from("todos").insert({ ...result.value, owner_id: user.id });
   if (isFrame(frame)) {
     const { data, error } = await insert.select("id").single();
-    if (error) return { error: "Couldn't save the todo. Please try again.", values };
+    if (error) return { error: await msg("couldnTSaveTheTodoPleaseTry"), values };
     // The todo is saved either way: a frame that didn't stick can be chosen again on it.
     await supabase.from("todo_frames").insert({ user_id: user.id, todo_id: data.id, frame });
   } else {
     const { error } = await insert;
-    if (error) return { error: "Couldn't save the todo. Please try again.", values };
+    if (error) return { error: await msg("couldnTSaveTheTodoPleaseTry"), values };
   }
 
   revalidatePath("/", "layout");
@@ -75,11 +81,11 @@ export async function createTodo(_: FormState, form: FormData): Promise<FormStat
 /** Errors are returned rather than thrown, so the input can keep what was typed. */
 export async function addSubtask(parentId: string, title: string): Promise<{ error?: string }> {
   const { supabase } = await requireUser();
-  const result = validateTodo({ title, description: "", dueDate: "" });
+  const result = validateTodo({ title, description: "", dueDate: "" }, await getTranslations("errors"));
   if (!result.ok) return { error: result.error };
 
   const { error } = await supabase.rpc("add_subtask", { p_parent_id: parentId, p_title: result.value.title });
-  if (error) return { error: error.code === "23514" ? "Subtasks can’t go any deeper than this." : "Couldn't add the subtask. Please try again." };
+  if (error) return { error: error.code === "23514" ? await msg("subtasksCanTGoAnyDeeperThan") : await msg("couldnTAddTheSubtaskPleaseTry") };
   revalidatePath("/", "layout");
   return {};
 }
@@ -94,7 +100,7 @@ export async function setAssigned(id: string, userId: string, assigned: boolean)
 export async function updateTodo(id: string, _: FormState, form: FormData): Promise<FormState> {
   const { supabase } = await requireUser();
   const values = read(form);
-  const result = validateTodo(values);
+  const result = validateTodo(values, await getTranslations("errors"));
   if (!result.ok) return { error: result.error, values };
 
   // Only write the description if this editor changed it, and only over the version they saw.
@@ -107,11 +113,11 @@ export async function updateTodo(id: string, _: FormState, form: FormData): Prom
   if (descriptionChanged) query = query.eq("description_version", Number(form.get("baseVersion")));
 
   const { data, error } = await query.select("id");
-  if (error) return { error: "Couldn't save the todo. Please try again.", values };
+  if (error) return { error: await msg("couldnTSaveTheTodoPleaseTry"), values };
   if (!data?.length)
     return descriptionChanged
       ? conflictState(supabase, id, values)
-      : { error: "Couldn't save the todo. Please try again.", values };
+      : { error: await msg("couldnTSaveTheTodoPleaseTry"), values };
 
   revalidatePath("/", "layout");
   return { saved: Date.now() };
@@ -120,7 +126,7 @@ export async function updateTodo(id: string, _: FormState, form: FormData): Prom
 export async function updateDescription(id: string, _: FormState, form: FormData): Promise<FormState> {
   const { supabase } = await requireUser();
   const values = { title: "", description: read(form).description, dueDate: "" };
-  const result = validateTodo({ ...values, title: "unused" });
+  const result = validateTodo({ ...values, title: "unused" }, await getTranslations("errors"));
   if (!result.ok) return { error: result.error, values };
 
   const { data, error } = await supabase.rpc("set_todo_description", {
@@ -128,7 +134,7 @@ export async function updateDescription(id: string, _: FormState, form: FormData
     p_description: result.value.description ?? "",
     p_version: Number(form.get("baseVersion")),
   });
-  if (error) return { error: "Couldn't save the description. Please try again.", values };
+  if (error) return { error: await msg("couldnTSaveTheDescriptionPleaseTry"), values };
   if (!data) return conflictState(supabase, id, values);
 
   revalidatePath("/", "layout");
@@ -194,7 +200,7 @@ export async function invitePeople(id: string, _: InviteState, form: FormData): 
   const emails = [...new Set(
     form.getAll("email").flatMap((v) => String(v).split(/[,;]/)).map((v) => v.trim()).filter(Boolean),
   )];
-  if (!emails.length) return { error: "Enter an email address." };
+  if (!emails.length) return { error: await msg("enterAnEmailAddress") };
 
   const results: InviteResult[] = [];
   for (const email of emails) {
@@ -310,13 +316,13 @@ export async function addAttachment(todoId: string, name: string, address: strin
   try {
     url = new URL(address.trim());
   } catch {
-    return { error: "Enter a web address, like https://example.com" };
+    return { error: await msg("enterAWebAddressLikeHttpsExample") };
   }
-  if (!["http:", "https:"].includes(url.protocol) || url.href.length > 2048) return { error: "Enter a web address, like https://example.com" };
+  if (!["http:", "https:"].includes(url.protocol) || url.href.length > 2048) return { error: await msg("enterAWebAddressLikeHttpsExample") };
 
   const label = [...(name.trim() || url.hostname)].slice(0, 200).join("");
   const { error } = await supabase.rpc("add_attachment", { p_todo_id: todoId, p_name: label, p_url: url.href });
-  if (error) return { error: error.code === "54000" ? "A todo can have 20 attachments. Remove one first." : "Couldn't attach that. Please try again." };
+  if (error) return { error: error.code === "54000" ? await msg("aTodoCanHaveAttachmentsRemoveOne") : await msg("couldnTAttachThatPleaseTryAgain") };
   revalidatePath("/", "layout");
   return {};
 }
@@ -339,18 +345,18 @@ export async function setInviteAssigned(id: string, inviteId: string, assigned: 
 export async function inviteAndAssign(id: string, email: string): Promise<{ error?: string; message?: string; path?: string }> {
   const { supabase } = await requireUser();
   const address = email.trim();
-  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(address)) return { error: "Enter an email address." };
+  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(address)) return { error: await msg("enterAnEmailAddress") };
 
   const token = newToken();
   const { data, error } = await supabase.rpc("invite_to_todo", { p_todo_id: id, p_email: address, p_token_hash: hashToken(token) });
-  if (error) return { error: "Couldn't invite them. Please try again." };
-  if (data.status === "member") return { error: "They're already on this. Tick them in the list." };
-  if (data.status !== "created") return { error: "They're already invited. Tick them in the list." };
+  if (error) return { error: await msg("couldnTInviteThemPleaseTryAgain") };
+  if (data.status === "member") return { error: await msg("theyReAlreadyOnThisTickThem") };
+  if (data.status !== "created") return { error: await msg("theyReAlreadyInvitedTickThemIn") };
 
   const assigned = await supabase.rpc("set_invite_assigned", { p_todo_id: id, p_invite_id: data.id, p_assigned: true });
   const outcome = await sendInviteEmail(supabase, data.id, token);
   revalidatePath("/", "layout");
-  if (assigned.error) return { error: "They're invited, but it couldn't be assigned to them. Tick them in the list to retry." };
+  if (assigned.error) return { error: await msg("theyReInvitedButItCouldnT") };
   return outcome === "sent"
     ? { message: `Invite sent to ${address}. It's theirs once they accept.` }
     : { message: `${address} is invited, but no email went out. Send them this link.`, path: `/s/${token}` };
@@ -380,6 +386,23 @@ export async function setPinned(id: string, pinned: boolean) {
   } else {
     await supabase.from("todo_positions").delete().eq("user_id", user.id).eq("todo_id", id);
   }
+  revalidatePath("/", "layout");
+}
+
+/** The language a person chose. It is kept on their settings, so it follows them to every device, and in a cookie so the next page already knows it. */
+export async function setLocale(locale: string) {
+  const { supabase, user } = await requireUser();
+  if (!isLocale(locale)) throw new Error("That language isn't available.");
+  const { error } = await supabase.from("user_settings").upsert({ user_id: user.id, locale }, { onConflict: "user_id" });
+  if (error) throw new Error("Couldn't save the language.");
+  (await cookies()).set(LOCALE_COOKIE, locale, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  revalidatePath("/", "layout");
+}
+
+/** Remembers on this device the language saved on the person's settings. */
+export async function rememberLocale(locale: string) {
+  if (!isLocale(locale)) return;
+  (await cookies()).set(LOCALE_COOKIE, locale, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   revalidatePath("/", "layout");
 }
 
@@ -446,30 +469,30 @@ export async function markAllNotificationsRead() {
 
 export type CommentResult = { error?: string };
 
-function commentProblem(body: string, failure: string): CommentResult | null {
+async function commentProblem(body: string, failure: string): Promise<CommentResult | null> {
   const length = [...body.replace(/\r\n/g, "\n").trim()].length;
-  if (isBlank(body)) return { error: "Write something first." };
-  if (length > COMMENT_MAX) return { error: `Keep a comment to ${COMMENT_MAX} characters or fewer.` };
+  if (isBlank(body)) return { error: await msg("writeSomethingFirst") };
+  if (length > COMMENT_MAX) return { error: await msg("commentMax", { max: COMMENT_MAX }) };
   return failure ? { error: failure } : null;
 }
 
 /** Errors are returned rather than thrown, so the input can keep what was typed. */
 export async function addComment(todoId: string, body: string): Promise<CommentResult> {
   const { supabase } = await requireUser();
-  const invalid = commentProblem(body, "");
+  const invalid = await commentProblem(body, "");
   if (invalid) return invalid;
   const { error } = await supabase.rpc("add_comment", { p_todo_id: todoId, p_body: body });
-  if (error) return { error: "Couldn't post your comment. Please try again." };
+  if (error) return { error: await msg("couldnTPostYourCommentPleaseTry") };
   revalidatePath("/", "layout");
   return {};
 }
 
 export async function editComment(id: number, body: string): Promise<CommentResult> {
   const { supabase } = await requireUser();
-  const invalid = commentProblem(body, "");
+  const invalid = await commentProblem(body, "");
   if (invalid) return invalid;
   const { data, error } = await supabase.rpc("edit_comment", { p_id: id, p_body: body });
-  if (error || !data) return { error: "Couldn't save your comment. Please try again." };
+  if (error || !data) return { error: await msg("couldnTSaveYourCommentPleaseTry") };
   revalidatePath("/", "layout");
   return {};
 }
@@ -477,7 +500,7 @@ export async function editComment(id: number, body: string): Promise<CommentResu
 export async function deleteComment(id: number): Promise<CommentResult> {
   const { supabase } = await requireUser();
   const { data, error } = await supabase.rpc("delete_comment", { p_id: id });
-  if (error || !data) return { error: "Couldn't delete the comment. Please try again." };
+  if (error || !data) return { error: await msg("couldnTDeleteTheCommentPleaseTry") };
   revalidatePath("/", "layout");
   return {};
 }

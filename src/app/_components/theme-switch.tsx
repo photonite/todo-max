@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 
 const MODES = ["system", "light", "dark"] as const;
 type Mode = (typeof MODES)[number];
@@ -34,11 +35,12 @@ function choose(mode: Mode) {
 }
 
 export function ThemeSwitch() {
+  const t = useTranslations("theme");
   const mode = useSyncExternalStore(subscribe, current, () => "system" as Mode);
   return (
-    <div role="group" aria-label="Color mode" className="grid grid-cols-3 gap-1 p-1">
+    <div role="group" aria-label={t("label")} className="grid grid-cols-3 gap-1 p-1">
       {MODES.map((m) => (
-        <button key={m} type="button" aria-label={m} data-tooltip={m[0].toUpperCase() + m.slice(1)} aria-pressed={m === mode} onClick={() => choose(m)} className={`flex min-h-11 items-center justify-center rounded-lg ${m === mode ? "bg-foreground/10 ring-1 ring-current/30" : "hover:bg-foreground/[0.06]"}`}>
+        <button key={m} type="button" aria-label={t(m)} data-tooltip={t(m)} aria-pressed={m === mode} onClick={() => choose(m)} className={`flex min-h-11 items-center justify-center rounded-lg ${m === mode ? "bg-foreground/10 ring-1 ring-current/30" : "hover:bg-foreground/[0.06]"}`}>
           <svg aria-hidden viewBox="0 0 24 24" className="size-[22px]" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d={drawings[m]} /></svg>
         </button>
       ))}

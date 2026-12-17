@@ -10,6 +10,10 @@ const sendInviteEmail = vi.fn();
 vi.mock("@/lib/sharing/invite-email", () => ({
   sendInviteEmail: (...args: unknown[]) => sendInviteEmail(...args),
 }));
+vi.mock("next-intl/server", async () => {
+  const { translatorFor } = await import("@/i18n/translate");
+  return { getTranslations: async (namespace: string) => translatorFor("en", namespace) };
+});
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {

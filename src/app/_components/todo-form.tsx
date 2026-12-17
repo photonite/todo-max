@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { FormState } from "../actions";
 import { primary, quiet, secondary } from "./buttons";
 import { DateField } from "./date-field";
@@ -33,6 +34,9 @@ export function TodoForm({
   onSaved?: () => void;
   onCancel?: () => void;
 }) {
+  const t = useTranslations("form");
+  const c = useTranslations("common");
+  const look = useTranslations("look");
   const [state, formAction, pending] = useActionState(action, {});
   // Frozen when the form opens: a live refresh must not move the version this draft is based on.
   const [opened] = useState({ ...initial, version });
@@ -73,21 +77,21 @@ export function TodoForm({
       <input type="hidden" name="baseDescription" value={base.description} />
       {descriptionOnly ? (
         <div className="flex items-end gap-1">
-          <textarea ref={description} name="description" aria-label="Description" placeholder="Description (optional)" rows={4} defaultValue={values.description} className={`${inline} text-xl leading-8`} />
+          <textarea ref={description} name="description" dir="auto" aria-label={t("description")} placeholder={t("descriptionPlaceholder")} rows={4} defaultValue={values.description} className={`${inline} text-xl leading-8`} />
           <EmojiPicker input={description} />
         </div>
       ) : (
         <>
           <div className="flex flex-col gap-2">
-            <div className={`flex items-end gap-1 ${pickers ? "pr-10" : ""}`}>
-              <input ref={title} name="title" {...(pickers && { "data-autofocus": true })} aria-label="Title" placeholder="What needs doing?" defaultValue={values.title} className={`${inline} min-w-0 font-hand text-2xl`} />
+            <div className={`flex items-end gap-1 ${pickers ? "pe-10" : ""}`}>
+              <input ref={title} name="title" {...(pickers && { "data-autofocus": true })} dir="auto" aria-label={t("title")} placeholder={t("titlePlaceholder")} defaultValue={values.title} className={`${inline} min-w-0 font-hand text-2xl`} />
               <EmojiPicker input={title} />
             </div>
             <div className="flex items-end gap-1">
-              <textarea ref={description} name="description" aria-label="Description" placeholder="Description (optional)" rows={3} defaultValue={values.description} className={`${inline} min-w-0 text-xl leading-8`} />
+              <textarea ref={description} name="description" dir="auto" aria-label={t("description")} placeholder={t("descriptionPlaceholder")} rows={3} defaultValue={values.description} className={`${inline} min-w-0 text-xl leading-8`} />
               <EmojiPicker input={description} />
             </div>
-            <div className={pickers ? "pl-3" : ""}>
+            <div className={pickers ? "ps-3" : ""}>
               <DateField name="dueDate" initial={values.dueDate} />
             </div>
           </div>
@@ -96,23 +100,23 @@ export function TodoForm({
               <input type="hidden" name="color" value={color} />
               <input type="hidden" name="paper" value={paper} />
               {frame && <input type="hidden" name="frame" value={frame} />}
-              <button type="button" aria-expanded={styling} onClick={() => setStyling((v) => !v)} className="-mx-1 flex min-h-9 items-center gap-2 rounded-lg px-1 text-left text-sm hover:bg-foreground/[0.07]">
+              <button type="button" aria-expanded={styling} onClick={() => setStyling((v) => !v)} className="-mx-1 flex min-h-9 items-center gap-2 rounded-lg px-1 text-start text-sm hover:bg-foreground/[0.07]">
                 <span aria-hidden data-color={color} data-paper={paper} className="block size-5 rounded-[5px] border border-current/30 bg-[var(--note)]" />
-                Colors, paper and frame
-                <svg aria-hidden viewBox="0 0 24 24" className={`ml-auto size-4 motion-safe:transition-transform ${styling ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                {t("styleToggle")}
+                <svg aria-hidden viewBox="0 0 24 24" className={`ms-auto size-4 motion-safe:transition-transform ${styling ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
               </button>
               {styling && (
                 <>
-              <div role="group" aria-label="Color" className="-mx-2 mt-1 flex flex-wrap">
-                {COLORS.map((c) => (
-                  <button key={c} type="button" aria-label={c} aria-pressed={c === color} data-tooltip={c} onClick={() => setColor(c)} className="group flex size-9 items-center justify-center rounded-full">
-                    <span aria-hidden data-color={c} className={`block size-6 rounded-[50%_45%_55%_48%] border border-current/30 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${c === color ? "ring-2 ring-[#262420]/80" : ""}`} />
+              <div role="group" aria-label={look("color")} className="-mx-2 mt-1 flex flex-wrap">
+                {COLORS.map((col) => (
+                  <button key={col} type="button" aria-label={look(`colors.${col}`)} aria-pressed={col === color} data-tooltip={look(`colors.${col}`)} onClick={() => setColor(col)} className="group flex size-9 items-center justify-center rounded-full">
+                    <span aria-hidden data-color={col} className={`block size-6 rounded-[50%_45%_55%_48%] border border-current/30 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${col === color ? "ring-2 ring-[#262420]/80" : ""}`} />
                   </button>
                 ))}
               </div>
-              <div role="group" aria-label="Paper" className="-mx-2 mt-2 grid grid-cols-8">
+              <div role="group" aria-label={look("paper")} className="-mx-2 mt-2 grid grid-cols-8">
                 {PAPERS.map((p) => (
-                  <button key={p} type="button" aria-label={p} aria-pressed={p === paper} data-tooltip={p} onClick={() => setPaper(p)} className="group flex size-9 items-center justify-center rounded-full">
+                  <button key={p} type="button" aria-label={look(`papers.${p}`)} aria-pressed={p === paper} data-tooltip={look(`papers.${p}`)} onClick={() => setPaper(p)} className="group flex size-9 items-center justify-center rounded-full">
                     <span aria-hidden data-color={color} data-paper={p} className={`block size-7 rounded-[5px] border border-current/30 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${p === paper ? "ring-2 ring-[#262420]/80" : ""}`} />
                   </button>
                 ))}
@@ -131,8 +135,8 @@ export function TodoForm({
       )}
       {state.conflict && (
         <div data-testid="conflict" className="rounded-lg bg-foreground/5 p-3 text-sm">
-          <p className="mb-1 text-xs">Current description</p>
-          <p className="whitespace-pre-wrap break-words">{state.conflict.description || "(empty)"}</p>
+          <p className="mb-1 text-xs">{t("currentDescription")}</p>
+          <p className="whitespace-pre-wrap break-words">{state.conflict.description || t("empty")}</p>
         </div>
       )}
       <div className={`flex gap-2 ${pickers && !descriptionOnly ? "flex-row-reverse" : ""}`}>
@@ -141,7 +145,7 @@ export function TodoForm({
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel} className={pickers && !descriptionOnly ? quiet : secondary}>
-            Cancel
+            {c("cancel")}
           </button>
         )}
       </div>

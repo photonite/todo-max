@@ -5,6 +5,9 @@ import { iconButton, smallIconButton } from "./buttons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { intlTag } from "@/i18n/translate";
+import { directionOf } from "@/i18n/locales";
 import { markAllNotificationsRead } from "../actions";
 import { createClient } from "@/lib/supabase/client";
 import { describeNotification, type Notification } from "@/lib/notifications/copy";
@@ -14,23 +17,30 @@ import { Rich } from "./rich";
 import { ago, groupByDay } from "@/lib/notifications/group";
 
 function Body({ notification: n, unread }: { notification: Notification; unread: boolean }) {
+  const t = useTranslations("notifications");
+  const tag = intlTag(useLocale());
   // The todo's title is set in the same hand as on its note.
-  const sentence = describeNotification(n);
-  const title = `“${n.todo_title}”`;
-  const at = sentence.lastIndexOf(title);
+  const locale = useLocale();
+  // Names and titles are written in any script: isolated, they cannot pull the words around them out of order.
+  const own = (text: string) => (locale === "en" ? text : `\u2068${text}\u2069`);
+  const sentence = describeNotification({ ...n, actor_name: own(n.actor_name), actor_names: n.actor_names?.map(own), todo_title: own(n.todo_title) }, t);
+  const title = own(n.todo_title);
+  // The quotes go with the title, which is set in the same hand as on its note.
+  const quoted = [`“${title}”`, `«${title}»`, title].find((q) => sentence.includes(q)) ?? title;
+  const at = sentence.lastIndexOf(quoted);
   const now = new Date();
   return (
-    <span className="flex items-start gap-2.5">
+    <span dir={directionOf(locale)} className="flex items-start gap-2.5">
       <Avatar name={n.actor_name} url={n.avatar ?? null} size={30} />
       <span className="min-w-0 flex-1">
         <span className="block break-words leading-5">
-          {at < 0 ? sentence : <>{sentence.slice(0, at)}<span className="font-hand text-base">{title}</span>{sentence.slice(at + title.length)}</>}
+          {at < 0 ? sentence : <>{sentence.slice(0, at)}<span className="font-hand text-base">{quoted}</span>{sentence.slice(at + quoted.length)}</>}
         </span>
-        {n.preview && <span data-testid="notification-preview" className="mt-0.5 block truncate text-xs note-muted"><Rich text={n.preview} /></span>}
+        {n.preview && <span dir="auto" data-testid="notification-preview" className="mt-0.5 block truncate text-xs note-muted"><Rich text={n.preview} /></span>}
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1.5 pt-0.5">
-        <time className="text-[11px] leading-4 note-muted" dateTime={n.created_at} data-tooltip={now && new Date(n.created_at).toLocaleString()}>{ago(n.created_at, now)}</time>
-        {unread && <span data-testid="notification-dot" className="size-2 rounded-full bg-red-600"><span className="sr-only">New</span></span>}
+        <time className="text-[11px] leading-4 note-muted" dateTime={n.created_at} data-tooltip={now && new Date(n.created_at).toLocaleString(tag)}>{ago(n.created_at, now, t)}</time>
+        {unread && <span data-testid="notification-dot" className="size-2 rounded-full bg-red-600"><span className="sr-only">{t("new")}</span></span>}
       </span>
     </span>
   );
@@ -45,6 +55,8 @@ export function NotificationsBell({
   unread: number;
   notifications: Notification[];
 }) {
+  const t = useTranslations("notifications");
+  const c = useTranslations("common");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState<Notification | null>(null);
@@ -129,8 +141,8 @@ export function NotificationsBell({
         type="button"
         popoverTarget="notifications-menu"
         aria-expanded={open}
-        aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-        data-tooltip="Notifications"
+        aria-label={unread ? t("bellUnread", { count: unread }) : t("bell")}
+        data-tooltip={t("bell")}
         className={`${iconButton} relative`}
       >
         <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -138,7 +150,7 @@ export function NotificationsBell({
           <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </svg>
         {unread > 0 && (
-          <span data-testid="unread" className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs font-medium text-white">
+          <span data-testid="unread" className="absolute -top-0.5 -end-0.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs font-medium text-white">
             {unread}
           </span>
         )}
@@ -147,19 +159,19 @@ export function NotificationsBell({
       <div ref={menu} id="notifications-menu" popover="auto" onToggle={onToggle} className="note paper menu w-80 p-2 text-sm">
         {groups && (
           <>
-            <p className="sr-only">Notifications</p>
-            {error && <p role="alert" className="px-2 py-1 text-danger">Something went wrong. Please try again.</p>}
+            <p className="sr-only">{t("bell")}</p>
+            {error && <p role="alert" className="px-2 py-1 text-danger">{c("tryAgain")}</p>}
             {notifications.length === 0 ? (
               <div className="flex flex-col items-center gap-1 px-2 py-6 text-center">
                 <Icon e="🔕" className="text-3xl" />
-                <p className="font-hand text-lg">All quiet</p>
-                <p className="text-xs">When someone joins or finishes something, it shows up here.</p>
+                <p className="font-hand text-lg">{t("quiet")}</p>
+                <p className="text-xs">{t("quietHint")}</p>
               </div>
             ) : (
               <div className="max-h-[min(26rem,65dvh)] overflow-y-auto overscroll-contain">
-                {([["Today", groups.today], ["Earlier", groups.earlier]] as const).map(([name, list]) => list.length > 0 && (
-                  <section key={name} aria-label={name}>
-                    <h3 className="px-2 pt-2 pb-1 font-hand text-base note-muted">{name}</h3>
+                {([["today", groups.today], ["earlier", groups.earlier]] as const).map(([name, list]) => list.length > 0 && (
+                  <section key={name} aria-label={t(name)}>
+                    <h3 className="px-2 pt-2 pb-1 font-hand text-base note-muted">{t(name)}</h3>
                     <ul>
                       {list.map((n) => {
                         const unread = !n.read_at || highlighted.has(n.id);
@@ -185,9 +197,9 @@ export function NotificationsBell({
       </div>
 
       {toast && (
-        <div role="status" data-testid="toast" className="fixed right-4 bottom-24 z-40 flex max-w-xs items-start gap-3 rounded-xl bg-foreground px-4 py-3 text-sm text-background shadow-lg">
-          <span className="break-words">{describeNotification(toast)}</span>
-          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" data-tooltip="Dismiss" className={`${smallIconButton} -m-2`}>✕</button>
+        <div role="status" data-testid="toast" className="fixed end-4 bottom-24 z-40 flex max-w-xs items-start gap-3 rounded-xl bg-foreground px-4 py-3 text-sm text-background shadow-lg">
+          <span className="break-words">{describeNotification(toast, t)}</span>
+          <button type="button" onClick={() => setToast(null)} aria-label={t("dismiss")} data-tooltip={t("dismiss")} className={`${smallIconButton} -m-2`}>✕</button>
         </div>
       )}
     </>

@@ -1,17 +1,20 @@
 "use client";
 
 import { iconButton } from "./buttons";
+import { useTranslations } from "next-intl";
 
 import { signOut } from "../actions";
 import { forgetDriveAccess } from "@/lib/google-drive/picker";
 import { Avatar } from "./avatar";
 import { clearFilters } from "./filters";
+import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
 
 export function AccountMenu({ name, email, avatar }: { name: string; email: string; avatar: string | null }) {
+  const t = useTranslations("account");
   return (
     <>
-      <button type="button" popoverTarget="account-menu" aria-label="Account" data-tooltip="Account" className={iconButton}>
+      <button type="button" popoverTarget="account-menu" aria-label={t("label")} data-tooltip={t("label")} className={iconButton}>
         <Avatar name={name} url={avatar} size={32} />
       </button>
       <div id="account-menu" popover="auto" className="note paper menu w-64 p-2 text-sm">
@@ -25,13 +28,15 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
         <div className="my-1 border-t border-dashed border-current/20" />
         <ThemeSwitch />
         <div className="my-1 border-t border-dashed border-current/20" />
+        <LanguageSwitch />
+        <div className="my-1 border-t border-dashed border-current/20" />
         <form action={signOut} onSubmit={() => {
           forgetDriveAccess();
           clearFilters();
         }}>
-          <button className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left hover:bg-foreground/[0.07]">
+          <button className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start hover:bg-foreground/[0.07]">
             <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" /></svg>
-            Sign out
+            {t("signOut")}
           </button>
         </form>
       </div>

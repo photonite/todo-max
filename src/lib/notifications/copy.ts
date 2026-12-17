@@ -1,3 +1,5 @@
+import type { Translate } from "@/i18n/translate";
+
 export type NotificationKind =
   | "accepted"
   | "left"
@@ -32,33 +34,18 @@ export type Notification = {
   avatar?: string;
 };
 
-const phrases: Record<Exclude<NotificationKind, "commented">, (actor: string, title: string) => string> = {
-  accepted: (a, t) => `${a} joined “${t}”`,
-  left: (a, t) => `${a} left “${t}”`,
-  invite_declined: (a, t) => `${a} declined your invite to “${t}”`,
-  started: (a, t) => `${a} started working on “${t}”`,
-  done_by_recipient: (a, t) => `${a} finished “${t}”`,
-  reopened_by_recipient: (a, t) => `${a} reopened “${t}”`,
-  done_by_owner: (a, t) => `${a} marked “${t}” as done`,
-  reopened_by_owner: (a, t) => `${a} reopened “${t}”`,
-  revoked: (a, t) => `${a} stopped sharing “${t}” with you`,
-  deleted: (a, t) => `${a} deleted “${t}”`,
-  subtask_added: (a, t) => `${a} added the subtask “${t}”`,
-  assigned: (a, t) => `${a} gave you “${t}”`,
-  attached: (a, t) => `${a} attached a file to “${t}”`,
-};
-
 type Described = Pick<Notification, "kind" | "actor_name" | "todo_title"> & Partial<Pick<Notification, "comment_count" | "actor_names">>;
 
-function commented(n: Described): string {
+function commented(n: Described, t: Translate): string {
   const names = n.actor_names?.length ? n.actor_names : [n.actor_name];
   const count = n.comment_count ?? 1;
-  if (count <= 1) return `${n.actor_name} commented on “${n.todo_title}”`;
-  const who = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]} and ${names.length - 1} others`;
-  return `${who} left ${count} comments on “${n.todo_title}”`;
+  if (count <= 1) return t("commentedOne", { actor: n.actor_name, title: n.todo_title });
+  const who = names.length === 1 ? names[0] : names.length === 2 ? t("twoNames", { a: names[0], b: names[1] }) : t("manyNames", { a: names[0], count: names.length - 1 });
+  return t("commentedMany", { who, count, title: n.todo_title });
 }
 
-export function describeNotification(n: Described): string {
-  if (n.kind === "commented") return commented(n);
-  return phrases[n.kind](n.actor_name, n.todo_title);
+/** The sentence for a notification, in the language of `t` (the "notifications" messages). */
+export function describeNotification(n: Described, t: Translate): string {
+  if (n.kind === "commented") return commented(n, t);
+  return t(n.kind, { actor: n.actor_name, title: n.todo_title });
 }

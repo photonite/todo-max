@@ -1,3 +1,5 @@
+import { intlTag, type Translate } from "@/i18n/translate";
+
 export type ActivityKind =
   | "created" | "renamed" | "due_date" | "description"
   | "started" | "done" | "reopened" | "undone"
@@ -26,64 +28,52 @@ export type ActivityRow = {
 export const ACTIVITY_COLUMNS =
   "id, kind, actor_id, actor_name, subject_id, subject_name, previous, next, created_at, todo_invites(invited_email)";
 
-function day(date: string | null) {
+/** The tag dates are written with: day first in English, as the activity has always been. */
+export const dayTag = (locale: string) => (locale === "en" ? "en-GB" : intlTag(locale));
+
+function day(date: string | null, tag: string) {
   if (!date) return "";
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(tag, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-/** One entry as a sentence, from the point of view of `viewerId`. */
-export function sentence(row: ActivityRow, viewerId: string): string {
-  const who = row.actor_id === viewerId ? "You" : (row.actor_name ?? "Someone");
-  const email = row.todo_invites?.invited_email;
+/** One entry as a sentence, from the point of view of `viewerId`. `t` is the "activity" messages; `tag` how dates are written. */
+export function sentence(row: ActivityRow, viewerId: string, t: Translate, tag = "en-GB", isolate = false): string {
+  // Names and titles are written in any script: isolated, they cannot pull the words around them out of order.
+  const own = (text: string) => (isolate ? `\u2068${text}\u2069` : text);
+  // Some languages say "you created" differently from "Ana created": the messages can choose on this.
+  const self = row.actor_id === viewerId ? "yes" : "no";
+  const say = (key: string, values: Record<string, string | number> = {}) => t(key, { ...values, self });
+  const who = row.actor_id === viewerId ? t("You") : row.actor_name ? own(row.actor_name) : t("Someone");
+  const email = row.todo_invites?.invited_email ? own(row.todo_invites.invited_email) : undefined;
+  const target = row.subject_id === viewerId ? t("you") : row.subject_name ? own(row.subject_name) : t("someone");
+  const title = row.next ? own(row.next) : row.next;
   switch (row.kind) {
-    case "created": return `${who} created this`;
-    case "renamed": return `${who} renamed this`;
     case "due_date":
-      if (!row.next) return `${who} removed the due date`;
-      return `${who} ${row.previous ? "changed" : "set"} the due date to ${day(row.next)}`;
-    case "description": return `${who} edited the description`;
-    case "started": return `${who} started this`;
-    case "done": return `${who} marked this done`;
-    case "reopened": return `${who} reopened this`;
-    case "undone": return `${who} undid marking this done`;
-    case "accepted": return `${who} accepted the invite`;
-    case "joined": return `${who} joined with the link`;
-    case "left": return `${who} left`;
-    case "removed": return `${who} removed ${row.subject_id === viewerId ? "you" : (row.subject_name ?? "someone")}`;
-    case "invited": return `${who} invited ${email ?? "someone"}`;
-    case "withdrew": return email ? `${who} withdrew the invite to ${email}` : `${who} withdrew an invite`;
-    case "declined": return email ? `The invite to ${email} was declined` : "An invite was declined";
-    case "link_on": return `${who} turned on the invite link`;
-    case "link_replaced": return `${who} replaced the invite link`;
-    case "link_off": return `${who} turned off the invite link`;
-    case "comment_edited": return `${who} edited a comment`;
+      if (!row.next) return say("dueRemoved", { who });
+      return say(row.previous ? "dueChanged" : "dueSet", { who, date: day(row.next, tag) });
+    case "removed": return say("removed", { who, target });
+    case "invited": return say("invited", { who, email: email ?? t("someone") });
+    case "withdrew": return email ? say("withdrewEmail", { who, email }) : say("withdrew", { who });
+    case "declined": return email ? say("declinedEmail", { email }) : say("declined");
     case "comment_deleted": {
-      if (!row.subject_name || row.subject_id === row.actor_id) return `${who} deleted a comment`;
-      return `${who} deleted ${row.subject_id === viewerId ? "your" : `${row.subject_name}’s`} comment`;
+      if (!row.subject_name || row.subject_id === row.actor_id) return say("commentDeleted", { who });
+      return row.subject_id === viewerId ? say("commentDeletedYours", { who }) : say("commentDeletedOf", { who, name: own(row.subject_name) });
     }
-    // A subtask's title at the time is kept in `next`.
-    case "subtask_added": return `${who} added “${row.next}”`;
-    case "subtask_done": return `${who} finished “${row.next}”`;
-    case "subtask_reopened": return `${who} reopened “${row.next}”`;
-    case "subtask_deleted": return `${who} deleted “${row.next}”`;
-    // The name is cleared once the attachment is removed.
-    case "attached": return row.next ? `${who} attached “${row.next}”` : `${who} attached a file`;
-    case "detached": return `${who} removed an attachment`;
+    case "attached": return title ? say("attachedNamed", { who, title }) : say("attached", { who });
     case "assigned":
-      if (row.subject_id === row.actor_id) return `${who} took this`;
-      return `${who} gave this to ${row.subject_id === viewerId ? "you" : (row.subject_name ?? "someone")}`;
+      return row.subject_id === row.actor_id ? say("tookThis", { who }) : say("gaveThis", { who, target });
     case "unassigned":
-      if (row.subject_id === row.actor_id) return `${who} dropped this`;
-      return `${who} took this off ${row.subject_id === viewerId ? "you" : (row.subject_name ?? "someone")}`;
+      return row.subject_id === row.actor_id ? say("droppedThis", { who }) : say("tookOff", { who, target });
+    default: return say(row.kind, { who, title: title ?? "" });
   }
 }
 
 /** The before and after text, for the kinds that have one worth showing. */
-export function changedText(row: ActivityRow): { previous: string; next: string } | null {
+export function changedText(row: ActivityRow, t: Translate): { previous: string; next: string } | null {
   // A comment edit has no text once the comment has been deleted.
   if (row.kind === "comment_edited") return row.previous !== null && row.next !== null ? { previous: row.previous, next: row.next } : null;
   if (row.kind !== "renamed" && row.kind !== "description") return null;
-  return { previous: row.previous ?? "(empty)", next: row.next ?? "(empty)" };
+  return { previous: row.previous ?? t("empty"), next: row.next ?? t("empty") };
 }
 
 /** Whether people who join would be able to read text that has since been changed. */
@@ -92,7 +82,6 @@ export function hasEarlierText(rows: Pick<ActivityRow, "kind" | "previous">[]) {
 }
 
 /** What the inviter is told before letting someone in. */
-export function sharingWarning(earlierText: boolean) {
-  const base = "People you invite will see who is on this, what has been said so far, and everything under it, including subtasks added later.";
-  return earlierText ? `${base} That includes past edits and deleted text.` : base;
+export function sharingWarning(earlierText: boolean, t: Translate) {
+  return earlierText ? t("warning") + t("warningEarlier") : t("warning");
 }

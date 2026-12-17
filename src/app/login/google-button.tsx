@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { RETURN_COOKIE } from "@/lib/sharing/return-path";
 import { createClient } from "@/lib/supabase/client";
 
@@ -9,6 +10,7 @@ function rememberReturnPath(path: string) {
 }
 
 export function GoogleButton({ returnTo }: { returnTo?: string }) {
+  const t = useTranslations("login");
   const [failed, setFailed] = useState(false);
 
   async function signIn() {
@@ -30,11 +32,11 @@ export function GoogleButton({ returnTo }: { returnTo?: string }) {
         onClick={signIn}
         className="w-full rounded-lg bg-foreground px-4 py-2.5 font-medium text-background hover:opacity-90"
       >
-        Continue with Google
+        {t("continue")}
       </button>
       {failed && (
         <p role="alert" className="text-sm text-red-600">
-          Couldn&apos;t reach Google sign-in. Please try again.
+          {t("googleFailed")}
         </p>
       )}
     </>
