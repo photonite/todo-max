@@ -20,7 +20,7 @@
 
 ## 4. Prove it
 
-- [ ] 4.1 Run a release with no new migration and confirm it deploys
-- [ ] 4.2 Run a release with a new additive migration and confirm the order in the log: migration applied, then deploy
-- [ ] 4.3 Break a test on a throwaway branch and confirm nothing is migrated or deployed
-- [ ] 4.4 Run `openspec validate auto-migrate-on-deploy --strict`
+- [x] 4.1 Run a release with no new migration and confirm it deploys
+- [x] 4.2 Run a release with a new additive migration and confirm the order in the log: migration applied, then deploy
+- [x] 4.3 Break a test on a throwaway branch and confirm nothing is migrated or deployed
+- [x] 4.4 Run `openspec validate auto-migrate-on-deploy --strict`
