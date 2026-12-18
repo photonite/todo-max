@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { intlTag } from "@/i18n/translate";
 import { directionOf } from "@/i18n/locales";
 import { markAllNotificationsRead } from "../actions";
+import { catchUp } from "./live-refresh";
 import { createClient } from "@/lib/supabase/client";
 import { describeNotification, type Notification } from "@/lib/notifications/copy";
 import { Icon } from "./icon";
@@ -112,7 +113,7 @@ export function NotificationsBell({
     void supabase.realtime.setAuth().then(() => {
       if (cancelled) return;
       channel.subscribe((status) => {
-        if (status === "SUBSCRIBED") router.refresh();
+        if (status === "SUBSCRIBED") catchUp("bell", router);
       });
     });
     return () => {

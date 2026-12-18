@@ -2277,7 +2277,7 @@ html[lang="ar"] .font-hand:not(h1) {
   }
 }
 
-/* Opening another board: the old one fades out as the new one fades in. The rest of the page (the header) is swapped at once,
+/* Opening another board: the old one fades out as the new one fades in, in step, so the page behind never shows through. The rest of the page (the header) is swapped at once,
    not crossfaded, so it does not flicker under the fading notes. */
 ::view-transition-old(root) {
   display: none;
@@ -2297,10 +2297,10 @@ html[lang="ar"] .font-hand:not(h1) {
 }
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(.board-swap) {
-    animation: 140ms ease-out both board-fade-out;
+    animation: 220ms ease-in-out both board-fade-out;
   }
   ::view-transition-new(.board-swap) {
-    animation: 220ms ease-in 60ms both board-fade-in;
+    animation: 220ms ease-in-out both board-fade-in;
   }
 }
 @keyframes board-fade-out {

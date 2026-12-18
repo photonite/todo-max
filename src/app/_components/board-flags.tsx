@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { warmSurface } from "./surface-images";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
@@ -235,7 +236,7 @@ function Tile({ board, look, open, sortable, peek, touch, onOpen, onEdit }: {
   const key = board.id ?? "default";
   const router = useRouter();
   // The boards are not fetched ahead all at once, only the one that is about to be pressed.
-  const warm = () => { if (!open) router.prefetch(boardHref(board.id)); };
+  const warm = () => { if (!open) { router.prefetch(boardHref(board.id)); warmSurface(board.surface); } };
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: key, disabled: !sortable });
   const style = { transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined, transition, zIndex: isDragging ? 5 : undefined };
   return (
@@ -357,6 +358,7 @@ export function BoardFlags({ boards, looks = {} }: { boards: Board[]; looks?: Re
       const board = boards[Number(e.key) - 1];
       if (!board || board.id === current) return;
       e.preventDefault();
+      warmSurface(board.surface);
       router.push(boardHref(board.id));
     }
     document.addEventListener("keydown", onKeyDown);
