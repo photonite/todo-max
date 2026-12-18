@@ -184,6 +184,7 @@ function OpenTodo({
     : step === "start" && canStart ? { question: t("askStart"), yes: () => run(() => setStatus(todo.id, "in_progress")) }
     : null;
   useCardLook(todo.color, todo.paper, todo.frame);
+  const editing = mode === "edit";
   const writerName = writer.id === user.id ? t("you") : writer.name;
   const writerLabel = edit ? t("lastEdited", { name: writerName }) : t("writtenBy", { name: writerName });
   return (
@@ -271,7 +272,7 @@ function OpenTodo({
           </div>
           )
       )}
-          <div dir={dir} className="-mt-4 flex items-center justify-between gap-3">
+          <div dir={dir} className={`-mt-4 items-center justify-between gap-3 ${editing ? "hidden" : "flex"}`}>
             <p className="note-muted text-sm">{mode !== "edit" && todo.due_date && <DueDate date={todo.due_date} status={todo.status} />}</p>
             <div className="flex min-w-0 items-center gap-1">
             {todo.assignees.length > 0 && (
@@ -305,7 +306,7 @@ function OpenTodo({
             </div>
           </div>
 
-          {people && (
+          {people && !editing && (
             <section aria-label={t("people")} className="note-drop rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] p-3">
               {manages ? (
                 <PeoplePanel todo={todo} userId={user.id} warning={sharingWarning(hasEarlierText(activity), activityT)} suggestions={suggestions} user={user.email} onClose={closePeople} />
@@ -315,6 +316,8 @@ function OpenTodo({
             </section>
           )}
 
+          {/* While a note is being edited nothing else of it is shown, until the edit is saved or discarded. These stay mounted, so what was half typed in them is kept. */}
+          <div className={editing ? "hidden" : "contents"}>
           <Attachments todo={todo} userId={user.id} />
 
           <Subtasks subtasks={subtasks} parent={{ id: todo.id, title: todo.title }} userId={user.id} lookup={{ suggestions, user: user.email }} />
@@ -323,8 +326,9 @@ function OpenTodo({
             {/* The activity says how the todo got here; this is for screen readers. */}
             <p data-testid="status" className="sr-only">{statusT(todo.status)}</p>
           </Timeline>
+          </div>
 
-          <div className="flex items-center gap-1">
+          <div className={`items-center gap-1 ${editing ? "hidden" : "flex"}`}>
             {mode === "view" && (
               <>
                 {movable && (

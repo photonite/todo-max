@@ -491,11 +491,15 @@ The form for a new todo SHALL be drawn as the sticky note it will become, in the
 - **AND** the saved todo has that color and paper
 
 ### Requirement: No way back while editing
-While a todo or subtask is being edited, its screen SHALL NOT show a back control. Saving or cancelling brings it back.
+While a todo or subtask is being edited, its screen SHALL show only the form being edited: no back control and nothing else of the todo (its people, attachments, subtasks, comments, activity, or its style, move and delete controls). Saving or cancelling brings everything back, and what was half typed in a hidden part (a comment, a subtask) SHALL be kept.
 
 #### Scenario: Editing
 - **WHEN** a user selects Edit on a todo
-- **THEN** the back control is hidden until the edit is saved or cancelled
+- **THEN** the back control and everything else of the todo are hidden until the edit is saved or cancelled
+
+#### Scenario: A draft in a hidden part
+- **WHEN** a user has half typed a comment, selects Edit, and then cancels
+- **THEN** the comment is still there as it was
 
 ### Requirement: Style menu
 The style control SHALL show its choices in labeled groups for color, paper, size and frame, with the same kind of mark for the current choice in every group, and each choice SHALL keep an accessible name. The size choices SHALL show a small, a normal and a large note. In dark mode the menu SHALL use a dark surface.
