@@ -153,8 +153,28 @@ export async function acceptBoardInvitation(inviteId: string) {
   if (!isBoardId(inviteId)) throw new Error("Invalid invitation.");
   const { supabase } = await requireUser();
   const { data, error } = await supabase.rpc("accept_board_invite", { p_invite_id: inviteId });
-  if (error) throw new Error("Couldn't accept the board invitation.");
+  if (error || !isBoardId(data)) throw new Error("Couldn't accept the board invitation.");
   revalidatePath("/", "layout");
-  if (!isBoardId(data)) redirect("/");
   redirect(`/b/${data}?joined=1`);
+}
+
+/** Accepting a todo from the invitation notification. */
+export async function acceptTodoInvitation(inviteId: string) {
+  if (!isBoardId(inviteId)) throw new Error("Invalid invitation.");
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("accept_todo_invite", { p_invite_id: inviteId });
+  if (error || !isBoardId(data)) throw new Error("Couldn't accept the invitation.");
+  revalidatePath("/", "layout");
+  redirect(`/t/${data}`);
+}
+
+/** Turning down an invitation from its notification. */
+export async function declineInvitation(kind: "board" | "todo", inviteId: string) {
+  if (!isBoardId(inviteId)) throw new Error("Invalid invitation.");
+  const { supabase } = await requireUser();
+  const { data, error } = kind === "board"
+    ? await supabase.rpc("decline_board_invite", { p_invite_id: inviteId })
+    : await supabase.rpc("decline_todo_invite", { p_invite_id: inviteId });
+  if (error || !data) throw new Error("Couldn't decline the invitation.");
+  revalidatePath("/", "layout");
 }

@@ -1,12 +1,12 @@
 # ink-emoji Specification
 
 ## Purpose
-Gives the emoji people use most on their notes a hand-drawn look that belongs on paper, from a fixed set, without changing the text that is stored.
+Gives emoji a consistent colored OpenMoji look without changing the text that is stored.
 
 ## Requirements
 
 ### Requirement: Drawn emoji set
-The system SHALL draw these 48 emoji in OpenMoji's color style: 👍 👎 👌 👏 🙏 💪 🤝 👀 ✅ ❓ ❗ 💯 🙂 😄 😂 🤣 😅 😍 😎 🤔 😮 😕 😢 😡 🥳 😴 ❤️ 🎉 🔥 ⭐ 📅 ⏰ 📍 💡 💰 🛒 🏠 🚗 ✈️ 🏖️ 📞 💻 📚 🍕 ☕ 🎂 🎁 🐶. Any other emoji SHALL be shown as the device draws it.
+The system SHALL draw supported emoji in OpenMoji's color style, including emoji in user-written content. Emoji not present in OpenMoji SHALL be shown as the device draws them.
 
 #### Scenario: In the set
 - **WHEN** a comment contains 🎉
@@ -14,14 +14,14 @@ The system SHALL draw these 48 emoji in OpenMoji's color style: 👍 👎 👌 �
 
 #### Scenario: Outside the set
 - **WHEN** a comment contains 🦖
-- **THEN** it is shown as the device's own emoji
+- **THEN** it is shown using its OpenMoji drawing
 
 #### Scenario: Assistive technology
 - **WHEN** a screen reader reads text containing a drawn emoji
 - **THEN** the emoji is announced
 
 ### Requirement: Where emoji are drawn
-The system SHALL draw the set's emoji in comments, in todo titles on the board and on the todo screen, and in descriptions. It MUST NOT change what is stored: the text keeps the ordinary emoji characters.
+The system SHALL draw supported emoji in displayed app content, including notifications, comments, titles and descriptions. Editable fields SHALL retain native emoji rendering. It MUST NOT change what is stored: the text keeps the ordinary emoji characters.
 
 #### Scenario: Title on the board
 - **WHEN** a todo is titled "pack for ✈️"
@@ -29,10 +29,18 @@ The system SHALL draw the set's emoji in comments, in todo titles on the board a
 
 #### Scenario: Editing
 - **WHEN** a user edits a description that contains 🏠
-- **THEN** the field contains the ordinary 🏠 character, and saving without changes leaves the description unchanged
+- **THEN** the field uses native emoji rendering, contains the ordinary 🏠 character, and saving without changes leaves the description unchanged
+
+#### Scenario: Notification
+- **WHEN** a notification contains a supported emoji
+- **THEN** it uses the colored OpenMoji drawing
+
+#### Scenario: Text input remains usable
+- **WHEN** a user edits text containing supported emoji
+- **THEN** cursor movement, selection, text input and assistive technology continue to work without changing the saved characters
 
 ### Requirement: Emoji picker
-The system SHALL offer a picker with the drawn emoji wherever a comment, a todo's title or a description is written: the new comment input, a comment being edited, and the fields for creating and editing a todo. Choosing one SHALL insert it at the cursor in that field. The picker SHALL be usable with a keyboard and fit a 375 pixel wide screen.
+The system SHALL offer a localized, grouped picker with popular drawn emoji and emoji useful for planning, work, study, vacation, travel, parties and camping wherever a comment, a todo's title or a description is written. Choosing one SHALL insert it at the cursor. The picker SHALL be usable with a keyboard and fit a 375 pixel wide screen.
 
 #### Scenario: Insert in the middle
 - **WHEN** a user places the cursor between two words and picks 🍕
@@ -49,3 +57,7 @@ The system SHALL offer a picker with the drawn emoji wherever a comment, a todo'
 #### Scenario: Keyboard
 - **WHEN** a user opens the picker with the keyboard and presses Escape
 - **THEN** the picker closes, focus returns to the input and the todo stays open
+
+#### Scenario: Planning a trip
+- **WHEN** a user opens the picker for a vacation or camping task
+- **THEN** relevant travel and camping emoji are available in labeled groups

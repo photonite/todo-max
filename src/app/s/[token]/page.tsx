@@ -13,6 +13,7 @@ import { Respond } from "./respond";
 import { Wordmark } from "../../_components/wordmark";
 import { Footer } from "../../_components/footer";
 import { Intro } from "@/app/login/intro";
+import { Rich } from "@/app/_components/rich";
 
 // The token is in the URL: keep it out of Referer headers and search indexes.
 export const metadata: Metadata = { referrer: "no-referrer", robots: { index: false, follow: false } };
@@ -78,7 +79,7 @@ async function Share({ params, searchParams }: Props) {
     case "accepted_by_you":
       return (
         <>
-          <p className="font-hand text-2xl break-words">{preview.title}</p>
+          <p className="font-hand text-2xl break-words"><Rich text={preview.title} /></p>
           <p>{preview.state === "owner" ? t("yours") : t("already")}</p>
           <Link href="/" className="underline">{t("goTodos")}</Link>
         </>
@@ -86,10 +87,10 @@ async function Share({ params, searchParams }: Props) {
     case "available":
       return (
         <>
-          <p>{t.rich("wants", { sender: preview.sender, b: (chunks) => <strong>{chunks}</strong> })}</p>
+          <p>{t.rich("wants", { sender: preview.sender, b: (chunks) => <strong>{Children.map(chunks, (chunk) => typeof chunk === "string" ? <Rich text={chunk} /> : chunk)}</strong> })}</p>
           <div data-color="yellow" className="note -rotate-1 p-5 break-words">
-            <p className="font-hand text-2xl">{preview.title}</p>
-            {preview.description && <p className="mt-2 text-start text-sm whitespace-pre-wrap">{preview.description}</p>}
+            <p className="font-hand text-2xl"><Rich text={preview.title} /></p>
+            {preview.description && <p className="mt-2 text-start text-sm whitespace-pre-wrap"><Rich text={preview.description} /></p>}
             {preview.due_date && <p className="note-muted mt-2 text-xs">{t("due", { date: formatDueDate(preview.due_date, tag) })}</p>}
           </div>
           {auth.user ? (
@@ -118,3 +119,4 @@ export default async function SharePage(props: Props) {
     </main>
   );
 }
+import { Children } from "react";

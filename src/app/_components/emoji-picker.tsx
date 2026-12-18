@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useRef } from "react";
-import { INK_EMOJI } from "@/lib/emoji";
+import { EMOJI_GROUPS } from "@/lib/emoji";
+import { openMojiUrl } from "@/lib/openmoji";
 import { iconButton } from "./buttons";
 
 /** A button that opens the drawn emoji and puts the chosen one in `input`, at the cursor. Without `onChange` the field is uncontrolled. */
@@ -35,7 +36,7 @@ export function EmojiPicker({ input, onChange }: { input: React.RefObject<HTMLIn
   return (
     <>
       <button ref={opener} type="button" popoverTarget={id} className={iconButton} aria-label={t("add")} data-tooltip={t("tip")}>
-        <span aria-hidden className="ink" style={{ "--ink": "url(/emoji/1F642.svg)" } as React.CSSProperties} />
+        <span aria-hidden className="ink" style={{ "--ink": `url(${openMojiUrl("1F642")})` } as React.CSSProperties} />
       </button>
       <div
         ref={picker}
@@ -60,10 +61,15 @@ export function EmojiPicker({ input, onChange }: { input: React.RefObject<HTMLIn
         }}
         className="fixed inset-auto m-0 max-h-[min(20rem,60dvh)] grid-cols-6 gap-0.5 overflow-y-auto overscroll-contain rounded-xl border border-foreground/15 bg-surface p-2 text-foreground shadow-lg [&:popover-open]:grid"
       >
-        {INK_EMOJI.map(([char, code]) => (
-          <button key={code} type="button" aria-label={char} className={iconButton} onClick={() => insert(char)}>
-            <span aria-hidden className="ink" style={{ "--ink": `url(/emoji/${code}.svg)` } as React.CSSProperties} />
-          </button>
+        {(Object.entries(EMOJI_GROUPS) as [keyof typeof EMOJI_GROUPS, readonly (readonly [string, string])[]][]).map(([group, emojis]) => (
+          <div key={group} role="group" aria-label={t(group)} className="col-span-6 grid grid-cols-6 gap-0.5">
+            <p className="note-muted col-span-6 px-2 pt-2 text-xs">{t(group)}</p>
+            {emojis.map(([char, code]) => (
+              <button key={code} type="button" aria-label={char} className={iconButton} onClick={() => insert(char)}>
+                <span aria-hidden className="ink" style={{ "--ink": `url(${openMojiUrl(code)})` } as React.CSSProperties} />
+              </button>
+            ))}
+          </div>
         ))}
       </div>
     </>

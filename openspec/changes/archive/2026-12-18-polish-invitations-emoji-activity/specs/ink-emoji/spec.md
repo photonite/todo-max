@@ -1,0 +1,43 @@
+## MODIFIED Requirements
+
+### Requirement: Where emoji are drawn
+The system SHALL draw supported emoji in displayed app content, including notifications, comments, titles and descriptions. Editable fields SHALL retain native emoji rendering. It MUST NOT change what is stored: the text keeps the ordinary emoji characters.
+
+#### Scenario: Title on the board
+- **WHEN** a todo is titled "pack for ✈️"
+- **THEN** its note shows the drawn plane
+
+#### Scenario: Editing
+- **WHEN** a user edits a description that contains 🏠
+- **THEN** the field uses native emoji rendering, contains the ordinary 🏠 character, and saving without changes leaves the description unchanged
+
+#### Scenario: Notification
+- **WHEN** a notification contains a supported emoji
+- **THEN** it uses the colored OpenMoji drawing
+
+#### Scenario: Text input remains usable
+- **WHEN** a user edits text containing supported emoji
+- **THEN** cursor movement, selection, text input and assistive technology continue to work without changing the saved characters
+
+### Requirement: Emoji picker
+The system SHALL offer a localized, grouped picker with popular drawn emoji and emoji useful for planning, work, study, vacation, travel, parties and camping wherever a comment, a todo's title or a description is written. Choosing one SHALL insert it at the cursor. The picker SHALL be usable with a keyboard and fit a 375 pixel wide screen.
+
+#### Scenario: Insert in the middle
+- **WHEN** a user places the cursor between two words and picks 🍕
+- **THEN** 🍕 is inserted there and the rest of the text is unchanged
+
+#### Scenario: Title of a new todo
+- **WHEN** a user writing a new todo opens the picker beside the title and picks 🎂
+- **THEN** 🎂 is inserted in the title
+
+#### Scenario: Editing a comment
+- **WHEN** a user edits their comment
+- **THEN** a picker is available for that field
+
+#### Scenario: Keyboard
+- **WHEN** a user opens the picker with the keyboard and presses Escape
+- **THEN** the picker closes, focus returns to the input and the todo stays open
+
+#### Scenario: Planning a trip
+- **WHEN** a user opens the picker for a vacation or camping task
+- **THEN** relevant travel and camping emoji are available in labeled groups

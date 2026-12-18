@@ -20,6 +20,14 @@ export async function acceptBoardShare(token: string) {
   redirect(`/b/${data.board_id}?joined=1`);
 }
 
+export async function declineBoardShare(token: string) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("decline_board_share", { p_token: token });
+  if (error || !data) throw new Error("Couldn't decline the board invitation.");
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
 export async function switchBoardAccount(token: string) {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut({ scope: "local" });

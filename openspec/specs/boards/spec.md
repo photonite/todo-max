@@ -274,6 +274,25 @@ The owner of a named board SHALL be able to invite members by email or create a 
 - **WHEN** a member views a shared board
 - **THEN** they cannot see another member's personal boards or card placements on them
 
+### Requirement: Respond to a board invitation
+The system SHALL let an eligible signed-in recipient join or decline an email invitation to a board. Declining SHALL settle that invitation without granting membership. A visitor to a reusable board link SHALL be able to leave without joining and use the same active link later.
+
+#### Scenario: Decline an email invitation
+- **WHEN** the invited account declines an available board invitation
+- **THEN** it does not join the board and cannot accept that invitation later
+
+#### Scenario: Another account
+- **WHEN** a signed-out visitor or a different account attempts to decline an email invitation
+- **THEN** the invitation is unchanged
+
+#### Scenario: Leave a reusable link for now
+- **WHEN** an eligible visitor chooses not to join through an active board link
+- **THEN** they do not join and they and other eligible visitors can still join through that link later
+
+#### Scenario: Invitation no longer available
+- **WHEN** a recipient attempts to respond to a revoked or settled invitation
+- **THEN** no membership or invitation state is incorrectly changed
+
 ### Requirement: Manage shared board members and roles
 The owner and admins SHALL invite and remove members and edit board settings. They SHALL promote a member or demote an admin, but SHALL NOT change the owner's role. Admins SHALL remove cards and delete the board. Any member SHALL add a new card. A card owner SHALL remove or delete their card; the owner or an admin SHALL remove any card without deleting it.
 

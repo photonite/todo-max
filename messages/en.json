@@ -407,6 +407,11 @@
     "board_left": "{actor} left your board “{title}”",
     "board_invited": "{actor} invited you to the board “{title}”",
     "joinBoard": "Join board",
+    "todo_invited": "{actor} shared “{title}” with you",
+    "acceptTodo": "Accept",
+    "decline": "Decline",
+    "declineTodoConfirm": "Decline this invitation? You won't be able to accept it later.",
+    "confirmDecline": "Yes, decline",
     "commentedOne": "{actor} commented on “{title}”",
     "commentedMany": "{who} left {count} comments on “{title}”",
     "twoNames": "{a} and {b}",
@@ -471,6 +476,7 @@
     "joinedTitle": "Welcome aboard!",
     "joined": "You joined the board.",
     "accept": "Join board",
+    "decline": "Decline",
     "unavailable": "This invitation is no longer available.",
     "home": "Go to your boards"
   },
@@ -489,7 +495,16 @@
   "emoji": {
     "add": "Add an emoji",
     "tip": "Emoji",
-    "label": "Emoji"
+    "label": "Emoji",
+    "responses": "Responses",
+    "feelings": "Feelings",
+    "planning": "Everyday",
+    "productivity": "Notes and tasks",
+    "travel": "Vacation and travel",
+    "camping": "Camping and outdoors",
+    "study": "Study",
+    "work": "Work",
+    "party": "Party"
   },
   "sheet": {
     "close": "Close"

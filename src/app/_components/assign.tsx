@@ -13,6 +13,7 @@ import { CheckGlyph, CloseGlyph, UserMinusGlyph } from "./glyphs";
 import { secondary, smallIconButton } from "./buttons";
 import { Checkbox } from "./checkbox";
 import { Icon } from "./icon";
+import { Rich } from "./rich";
 
 /** What the field for a new address completes from: the same as when sharing. */
 export type Lookup = { suggestions: Suggestion[]; user: string };
@@ -73,7 +74,7 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
                 {assignable && <Checkbox size={20} aria-label={t("assignTo", { name: me ? t("you") : person.name })} checked={assigned.has(person.id)} disabled={pending} onChange={(e) => { const on = e.target.checked; run(() => setAssigned(todo.id, person.id, on)); }} />}
                 <Avatar name={person.name} url={person.avatar} size={26} />
                 <span className="min-w-0 break-words">
-                  {me ? t("You") : person.name}
+                  <Rich text={me ? t("You") : person.name} />
                   {i === 0 && <span className="note-muted">{t("owner")}</span>}
                   {i > 0 && !member && <span className="note-muted text-xs">{t("fromAbove")}</span>}
                 </span>

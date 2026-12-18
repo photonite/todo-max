@@ -17,9 +17,11 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
+    "intl-messageformat": "^12.2.1",
     "next": "16.5.2",
     "next-intl": "^4.17.4",
     "nodemailer": "^10.6.7",
+    "openmoji": "17.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

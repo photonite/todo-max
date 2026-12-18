@@ -17,7 +17,8 @@ export type NotificationKind =
   | "attached"
   | "board_joined"
   | "board_left"
-  | "board_invited";
+  | "board_invited"
+  | "todo_invited";
 
 export type Notification = {
   id: number;
@@ -28,6 +29,8 @@ export type Notification = {
   board_id?: string | null;
   /** For a board invitation: the invitation, while it can still be accepted. */
   invite_id?: string | null;
+  /** For a todo invitation: the invitation, while it can still be accepted. */
+  todo_invite_id?: string | null;
   actor_name: string;
   todo_title: string;
   created_at: string;

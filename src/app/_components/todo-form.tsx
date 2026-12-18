@@ -8,6 +8,7 @@ import { DateField } from "./date-field";
 import { EmojiPicker } from "./emoji-picker";
 import { FrameMark, FramePicker } from "./frame";
 import { Icon } from "./icon";
+import { Rich } from "./rich";
 import { useUnsaved } from "./unsaved";
 import { hasDue, type Kind } from "@/lib/todos/kinds";
 import { COLORS, PAPERS, SIZES, randomColor, type Color, type Frame, type Paper, type Size } from "@/lib/todos/notes";
@@ -179,7 +180,7 @@ export function TodoForm({
       {state.conflict && (
         <div data-testid="conflict" className="rounded-lg bg-foreground/5 p-3 text-sm">
           <p className="mb-1 text-xs">{t("currentDescription")}</p>
-          <p className="whitespace-pre-wrap break-words">{state.conflict.description || t("empty")}</p>
+          <p className="whitespace-pre-wrap break-words"><Rich text={state.conflict.description || t("empty")} /></p>
         </div>
       )}
       <div className={`flex gap-2 ${pickers && !descriptionOnly ? "flex-row-reverse" : ""}`}>

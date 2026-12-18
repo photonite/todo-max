@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { createBrowserClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
@@ -7,7 +7,7 @@ import { expect, test, type Browser, type BrowserContext } from "@playwright/tes
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
 
 test("shares an existing board, joins by link, and manages members", async ({ browser }, testInfo) => {
-  testInfo.setTimeout(120_000);
+  testInfo.setTimeout(45_000);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const secret = process.env.SUPABASE_SECRET_KEY;
@@ -17,6 +17,7 @@ test("shares an existing board, joins by link, and manages members", async ({ br
   const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
   const jwtSecret = execFileSync("docker", ["exec", "supabase_auth_todo-max", "printenv", "GOTRUE_JWT_SECRET"], { encoding: "utf8" }).trim();
   const ids: string[] = [];
+  const emails: string[] = [];
   const contexts: BrowserContext[] = [];
 
   async function signedIn(name: string, browserInstance: Browser) {
@@ -24,6 +25,7 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: name } });
     if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
     ids.push(created.data.user.id);
+    emails.push(email);
     let cookies: { name: string; value: string }[] = [];
     const client = createBrowserClient(url!, publicKey!, {
       isSingleton: false,
@@ -52,9 +54,10 @@ test("shares an existing board, joins by link, and manages members", async ({ br
   try {
     const owner = await signedIn("Board Owner", browser);
     const member = await signedIn("Board Member", browser);
+    const visitor = await signedIn("Another Member", browser);
     const errors: string[] = [];
-    owner.on("pageerror", (error) => errors.push(error.message));
-    member.on("pageerror", (error) => errors.push(error.message));
+    owner.on("pageerror", (error) => errors.push(error.stack ?? error.message));
+    member.on("pageerror", (error) => errors.push(error.stack ?? error.message));
 
     await owner.goto("/");
     await owner.getByTestId("board-title").hover();
@@ -64,16 +67,80 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     await addBoard.getByRole("button", { name: "Add", exact: true }).click();
     const titleButton = owner.getByTestId("board-title").filter({ hasText: "Team" });
     await expect(titleButton).toBeVisible();
+    const boardUrl = owner.url();
     await expect(owner.getByTestId("board-people")).toHaveCount(0);
 
-    await owner.getByTestId("pad").click();
-    await owner.getByRole("textbox", { name: "Title" }).fill("Existing shared card");
-    await owner.getByRole("button", { name: "Add", exact: true }).click();
+    await owner.setViewportSize({ width: 375, height: 812 });
+    await owner.locator('[data-testid="pad"]:visible').click();
+    const form = owner.getByTestId("note-preview");
+    const title = form.getByRole("textbox", { name: "Title" });
+    await title.fill("Existing shared card XX");
+    await title.evaluate((input: HTMLInputElement) => {
+      input.focus();
+      input.setSelectionRange(input.value.length - 2, input.value.length);
+    });
+    const opener = form.getByRole("button", { name: "Add an emoji" }).first();
+    await opener.focus();
+    await owner.keyboard.press("Enter");
+    const picker = owner.getByRole("group", { name: "Emoji", exact: true });
+    await expect(picker).toBeVisible();
+    const bounds = await picker.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(375);
+    for (const group of ["Responses", "Feelings", "Everyday", "Notes and tasks", "Vacation and travel", "Camping and outdoors", "Study", "Work", "Party"]) {
+      await expect(picker.getByRole("group", { name: group })).toHaveCount(1);
+    }
+    await owner.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await expect(title).toBeFocused();
+    await opener.focus();
+    await owner.keyboard.press("Enter");
+    const plane = picker.getByRole("group", { name: "Everyday" }).getByRole("button", { name: "✈️" });
+    await plane.focus();
+    await owner.keyboard.press("Enter");
+    await expect(title).toHaveValue("Existing shared card ✈️");
+    await expect(title).toBeFocused();
+    expect(await title.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd])).toEqual([23, 23]);
+    await form.getByRole("textbox", { name: "Description" }).fill("Relax 🏠");
+    await owner.getByRole("button", { name: "Stick it", exact: true }).click();
     const card = owner.getByTestId("todo").filter({ hasText: "Existing shared card" });
     await expect(card).toBeVisible();
+    const displayedTitle = card.getByTestId("note-title");
+    await expect(displayedTitle.getByTestId("ink")).toHaveCount(1);
+    expect(await displayedTitle.evaluate((element) => {
+      const selection = window.getSelection()!;
+      selection.selectAllChildren(element);
+      return selection.toString();
+    })).toBe("Existing shared card ✈️");
     await card.getByTestId("note-link").click();
     await expect(owner.getByTestId("detail")).toContainText("Existing shared card");
+    await owner.getByTestId("detail").getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(owner.getByRole("textbox", { name: "Title" })).toHaveValue("Existing shared card ✈️");
+    await expect(owner.getByRole("textbox", { name: "Description" })).toHaveValue("Relax 🏠");
+    await owner.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(owner.getByTestId("description")).toHaveText("Relax 🏠");
+    await expect(owner.getByTestId("description").getByTestId("ink")).toHaveCount(1);
+    await owner.getByRole("textbox", { name: "Write a comment" }).fill("Plan later");
+    await owner.getByRole("button", { name: "Send", exact: true }).click();
+    const comment = owner.getByTestId("comment");
+    await expect(comment).toHaveText(/Plan later/);
+    await comment.getByRole("button", { name: "Edit comment" }).click();
+    const draft = comment.getByRole("textbox", { name: "Edit your comment" });
+    await draft.evaluate((input: HTMLTextAreaElement) => {
+      input.focus();
+      input.setSelectionRange(5, 10);
+    });
+    await comment.getByRole("button", { name: "Add an emoji" }).click();
+    await owner.getByRole("group", { name: "Emoji", exact: true }).getByRole("group", { name: "Everyday" }).getByRole("button", { name: "🍕" }).click();
+    await expect(draft).toHaveValue("Plan 🍕");
+    await expect(draft).toBeFocused();
+    await comment.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(owner.getByTestId("comment-body")).toHaveText("Plan 🍕");
+    await expect(owner.getByTestId("comment-body").getByTestId("ink")).toHaveCount(1);
     await owner.keyboard.press("Escape");
+    await owner.setViewportSize({ width: 1280, height: 720 });
+    await owner.goto(boardUrl);
 
     await titleButton.getByTestId("board-title-edit").click();
     await expect(owner.getByTestId("manage-board").getByTestId("board-sharing")).toHaveCount(0);
@@ -95,15 +162,36 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     await expect(titleButton).toHaveAttribute("aria-label", "Team, shared board. Show the boards");
     await titleButton.click();
     await expect(owner.getByTestId("board-flags").getByRole("link", { name: "Team, shared board" })).toBeVisible();
+    await owner.keyboard.press("Escape");
     await ownerPeople.getByTestId("board-add-people").click();
 
+    const emailToken = randomUUID();
+    const boardId = new URL(boardUrl).pathname.split("/").at(-1)!;
+    const tokenHash = createHash("sha256").update(emailToken).digest("hex");
+    execFileSync("docker", ["exec", "supabase_db_todo-max", "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c",
+      `insert into public.board_invites (board_id, invited_email, token_hash) values ('${boardId}', '${emails[1]}', '${tokenHash}')`]);
+    const emailLink = `/board-invite/${emailToken}`;
+    await member.goto(emailLink);
+    await member.getByRole("button", { name: "Decline" }).click();
+    await member.waitForURL("/");
+    await member.goto(emailLink);
+    await expect(member.getByText("This invitation is no longer available.")).toBeVisible();
+
     await member.goto(link);
+    await member.getByRole("button", { name: "Decline" }).click();
+    await member.waitForURL("/");
+    await member.goto(link);
+    await expect(member.getByRole("button", { name: "Join board" })).toBeVisible();
+    await visitor.goto(link);
+    await visitor.getByRole("button", { name: "Join board" }).click();
+    await expect(visitor.getByTestId("todo").filter({ hasText: "Existing shared card" })).toBeVisible();
     await member.getByRole("button", { name: "Join board" }).click();
     await expect(member.getByTestId("todo").filter({ hasText: "Existing shared card" })).toBeVisible();
     const memberPeople = member.getByTestId("board-people");
     await expect(memberPeople.locator('[data-tooltip="Board Owner (Owner)"]')).toBeVisible();
     await expect(memberPeople.locator('[data-tooltip="Board Member"]')).toHaveCount(0);
-    await expect(memberPeople.getByTestId("avatar-initials")).toHaveCount(1);
+    await expect(memberPeople.getByTestId("board-owner").getByTestId("avatar-initials")).toBeVisible();
+    await expect(memberPeople.getByRole("button", { name: "You", exact: true }).getByTestId("avatar-initials")).toBeVisible();
     await expect(ownerPeople.locator('[data-tooltip="Board Member"]')).toBeVisible();
     await member.setViewportSize({ width: 390, height: 844 });
     await expect(memberPeople.locator('[data-tooltip="Board Owner (Owner)"]')).toBeVisible();
@@ -111,12 +199,38 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     await sharing.getByTestId("board-member").filter({ hasText: "Board Member" }).getByRole("button", { name: "Make admin" }).click();
     await expect(sharing.getByTestId("board-member").filter({ hasText: "Board Member" })).toContainText("Admin");
     await owner.getByRole("dialog", { name: "Board", exact: true }).getByRole("button", { name: "Done" }).click();
+
+    const todoId = new URL((await card.getByTestId("note-link").getAttribute("href"))!, boardUrl).pathname.split("/").at(-1)!;
+    const todoInvite = randomUUID();
+    execFileSync("docker", ["exec", "supabase_db_todo-max", "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c",
+      `select set_config('request.jwt.claims', '{"sub":"${ids[0]}","role":"authenticated"}', false);
+       insert into public.todo_invites (id, todo_id, invited_email, token_hash)
+       values ('${todoInvite}', '${todoId}', '${emails[1]}', '${createHash("sha256").update(randomUUID()).digest("hex")}')`]);
+    await member.reload();
+    await member.getByRole("button", { name: /^Notifications/ }).click();
+    const notification = member.getByTestId("notification").filter({ hasText: "Existing shared card" });
+    await expect(notification.getByTestId("notification-decline")).toBeVisible();
+    await notification.getByTestId("notification-decline").click();
+    await expect(notification.getByText("Decline this invitation? You won't be able to accept it later.")).toBeVisible();
+    await notification.getByRole("button", { name: "Cancel" }).click();
+    await expect(notification.getByTestId("notification-join")).toBeVisible();
+    await notification.getByTestId("notification-decline").click();
+    await member.route("**/*", (route) =>
+      route.request().method() === "POST" && route.request().headers()["next-action"]
+        ? route.abort("failed") : route.continue());
+    await notification.getByRole("button", { name: "Yes, decline" }).click();
+    await expect(member.locator("#notifications-menu").getByRole("alert")).toContainText("Something went wrong. Please try again.");
+    await member.unrouteAll();
+    await notification.getByRole("button", { name: "Yes, decline" }).click();
+    await expect(notification).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
     testInfo.setTimeout(testInfo.timeout + 30_000);
     try {
-      const results = await Promise.all(ids.map((id) => admin.auth.admin.deleteUser(id)));
-      if (results.some(({ error }) => error)) throw new Error("Could not remove a local test user.");
+      for (const id of ids) {
+        const { error } = await admin.auth.admin.deleteUser(id);
+        if (error) throw new Error(`Could not remove a local test user: ${error.message}`);
+      }
     } finally {
       for (const context of contexts) await context.close();
     }

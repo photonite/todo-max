@@ -3,13 +3,13 @@ import { changedText as changed, hasEarlierText, sentence as say, sharingWarning
 import { translatorFor } from "@/i18n/translate";
 
 const T = translatorFor("en", "activity");
-const sentence = (r: ActivityRow, viewer: string) => say(r, viewer, T);
+const sentence = (r: ActivityRow, viewer: string, invitee?: string) => say(r, viewer, T, "en-GB", false, invitee);
 const changedText = (r: ActivityRow) => changed(r, T);
 const sharingWarning = (earlier: boolean) => warn(earlier, T);
 
 const row = (kind: ActivityKind, over: Partial<ActivityRow> = {}): ActivityRow => ({
   id: 1, kind, actor_id: "lena", actor_name: "Lena", subject_id: null, subject_name: null,
-  previous: null, next: null, created_at: "2026-12-16T10:00:00Z", todo_invites: null, ...over,
+  previous: null, next: null, created_at: "2026-12-16T10:00:00Z", invite_id: null, ...over,
 });
 
 describe("sentence", () => {
@@ -45,12 +45,13 @@ describe("sentence", () => {
     expect(sentence(r, "sam")).toBe("Lena removed you");
   });
 
-  const invite = { todo_invites: { invited_email: "mia@example.com" } };
-
-  test("invite entries show the address when the owner's query returned it", () => {
-    expect(sentence(row("invited", invite), "lena")).toBe("You invited mia@example.com");
-    expect(sentence(row("withdrew", invite), "lena")).toBe("You withdrew the invite to mia@example.com");
-    expect(sentence(row("declined", { ...invite, actor_id: null, actor_name: null }), "lena")).toBe("The invite to mia@example.com was declined");
+  test("invite entries use a name, not an address", () => {
+    expect(sentence(row("invited"), "lena", "Mia")).toBe("You invited Mia");
+    expect(sentence(row("withdrew"), "lena", "Mia")).toBe("You withdrew the invite to Mia");
+    expect(sentence(row("declined", { actor_id: null, actor_name: null }), "lena", "Mia")).toBe("The invite to Mia was declined");
+    expect(sentence(row("invited"), "lena", "mia@example.com")).toBe("You invited someone");
+    expect(sentence(row("done", { actor_name: "mia@example.com" }), "sam")).toBe("Someone marked this done");
+    expect(sentence(row("done", { actor_name: "Mia <mia@example.com>" }), "sam")).toBe("Someone marked this done");
   });
 
   test("and say nothing about who when it didn't", () => {

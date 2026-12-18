@@ -198,11 +198,11 @@ select is(pg_temp.fresh(), 'sam revoked', 'removal notifies only the removed per
 -- Invites
 select public.invite_to_todo(pg_temp.t(), 'sam@notify.test', pg_temp.h('again'));
 select public.withdraw_invite((select id from public.todo_invites where invited_email = 'sam@notify.test' and accepted_at is null and revoked_at is null));
-select is(pg_temp.fresh(), 'nothing', 'withdrawing a pending invite notifies nobody');
+select is(pg_temp.fresh(), 'sam todo_invited', 'inviting someone with an account tells them, and withdrawing tells nobody more');
 select public.invite_to_todo(pg_temp.t(), 'sam@notify.test', pg_temp.h('no'));
 select pg_temp.act_as('f2');
 select public.reject_share('no');
-select is(pg_temp.fresh(), 'alice invite_declined +email', 'a declined invite notifies the owner, with email');
+select is(pg_temp.fresh(), 'alice invite_declined +email, sam todo_invited', 'a declined invite notifies the owner, with email (and the new invite told the invitee)');
 select public.reject_share('no');
 select is(pg_temp.fresh(), 'nothing', 'declining again does not notify again');
 select is(pg_temp.claim(), 'invite_declined -> alice@notify.test', 'the declined email is sent');

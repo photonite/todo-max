@@ -19,6 +19,7 @@ import { Avatar } from "./avatar";
 import { EyeGlyph } from "./glyphs";
 import { AddPeopleButton, PersonTag } from "./person-tag";
 import { Icon } from "./icon";
+import { Rich } from "./rich";
 
 const field = "w-full rounded-md border border-current/30 bg-transparent px-2 py-1.5 outline-none focus:border-current/70";
 
@@ -157,7 +158,7 @@ function PanelTitle({ name, color, children }: { name: string; color: Board["col
       <span aria-hidden>{t("manageTitle")}:</span>
       <span aria-hidden data-color={color} className="board-title pointer-events-none">
         <span className="board-title-tape" />
-        <span dir="auto" className="min-w-0 truncate">{name}</span>
+        <span dir="auto" className="min-w-0 truncate"><Rich text={name} /></span>
       </span>
       {children}
     </h2>
@@ -215,7 +216,7 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
             {(() => {
               const owner = members.find((m) => m.role === "owner");
               if (!owner) return <span>{t("infoYou")}</span>;
-              return <><Avatar name={owner.name} url={owner.avatar} size={20} /><span dir="auto" className="min-w-0 truncate">{owner.name || t("unknownMember")}</span></>;
+              return <><Avatar name={owner.name} url={owner.avatar} size={20} /><span dir="auto" className="min-w-0 truncate"><Rich text={owner.name || t("unknownMember")} /></span></>;
             })()}
           </dd>
           {board.isShared && (
@@ -313,7 +314,7 @@ export function BoardName({ id, name, color, shared = false, editable = true }: 
       <button type="button" data-color={color} data-testid="board-title" aria-label={t("show", { name: shared ? t("sharedBoardName", { name }) : name })} onPointerEnter={(e) => { if (e.pointerType === "mouse") show(e); }} onClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType === "mouse" || (e.target as Element).closest("[data-edit]")) window.dispatchEvent(new CustomEvent(EDIT, { detail: id })); else show(e); }} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) show(e); }} className="board-title">
         {/* The underline is under the name alone: the icon after it is clear of it. */}
         <span aria-hidden className="board-title-tape" style={editable ? { insetInlineEnd: "1.875rem" } : undefined} />
-        <span dir="auto" className="min-w-0 truncate">{name}</span>
+        <span dir="auto" className="min-w-0 truncate"><Rich text={name} /></span>
         {editable && <span data-edit data-testid="board-title-edit" aria-hidden className="board-title-edit ms-1.5 grid size-5 shrink-0 place-items-center"><EyeGlyph className="size-5" /></span>}
       </button>
     </span>
@@ -396,7 +397,7 @@ function Tile({ board, look, members, open, sortable, peek, touch, onOpen, onEdi
         {...(sortable ? { "aria-describedby": attributes["aria-describedby"], "aria-roledescription": attributes["aria-roledescription"], ...listeners } : {})}
       >
         <Mini look={look} surface={board.surface} tint={board.tint} people={board.isShared ? members : undefined} />
-        <span dir="auto" className="flag-name">{board.name}</span>
+        <span dir="auto" className="flag-name"><Rich text={board.name} /></span>
       </Link>
       {/* One button, whatever the person can do: it opens the board's panel, to look at it, edit it or share it. */}
       <Pencil name={board.name} onClick={onEdit} />
@@ -532,7 +533,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
           onPointerLeave={(e) => hide(e.pointerType === "mouse" ? 350 : 3500)}
           onPointerDown={(e) => { if (e.pointerType !== "mouse") { opened.current = Date.now(); show(); hide(3500); } }}
         >
-          <span dir="auto" className="flag-name">{open.isShared && <SharedBoardMark className="me-1 inline-block size-3.5 align-[-0.1em]" />}{open.name}</span>
+          <span dir="auto" className="flag-name">{open.isShared && <SharedBoardMark className="me-1 inline-block size-3.5 align-[-0.1em]" />}<Rich text={open.name} /></span>
         </span>
       </div>
       <nav
