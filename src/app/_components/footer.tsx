@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { APP_NAME } from "@/lib/brand";
 
 const GITHUB = "https://github.com/photonite";
 
@@ -14,7 +15,7 @@ export async function Footer() {
     <footer className="site-footer mt-auto ms-[calc(50%-50vw)] w-screen self-start text-xs">
       <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-foreground/15 px-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <span>todo-max</span>
+          <span>{APP_NAME}</span>
           <span aria-hidden>·</span>
           <Link
             href="/privacy"

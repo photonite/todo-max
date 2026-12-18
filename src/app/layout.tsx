@@ -4,14 +4,15 @@ import { Kalam, Lemonada } from "next/font/google";
 import { IntlProvider } from "./_components/intl-provider";
 import { Tooltips } from "./_components/tooltips";
 import "./globals.css";
+import { APP_NAME } from "@/lib/brand";
 
 const kalam = Kalam({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-kalam" });
 // Kalam has no Arabic letters. This one is played with for the same handwritten feel, loaded only when a page uses Arabic.
 const arabicHand = Lemonada({ subsets: ["arabic"], variable: "--font-arabic-hand" });
 
 export const metadata: Metadata = {
-  title: "todo-max",
-  description: "A collaborative todo list",
+  title: APP_NAME,
+  description: "Personal boards of sticky notes and todos, shared with the people you choose",
 };
 
 // Runs before first paint, so a chosen color mode never flashes.

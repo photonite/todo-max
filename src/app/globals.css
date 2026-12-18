@@ -171,6 +171,7 @@ body {
 .surface-layer[data-surface="cork"],
 .mini[data-surface="cork"],
 .surface-swatch[data-surface="cork"],
+.landing-board[data-surface="cork"],
 .board-card[data-surface="cork"] {
   background-color: var(--tint, transparent);
   background-image:
@@ -183,6 +184,7 @@ body {
 .surface-layer[data-surface="wood"],
 .mini[data-surface="wood"],
 .surface-swatch[data-surface="wood"],
+.landing-board[data-surface="wood"],
 .board-card[data-surface="wood"] {
   background-color: var(--tint, light-dark(#dcbb8a, #4a3522));
   isolation: isolate;
@@ -199,6 +201,7 @@ body {
 .surface-layer[data-surface="wood"]::before,
 .mini[data-surface="wood"]::before,
 .surface-swatch[data-surface="wood"]::before,
+.landing-board[data-surface="wood"]::before,
 .board-card[data-surface="wood"]::before {
   content: "";
   position: absolute;
@@ -216,6 +219,7 @@ body {
 .surface-layer[data-surface="felt"],
 .mini[data-surface="felt"],
 .surface-swatch[data-surface="felt"],
+.landing-board[data-surface="felt"],
 .board-card[data-surface="felt"] {
   background-color: var(--tint, light-dark(#5b9c78, #2c5a42));
   background-image:
@@ -228,6 +232,7 @@ body {
 .surface-layer[data-surface="bamboo"],
 .mini[data-surface="bamboo"],
 .surface-swatch[data-surface="bamboo"],
+.landing-board[data-surface="bamboo"],
 .board-card[data-surface="bamboo"] {
   background-color: var(--tint, light-dark(#d6c985, #4b4426));
   isolation: isolate;
@@ -237,6 +242,7 @@ body {
 .surface-layer[data-surface="bamboo"]::before,
 .mini[data-surface="bamboo"]::before,
 .surface-swatch[data-surface="bamboo"]::before,
+.landing-board[data-surface="bamboo"]::before,
 .board-card[data-surface="bamboo"]::before {
   content: "";
   position: absolute;
@@ -254,6 +260,7 @@ body {
 .surface-layer[data-surface="glass"],
 .mini[data-surface="glass"],
 .surface-swatch[data-surface="glass"],
+.landing-board[data-surface="glass"],
 .board-card[data-surface="glass"] {
   background-color: var(--tint, light-dark(#d9e8ee, #1f2c33));
   background-image:
@@ -264,6 +271,7 @@ body {
 .surface-layer[data-surface="styrofoam"],
 .mini[data-surface="styrofoam"],
 .surface-swatch[data-surface="styrofoam"],
+.landing-board[data-surface="styrofoam"],
 .board-card[data-surface="styrofoam"] {
   background-color: var(--tint, light-dark(#f2f1ec, #3b3b38));
   background-image:
@@ -277,6 +285,7 @@ body {
 .surface-layer[data-surface="baize"],
 .mini[data-surface="baize"],
 .surface-swatch[data-surface="baize"],
+.landing-board[data-surface="baize"],
 .board-card[data-surface="baize"] {
   background-color: var(--tint, light-dark(#62a883, #1d4d33));
   background-image:
@@ -290,6 +299,7 @@ body {
 .surface-layer[data-surface="chalkboard"],
 .mini[data-surface="chalkboard"],
 .surface-swatch[data-surface="chalkboard"],
+.landing-board[data-surface="chalkboard"],
 .board-card[data-surface="chalkboard"] {
   background-color: var(--tint, light-dark(#86a095, #2b3832));
   background-image:
@@ -304,6 +314,7 @@ body {
 .surface-layer[data-surface="grid"],
 .mini[data-surface="grid"],
 .surface-swatch[data-surface="grid"],
+.landing-board[data-surface="grid"],
 .board-card[data-surface="grid"] {
   background-color: var(--tint, light-dark(#f4f0e3, #23262b));
   background-image:
@@ -316,6 +327,7 @@ body {
 .surface-layer[data-surface="ruled"],
 .mini[data-surface="ruled"],
 .surface-swatch[data-surface="ruled"],
+.landing-board[data-surface="ruled"],
 .board-card[data-surface="ruled"] {
   background-color: var(--tint, light-dark(#fbf8ee, #25272b));
   background-image:
@@ -325,6 +337,7 @@ body {
 .surface-layer[data-surface="linen"],
 .mini[data-surface="linen"],
 .surface-swatch[data-surface="linen"],
+.landing-board[data-surface="linen"],
 .board-card[data-surface="linen"] {
   background-color: var(--tint, transparent);
   background-image:
@@ -336,12 +349,14 @@ body {
 }
 .mini[data-surface="plain"],
 .surface-swatch[data-surface="plain"],
+.landing-board[data-surface="plain"],
 .board-card[data-surface="plain"] {
   background-color: var(--tint, var(--background));
   background-image: none;
 }
 .mini[data-surface="dots"],
 .surface-swatch[data-surface="dots"],
+.landing-board[data-surface="dots"],
 .board-card[data-surface="dots"] {
   background-color: var(--tint, var(--background));
   background-image: radial-gradient(var(--page-dot) 1px, transparent 1.3px);
@@ -354,6 +369,7 @@ body {
 }
 /* The photographed surfaces repeat a tile: a big one on the page, a small one on a swatch or a miniature. */
 .surface-layer,
+.landing-board,
 .board-card {
   --ts: 380px;
 }
@@ -361,7 +377,7 @@ body {
 .surface-swatch {
   --ts: 90px;
 }
-:is(.surface-layer, .board-card, .mini, .surface-swatch):where([data-surface="cork"], [data-surface="linen"], [data-surface="felt"]),
+:is(.surface-layer, .landing-board, .board-card, .mini, .surface-swatch):where([data-surface="cork"], [data-surface="linen"], [data-surface="felt"]),
 .surface-layer[data-surface="cork"], .surface-layer[data-surface="linen"], .surface-layer[data-surface="felt"] {
   background-size: 100% 100%, 100% 100%, 100% 100%, var(--ts) var(--ts);
 }
@@ -2470,4 +2486,65 @@ dialog:has(.board-card) .close-chip:hover {
 }
 dialog:has(.board-card) .close-chip:active {
   transform: scale(0.95);
+}
+
+/* A sticker on a card's top right corner would cover the start of a title written right to left, so the title keeps clear of it. */
+[data-testid="note"]:has(> .frame:is([data-kind="sticker"], [data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])) [data-testid="note-link"] {
+  padding-right: 2.5rem;
+}
+
+/* On the landing page the sample board is drawn at the size of a page, like the real board. */
+.landing-board[data-surface="dots"] {
+  background-size: 22px 22px;
+}
+
+/* A board shown on its own, in a wooden frame like a pinboard's. */
+.pinboard-frame {
+  border: 0.5rem solid light-dark(#a8763e, #5a3d22);
+  border-image: linear-gradient(135deg, light-dark(#c99a5b, #74502d), light-dark(#8a5a2b, #46301a) 55%, light-dark(#b88649, #66452a)) 1;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.35),
+    inset 0 3px 8px rgb(0 0 0 / 0.35),
+    0 6px 14px rgb(0 0 0 / 0.25);
+}
+
+/* The toast for joining a board: it pops in with a burst of confetti. */
+.joined-confetti {
+  position: absolute;
+  inset-inline-start: 2.25rem;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.joined-confetti i {
+  position: absolute;
+  width: 0.5rem;
+  height: 0.75rem;
+  border-radius: 1px;
+  background: var(--c);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .joined-toast {
+    animation: joined-pop 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  .joined-party {
+    animation: joined-wiggle 900ms ease-in-out 300ms 2;
+  }
+  .joined-confetti i {
+    animation: joined-burst 1100ms ease-out calc(var(--i) * 40ms) both;
+    --dx: calc((var(--i) - 2.5) * 2.4rem);
+  }
+}
+@keyframes joined-pop {
+  from { transform: translateY(1.5rem) scale(0.85); opacity: 0; }
+}
+@keyframes joined-wiggle {
+  25% { transform: rotate(-14deg) scale(1.15); }
+  75% { transform: rotate(14deg) scale(1.15); }
+}
+@keyframes joined-burst {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  100% { opacity: 0; transform: translate(var(--dx), -3.5rem) rotate(300deg); }
 }

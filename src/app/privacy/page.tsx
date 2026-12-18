@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { directionOf } from "@/i18n/locales";
 import { Footer } from "../_components/footer";
+import { APP_NAME } from "@/lib/brand";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("privacy");
@@ -22,7 +23,7 @@ export default async function PrivacyPage() {
         href="/"
         className="flex min-h-11 items-center self-start font-hand text-3xl font-bold"
       >
-        todo-max
+        {APP_NAME}
       </Link>
       <article dir={dir} className="flex flex-col gap-6 rounded-2xl bg-surface p-6 text-sm leading-6 sm:p-8">
         <h1 className="font-hand text-3xl">{t("title")}</h1>

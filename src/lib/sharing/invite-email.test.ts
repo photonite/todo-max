@@ -14,7 +14,7 @@ describe("renderInviteEmail", () => {
 
   test("has the sender, the title and the link, with the title out of the subject", () => {
     const mail = render();
-    expect(mail.subject).toBe("Alice invited you to a todo on todo-max");
+    expect(mail.subject).toBe("Alice invited you to a todo on Papelito");
     for (const part of [mail.text, mail.html]) {
       expect(part).toContain("book dentist");
       expect(part).toContain(url);
@@ -24,14 +24,14 @@ describe("renderInviteEmail", () => {
 
   test("introduces the app to someone without an account", () => {
     const mail = render();
-    expect(mail.text).toContain("board of sticky notes");
+    expect(mail.text).toContain("boards of sticky notes and todos");
     expect(mail.text).toContain("3. Tick it off");
     expect(mail.text).toContain(`Join Alice: ${url}`);
   });
 
   test("doesn't to someone with one", () => {
     const mail = render({ hasAccount: true });
-    expect(mail.text).not.toContain("board of sticky notes");
+    expect(mail.text).not.toContain("boards of sticky notes and todos");
     expect(mail.text).toContain(`Accept: ${url}`);
   });
 

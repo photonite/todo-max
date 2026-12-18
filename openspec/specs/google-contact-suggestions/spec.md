@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets a user who chooses to do so find the person they want to invite in their own Google contacts, without handing their address book to todo-max.
+Lets a user who chooses to do so find the person they want to invite in their own Google contacts, without handing their address book to Papelito.
 
 ## Requirements
 
@@ -66,11 +66,11 @@ Once access is granted, the system SHALL suggest email addresses from the user's
 - **THEN** it appears once, among the remembered addresses
 
 ### Requirement: Contacts stay in the browser
-Contact data and the Google access token MUST NOT be sent to or stored by the todo-max server or database. Only an address the user submits as an invite reaches the server.
+Contact data and the Google access token MUST NOT be sent to or stored by the Papelito server or database. Only an address the user submits as an invite reaches the server.
 
 #### Scenario: Searching
 - **WHEN** the user searches their contacts and closes the share form without inviting anyone
-- **THEN** no contact data or Google token has been sent to todo-max
+- **THEN** no contact data or Google token has been sent to Papelito
 
 #### Scenario: Inviting a contact
 - **WHEN** the user picks a contact and creates the invite

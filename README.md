@@ -1,6 +1,8 @@
-# todo-max
+# Papelito
 
-An experimental collaborative todo list. Next.js, React and Supabase (Postgres + auth).
+Papelito (Spanish for "little piece of paper") is a place for boards of sticky notes and todos. Keep boards to yourself or share them with the people you choose, and make each one look the way you like. It speaks English, Spanish and Arabic.
+
+Built with Next.js, React and Supabase (Postgres + auth).
 
 ## Prerequisites
 
@@ -40,7 +42,7 @@ For a hosted Supabase project, enable Google and disable Email under Authenticat
 
 ## The board
 
-Todos are sticky notes. Press **+** to add one, and pick its color and paper on the note as you write it. Tap a note to open it, tick it to finish it (**Undo** is there for a few seconds), and find finished ones under **Done**. Light and dark mode are in the menu behind your photo, top right.
+A board holds notes and todos, drawn as sticky notes. Press **+** to add one, and pick its color and paper on the note as you write it. Tap a note to open it, tick it to finish it (**Undo** is there for a few seconds), and find finished ones under **Done**. Light and dark mode are in the menu behind your photo, top right.
 
 On a shared todo, the owner picks how the note looks and everyone sees the same.
 
@@ -105,13 +107,13 @@ In-app notifications need no setup. To see the emails locally:
 
 ### Invitation emails
 
-When you share a todo with a specific person, todo-max can email them the invitation. It uses the same settings as above, so once notification emails work locally, invitations do too: open a todo, click your photo, enter an address, press **Invite** and look in the test inbox. Invitations are sent immediately and don't need the scheduler.
+When you share a todo with a specific person, Papelito can email them the invitation. It uses the same settings as above, so once notification emails work locally, invitations do too: open a todo, click your photo, enter an address, press **Invite** and look in the test inbox. Invitations are sent immediately and don't need the scheduler.
 
 The email contains your name and the link, nothing about the todo. Each user can send 20 in any 24 hours, counting failed attempts. Without `SMTP_URL`, `MAIL_FROM` and `APP_URL` the app gives you the link to send yourself.
 
 ### Google contacts
 
-When inviting someone, todo-max can search your Google contacts. It asks for access only when you press **Search my Google contacts**, and the browser talks to Google directly: contacts and the access token never reach the server. The option is hidden unless `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set.
+When inviting someone, Papelito can search your Google contacts. It asks for access only when you press **Search my Google contacts**, and the browser talks to Google directly: contacts and the access token never reach the server. The option is hidden unless `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set.
 
 To try it locally, in the Google Cloud project you use for sign-in:
 

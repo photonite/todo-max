@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Tells someone who has not signed in what todo-max is and what it does with their data, which visitors need to decide whether to sign in and Google requires for app verification.
+Tells someone who has not signed in what Papelito is and what it does with their data, which visitors need to decide whether to sign in and Google requires for app verification.
 
 ## Requirements
 
 ### Requirement: Landing content
-The sign-in page SHALL say what todo-max does, including sharing todos with other people and the optional use of Google contacts, alongside the sign-in button.
+The sign-in page SHALL say what Papelito does, including sharing todos with other people and the optional use of Google contacts, alongside the sign-in button.
 
 #### Scenario: First visit
 - **WHEN** a signed-out visitor opens the app
@@ -26,7 +26,7 @@ The system SHALL serve a privacy policy at `/privacy` without requiring a sessio
 
 #### Scenario: Contacts
 - **WHEN** a reader looks for what happens to their Google contacts
-- **THEN** the policy says contacts are read in the browser only when they ask, and are not sent to or stored by todo-max
+- **THEN** the policy says contacts are read in the browser only when they ask, and are not sent to or stored by Papelito
 
 #### Scenario: Comments
 - **WHEN** a reader looks for what happens to their comments
@@ -52,4 +52,4 @@ The system SHALL provide its own icon, a sticky note with a checkmark, for brows
 
 #### Scenario: Browser tab
 - **WHEN** a visitor opens any page
-- **THEN** the tab shows the todo-max icon
+- **THEN** the tab shows the Papelito icon

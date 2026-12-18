@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets people choose how todo-max looks on their device and keeps the interface comfortable and self-explanatory, including for people who avoid motion or use a keyboard.
+Lets people choose how Papelito looks on their device and keeps the interface comfortable and self-explanatory, including for people who avoid motion or use a keyboard.
 
 ## Requirements
 

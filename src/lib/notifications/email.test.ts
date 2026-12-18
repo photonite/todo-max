@@ -66,7 +66,7 @@ describe("email content per kind", () => {
   ] as const)("%s", (kind, links, picture) => {
     const m = mail(kind);
     for (const link of links) expect(m.text).toContain(link);
-    expect(m.attachments.map((a) => a.cid)).toEqual(picture ? [`${picture}@todo-max`] : []);
+    expect(m.attachments.map((a) => a.cid)).toEqual(picture ? [`${picture}@papelito`] : []);
     expect(m.html).not.toMatch(/src="http/);
   });
 

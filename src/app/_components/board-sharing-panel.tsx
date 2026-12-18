@@ -33,6 +33,25 @@ function SectionHead({ label, children }: { label: string; children: React.React
 
 type InviteResult = Awaited<ReturnType<typeof inviteBoardMember>>;
 
+/** Leaving a shared board, asked once before it happens: shown on both tabs of the board panel for a person who is not its owner. */
+export function LeaveBoard({ boardId, onLeft }: { boardId: string; onLeft?: () => void }) {
+  const t = useTranslations("boards");
+  const c = useTranslations("common");
+  const router = useRouter();
+  const [confirm, setConfirm] = useState(false);
+  const [pending, start] = useTransition();
+  if (!confirm) {
+    return <button type="button" data-testid="leave-board" className={`${secondary} inline-flex items-center gap-2 text-danger`} onClick={() => setConfirm(true)}><LeaveGlyph className="size-5" />{t("leaveBoard")}</button>;
+  }
+  return (
+    <div data-color="orange" className="note flex flex-wrap items-center gap-2">
+      <span>{t("leaveBoardAsk")}</span>
+      <Tool label={c("cancel")} onClick={() => setConfirm(false)}><CloseGlyph /></Tool>
+      <Tool label={c("confirm")} disabled={pending} onClick={() => start(async () => { await leaveBoard(boardId); onLeft?.(); router.push("/"); })}><CheckGlyph /></Tool>
+    </div>
+  );
+}
+
 export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, userEmail = "", suggestions = [], info, shareOrder = false, shareStyling = false, onDone }: {
   onDone?: () => void;
   shareOrder?: boolean; shareStyling?: boolean;
@@ -44,7 +63,6 @@ export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, u
   const [confirmShare, setConfirmShare] = useState<{ kind: "invite"; email: string } | { kind: "link" }>();
   const [published, setPublished] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<string>();
-  const [confirmLeave, setConfirmLeave] = useState(false);
   const [email, setEmail] = useState("");
   const [result, setResult] = useState<InviteResult>();
   const [link, setLink] = useState<string>();
@@ -228,15 +246,7 @@ export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, u
         </div>
       )}
       <div className="board-chip flex flex-wrap items-center justify-between gap-2">
-        {!owner && (confirmLeave ? (
-          <div data-color="orange" className="note flex flex-wrap items-center gap-2">
-            <span>{t("leaveBoardAsk")}</span>
-            <Tool label={c("cancel")} onClick={() => setConfirmLeave(false)}><CloseGlyph /></Tool>
-            <Tool label={c("confirm")} disabled={pending} onClick={() => run(async () => { await leaveBoard(boardId); router.push("/"); })}><CheckGlyph /></Tool>
-          </div>
-        ) : (
-          <button type="button" className={`${secondary} inline-flex items-center gap-2 text-danger`} onClick={() => setConfirmLeave(true)}><LeaveGlyph className="size-5" />{t("leaveBoard")}</button>
-        ))}
+        {!owner ? <LeaveBoard boardId={boardId} onLeft={onDone} /> : <span />}
         <button type="button" onClick={onDone} className={`${primary} ms-auto`}>{t("done")}</button>
       </div>
       {error && <p role="alert" data-color="pink" className="board-chip note text-danger">{error}</p>}

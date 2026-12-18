@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Identifies the people using todo-max through their Google account, so that todos have a known owner and access can be controlled.
+Identifies the people using Papelito through their Google account, so that todos have a known owner and access can be controlled.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ The system SHALL let a visitor sign in with a Google account and SHALL NOT offer
 - **THEN** they land on that todo URL
 
 #### Scenario: Untrusted return address
-- **WHEN** a sign-in request carries a return address outside todo-max
+- **WHEN** a sign-in request carries a return address outside Papelito
 - **THEN** it is ignored and the user lands on their todo list
 
 ### Requirement: Protected pages

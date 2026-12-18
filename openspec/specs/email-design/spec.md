@@ -1,7 +1,7 @@
 # email-design Specification
 
 ## Purpose
-Defines how the emails todo-max sends look and degrade, so that they read as part of the app in ordinary mail clients.
+Defines how the emails Papelito sends look and degrade, so that they read as part of the app in ordinary mail clients.
 
 ## Requirements
 

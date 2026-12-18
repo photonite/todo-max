@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { directionOf } from "@/i18n/locales";
 import { intlTag } from "@/i18n/translate";
 import { InviteSkeleton } from "../../_components/skeleton";
 import { GoogleButton } from "@/app/login/google-button";
@@ -9,6 +10,9 @@ import { acceptShare, rejectShare, switchAccount } from "@/app/actions";
 import { createClient } from "@/lib/supabase/server";
 import { formatDueDate } from "@/lib/todos/order";
 import { Respond } from "./respond";
+import { Wordmark } from "../../_components/wordmark";
+import { Footer } from "../../_components/footer";
+import { Intro } from "@/app/login/intro";
 
 // The token is in the URL: keep it out of Referer headers and search indexes.
 export const metadata: Metadata = { referrer: "no-referrer", robots: { index: false, follow: false } };
@@ -98,13 +102,19 @@ async function Share({ params, searchParams }: Props) {
   }
 }
 
-export default function SharePage(props: Props) {
+export default async function SharePage(props: Props) {
+  const tagline = (await getTranslations("login"))("tagline");
+  const dir = directionOf(await getLocale());
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-xs flex-col justify-center gap-4 py-10 text-center">
-      <h1 className="font-hand text-4xl font-bold">todo-max</h1>
-      <Suspense fallback={<InviteSkeleton />}>
-        <Share {...props} />
-      </Suspense>
+    <main dir={dir} className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col items-center gap-10 px-4 pt-10 text-center">
+      <Wordmark size="lg" tagline={tagline} />
+      <section className="flex w-full max-w-sm flex-col gap-4 rounded-2xl bg-surface p-6 shadow-lg ring-1 ring-black/10">
+        <Suspense fallback={<InviteSkeleton />}>
+          <Share {...props} />
+        </Suspense>
+      </section>
+      <Intro />
+      <Footer />
     </main>
   );
 }

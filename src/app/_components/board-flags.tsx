@@ -14,13 +14,40 @@ import { COLORS } from "@/lib/todos/notes";
 import { iconButton, primary, quiet, secondary } from "./buttons";
 import { Sheet, useSheet } from "./sheet";
 import type { Suggestion } from "@/lib/sharing/suggestions";
-import { BoardSharingPanel, type BoardSharingInfo } from "./board-sharing-panel";
+import { BoardSharingPanel, LeaveBoard, type BoardSharingInfo } from "./board-sharing-panel";
 import { Avatar } from "./avatar";
 import { EyeGlyph } from "./glyphs";
 import { AddPeopleButton, PersonTag } from "./person-tag";
 import { Icon } from "./icon";
 
 const field = "w-full rounded-md border border-current/30 bg-transparent px-2 py-1.5 outline-none focus:border-current/70";
+
+/** The pickers for a board's surface pattern and surface color. */
+function SurfaceFields({ surface, tint, onSurface, onTint }: { surface: Board["surface"]; tint: Board["tint"]; onSurface: (s: Board["surface"]) => void; onTint: (t: Board["tint"]) => void }) {
+  const t = useTranslations("boards");
+  const names = useTranslations("look");
+  return (
+    <div className="board-chip flex flex-col gap-1">
+      <span className="font-hand text-base">{t("surface")}</span>
+      <div role="group" aria-label={t("surface")} className="flex flex-wrap gap-2">
+        {SURFACES.map((sf) => (
+          <button key={sf} type="button" aria-label={t(`surfaces.${sf}`)} aria-pressed={sf === surface} data-tooltip={t(`surfaces.${sf}`)} data-testid={`surface-${sf}`} onClick={() => onSurface(sf)} className="rounded-md motion-safe:transition hover:scale-110">
+            {/* A pattern is shown as it is by itself, so the colors below are what changes. */}
+            <span aria-hidden data-surface={sf} data-tint="natural" className={`surface-swatch block size-9 rounded-md border border-black/30 ${sf === surface ? "ring-2 ring-[#262420]" : ""}`} />
+          </button>
+        ))}
+      </div>
+      <span className="font-hand text-base">{t("tint")}</span>
+      <div role="group" aria-label={t("tint")} className="flex flex-wrap gap-2">
+        {TINTS.map((ti) => (
+          <button key={ti} type="button" aria-label={t(`tints.${ti}`)} aria-pressed={ti === tint} data-tooltip={t(`tints.${ti}`)} data-testid={`tint-${ti}`} onClick={() => onTint(ti)} className="rounded-full motion-safe:transition hover:scale-110">
+            <span aria-hidden data-surface={surface} data-tint={ti} className={`surface-swatch block size-7 rounded-full border border-black/30 ${ti === tint ? "ring-2 ring-[#262420]" : ""}`} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /** The pickers for a board's paper color, surface pattern and surface color, on labels, shared by adding and editing. */
 function StyleFields({ color, surface, tint, onColor, onSurface, onTint }: {
@@ -41,25 +68,7 @@ function StyleFields({ color, surface, tint, onColor, onSurface, onTint }: {
           ))}
         </div>
       </div>
-      <div className="board-chip flex flex-col gap-1">
-        <span className="font-hand text-base">{t("surface")}</span>
-        <div role="group" aria-label={t("surface")} className="flex flex-wrap gap-2">
-          {SURFACES.map((sf) => (
-            <button key={sf} type="button" aria-label={t(`surfaces.${sf}`)} aria-pressed={sf === surface} data-tooltip={t(`surfaces.${sf}`)} data-testid={`surface-${sf}`} onClick={() => onSurface(sf)} className="rounded-md motion-safe:transition hover:scale-110">
-              {/* A pattern is shown as it is by itself, so the colors below are what changes. */}
-              <span aria-hidden data-surface={sf} data-tint="natural" className={`surface-swatch block size-9 rounded-md border border-black/30 ${sf === surface ? "ring-2 ring-[#262420]" : ""}`} />
-            </button>
-          ))}
-        </div>
-        <span className="font-hand text-base">{t("tint")}</span>
-        <div role="group" aria-label={t("tint")} className="flex flex-wrap gap-2">
-          {TINTS.map((ti) => (
-            <button key={ti} type="button" aria-label={t(`tints.${ti}`)} aria-pressed={ti === tint} data-tooltip={t(`tints.${ti}`)} data-testid={`tint-${ti}`} onClick={() => onTint(ti)} className="rounded-full motion-safe:transition hover:scale-110">
-              <span aria-hidden data-surface={surface} data-tint={ti} className={`surface-swatch block size-7 rounded-full border border-black/30 ${ti === tint ? "ring-2 ring-[#262420]" : ""}`} />
-            </button>
-          ))}
-        </div>
-      </div>
+      <SurfaceFields surface={surface} tint={tint} onSurface={onSurface} onTint={onTint} />
     </>
   );
 }
@@ -243,7 +252,7 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
           ) : (
             <button type="button" data-testid="delete-board" className={`${secondary} text-danger`} onClick={() => setSure(true)}>{t("delete")}</button>
           )
-        ) : <span />}
+        ) : board.id !== null && board.guest ? <LeaveBoard boardId={board.id} onLeft={onClose} /> : <span />}
         {!sure && <button type="button" data-testid="board-done" onClick={editing ? () => setEditing(false) : onClose} className={primary}>{t("done")}</button>}
       </div>
     </div>
