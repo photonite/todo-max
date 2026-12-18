@@ -568,7 +568,8 @@
   "loading": {
     "board": "Cargando tus tareas",
     "todo": "Cargando la tarea",
-    "invite": "Cargando la invitación"
+    "invite": "Cargando la invitación",
+    "search": "Cargando la búsqueda"
   },
   "login": {
     "note1Title": "Pégala",
@@ -789,5 +790,35 @@
       "rose": "Rosa",
       "slate": "Pizarra"
     }
+  },
+  "search": {
+    "open": "Buscar y filtrar",
+    "openTip": "Buscar y filtrar (Ctrl K)",
+    "title": "Búsqueda",
+    "placeholder": "Buscar en todas las tarjetas",
+    "placeholderBoard": "Buscar en «{board}»",
+    "field": "Palabras a buscar",
+    "scopeAll": "Buscando en todos los tableros. Buscar solo en «{board}»",
+    "scopeBoard": "Buscando solo en «{board}». Buscar en todos los tableros",
+    "hint": "Escribe para buscar en todas las tarjetas de todos los tableros.",
+    "looking": "Buscando…",
+    "none": "Nada coincide con «{query}».",
+    "widen": "Buscar en todos los tableros",
+    "seeAll": "Ver los {count} resultados",
+    "results": "{count, plural, one {# resultado} other {# resultados}}",
+    "inNote": "en {note}",
+    "done": "Hecho",
+    "note": "Nota",
+    "errorLoad": "No se pudo cargar la búsqueda. Inténtalo de nuevo.",
+    "back": "Volver al tablero",
+    "groupCount": "{count, plural, one {# tarjeta} other {# tarjetas}}",
+    "nothingFiltered": "Los filtros ocultan todos los resultados.",
+    "clearFilters": "Quitar filtros",
+    "statusGroup": "Estado",
+    "ownerGroup": "Dueño",
+    "assigneeGroup": "Asignado a",
+    "nobody": "Nadie",
+    "sharedBoard": "Tablero compartido",
+    "thisBoard": "este tablero"
   }
 }

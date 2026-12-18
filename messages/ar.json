@@ -568,7 +568,8 @@
   "loading": {
     "board": "جارٍ تحميل مهامك",
     "todo": "جارٍ تحميل المهمة",
-    "invite": "جارٍ تحميل الدعوة"
+    "invite": "جارٍ تحميل الدعوة",
+    "search": "جارٍ تحميل البحث"
   },
   "login": {
     "note1Title": "علّقها",
@@ -789,5 +790,35 @@
       "rose": "وردي",
       "slate": "أردوازي"
     }
+  },
+  "search": {
+    "open": "بحث وتصفية",
+    "openTip": "بحث وتصفية (Ctrl K)",
+    "title": "البحث",
+    "placeholder": "ابحث في كل البطاقات",
+    "placeholderBoard": "ابحث في «{board}»",
+    "field": "كلمات البحث",
+    "scopeAll": "البحث في كل اللوحات. ابحث في «{board}» فقط",
+    "scopeBoard": "البحث في «{board}» فقط. ابحث في كل اللوحات",
+    "hint": "اكتب للبحث في كل البطاقات على كل اللوحات.",
+    "looking": "جارٍ البحث…",
+    "none": "لا شيء يطابق «{query}».",
+    "widen": "ابحث في كل اللوحات",
+    "seeAll": "عرض كل النتائج ({count})",
+    "results": "{count, plural, one {نتيجة #} two {نتيجتان} few {# نتائج} many {# نتيجة} other {# نتيجة}}",
+    "inNote": "في {note}",
+    "done": "منجزة",
+    "note": "ملاحظة",
+    "errorLoad": "تعذّر تحميل البحث. حاول مرة أخرى.",
+    "back": "العودة إلى اللوحة",
+    "groupCount": "{count, plural, one {بطاقة #} two {بطاقتان} few {# بطاقات} many {# بطاقة} other {# بطاقة}}",
+    "nothingFiltered": "المرشحات تخفي كل النتائج.",
+    "clearFilters": "إزالة المرشحات",
+    "statusGroup": "الحالة",
+    "ownerGroup": "المالك",
+    "assigneeGroup": "مُسنَد إلى",
+    "nobody": "لا أحد",
+    "sharedBoard": "لوحة مشتركة",
+    "thisBoard": "هذه اللوحة"
   }
 }

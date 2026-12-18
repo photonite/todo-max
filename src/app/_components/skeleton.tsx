@@ -18,11 +18,11 @@ import { APP_NAME } from "@/lib/brand";
 import { Mark } from "./wordmark";
 
 /** The board's bar, which stays on top while scrolling on a wide screen and scrolls away on a phone, where it is transparent and notes would run under it. The loaded page and its loading fallback both draw it, so nothing moves when the data arrives. */
-export function BoardBar({ children }: { children?: React.ReactNode }) {
+export function BoardBar({ children, wrap }: { children?: React.ReactNode; wrap?: boolean }) {
   return (
     <>
       <div aria-hidden className="board-bar-veil" />
-      <header data-board-bar className="relative z-20 sm:sticky sm:top-0 -mx-4 -mt-3 -mb-3 flex items-center gap-2 px-4 py-3 sm:gap-3">
+      <header data-board-bar className={`relative z-20 sm:sticky sm:top-0 -mx-4 -mt-3 -mb-3 flex items-center gap-2 px-4 py-3 sm:gap-3 ${wrap ? "flex-wrap" : ""}`}>
         <h1 className="flex items-center gap-1 font-hand text-xl font-bold sm:gap-1.5 sm:text-3xl"><Mark className="size-5 shrink-0 sm:size-9" />{APP_NAME}</h1>
         {children}
       </header>
@@ -57,6 +57,25 @@ function Placeholder({ note }: { note: (typeof NOTES)[number] }) {
 }
 
 const circle = "skeleton-bar size-10 shrink-0 rounded-full bg-foreground/10";
+
+/** Shown while the search page loads: the bar with a blank field and filters, and the empty board the results will be pinned to. */
+export function SearchSkeleton() {
+  const t = useTranslations("loading");
+  return (
+    <div role="status" aria-busy="true" aria-label={t("search")} data-testid="search-skeleton">
+      <BoardBar wrap>
+        <span aria-hidden className="skeleton-late block size-10 shrink-0 rounded-full bg-foreground/10" />
+        <span aria-hidden className="skeleton-late block h-12 min-w-[11rem] flex-1 rounded-sm bg-foreground/10 max-sm:order-2 max-sm:basis-full sm:max-w-md" />
+        <span aria-hidden className="skeleton-late block h-12 w-40 rounded-sm bg-foreground/10 max-sm:order-3 max-sm:basis-full" />
+        <div aria-hidden className="skeleton-late ms-auto flex items-center gap-1 max-sm:order-1">
+          <span className={circle} />
+          <span className={circle} />
+        </div>
+      </BoardBar>
+      <div aria-hidden className="skeleton-late mx-auto mt-6 min-h-[calc(100dvh-11rem)] w-full max-w-6xl rounded-[4px] border-[9px] border-[#8a5a2c]/60 bg-foreground/[0.04]" />
+    </div>
+  );
+}
 
 /** Shown while the board loads: the real bar with its controls dimmed, and a few blank notes. */
 export function BoardSkeleton() {

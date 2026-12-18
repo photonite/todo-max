@@ -415,6 +415,13 @@ body {
   rotate: 0.5deg;
 }
 
+/* The search is a small pinboard: cork in a wooden frame, a paper slip to write on and a paper sheet for what is found. Shown only while open, so the popover can hide itself. */
+.search-board { display: none; }
+.search-board:popover-open { display: flex; gap: 0.6rem; padding: 0.75rem; border-width: 7px; }
+.search-board .board-chip { rotate: 0deg; }
+.search-board .board-chip:first-child { rotate: -0.4deg; }
+
+
 /* The preview of a board in its editor: the same little board, larger, with notes that have something on them. */
 .mini.mini-lg {
   width: 100%;
@@ -1486,6 +1493,16 @@ body {
   inset: -3px !important;
   border-width: 1.5px;
   border-radius: 3px;
+}
+/* In a list of results the stickers are small, and only the one at the top corner is drawn: the second one, at the bottom, is left out. */
+.frame.frame-compact::after {
+  display: none !important;
+}
+.frame.frame-compact[data-kind="sticker"]::before {
+  width: 30px !important;
+  height: 30px !important;
+  top: -12px !important;
+  right: -10px !important;
 }
 .frame.frame-sample[data-frame="corners"] {
   --s: 7px;

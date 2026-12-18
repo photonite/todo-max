@@ -568,7 +568,8 @@
   "loading": {
     "board": "Loading your todos",
     "todo": "Loading the todo",
-    "invite": "Loading the invitation"
+    "invite": "Loading the invitation",
+    "search": "Loading the search"
   },
   "login": {
     "note1Title": "Pin it up",
@@ -789,5 +790,35 @@
       "rose": "Rose",
       "slate": "Slate"
     }
+  },
+  "search": {
+    "open": "Search and filter",
+    "openTip": "Search and filter (Ctrl K)",
+    "title": "Search",
+    "placeholder": "Search all cards",
+    "placeholderBoard": "Search in “{board}”",
+    "field": "Search words",
+    "scopeAll": "Searching all boards. Search only in “{board}”",
+    "scopeBoard": "Searching only in “{board}”. Search all boards",
+    "hint": "Type to search every card on every board.",
+    "looking": "Looking…",
+    "none": "Nothing matches “{query}”.",
+    "widen": "Search all boards",
+    "seeAll": "See all {count} results",
+    "results": "{count, plural, one {# result} other {# results}}",
+    "inNote": "in {note}",
+    "done": "Done",
+    "note": "Note",
+    "errorLoad": "Couldn't load the search. Try again.",
+    "back": "Back to the board",
+    "groupCount": "{count, plural, one {# card} other {# cards}}",
+    "nothingFiltered": "The filters hide every result.",
+    "clearFilters": "Clear filters",
+    "statusGroup": "Status",
+    "ownerGroup": "Owner",
+    "assigneeGroup": "Assigned to",
+    "nobody": "Nobody",
+    "sharedBoard": "Shared board",
+    "thisBoard": "this board"
   }
 }

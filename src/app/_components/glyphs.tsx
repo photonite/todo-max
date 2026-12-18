@@ -40,3 +40,13 @@ export const LeaveGlyph = (p: Props) => <Glyph {...p}><path d="M14 4H6.5A1.5 1.5
 export const PencilGlyph = (p: Props) => <Glyph {...p}><path d="M4 20l1-4.2L16.6 4.2a1.8 1.8 0 0 1 2.5 0l.7.7a1.8 1.8 0 0 1 0 2.5L8.2 19zM14.5 6.3l3.2 3.2" /></Glyph>;
 /** An eye: look at this board, its details and its people. */
 export const EyeGlyph = (p: Props) => <Glyph {...p}><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></Glyph>;
+
+/** Search and filter in one: a magnifier with the narrowing lines of a filter inside its lens. */
+export const FindGlyph = (p: Props) => <Glyph {...p}><circle cx="10.500" cy="10.500" r="7" /><path d="M15.700 15.700L20.500 20.500" /><path d="M7.500 8.500h6M8.700 11h3.600M9.800 13.500h1.400" /></Glyph>;
+export const SearchGlyph = (p: Props) => <Glyph {...p}><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /></Glyph>;
+/** An arrow back, turned round for a right-to-left language. */
+export const BackGlyph = ({ className = "size-5" }: Props) => <Glyph className={`${className} rtl:-scale-x-100`}><path d="M19 12H5M11 6l-6 6 6 6" /></Glyph>;
+/** Every board: four small boards in a grid. */
+export const AllBoardsGlyph = (p: Props) => <Glyph {...p}><rect x="4" y="4" width="6.500" height="6.500" rx="1.600" /><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.600" /><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.600" /><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.600" /></Glyph>;
+/** One board: a note with a pin. */
+export const OneBoardGlyph = (p: Props) => <Glyph {...p}><rect x="5" y="5" width="14" height="14" rx="2.500" /><circle cx="12" cy="10" r="1.800" /><path d="M12 12v4" /></Glyph>;

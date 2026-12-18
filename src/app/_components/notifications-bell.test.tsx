@@ -10,7 +10,7 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 
 import { InvitationActions } from "./notifications-bell";
 
-type Props = { children?: ReactNode; onClick?: () => void; disabled?: boolean };
+type Props = { children?: ReactNode; onClick?: () => void; disabled?: boolean; "aria-label"?: string };
 function buttons(node: ReactNode): ReactElement<Props>[] {
   if (Array.isArray(node)) return node.flatMap(buttons);
   if (!isValidElement<Props>(node)) return [];
@@ -22,7 +22,7 @@ function render(kind: "board" | "todo", respond: (accept: boolean) => void, pend
 }
 
 function click(nodes: ReactElement<Props>[], label: string) {
-  const action = nodes.find((node) => node.props.children === label)?.props.onClick;
+  const action = nodes.find((node) => node.props.children === label || node.props["aria-label"] === label)?.props.onClick;
   if (!action) throw new Error(`Missing action: ${label}`);
   action();
 }
