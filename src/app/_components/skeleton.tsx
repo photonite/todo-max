@@ -14,6 +14,7 @@ import { DueDate } from "./due-date";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
 import type { Seed } from "./seed";
+import { APP_NAME } from "@/lib/brand";
 
 /** The board's bar, which stays on top while scrolling on a wide screen and scrolls away on a phone, where it is transparent and notes would run under it. The loaded page and its loading fallback both draw it, so nothing moves when the data arrives. */
 export function BoardBar({ children }: { children?: React.ReactNode }) {
@@ -21,7 +22,7 @@ export function BoardBar({ children }: { children?: React.ReactNode }) {
     <>
       <div aria-hidden className="board-bar-veil" />
       <header data-board-bar className="relative z-20 sm:sticky sm:top-0 -mx-4 -mt-3 -mb-3 flex items-center gap-2 px-4 py-3 sm:gap-3">
-        <h1 className="font-hand text-3xl font-bold">todo-max</h1>
+        <h1 className="font-hand text-2xl font-bold sm:text-3xl">{APP_NAME}</h1>
         {children}
       </header>
     </>

@@ -1,6 +1,7 @@
 import { escapeHtml } from "@/lib/mail";
 import { illustrations } from "./illustrations";
 import { directionOf, DEFAULT_LOCALE, type Locale } from "@/i18n/locales";
+import { APP_NAME, APP_SLUG } from "@/lib/brand";
 
 /** The notes' own colors, as hex: mail clients have no custom properties. */
 const notes: Record<string, string> = {
@@ -81,8 +82,8 @@ export function renderLayout(c: EmailContent) {
 <body style="margin:0;padding:0;background:#f4f1ea;">
 <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#f4f1ea;"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:480px;table-layout:fixed;font-family:${font};color:${ink};"><tr><td align="center">
-<div style="font-size:15px;font-weight:700;letter-spacing:.3px;color:${muted};">todo-max</div>
-${c.picture ? `<img src="cid:${c.picture}@todo-max" width="224" height="128" alt="" style="display:block;margin:12px auto 0;border:0;">` : ""}
+<div style="font-size:15px;font-weight:700;letter-spacing:.3px;color:${muted};">${e(APP_NAME)}</div>
+${c.picture ? `<img src="cid:${c.picture}@${APP_SLUG}" width="224" height="128" alt="" style="display:block;margin:12px auto 0;border:0;">` : ""}
 <div style="margin:${c.picture ? "8px" : "18px"} 0 18px;font-size:22px;line-height:30px;font-weight:600;word-wrap:break-word;overflow-wrap:anywhere;">${e(c.headline)}</div>
 ${noteHtml(c.note, side)}
 ${(c.body ?? []).map((p) => `<p style="margin:20px 0 0;font-size:15px;line-height:23px;">${e(p)}</p>`).join("")}
@@ -112,7 +113,7 @@ ${c.secondary ? `<div style="margin-top:14px;"><a href="${e(c.secondary.url)}" s
   ].join("\n\n") + "\n";
 
   const attachments = c.picture
-    ? [{ filename: `${c.picture}.png`, content: Buffer.from(illustrations[c.picture], "base64"), cid: `${c.picture}@todo-max`, contentDisposition: "inline" as const }]
+    ? [{ filename: `${c.picture}.png`, content: Buffer.from(illustrations[c.picture], "base64"), cid: `${c.picture}@${APP_SLUG}`, contentDisposition: "inline" as const }]
     : [];
   return { html, text, attachments };
 }

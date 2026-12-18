@@ -2,6 +2,7 @@ import en from "../../messages/en.json";
 import es from "../../messages/es.json";
 import ar from "../../messages/ar.json";
 import type { Locale } from "./locales";
+import { APP_NAME } from "../lib/brand";
 
 type Tree = { [key: string]: string | Tree };
 
@@ -17,4 +18,20 @@ export function withFallback(base: Tree, own: Tree): Tree {
 
 const catalogs: Record<Locale, Tree> = { en, es, ar };
 
-export const messagesFor = (locale: Locale): Tree => (locale === "en" ? en : withFallback(en, catalogs[locale]));
+/** Writes the product name wherever a text has `{app}`, so no text spells it out. */
+export function withAppName(tree: Tree): Tree {
+  const out: Tree = {};
+  for (const [key, value] of Object.entries(tree)) out[key] = typeof value === "string" ? value.replaceAll("{app}", APP_NAME) : withAppName(value);
+  return out;
+}
+
+const merged = (locale: Locale): Tree => withAppName(locale === "en" ? en : withFallback(en, catalogs[locale]));
+const cache = new Map<Locale, Tree>();
+
+export const messagesFor = (locale: Locale): Tree => {
+  const hit = cache.get(locale);
+  if (hit) return hit;
+  const built = merged(locale);
+  cache.set(locale, built);
+  return built;
+};

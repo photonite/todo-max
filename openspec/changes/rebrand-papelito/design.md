@@ -12,7 +12,7 @@ Fallbacks if the preview feels wrong: Fijate, Anota, Recado.
 
 **D2. One source for the name.** Add a small module (for example `src/lib/brand.ts`) exporting the name and an identifier-safe slug. Messages take the name as an interpolation value (`{app}`) so en/es/ar never hard-code it. The email `cid` suffix uses the slug. Renaming later is then one edit plus a rebuild.
 
-**D3. Logo.** Keep the sticky note, drop the checkmark. A folded corner and a pin or tack tab are the options; final art is the user's call. The wordmark is text in the existing hand font, so it works before any custom artwork exists. Tab, apple-touch and email use the same mark.
+**D3. Logo.** A smiling yellow sticky note with an orange header band and a curled corner, pinned with a red pin, with a blue and a pink note stacked behind it (the same three colors as the sign-in page). It follows the reference the user supplied, minus its checkmark: the smile stays, the check goes, so the mark does not read as a todo list. The favicon's viewBox is cropped to the drawing so it fills a tab. The wordmark is the mark beside the name in the existing hand font. Tab, apple-touch icon and the sign-in and invitation pages draw the same shape; emails keep a text wordmark for now (see tasks).
 
 **D4. Preview-first rollout.** Work on a branch, deploy a Vercel preview, and use `papelito.vercel.app` by renaming the Vercel project. No push to `main`, no new domain, no migration. Production keeps the old name until the name is confirmed.
 
@@ -22,6 +22,10 @@ Fallbacks if the preview feels wrong: Fijate, Anota, Recado.
 - Sender name and address for emails, GitHub repository, `package.json` name, Supabase `project_id`.
 
 **D6. Positioning copy.** From "a todo list" to "boards of notes and todos you keep for yourself and share with people". Final taglines for en/es/ar are drafted in the tasks and reviewed by the user.
+
+**D7. Invitation pages say who shared and what.** A todo invitation already returns sender, title, description and due date to a signed-in visitor. A board invitation returned only a state, so a migration (`20261219200000_board_invitation_details.sql`) makes `get_board_share_preview` also return the board's name and color and the owner's name and photo, in the `available` state only (signed in, and allowed by the invitation or link). Signed-out, wrong-account, member and unavailable states still carry nothing. An invitation does not record who sent it, so the board's owner is named. This reverses the earlier rule that the preview reveals no board details; the database tests are updated to the new rule. It runs on production when this reaches `main`.
+
+**D8. Sample board from the app's own parts.** The landing and invitation pages show the real card and people-tag components, made inert, on a cork surface the visitor can restyle. Sticker frames keep to the right corner and a title gets right padding so it never runs under one, which also fixes real Arabic cards.
 
 ## Risks / Trade-offs
 
@@ -33,5 +37,5 @@ Fallbacks if the preview feels wrong: Fijate, Anota, Recado.
 ## Open Questions
 
 - Final tagline wording in en/es/ar.
-- Logo direction: fold only, or note with a pin.
+- Whether to show the mark in emails as an attached image.
 - Whether to ship the preview to a few people before choosing a domain.

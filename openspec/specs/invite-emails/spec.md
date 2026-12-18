@@ -86,14 +86,14 @@ An invitation email MUST be sent only for a pending email invite to a todo the r
 - **THEN** no second email is sent
 
 ### Requirement: Introducing the app
-An invitation to an address with no todo-max account SHALL explain in a few lines what todo-max is and how to join. An invitation to an existing user SHALL omit that introduction. Whether an address has an account MUST NOT be disclosed to the sender or to any other user.
+An invitation to an address with no Papelito account SHALL explain in a few lines what Papelito is and how to join. An invitation to an existing user SHALL omit that introduction. Whether an address has an account MUST NOT be disclosed to the sender or to any other user.
 
 #### Scenario: New person
 - **WHEN** Alice invites an address that has never signed in
-- **THEN** the email introduces todo-max and its main action reads "Join Alice"
+- **THEN** the email introduces Papelito and its main action reads "Join Alice"
 
 #### Scenario: Existing user
-- **WHEN** Alice invites Sam, who already uses todo-max
+- **WHEN** Alice invites Sam, who already uses Papelito
 - **THEN** the email has no introduction and its main action reads "Accept"
 
 #### Scenario: Sender learns nothing

@@ -40,7 +40,11 @@ select lives_ok($$select public.replace_board_link('af040000-0000-0000-0000-0000
 select throws_ok($$select token_hash from public.board_links$$, '42501', null, 'link hashes are not readable');
 select is(public.accept_board_share('board-link'), false, 'the owner cannot join as a member');
 select pg_temp.act('af040000-0000-0000-0000-000000000002');
-select is(public.get_board_share_preview('board-link'), '{"state":"available"}'::jsonb, 'a link preview does not reveal board details');
+select is(public.get_board_share_preview('board-link') ->> 'state', 'available', 'an eligible link preview is available');
+select is(public.get_board_share_preview('board-link') ->> 'board_name', 'Shared board', 'a signed-in person who may join is told which board it is');
+select is(public.get_board_share_preview('board-link') ->> 'board_color', 'blue', 'and its color');
+select is(public.get_board_share_preview('board-link') ->> 'owner_name', 'Someone', 'and whose it is, by the name on their profile');
+select is((select count(*)::int from jsonb_object_keys(public.get_board_share_preview('board-link'))), 5, 'and nothing else about the board');
 select is(public.accept_board_share('board-link'), true, 'a signed-in user joins by link');
 select is((select count(*)::int from public.get_shared_boards() where id = 'af040000-0000-0000-0000-000000000011'), 1, 'a member can see the shared board');
 select is_empty($$select sort, position from public.boards where id = 'af040000-0000-0000-0000-000000000011'$$, 'a member cannot read the owner personal sort or board position');
@@ -64,9 +68,14 @@ select is(public.claim_board_invite_email((select id from public.board_invites w
 select is(public.claim_board_invite_email((select id from public.board_invites where invited_email = 'board-invitee@example.test')) ->> 'status', 'refused', 'an invitation email cannot be claimed twice');
 select pg_temp.act('af040000-0000-0000-0000-000000000003');
 select is(public.get_board_share_preview('invite1') ->> 'state', 'member', 'an existing member can open an invitation without seeing its address');
+select set_config('request.jwt.claims', '{}', true);
+select set_config('role', 'anon', true);
+select is(public.get_board_share_preview('invite1'), '{"state":"signed_out"}'::jsonb, 'a signed-out visitor is told nothing about the board');
+select pg_temp.act('af040000-0000-0000-0000-000000000003');
 select is(public.accept_board_share('invite1'), false, 'an invitation cannot be accepted by a different account');
 select pg_temp.act('af040000-0000-0000-0000-000000000004');
-select is(public.get_board_share_preview('invite1'), '{"state":"available"}'::jsonb, 'an eligible invite preview does not reveal board details');
+select is(public.get_board_share_preview('invite1') ->> 'board_name', 'Updated shared board', 'an eligible invited account is told which board it is, by its current name');
+
 select is(public.accept_board_share('invite1'), true, 'the verified invited account can join');
 select pg_temp.act('af040000-0000-0000-0000-000000000002');
 select lives_ok($$select public.remove_board_member('af040000-0000-0000-0000-000000000011', 'af040000-0000-0000-0000-000000000004')$$, 'an admin can remove a member');
