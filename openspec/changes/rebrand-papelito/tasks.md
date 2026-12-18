@@ -24,7 +24,7 @@
 - [x] 3.8 Invitation pages show what the invitation provides (todo: sender, title, details) above the intro
 - [x] 3.9 Titles keep clear of a sticker on the top right corner, and pages set their direction from the language
 - [x] 3.10 Board invitations say who shared and which board once the visitor may join: migration for the preview, database tests, and the page
-- [ ] 3.5 Show the mark in the email header as an attached image (the wordmark is text for now)
+- [x] 3.5 Show the mark in the email header as an attached image (the wordmark is text for now)
 
 ## 4. Docs and specs
 
