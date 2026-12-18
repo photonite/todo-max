@@ -1,27 +1,25 @@
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth";
 import { isColor } from "@/lib/todos/notes";
-import type { Board } from "@/lib/todos/boards";
-import { isSort, orderTodos } from "@/lib/todos/order";
+import { buildBoards } from "@/lib/todos/boards";
+import { orderTodos } from "@/lib/todos/order";
 import { BoardFlags } from "../_components/board-flags";
 
 /** The board flags. They live in the layout, so they stay put while the board under them changes. */
 export async function Flags() {
+  // Checking the session reads the time, which must not be baked into the page around it: the boards are read for each request.
   const { supabase } = await requireUser();
   const t = await getTranslations("boards");
   const [rows, preference, notes, overview, placed, spots] = await Promise.all([
-    supabase.from("boards").select("id, name, color, sort").order("position"),
-    supabase.from("board_preferences").select("sort, default_name, default_color").maybeSingle(),
+    supabase.from("boards").select("id, name, color, sort, surface, surface_tint").order("position"),
+    supabase.from("board_preferences").select("sort, default_name, default_color, default_surface, default_surface_tint").maybeSingle(),
     supabase.from("todos").select("id, color, status, title, due_date, created_at, todo_pins(user_id)"),
     supabase.rpc("todo_overview"),
     supabase.from("todo_boards").select("todo_id, board_id"),
     supabase.from("todo_positions").select("todo_id, position"),
   ]);
   if (rows.error || preference.error) return null;
-  const boards: Board[] = [
-    { id: null, name: preference.data?.default_name ?? t("defaultName"), color: isColor(preference.data?.default_color ?? "") ? (preference.data!.default_color as Board["color"]) : "yellow", sort: isSort(preference.data?.sort) ? preference.data.sort : "newest" },
-    ...(rows.data ?? []).map((b) => ({ id: b.id as string, name: b.name as string, color: b.color as Board["color"], sort: (isSort(b.sort) ? b.sort : "newest") as Board["sort"] })),
-  ];
+  const boards = buildBoards(preference.data, rows.data ?? [], t("defaultName"));
   // What each board looks like in the panel: a few of its open notes, as small ones pinned on it. Subtasks are not notes of their own.
   const parents = new Map(((overview.data ?? []) as { todo_id: string; parent_id: string | null }[]).map((o) => [o.todo_id, o.parent_id]));
   const where = new Map((placed.data ?? []).map((r) => [r.todo_id as string, r.board_id as string]));

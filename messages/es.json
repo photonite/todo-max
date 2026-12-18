@@ -624,16 +624,12 @@
   "boards": {
     "label": "Tableros",
     "defaultName": "Foco",
-    "current": "{name}, el tablero abierto. Gestionarlo",
-    "manage": "Gestionar este tablero",
+    "current": "{name}, el tablero abierto",
     "newBoard": "Nuevo tablero",
     "namePlaceholder": "Nombre",
     "add": "Añadir",
     "rename": "Nombre",
-    "save": "Guardar",
     "color": "Color",
-    "earlier": "Antes",
-    "later": "Después",
     "delete": "Eliminar tablero",
     "deleteHint": "Sus tareas pasan al primer tablero. No se elimina nada.",
     "confirmDelete": "Eliminar y mover las tareas",
@@ -641,6 +637,36 @@
     "move": "Mover a un tablero",
     "moveTo": "Mover a",
     "error": "No se pudo hacer. Inténtalo de nuevo.",
-    "show": "{name}. Mostrar los tableros"
+    "show": "{name}. Mostrar los tableros",
+    "edit": "Editar {name}",
+    "editTitle": "Editar tablero",
+    "surface": "Superficie",
+    "surfaces": {
+      "dots": "Puntos",
+      "cork": "Corcho",
+      "chalkboard": "Pizarra",
+      "grid": "Papel cuadriculado",
+      "linen": "Lino",
+      "plain": "Liso",
+      "ruled": "Papel rayado",
+      "wood": "Madera",
+      "felt": "Fieltro",
+      "bamboo": "Bambú",
+      "glass": "Cristal",
+      "styrofoam": "Poliestireno",
+      "baize": "Paño verde"
+    },
+    "done": "Listo",
+    "tint": "Color de la superficie",
+    "tints": {
+      "natural": "Natural",
+      "white": "Blanco",
+      "amber": "Ámbar",
+      "sage": "Salvia",
+      "teal": "Turquesa",
+      "indigo": "Índigo",
+      "rose": "Rosa",
+      "slate": "Pizarra"
+    }
   }
 }

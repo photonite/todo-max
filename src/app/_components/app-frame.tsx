@@ -86,7 +86,7 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
 
   return (
     <CompletionProvider>
-      <main inert={open} className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 pt-6 pb-2">
+      <main inert={open} className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 pt-6">
         {list}
       </main>
       <aside

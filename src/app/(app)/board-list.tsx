@@ -2,9 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { ViewTransition } from "react";
 import { requireUser } from "@/lib/auth";
-import { boardOf, isBoardId, type Board } from "@/lib/todos/boards";
-import { isColor } from "@/lib/todos/notes";
-import { isSort, orderTodos, splitDone } from "@/lib/todos/order";
+import { boardOf, buildBoards, isBoardId } from "@/lib/todos/boards";
+import { orderTodos, splitDone } from "@/lib/todos/order";
 import { TODO_COLUMNS } from "@/lib/todos/query";
 import { toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos/view";
 import type { Notification } from "@/lib/notifications/copy";
@@ -41,16 +40,13 @@ export async function BoardList({ board }: { board: string | null }) {
       .limit(30),
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     supabase.from("todo_positions").select("todo_id, position"),
-    supabase.from("board_preferences").select("sort, drop_pins, default_name, default_color").maybeSingle(),
+    supabase.from("board_preferences").select("sort, drop_pins, default_name, default_color, default_surface, default_surface_tint").maybeSingle(),
     supabase.from("user_settings").select("locale").maybeSingle(),
-    supabase.from("boards").select("id, name, color, sort").order("position"),
+    supabase.from("boards").select("id, name, color, sort, surface, surface_tint").order("position"),
     supabase.from("todo_boards").select("todo_id, board_id"),
   ]);
   if (boardRows.error || placedRows.error) throw new Error("Couldn't load your boards.");
-  const boards: Board[] = [
-    { id: null, name: preference.data?.default_name ?? tb("defaultName"), color: isColor(preference.data?.default_color ?? "") ? (preference.data!.default_color as Board["color"]) : "yellow", sort: isSort(preference.data?.sort) ? preference.data.sort : "newest" },
-    ...(boardRows.data ?? []).map((b) => ({ id: b.id as string, name: b.name as string, color: b.color as Board["color"], sort: (isSort(b.sort) ? b.sort : "newest") as Board["sort"] })),
-  ];
+  const boards = buildBoards(preference.data, boardRows.data ?? [], tb("defaultName"));
   const current = boards.find((b) => b.id === board);
   // An address that is not one of the person's boards goes to the default one.
   if (board !== null && (!isBoardId(board) || !current)) redirect("/");
@@ -111,18 +107,22 @@ export async function BoardList({ board }: { board: string | null }) {
     <>
       <LiveRefresh />
       <LocaleSync saved={settings.data?.locale ?? null} />
+      {/* Opening another board crossfades the old one into the new one, surface and notes. The surface comes before the header so the
+          header's own layer during the transition is painted over it. */}
+      <ViewTransition key={`${board ?? "default"}-surface`} default="none" enter="board-swap" exit="board-swap">
+        <div aria-hidden data-testid="surface" data-surface={current!.surface} data-tint={current!.tint} className="surface-layer" />
+      </ViewTransition>
       <BoardBar>
         <NewTodo board={board} />
-        {boards.length > 1 && <BoardName name={current!.name} color={current!.color} />}
+        <BoardName id={current!.id} name={current!.name} color={current!.color} />
         <div className="ms-auto flex items-center gap-1">
           <PinMode dropPins={dropPins} />
           <SortMenu sort={sort} dropPins={dropPins} board={board} />
           <Filters {...filters} />
           <NotificationsBell userId={user.id} unread={unread.count ?? 0} notifications={notices} />
-          <AccountMenu first={boards.length === 1} name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />
+          <AccountMenu name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />
         </div>
       </BoardBar>
-      {/* Opening another board crossfades the old one into the new one. */}
       <ViewTransition key={board ?? "default"} default="none" enter="board-swap" exit="board-swap">
         {active.length + done.length === 0 ? (
           <div data-color="yellow" className="note mx-auto mt-10 flex w-56 -rotate-2 flex-col gap-2 p-6 text-center">

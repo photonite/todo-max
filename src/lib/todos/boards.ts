@@ -1,12 +1,40 @@
-import { COLORS, type Color } from "./notes";
-import type { Sort } from "./order";
+import { COLORS, isColor, type Color } from "./notes";
+import { isSort, type Sort } from "./order";
 
 /** The most boards a person has, the default one included. */
 export const MAX_BOARDS = 12;
 export const BOARD_NAME_MAX = 40;
 
+/** The backdrop behind a board's notes. Dots is what every board looked like before there was a choice. */
+export const SURFACES = ["dots", "grid", "ruled", "linen", "cork", "wood", "bamboo", "felt", "glass", "styrofoam", "baize", "chalkboard", "plain"] as const;
+export type Surface = (typeof SURFACES)[number];
+export const isSurface = (value: unknown): value is Surface => (SURFACES as readonly unknown[]).includes(value);
+
+/** The color of a surface, chosen apart from its pattern. Natural is each pattern's own color. */
+export const TINTS = ["natural", "white", "amber", "sage", "teal", "indigo", "rose", "slate"] as const;
+export type Tint = (typeof TINTS)[number];
+export const isTint = (value: unknown): value is Tint => (TINTS as readonly unknown[]).includes(value);
+
 /** A board as the person sees it. The default board has no id. */
-export type Board = { id: string | null; name: string; color: Color; sort: Sort };
+export type Board = { id: string | null; name: string; color: Color; sort: Sort; surface: Surface; tint: Tint };
+
+type DefaultPreference = { sort?: unknown; default_name?: string | null; default_color?: string | null; default_surface?: string | null; default_surface_tint?: string | null } | null;
+type BoardRow = { id: string; name: string; color: string; sort: unknown; surface?: string | null; surface_tint?: string | null };
+
+/** The person's boards in order: the default one, which is kept on their preferences, and then their own. */
+export function buildBoards(preference: DefaultPreference, rows: BoardRow[], defaultName: string): Board[] {
+  return [
+    {
+      id: null,
+      name: preference?.default_name ?? defaultName,
+      color: isColor(preference?.default_color ?? "") ? (preference!.default_color as Color) : "yellow",
+      sort: isSort(preference?.sort) ? preference.sort : "newest",
+      surface: isSurface(preference?.default_surface) ? preference.default_surface : "dots",
+      tint: isTint(preference?.default_surface_tint) ? preference.default_surface_tint : "natural",
+    },
+    ...rows.map((b) => ({ id: b.id, name: b.name, color: b.color as Color, sort: isSort(b.sort) ? b.sort : "newest", surface: isSurface(b.surface) ? b.surface : "dots", tint: isTint(b.surface_tint) ? b.surface_tint : "natural" }) as Board),
+  ];
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isBoardId = (value: unknown): value is string => typeof value === "string" && UUID.test(value);

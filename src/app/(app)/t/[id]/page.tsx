@@ -8,8 +8,7 @@ import { TODO_COLUMNS } from "@/lib/todos/query";
 import { COMMENT_COLUMNS, type CommentRow } from "@/lib/todos/timeline";
 import { countBelow, toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos/view";
 import { TodoScreen } from "../../../_components/todo-screen";
-import { boardOf, type Board } from "@/lib/todos/boards";
-import { isColor } from "@/lib/todos/notes";
+import { boardOf, buildBoards } from "@/lib/todos/boards";
 import { getTranslations } from "next-intl/server";
 import { Icon } from "../../../_components/icon";
 
@@ -44,16 +43,13 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
     supabase.from("invite_contacts").select("canonical, email").order("last_invited_at", { ascending: false }),
     supabase.from("todo_activity").select(ACTIVITY_COLUMNS).eq("todo_id", id).order("id", { ascending: false }),
     supabase.from("todo_entries").select(COMMENT_COLUMNS).eq("todo_id", id).is("deleted_at", null),
-    supabase.from("boards").select("id, name, color").order("position"),
+    supabase.from("boards").select("id, name, color, sort, surface, surface_tint").order("position"),
     supabase.from("todo_boards").select("todo_id, board_id"),
-    supabase.from("board_preferences").select("default_name, default_color").maybeSingle(),
+    supabase.from("board_preferences").select("default_name, default_color, default_surface, default_surface_tint").maybeSingle(),
   ]);
   if (error || overview.error || profiles.error || contacts.error || activity.error || comments.error || boardRows.error || placedRows.error || preference.error) throw new Error("Couldn't load this todo.");
   const defaultName = preference.data?.default_name ?? (await getTranslations("boards"))("defaultName");
-  const boards = [
-    { id: null, name: defaultName, color: isColor(preference.data?.default_color ?? "") ? preference.data!.default_color : "yellow" },
-    ...(boardRows.data ?? []),
-  ] as Board[];
+  const boards = buildBoards(preference.data, (boardRows.data ?? []) as Parameters<typeof buildBoards>[1], defaultName);
   const people = toProfiles(profiles.data);
   const todos = toTodos(data as TodoRow[], overview.data as OverviewRow[], user.id, people);
   const todo = todos.find((t) => t.id === id.toLowerCase());

@@ -53,7 +53,9 @@ export function Sheet({
         <div className="relative px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {children}
           {/* After the content, so it isn't the first thing focused. */}
-          <button type="button" onClick={onClose} aria-label={t("close")} data-tooltip={t("close")} className={`${iconButton} !absolute top-7 end-7 !text-base text-[#262420]`}>✕</button>
+          <button type="button" onClick={onClose} aria-label={t("close")} data-tooltip={t("close")} className={`${iconButton} close-chip !absolute top-7 end-7 text-[#262420]`}>
+            <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+          </button>
         </div>
       ) : (
       <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

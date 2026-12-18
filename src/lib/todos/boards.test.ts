@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardHref, boardOf, isBoardId, nextColor, validateBoardName } from "./boards";
+import { boardHref, boardOf, buildBoards, isBoardId, isSurface, nextColor, SURFACES, validateBoardName } from "./boards";
 import { COLORS } from "./notes";
 
 const t = (key: string) => key;
@@ -51,5 +51,27 @@ describe("boards", () => {
     expect(validateBoardName("   ", [], t)).toEqual({ ok: false, error: "boardNameRequired" });
     expect(validateBoardName("x".repeat(41), [], t)).toEqual({ ok: false, error: "boardNameTooLong" });
     expect(validateBoardName("home", [" Home"], t)).toEqual({ ok: false, error: "boardNameTaken" });
+  });
+});
+
+describe("surfaces", () => {
+  it("knows the thirteen backdrops, dots first", () => {
+    expect(SURFACES[0]).toBe("dots");
+    expect(SURFACES).toHaveLength(13);
+    expect(SURFACES.every(isSurface)).toBe(true);
+    expect(isSurface("marble")).toBe(false);
+    expect(isSurface(undefined)).toBe(false);
+  });
+  it("puts every board on dots until it is given another", () => {
+    const boards = buildBoards(null, [{ id: "a", name: "Home", color: "blue", sort: "title", surface: "cork" }, { id: "b", name: "Work", color: "green", sort: "bogus" }], "Focus");
+    expect(boards.map((b) => [b.id, b.name, b.surface, b.sort])).toEqual([[null, "Focus", "dots", "newest"], ["a", "Home", "cork", "title"], ["b", "Work", "dots", "newest"]]);
+  });
+  it("has a tint, natural unless chosen", () => {
+    const boards = buildBoards({ default_surface_tint: "indigo" }, [{ id: "a", name: "Home", color: "blue", sort: "title", surface_tint: "rose" }, { id: "b", name: "Work", color: "green", sort: "title", surface_tint: "bogus" }], "Focus");
+    expect(boards.map((b) => b.tint)).toEqual(["indigo", "rose", "natural"]);
+  });
+  it("keeps the default board's own name, color and surface", () => {
+    const [first] = buildBoards({ default_name: "Today", default_color: "pink", default_surface: "chalkboard", sort: "custom" }, [], "Focus");
+    expect(first).toEqual({ id: null, name: "Today", color: "pink", sort: "custom", surface: "chalkboard", tint: "natural" });
   });
 });

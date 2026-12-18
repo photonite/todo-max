@@ -624,16 +624,12 @@
   "boards": {
     "label": "Boards",
     "defaultName": "Focus",
-    "current": "{name}, the open board. Manage it",
-    "manage": "Manage this board",
+    "current": "{name}, the open board",
     "newBoard": "New board",
     "namePlaceholder": "Name",
     "add": "Add",
     "rename": "Name",
-    "save": "Save",
     "color": "Color",
-    "earlier": "Earlier",
-    "later": "Later",
     "delete": "Delete board",
     "deleteHint": "Its todos move to the first board. Nothing is deleted.",
     "confirmDelete": "Delete and move todos",
@@ -641,6 +637,36 @@
     "move": "Move to a board",
     "moveTo": "Move to",
     "error": "Couldn’t do that. Please try again.",
-    "show": "{name}. Show the boards"
+    "show": "{name}. Show the boards",
+    "edit": "Edit {name}",
+    "editTitle": "Edit board",
+    "surface": "Surface",
+    "surfaces": {
+      "dots": "Dots",
+      "cork": "Cork",
+      "chalkboard": "Chalkboard",
+      "grid": "Grid paper",
+      "linen": "Linen",
+      "plain": "Plain",
+      "ruled": "Ruled paper",
+      "wood": "Wood",
+      "felt": "Felt",
+      "bamboo": "Bamboo",
+      "glass": "Glass",
+      "styrofoam": "Styrofoam",
+      "baize": "Baize"
+    },
+    "done": "Done",
+    "tint": "Surface color",
+    "tints": {
+      "natural": "Natural",
+      "white": "White",
+      "amber": "Amber",
+      "sage": "Sage",
+      "teal": "Teal",
+      "indigo": "Indigo",
+      "rose": "Rose",
+      "slate": "Slate"
+    }
   }
 }

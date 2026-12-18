@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, DragOverlay, type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
@@ -76,6 +76,8 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board 
     const timer = setTimeout(() => setToast(null), 8000);
     return () => clearTimeout(timer);
   }, [toast]);
+  // Without an id of its own dnd-kit numbers its accessibility text with a counter that differs between server and browser.
+  const dndId = useId();
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 350, tolerance: 8 } }),
@@ -237,7 +239,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board 
     <Arranging.Provider value={!filtering}>
       <Pinning.Provider value={pin}>
       <Over.Provider value={crossing}>
-      <DndContext sensors={sensors} collisionDetection={detect} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={() => { swallowClick(); setOrder(startOrder.current); done(); }}>
+      <DndContext id={dndId} sensors={sensors} collisionDetection={detect} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={() => { swallowClick(); setOrder(startOrder.current); done(); }}>
         <SortableContext items={order} strategy={() => null} disabled={filtering}>
           <ul ref={list} className="bricks grid grid-cols-2 items-start gap-x-6 gap-y-8 pt-8 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-9 lg:grid-cols-4">
             {shown.map((id) => byId.get(id))}

@@ -11,7 +11,7 @@ const icon =
 export async function Footer() {
   const t = await getTranslations("footer");
   return (
-    <footer className="mt-auto ms-[calc(50%-50vw)] w-screen self-start pt-8 text-xs">
+    <footer className="site-footer mt-auto ms-[calc(50%-50vw)] w-screen self-start text-xs">
       <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-foreground/15 px-4 sm:px-6">
         <div className="flex items-center gap-3">
           <span>todo-max</span>

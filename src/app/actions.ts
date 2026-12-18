@@ -12,7 +12,7 @@ import { hashToken, newToken } from "@/lib/sharing/token";
 import { validateTodo } from "@/lib/todos/validation";
 import { isColor, isFrame, isPaper, isSize } from "@/lib/todos/notes";
 import { isSort } from "@/lib/todos/order";
-import { isBoardId, nextColor, validateBoardName } from "@/lib/todos/boards";
+import { isBoardId, isSurface, isTint, nextColor, validateBoardName } from "@/lib/todos/boards";
 import { COMMENT_MAX, isBlank } from "@/lib/todos/timeline";
 import type { Status } from "@/lib/todos/view";
 
@@ -536,7 +536,7 @@ async function boardNames(supabase: Client, exceptId: string | null) {
 }
 
 /** Adds a board with a color the person's other boards do not have yet, and says where it is. */
-export async function addBoard(name: string): Promise<{ error?: string; id?: string }> {
+export async function addBoard(name: string, style?: { color?: string; surface?: string; tint?: string }): Promise<{ error?: string; id?: string }> {
   const { supabase, user } = await requireUser();
   const { others, boards } = await boardNames(supabase, "");
   const checked = validateBoardName(String(name ?? ""), others, await getTranslations("errors"));
@@ -547,7 +547,7 @@ export async function addBoard(name: string): Promise<{ error?: string; id?: str
   const position = boards.length ? Math.max(...boards.map((b) => b.position)) + 1024 : 1024;
   const { data, error } = await supabase
     .from("boards")
-    .insert({ user_id: user.id, name: checked.value, color: nextColor(used), position })
+    .insert({ user_id: user.id, name: checked.value, color: style?.color && isColor(style.color) ? style.color : nextColor(used), surface: isSurface(style?.surface) ? style.surface : "dots", surface_tint: isTint(style?.tint) ? style.tint : "natural", position })
     .select("id")
     .single();
   if (error) return { error: error.code === "23505" ? await msg("boardNameTaken") : error.code === "23514" ? await msg("boardLimit") : await msg("couldnTSaveTheBoardPleaseTry") };
@@ -582,21 +582,39 @@ export async function recolorBoard(board: string | null, color: string) {
   revalidatePath("/", "layout");
 }
 
-/** Moves a board one place earlier or later among the person's own boards. The default board is always first. */
-export async function moveBoard(board: string, direction: -1 | 1) {
+/** A board's surface, the backdrop behind its notes. The default board's is kept on the person's preferences. */
+export async function setBoardSurface(board: string | null, surface: string) {
   const { supabase, user } = await requireUser();
-  if (!isBoardId(board) || (direction !== -1 && direction !== 1)) throw new Error("That isn't a board.");
-  const { data, error } = await supabase.from("boards").select("id, position").order("position");
-  if (error) throw new Error("Couldn't move the board.");
-  const at = data.findIndex((b) => b.id === board);
-  const other = data[at + direction];
-  if (at < 0 || !other) return;
-  const mine = data[at];
-  const [a, b] = await Promise.all([
-    supabase.from("boards").update({ position: other.position }).eq("id", mine.id).eq("user_id", user.id),
-    supabase.from("boards").update({ position: mine.position }).eq("id", other.id).eq("user_id", user.id),
-  ]);
-  if (a.error || b.error) throw new Error("Couldn't move the board.");
+  if (!isSurface(surface) || (board !== null && !isBoardId(board))) throw new Error("That isn't a surface.");
+  const { error } =
+    board === null
+      ? await supabase.from("board_preferences").upsert({ user_id: user.id, default_surface: surface }, { onConflict: "user_id" })
+      : await supabase.from("boards").update({ surface }).eq("id", board).eq("user_id", user.id);
+  if (error) throw new Error("Couldn't change the surface.");
+  revalidatePath("/", "layout");
+}
+
+/** The color of a board's surface, chosen apart from its pattern. */
+export async function setBoardTint(board: string | null, tint: string) {
+  const { supabase, user } = await requireUser();
+  if (!isTint(tint) || (board !== null && !isBoardId(board))) throw new Error("That isn't a color.");
+  const { error } =
+    board === null
+      ? await supabase.from("board_preferences").upsert({ user_id: user.id, default_surface_tint: tint }, { onConflict: "user_id" })
+      : await supabase.from("boards").update({ surface_tint: tint }).eq("id", board).eq("user_id", user.id);
+  if (error) throw new Error("Couldn't change the color.");
+  revalidatePath("/", "layout");
+}
+
+/** Saves the order of the person's own boards, given as their ids from first to last. The default board is always first. */
+export async function arrangeBoards(ids: string[]) {
+  const { supabase, user } = await requireUser();
+  if (!Array.isArray(ids) || ids.length > 64 || !ids.every(isBoardId) || new Set(ids).size !== ids.length) throw new Error("That isn't a board.");
+  const { data, error } = await supabase.from("boards").select("id");
+  // Only boards that are the person's own can be put in order, and all of them must be named.
+  if (error || data.length !== ids.length || !data.every((b) => ids.includes(b.id))) throw new Error("Couldn't move the board.");
+  const results = await Promise.all(ids.map((id, i) => supabase.from("boards").update({ position: i + 1 }).eq("id", id).eq("user_id", user.id)));
+  if (results.some((r) => r.error)) throw new Error("Couldn't move the board.");
   revalidatePath("/", "layout");
 }
 
