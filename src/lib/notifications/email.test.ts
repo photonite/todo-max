@@ -66,8 +66,19 @@ describe("email content per kind", () => {
   ] as const)("%s", (kind, links, picture) => {
     const m = mail(kind);
     for (const link of links) expect(m.text).toContain(link);
-    expect(m.attachments.map((a) => a.cid)).toEqual(picture ? [`${picture}@papelito`] : []);
+    expect(m.attachments.map((a) => a.cid)).toEqual(["mark@papelito", ...(picture ? [`${picture}@papelito`] : [])]);
     expect(m.html).not.toMatch(/src="http/);
+  });
+
+  test("the header carries the mark as an attached image beside the name in text", () => {
+    const m = mail("commented");
+    expect(m.html).toContain('<img src="cid:mark@papelito" width="28" height="28" alt=""');
+    expect(m.html).toContain("Papelito</span>");
+    const png = m.attachments.find((a) => a.cid === "mark@papelito")!;
+    expect(png.contentDisposition).toBe("inline");
+    // A real PNG, and small enough not to weigh on every mail.
+    expect([...png.content.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+    expect(png.content.length).toBeLessThan(5_000);
   });
 
   test("a finished subtask points at its parent", () => {

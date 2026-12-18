@@ -38,7 +38,7 @@ The pages opened from invitation links (`/s/[token]` and `/board-invite/[token]`
 - **THEN** the invitation opens normally and shows the new name
 
 ### Requirement: Emails carry the brand
-Every email the system sends SHALL show the product name as its wordmark and SHALL use it as the sender name and in its subject and footer text, in the recipient's language.
+Every email the system sends SHALL show the mark, attached to the message as an inline image, beside the product name as its wordmark in text, so the header reads if the image is blocked. It SHALL use the name as the sender name and in its subject and footer text, in the recipient's language.
 
 #### Scenario: Invitation email
 - **WHEN** Sam invites Lena to a board
