@@ -7,8 +7,10 @@ import { orderTodos, splitDone } from "@/lib/todos/order";
 import { TODO_COLUMNS } from "@/lib/todos/query";
 import { toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos/view";
 import type { Notification } from "@/lib/notifications/copy";
+import { buildNotices } from "./notices";
 import { AccountMenu } from "../_components/account-menu";
 import { Bricks } from "../_components/bricks";
+import { SearchBox } from "../_components/search-box";
 import { Filters, NoMatch } from "../_components/filters";
 import { BoardName, BoardPeople } from "../_components/board-flags";
 import { Footer } from "../_components/footer";
@@ -61,29 +63,7 @@ export async function BoardList({ board }: { board: string | null }) {
   if (board !== null && (!isBoardId(board) || !current)) redirect("/");
   if (error || overview.error || comments.error || profiles.error || notifications.error || unread.error || spots.error || preference.error) throw new Error("Couldn't load your todos.");
 
-  // Read as the viewer, so a comment that was deleted or is no longer theirs to see has no preview.
-  const commented = (notifications.data as Notification[]).filter((n) => n.kind === "commented" && n.todo_id);
-  const previews = new Map<string, string>();
-  if (commented.length) {
-    const latest = await supabase
-      .from("todo_entries")
-      .select("todo_id, body")
-      .in("todo_id", [...new Set(commented.map((n) => n.todo_id!))])
-      .is("deleted_at", null)
-      .not("body", "is", null)
-      .neq("author_id", user.id)
-      .order("id", { ascending: false })
-      .limit(100);
-    for (const e of latest.data ?? []) if (!previews.has(e.todo_id)) previews.set(e.todo_id, (e.body as string).slice(0, 140));
-  }
-  // A notification keeps the name of who acted. Their photo comes from the profile with that name, if it can only be one person.
-  const photos = new Map<string, string | null>();
-  for (const p of profiles.data ?? []) photos.set(p.display_name, photos.has(p.display_name) ? null : p.avatar_url);
-  const notices = (notifications.data as Notification[]).map((n) => ({
-    ...n,
-    avatar: photos.get(n.actor_name) ?? undefined,
-    preview: n.kind === "commented" && n.todo_id ? previews.get(n.todo_id) : undefined,
-  }));
+  const notices = await buildNotices(supabase, user.id, notifications.data as Notification[], profiles.data ?? []);
 
   const people = toProfiles(profiles.data);
   const me = people.get(user.id);
@@ -155,7 +135,9 @@ export async function BoardList({ board }: { board: string | null }) {
         <div className="ms-auto flex items-center gap-1">
           <PinMode dropPins={dropPins} />
           <SortMenu sort={sort} dropPins={dropPins} board={board} guest={current!.guest} />
-          <Filters {...filters} />
+          {/* Finding things is one button: the words and the filters share its panel. */}
+          <SearchBox board={board} filters={<Filters {...filters} embedded />} />
+          <span aria-hidden className="mx-1 h-6 w-px bg-foreground/15 max-sm:hidden" />
           <NotificationsBell userId={user.id} unread={unread.count ?? 0} notifications={notices} />
           <AccountMenu name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />
         </div>

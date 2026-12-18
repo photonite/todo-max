@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { isActive, matches, none, NOBODY, STATUS_GROUPS, type Facts, type Selection, type StatusGroup } from "@/lib/todos/filters";
 import type { Person } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
@@ -68,9 +68,18 @@ const statuses: Record<StatusGroup, { icon: IconName }> = {
 
 const flip = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 const choice = "relative flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 motion-safe:transition hover:bg-foreground/[0.07] aria-pressed:bg-foreground/[0.09] aria-pressed:ring-2 aria-pressed:ring-current/60";
+/** The statuses chosen, drawn small enough to fit side by side; the plain note when none is chosen. */
+export function StatusMark({ groups }: { groups: StatusGroup[] }) {
+  if (!groups.length) return <Icon e="🗒️" className="text-2xl" />;
+  return <span className="flex">{groups.map((g) => <Icon key={g} e={statuses[g].icon} className={groups.length >= 3 ? "!text-sm" : groups.length === 2 ? "!text-lg" : "text-2xl"} />)}</span>;
+}
+
+/** Who made it, and who it is for: the same two drawings on the buttons and over their choices. */
+export const OwnerMark = () => <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><circle cx="12" cy="8" r="3.75" /><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500" /></svg>;
+export const TargetMark = () => <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><circle cx="12" cy="12" r="8.500" /><circle cx="12" cy="12" r="4.500" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>;
 const Nobody = () => <span aria-hidden className="block size-7 rounded-full border-2 border-dashed border-current/50" />;
 
-function Faces({ ids, people }: { ids: string[]; people: Person[] }) {
+export function Faces({ ids, people }: { ids: string[]; people: Person[] }) {
   return (
     <span className="flex -space-x-2">
       {ids.slice(0, 2).map((id) => {
@@ -81,8 +90,10 @@ function Faces({ ids, people }: { ids: string[]; people: Person[] }) {
   );
 }
 
-export function Filters({ facts, owners, assignees }: { facts: Facts[]; owners: Person[]; assignees: Person[] }) {
+/** `embedded` draws only the panel, to sit inside another popover; the buttons that opened it are the other control's. */
+export function Filters({ facts, owners, assignees, embedded }: { facts: Facts[]; owners: Person[]; assignees: Person[]; embedded?: boolean }) {
   const t = useTranslations("filters");
+  const [shown, setShown] = useState<"status" | "owners" | "assignees" | null>(null);
   const selected = usable(useSelection(), owners, assignees);
   const active = isActive(selected);
   const hidden = facts.filter((f) => !matches(f, selected));
@@ -94,6 +105,8 @@ export function Filters({ facts, owners, assignees }: { facts: Facts[]; owners: 
       {hidden.length > 0 && (
         <style>{`${hidden.map((f) => `[data-testid=todo][data-id="${f.id}"]`).join(",")}{display:none}${active ? "[data-testid=all-done]{display:none}" : ""}`}</style>
       )}
+      {!embedded && (
+        <>
       {active && (
         <button type="button" onClick={clearFilters} aria-label={t("clearAll")} data-tooltip={t("clearAll")} className={`${iconButton} !text-base max-sm:!hidden`}>✕</button>
       )}
@@ -106,46 +119,67 @@ export function Filters({ facts, owners, assignees }: { facts: Facts[]; owners: 
       </button>
       <button type="button" popoverTarget="filters-menu" aria-label={t("owner")} data-tooltip={t("ownerTip")} className={`${trigger} ${selected.owners.length ? set : ""}`}>
         {selected.owners.length ? <Faces ids={selected.owners} people={owners} /> : (
-          <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><circle cx="12" cy="8" r="3.75" /><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500" /></svg>
+          <OwnerMark />
         )}
       </button>
       <button type="button" popoverTarget="filters-menu" aria-label={t("for")} data-tooltip={t("forTip")} className={`${trigger} ${selected.assignees.length ? set : ""}`}>
         {selected.assignees.length ? <Faces ids={selected.assignees} people={assignees} /> : (
-          <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><circle cx="12" cy="12" r="8.500" /><circle cx="12" cy="12" r="4.500" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>
+          <TargetMark />
         )}
       </button>
       <button type="button" popoverTarget="filters-menu" aria-label={active ? t("allOn") : t("all")} data-tooltip={t("all")} data-testid="filters-phone" className={`${iconButton} sm:!hidden ${active ? set : ""}`}>
         <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round"><path d="M4 5h16l-6 7.500V19l-4-2v-4.500Z" /></svg>
       </button>
-      <span aria-hidden className="mx-1 h-6 w-px bg-foreground/15 max-sm:hidden" />
-      <div id="filters-menu" popover="auto" data-testid="filters" className="note paper menu w-72 p-3 text-sm">
-        <div role="group" aria-label={t("statusGroup")} className="flex justify-between">
-          {STATUS_GROUPS.map((g) => (
-            <button key={g} type="button" className={choice} aria-pressed={selected.status.includes(g)} aria-label={t(g)} data-tooltip={t(g)} onClick={() => write({ ...selected, status: flip(selected.status, g) })}>
-              <Icon e={statuses[g].icon} className="text-2xl" />
-              <span className="tabular-nums" data-testid={`count-${g}`}>{facts.filter((f) => f.status === g).length}</span>
+        </>
+      )}
+      <div {...(!embedded && { id: "filters-menu", popover: "auto" })} data-testid="filters" className={embedded ? "p-1 text-sm" : "note paper menu w-72 p-3 text-sm"}>
+        {/* One row of three buttons. Each opens its choices in place, under the row, and pressing it again closes them; all are closed at first. A dot says which have something chosen. */}
+        <div className="flex items-center gap-2" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setShown(null); }}>
+        <div role="tablist" aria-label={t("status")} className="flex shrink-0 rounded-full bg-foreground/[0.08] p-0.5">
+          {([
+            ["status", t("statusGroup"), <StatusMark key="s" groups={selected.status} />, selected.status.length],
+            ["owners", t("ownerGroup"), selected.owners.length ? <Faces key="o" ids={selected.owners} people={owners} /> : <OwnerMark key="o" />, selected.owners.length],
+            ["assignees", t("assigneeGroup"), selected.assignees.length ? <Faces key="a" ids={selected.assignees} people={assignees} /> : <TargetMark key="a" />, selected.assignees.length],
+          ] as const).map(([name, label, mark]) => (
+            <button key={name} type="button" role="tab" aria-selected={shown === name} aria-label={label} data-tooltip={label} data-testid={`filter-tab-${name}`} onClick={() => setShown(shown === name ? null : name)} className={`${choice} ${shown === name ? "!bg-[#fffdf5] text-[#262420] shadow-sm" : ""}`}>
+              {mark}
             </button>
           ))}
         </div>
-        <div className="my-2 border-t border-dashed border-current/20" />
-        <p className="px-1 font-hand text-base note-muted">{t("from")}</p>
-        <div role="group" aria-label={t("ownerGroup")} className="flex flex-wrap">
-          {owners.map((p) => (
-            <button key={p.id} type="button" className={choice} aria-pressed={selected.owners.includes(p.id)} aria-label={p.name} data-tooltip={p.name} onClick={() => write({ ...selected, owners: flip(selected.owners, p.id) })}>
-              <Avatar name={p.name} url={p.avatar} size={28} />
+        {/* What is chosen from sits beside the buttons, so the panel is one row. */}
+        <div className="flex min-w-0 flex-1 justify-end">
+        {shown === "status" && (
+          <div role="group" aria-label={t("statusGroup")} className="flex flex-wrap justify-end">
+            {STATUS_GROUPS.map((g) => (
+              <button key={g} type="button" className={choice} aria-pressed={selected.status.includes(g)} aria-label={t(g)} data-tooltip={t(g)} onClick={() => write({ ...selected, status: flip(selected.status, g) })}>
+                <Icon e={statuses[g].icon} className="text-2xl" />
+                <span className="tabular-nums" data-testid={`count-${g}`}>{facts.filter((f) => f.status === g).length}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {shown === "owners" && (
+          <div role="group" aria-label={t("ownerGroup")} className="flex flex-wrap justify-end">
+            {owners.map((p) => (
+              <button key={p.id} type="button" className={choice} aria-pressed={selected.owners.includes(p.id)} aria-label={p.name} data-tooltip={p.name} onClick={() => write({ ...selected, owners: flip(selected.owners, p.id) })}>
+                <Avatar name={p.name} url={p.avatar} size={28} />
+              </button>
+            ))}
+          </div>
+        )}
+        {shown === "assignees" && (
+          <div role="group" aria-label={t("assigneeGroup")} className="flex flex-wrap justify-end">
+            {assignees.map((p) => (
+              <button key={p.id} type="button" className={choice} aria-pressed={selected.assignees.includes(p.id)} aria-label={p.name} data-tooltip={p.name} onClick={() => write({ ...selected, assignees: flip(selected.assignees, p.id) })}>
+                <Avatar name={p.name} url={p.avatar} size={28} />
+              </button>
+            ))}
+            <button type="button" className={choice} aria-pressed={selected.assignees.includes(NOBODY)} aria-label={t("nobody")} data-tooltip={t("nobody")} onClick={() => write({ ...selected, assignees: flip(selected.assignees, NOBODY) })}>
+              <Nobody />
             </button>
-          ))}
+          </div>
+        )}
         </div>
-        <p className="mt-1 px-1 font-hand text-base note-muted">{t("forHeading")}</p>
-        <div role="group" aria-label={t("assigneeGroup")} className="flex flex-wrap">
-          {assignees.map((p) => (
-            <button key={p.id} type="button" className={choice} aria-pressed={selected.assignees.includes(p.id)} aria-label={p.name} data-tooltip={p.name} onClick={() => write({ ...selected, assignees: flip(selected.assignees, p.id) })}>
-              <Avatar name={p.name} url={p.avatar} size={28} />
-            </button>
-          ))}
-          <button type="button" className={choice} aria-pressed={selected.assignees.includes(NOBODY)} aria-label={t("nobody")} data-tooltip={t("nobody")} onClick={() => write({ ...selected, assignees: flip(selected.assignees, NOBODY) })}>
-            <Nobody />
-          </button>
         </div>
         {active && (
           <div className="mt-2 flex justify-end">

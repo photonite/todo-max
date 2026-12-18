@@ -2,12 +2,12 @@ import { useTranslations } from "next-intl";
 import { frameKind, type Color, type Frame } from "@/lib/todos/notes";
 
 /** The viewer's frame around a note. Drawn outside the content, and never in the way of a click. */
-export function FrameMark({ frame }: { frame: Frame | null }) {
+export function FrameMark({ frame, compact }: { frame: Frame | null; compact?: boolean }) {
   const look = useTranslations("look");
   if (!frame) return null;
   return (
     <>
-      <span aria-hidden data-testid="frame" data-frame={frame} data-kind={frameKind(frame)} className="frame" />
+      <span aria-hidden data-testid="frame" data-frame={frame} data-kind={frameKind(frame)} className={compact ? "frame frame-compact" : "frame"} />
       <span className="sr-only">{look("framed", { frame: look(`frames.${frame}`) })}</span>
     </>
   );

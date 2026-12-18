@@ -28,7 +28,8 @@ test("creates and changes notes, and filters notes", async ({ page }) => {
   await expect(page.getByTestId("complete")).toHaveCount(0);
 
   await page.goto("/");
-  await page.locator('[popoverTarget="filters-menu"], [aria-label="Status"]').first().click();
+  await page.getByTestId("search-open").click();
+  await page.getByTestId("filter-tab-status").click();
   await page.getByRole("button", { name: "Notes" }).click();
   await expect(page.getByText("Browser note")).toBeVisible();
 });

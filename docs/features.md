@@ -16,6 +16,14 @@ Any todo or subtask can be **assigned** to one or more of the people on it, or t
 
 Everyone on a note can **comment** on it, in the same timeline as the activity. New comments notify the others in the app, grouped per note, and by email once until they have looked. Displayed emoji use colored drawings by [OpenMoji](https://openmoji.org) (CC BY-SA 4.0, see `public/emoji/LICENSE.txt`); editable fields retain the original text.
 
+## Search and filters
+
+One button in the board's header, with a magnifier and filter lines on it, opens a small cork board with a search field and the filters. Press **Ctrl** or **Cmd** and **K** to open it from the keyboard. It looks through every card you can see, on every board, in titles and descriptions, including done cards and subtasks. Words can be in any order, and case, accents and the Arabic letter variants are ignored. The best few matches are listed as small notes with their frame, status and board name, and **See all** opens the full results.
+
+When a board is open, a toggle in the field narrows the search to that board; it names the board. The three filter buttons (status, who made it, who it is for) each open their choices in place, and close again when you move away. A dot on the search button says a board filter is on.
+
+The results page is at `/search`. All matches sit on one board, drawn like the notes on a board, with a strip of tape naming each one's board. It has filters of its own, apart from the board's, and its address holds the words and where to look, so a search can be bookmarked.
+
 ## Shared boards
 
 A board can be **shared**. Open a board's panel (click its title, or the people on it) and use the **Sharing** tab: invite someone by email or with a reusable link, and the board becomes shared. Everyone on it sees its notes together, with the people hanging as name tags above them: the owner first (crown), admins with a shield, and you in a warmer paper.

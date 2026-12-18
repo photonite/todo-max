@@ -69,10 +69,15 @@ export function InvitationActions({ kind, pending, onRespond }: {
   }
   return (
     <>
-      <button type="button" data-testid="notification-join" disabled={pending} className={primary}
-        onClick={() => onRespond(true)}>{t(kind === "board" ? "joinBoard" : "acceptTodo")}</button>
-      <button type="button" data-testid="notification-decline" disabled={pending} className={secondary}
-        onClick={() => kind === "todo" ? setConfirming(true) : onRespond(false)}>{t("decline")}</button>
+      {/* A thumb up and a thumb down, tinted green and pink: the words are the name and the tooltip. */}
+      <button type="button" data-testid="notification-join" disabled={pending} aria-label={t(kind === "board" ? "joinBoard" : "acceptTodo")} data-tooltip={t(kind === "board" ? "joinBoard" : "acceptTodo")}
+        className={`${iconButton} !rounded-full bg-[var(--note-green)] hover:brightness-95`} onClick={() => onRespond(true)}>
+        <Icon e="👍" className="size-8" />
+      </button>
+      <button type="button" data-testid="notification-decline" disabled={pending} aria-label={t("decline")} data-tooltip={t("decline")}
+        className={`${iconButton} !rounded-full bg-[var(--note-pink)] hover:brightness-95`} onClick={() => kind === "todo" ? setConfirming(true) : onRespond(false)}>
+        <Icon e="👎" className="size-8" />
+      </button>
     </>
   );
 }

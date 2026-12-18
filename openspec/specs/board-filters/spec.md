@@ -62,7 +62,7 @@ Selections within one filter SHALL widen it and different filters SHALL narrow e
 - **THEN** the board says nothing matches and offers to clear the filters
 
 ### Requirement: Where filters live
-The filters SHALL be in the board's header, before the notifications control, as icons that show their value once set. On a small screen they SHALL be behind one control that indicates when any is on. They SHALL last for the browser tab, including across opening a todo and reloading, and SHALL NOT affect anyone else.
+The filters SHALL be inside the search panel opened by one header button, which SHALL carry a mark while any filter is on. Each filter SHALL open its choices in place, show what is chosen in its icon, and close when focus leaves it. They SHALL last for the browser tab and SHALL NOT affect anyone else. The search page SHALL offer its own filters without changing the board's.
 
 #### Scenario: Back from a todo
 - **WHEN** a user filters to doing, opens a note and goes back
@@ -70,7 +70,11 @@ The filters SHALL be in the board's header, before the notifications control, as
 
 #### Scenario: On a phone
 - **WHEN** a filter is on at 375 pixels wide
-- **THEN** the header shows one filter control marked as active, and the page does not scroll horizontally
+- **THEN** the header shows one search and filter button marked as active, and the page does not scroll horizontally
+
+#### Scenario: Search filters are separate
+- **WHEN** a person filters the search page to done and goes back to a board
+- **THEN** the board keeps the filters it had before
 
 ### Requirement: Notes packed like bricks
 Notes on the board SHALL each sit directly under the one above, whatever the height of their neighbours, with room between them, and a later note MAY move up to fill a space a wider one left.
