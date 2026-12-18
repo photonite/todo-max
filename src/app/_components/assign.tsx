@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { inviteAndAssign, removeMember, setAssigned, setInviteAssigned } from "../actions";
 import { useUnsaved } from "./unsaved";
+import { canAssign } from "@/lib/todos/kinds";
 import type { Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { EmailCombobox } from "./email-combobox";
@@ -56,9 +57,11 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
   }
 
   const assigned = new Set(todo.assignees.map((p) => p.id));
+  // Nobody is assigned to a note, so the list is only who is on it.
+  const assignable = canAssign(todo.kind);
   return (
     <div data-testid="people-details" className="flex flex-col text-sm">
-      <p className="note-muted pb-1 text-xs"><Icon e="🎯" />{" "}{t("tick")}</p>
+      {assignable && <p className="note-muted pb-1 text-xs"><Icon e="🎯" />{" "}{t("tick")}</p>}
       <ul className="flex flex-col">
         {todo.people.map((person, i) => {
           const me = person.id === userId;
@@ -66,7 +69,7 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
           return (
             <li key={person.id} data-testid={i === 0 ? "owner-row" : member ? "member" : "inherited"} className="flex items-center justify-between gap-2">
               <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 motion-safe:transition-colors hover:bg-foreground/[0.06]">
-                <Checkbox size={20} aria-label={t("assignTo", { name: me ? t("you") : person.name })} checked={assigned.has(person.id)} disabled={pending} onChange={(e) => { const on = e.target.checked; run(() => setAssigned(todo.id, person.id, on)); }} />
+                {assignable && <Checkbox size={20} aria-label={t("assignTo", { name: me ? t("you") : person.name })} checked={assigned.has(person.id)} disabled={pending} onChange={(e) => { const on = e.target.checked; run(() => setAssigned(todo.id, person.id, on)); }} />}
                 <Avatar name={person.name} url={person.avatar} size={26} />
                 <span className="min-w-0 break-words">
                   {me ? t("You") : person.name}
@@ -88,7 +91,7 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
         {todo.invitees.map((invitee) => (
           <li key={invitee.id} data-testid="invitee">
             <label className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1 motion-safe:transition-colors hover:bg-foreground/[0.06]">
-              <Checkbox size={20} aria-label={t("assignTo", { name: invitee.email })} checked={invitee.assigned} disabled={pending} onChange={(e) => { const on = e.target.checked; run(() => setInviteAssigned(todo.id, invitee.id, on)); }} />
+              {assignable && <Checkbox size={20} aria-label={t("assignTo", { name: invitee.email })} checked={invitee.assigned} disabled={pending} onChange={(e) => { const on = e.target.checked; run(() => setInviteAssigned(todo.id, invitee.id, on)); }} />}
               <span className="min-w-0 break-all">{invitee.email}<span className="note-muted text-xs">{t("invited")}</span></span>
             </label>
           </li>

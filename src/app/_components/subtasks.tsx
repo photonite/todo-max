@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { deleteSubtask } from "../actions";
 import { PeopleList, type Lookup } from "./assign";
 import { useTranslations } from "next-intl";
+import { canAssign, hasStatus } from "@/lib/todos/kinds";
 import { type Todo } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
 import { smallIconButton } from "./buttons";
@@ -83,15 +84,20 @@ function Line({ todo, userId, lookup, parent }: { todo: Todo; userId: string; lo
   return (
     <li data-testid="subtask" data-id={todo.id} data-seed={JSON.stringify(seedOf(todo, [], userId, parent))}>
       <div className="flex items-start">
-      <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
-        <Checkbox
-          size={24}
-          aria-label={done ? t("reopen", { title: todo.title }) : t("mark", { title: todo.title })}
-          checked={struck}
-          disabled={crossing.has(todo.id)}
-          onChange={() => toggle(todo)}
-        />
-      </label>
+      {hasStatus(todo.kind) ? (
+        <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+          <Checkbox
+            size={24}
+            aria-label={done ? t("reopen", { title: todo.title }) : t("mark", { title: todo.title })}
+            checked={struck}
+            disabled={crossing.has(todo.id)}
+            onChange={() => toggle(todo)}
+          />
+        </label>
+      ) : (
+        // A note has nothing to tick.
+        <span aria-hidden data-testid="note-mark" className="flex size-11 shrink-0 items-center justify-center text-xl leading-none">•</span>
+      )}
       <Link href={`/t/${todo.id}`} scroll={false} className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-1 py-1 motion-safe:transition-colors hover:bg-foreground/[0.06]">
         <span dir="auto" className={`min-w-0 flex-1 basis-24 font-hand text-lg leading-6 break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></span>
         {todo.status === "in_progress" && (
@@ -108,9 +114,11 @@ function Line({ todo, userId, lookup, parent }: { todo: Todo; userId: string; lo
         )}
         <Assignees people={todo.assignees} userId={userId} />
       </Link>
-      <button type="button" className={`${smallIconButton} mt-1`} aria-label={t("assignTitle", { title: todo.title })} aria-expanded={assigning} data-tooltip={t("assign")} onClick={() => setAssigning(!assigning)}>
-        <Icon e="🎯" className={todo.assignees.length ? "" : "opacity-50 grayscale"} />
-      </button>
+      {canAssign(todo.kind) && (
+        <button type="button" className={`${smallIconButton} mt-1`} aria-label={t("assignTitle", { title: todo.title })} aria-expanded={assigning} data-tooltip={t("assign")} onClick={() => setAssigning(!assigning)}>
+          <Icon e="🎯" className={todo.assignees.length ? "" : "opacity-50 grayscale"} />
+        </button>
+      )}
       {todo.manages && (
         <button type="button" className={`${smallIconButton} mt-1`} aria-label={t("deleteTitle", { title: todo.title })} aria-expanded={deleting} data-tooltip={t("delete")} onClick={() => setDeleting(!deleting)}>
           <Icon e="🗑️" />

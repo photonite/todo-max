@@ -15,7 +15,7 @@ function localToday() {
 }
 
 /** Only the browser knows the viewer's day, so the server renders the plain date. */
-export function DueDate({ date, status, compact = false }: { date: string; status: Status; /** Only the date is shown; the words are still read out. */ compact?: boolean }) {
+export function DueDate({ date, status, compact = false }: { date: string; status: Status | null; /** Only the date is shown; the words are still read out. */ compact?: boolean }) {
   const t = useTranslations("due");
   const tag = intlTag(useLocale());
   const words = compact ? "sr-only" : undefined;

@@ -9,6 +9,7 @@ import { isLocale, LOCALE_COOKIE } from "@/i18n/locales";
 import { createClient } from "@/lib/supabase/server";
 import { sendInviteEmail, type InviteEmailOutcome } from "@/lib/sharing/invite-email";
 import { hashToken, newToken } from "@/lib/sharing/token";
+import { hasDue, isKind, type Kind } from "@/lib/todos/kinds";
 import { validateTodo } from "@/lib/todos/validation";
 import { isColor, isFrame, isPaper, isSize } from "@/lib/todos/notes";
 import { isSort } from "@/lib/todos/order";
@@ -65,7 +66,10 @@ export async function createTodo(_: FormState, form: FormData): Promise<FormStat
 
   const frame = String(form.get("frame") ?? "");
   const board = String(form.get("board") ?? "");
-  const { data, error } = await supabase.from("todos").insert({ ...result.value, owner_id: user.id }).select("id").single();
+  const asked = form.get("kind");
+  const kind: Kind = isKind(asked) ? asked : "todo";
+  // A kind without a due date has none, whatever the form said.
+  const { data, error } = await supabase.from("todos").insert({ ...result.value, ...(hasDue(kind) ? {} : { due_date: null }), kind, owner_id: user.id }).select("id").single();
   if (error) return { error: await msg("couldnTSaveTheTodoPleaseTry"), values };
   // The todo is saved either way: a frame or a board that didn't stick can be chosen again on it.
   if (isFrame(frame)) await supabase.from("todo_frames").insert({ user_id: user.id, todo_id: data.id, frame });
@@ -76,15 +80,25 @@ export async function createTodo(_: FormState, form: FormData): Promise<FormStat
 }
 
 /** Errors are returned rather than thrown, so the input can keep what was typed. */
-export async function addSubtask(parentId: string, title: string): Promise<{ error?: string }> {
+export async function addSubtask(parentId: string, title: string, kind: string = "todo"): Promise<{ error?: string }> {
   const { supabase } = await requireUser();
+  if (!isKind(kind)) return { error: await msg("couldnTAddTheSubtaskPleaseTry") };
   const result = validateTodo({ title, description: "", dueDate: "" }, await getTranslations("errors"));
   if (!result.ok) return { error: result.error };
 
-  const { error } = await supabase.rpc("add_subtask", { p_parent_id: parentId, p_title: result.value.title });
+  const { error } = await supabase.rpc("add_subtask", { p_parent_id: parentId, p_title: result.value.title, p_kind: kind });
   if (error) return { error: error.code === "23514" ? await msg("subtasksCanTGoAnyDeeperThan") : await msg("couldnTAddTheSubtaskPleaseTry") };
   revalidatePath("/", "layout");
   return {};
+}
+
+/** A todo becomes a note, losing its status, due date and assignees, or a note becomes an open todo. */
+export async function setKind(id: string, kind: string) {
+  const { supabase } = await requireUser();
+  if (!isKind(kind)) throw new Error("Couldn't change what this is.");
+  const { error } = await supabase.rpc("set_card_kind", { p_todo_id: id, p_kind: kind });
+  if (error) throw new Error("Couldn't change what this is.");
+  revalidatePath("/", "layout");
 }
 
 export async function setAssigned(id: string, userId: string, assigned: boolean) {

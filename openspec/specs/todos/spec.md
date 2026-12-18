@@ -207,7 +207,7 @@ The system SHALL show the same "not available" screen, with a way back to the li
 - **THEN** they see the same screen
 
 ### Requirement: Create from the list
-The system SHALL offer creating a todo through a control drawn as a pad of sticky notes in the list's header, which stays in view as the list scrolls. It opens a form for the title, description and due date. The pad's top sheet SHALL be the color the form starts with.
+The system SHALL offer creating a card through a control drawn as a pad of sticky notes in the list's header, which stays in view as the list scrolls. It SHALL offer a todo and a note. A todo opens a form for the title, description and due date, and a note a form for the title and description. The pad's top sheet SHALL be the color the form starts with.
 
 #### Scenario: Successful creation
 - **WHEN** a user opens the form and submits a valid todo
@@ -232,6 +232,10 @@ The system SHALL offer creating a todo through a control drawn as a pad of stick
 #### Scenario: Reduced motion
 - **WHEN** a user who prefers reduced motion presses the pad
 - **THEN** the form opens without the tear-off animation
+
+#### Scenario: Choosing a note
+- **WHEN** a user presses the pad and chooses a note
+- **THEN** the form has no due date, and the card created is a note
 
 ### Requirement: Overdue todos
 The system SHALL mark a due date as overdue when it is earlier than the viewer's current calendar day and the todo is not done. The marking MUST NOT rely on color alone.

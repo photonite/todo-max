@@ -1,7 +1,8 @@
 import type { Status, Todo } from "./view";
 
-export type StatusGroup = "todo" | "doing" | "done";
-export const STATUS_GROUPS = ["todo", "doing", "done"] as const;
+/** A note has no status, so it is a group of its own. */
+export type StatusGroup = "todo" | "doing" | "done" | "note";
+export const STATUS_GROUPS = ["todo", "doing", "done", "note"] as const;
 /** Stands for "assigned to nobody" among the selected assignees. */
 export const NOBODY = "nobody";
 
@@ -10,8 +11,8 @@ export type Facts = { id: string; status: StatusGroup; owner: string; assignees:
 export type Selection = { status: StatusGroup[]; owners: string[]; assignees: string[] };
 export const none: Selection = { status: [], owners: [], assignees: [] };
 
-export const statusGroup = (status: Status): StatusGroup =>
-  status === "done" ? "done" : status === "in_progress" ? "doing" : "todo";
+export const statusGroup = (status: Status | null): StatusGroup =>
+  status === null ? "note" : status === "done" ? "done" : status === "in_progress" ? "doing" : "todo";
 
 type Item = Pick<Todo, "id" | "parentId" | "status"> & { owner: { id: string }; assignees: { id: string }[] };
 

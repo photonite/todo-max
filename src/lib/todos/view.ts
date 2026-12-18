@@ -1,5 +1,6 @@
 import type { Color, Frame, Paper, Size } from "./notes";
 import type { Translate } from "@/i18n/translate";
+import { hasStatus, type Kind } from "./kinds";
 
 export type Person = { id: string; name: string; avatar: string | null };
 export type Profiles = Map<string, { name: string; avatar: string | null }>;
@@ -13,13 +14,15 @@ export type Status = "open" | "accepted" | "in_progress" | "done";
 export type TodoRow = {
   id: string;
   owner_id: string;
+  kind: Kind;
   title: string;
   color: Color;
   paper: Paper;
   description: string | null;
   description_version: number;
   due_date: string | null;
-  status: Status;
+  /** Null for a note. */
+  status: Status | null;
   created_at: string;
   todo_pins: { user_id: string }[];
   /** RLS returns the caller's own only. */
@@ -47,13 +50,15 @@ export type OverviewRow = {
 
 export type Todo = {
   id: string;
+  kind: Kind;
   title: string;
   color: Color;
   paper: Paper;
   description: string | null;
   descriptionVersion: number;
   due_date: string | null;
-  status: Status;
+  /** Null for a note. */
+  status: Status | null;
   created_at: string;
   pinned: boolean;
   /** The viewer's own frame around the note. */
@@ -85,7 +90,8 @@ export function toTodos(rows: TodoRow[], overview: OverviewRow[], userId: string
   const counts = new Map<string, { done: number; total: number }>();
   for (const row of rows) {
     const parent = byId.get(row.id)?.parent_id;
-    if (!parent) continue;
+    // Only todos are counted: a note under a card is not done or not done.
+    if (!parent || !hasStatus(row.kind)) continue;
     const count = counts.get(parent) ?? { done: 0, total: 0 };
     counts.set(parent, { done: count.done + Number(row.status === "done"), total: count.total + 1 });
   }
@@ -133,6 +139,7 @@ export function toTodo(row: TodoRow, userId: string, profiles: Profiles, overvie
     paper: row.paper,
     description: row.description,
     descriptionVersion: row.description_version,
+    kind: row.kind,
     due_date: row.due_date,
     status: row.status,
     created_at: row.created_at,

@@ -9,7 +9,8 @@ export type ActivityKind =
   | "comment_edited" | "comment_deleted"
   | "subtask_added" | "subtask_done" | "subtask_reopened" | "subtask_deleted"
   | "assigned" | "unassigned"
-  | "attached" | "detached";
+  | "attached" | "detached"
+  | "kind_changed";
 
 export type ActivityRow = {
   id: number;
@@ -59,6 +60,7 @@ export function sentence(row: ActivityRow, viewerId: string, t: Translate, tag =
       if (!row.subject_name || row.subject_id === row.actor_id) return say("commentDeleted", { who });
       return row.subject_id === viewerId ? say("commentDeletedYours", { who }) : say("commentDeletedOf", { who, name: own(row.subject_name) });
     }
+    case "kind_changed": return say(row.next === "note" ? "madeNote" : "madeTodo", { who });
     case "attached": return title ? say("attachedNamed", { who, title }) : say("attached", { who });
     case "assigned":
       return row.subject_id === row.actor_id ? say("tookThis", { who }) : say("gaveThis", { who, target });

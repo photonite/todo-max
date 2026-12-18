@@ -145,4 +145,5 @@ npm run lint
 npm test          # unit tests
 npm run test:db   # database tests, needs Supabase running
 npm run build
+PLAYWRIGHT_STORAGE_STATE=path/to/state.json npm run test:e2e # browser tests, needs an authenticated Playwright session
 ```

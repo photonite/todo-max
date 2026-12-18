@@ -439,7 +439,7 @@ describe("comments", () => {
 describe("addSubtask", () => {
   test("adds it under the parent, with the title trimmed", async () => {
     expect(await addSubtask("t1", "  book flights ")).toEqual({});
-    expect(rpc).toHaveBeenCalledWith("add_subtask", { p_parent_id: "t1", p_title: "book flights" });
+    expect(rpc).toHaveBeenCalledWith("add_subtask", { p_parent_id: "t1", p_title: "book flights", p_kind: "todo" });
   });
 
   test.each(["", "   ", "x".repeat(201)])("rejects %j without calling the database", async (title) => {

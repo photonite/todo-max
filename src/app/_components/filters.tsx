@@ -63,6 +63,7 @@ const statuses: Record<StatusGroup, { icon: IconName }> = {
   todo: { icon: "🗒️" },
   doing: { icon: "✍️" },
   done: { icon: "✅" },
+  note: { icon: "📝" },
 };
 
 const flip = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);

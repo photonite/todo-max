@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { dayTag } from "@/lib/todos/activity";
 import { intlTag } from "@/i18n/translate";
 import { directionOf } from "@/i18n/locales";
+import type { Kind } from "@/lib/todos/kinds";
 import { addComment, addSubtask, deleteComment, editComment, markCommentsRead } from "../actions";
 import { EmojiPicker } from "./emoji-picker";
 import { AttachBox } from "./attachments";
@@ -60,6 +61,7 @@ const eventIcons: Record<ActivityRow["kind"], IconName> = {
   subtask_added: "➕", subtask_done: "✅", subtask_reopened: "🔄", subtask_deleted: "🗑️",
   assigned: "🎯", unassigned: "🎯",
   attached: "📎", detached: "📎",
+  kind_changed: "📝",
 };
 
 function Event({ row, userId }: { row: ActivityRow; userId: string }) {
@@ -198,7 +200,9 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
 function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolean; onPosted: () => void }) {
   const t = useTranslations("timeline");
   const [text, setText] = useState("");
-  const [subtask, setSubtask] = useState(false);
+  // What the composer writes: a comment, or a card inside this one, a todo or a note.
+  const [adding, setAdding] = useState<Kind | null>(null);
+  const subtask = adding !== null;
   const [attaching, setAttaching] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
@@ -210,12 +214,12 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
     setError(undefined);
     startTransition(async () => {
       try {
-        const result = await (subtask ? addSubtask : addComment)(todoId, text);
+        const result = await (adding ? addSubtask(todoId, text, adding) : addComment(todoId, text));
         if (result.error) return setError(result.error);
         setText("");
         if (!subtask) onPosted();
       } catch {
-        setError(subtask ? t("subtaskFail") : t("commentFail"));
+        setError(adding === "note" ? t("subnoteFail") : adding ? t("subtaskFail") : t("commentFail"));
       }
     });
   }
@@ -227,10 +231,13 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
 
   const toggles = (
     <>
-        <button type="button" className={`${iconButton} ${subtask ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subtask")} aria-pressed={subtask} data-tooltip={subtask ? t("writeInstead") : t("addSubtaskTip")} onClick={() => { setSubtask(!subtask); setAttaching(false); setError(undefined); input.current?.focus(); }}>
+        <button type="button" className={`${iconButton} ${adding === "todo" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subtask")} aria-pressed={adding === "todo"} data-tooltip={adding === "todo" ? t("writeInstead") : t("addSubtaskTip")} onClick={() => { setAdding(adding === "todo" ? null : "todo"); setAttaching(false); setError(undefined); input.current?.focus(); }}>
           <Icon e="☑️" />
         </button>
-        <button type="button" className={`${iconButton} -ms-4 ${attaching ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("attach")} aria-expanded={attaching} data-tooltip={t("attachTip")} onClick={() => { setAttaching(!attaching); setSubtask(false); setError(undefined); }}>
+        <button type="button" className={`${iconButton} -ms-4 ${adding === "note" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subnote")} aria-pressed={adding === "note"} data-tooltip={adding === "note" ? t("writeInstead") : t("addSubnoteTip")} data-testid="add-subnote" onClick={() => { setAdding(adding === "note" ? null : "note"); setAttaching(false); setError(undefined); input.current?.focus(); }}>
+          <Icon e="📝" className="text-[15px]" />
+        </button>
+        <button type="button" className={`${iconButton} -ms-4 ${attaching ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("attach")} aria-expanded={attaching} data-tooltip={t("attachTip")} onClick={() => { setAttaching(!attaching); setAdding(null); setError(undefined); }}>
           <Icon e="📎" className="text-[15px]" />
         </button>
     </>
@@ -254,8 +261,8 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
           rows={1}
           data-composer
           dir="auto"
-          aria-label={subtask ? t("newSubtask") : t("writeComment")}
-          placeholder={subtask ? t("namePlaceholder") : t("writePlaceholder")}
+          aria-label={adding === "note" ? t("newSubnote") : subtask ? t("newSubtask") : t("writeComment")}
+          placeholder={adding === "note" ? t("nameNotePlaceholder") : subtask ? t("namePlaceholder") : t("writePlaceholder")}
           className={field}
           value={text}
           readOnly={pending}
@@ -269,7 +276,7 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
           }}
         />
         <EmojiPicker input={input} onChange={change} />
-        <button type="button" className={`${iconButton} -ms-4`} aria-label={subtask ? t("addSubtask") : t("send")} data-tooltip={subtask ? t("addSubtask") : t("send")} disabled={pending || isBlank(text)} onClick={send}>
+        <button type="button" className={`${iconButton} -ms-4`} aria-label={adding === "note" ? t("addSubnote") : subtask ? t("addSubtask") : t("send")} data-tooltip={adding === "note" ? t("addSubnote") : subtask ? t("addSubtask") : t("send")} disabled={pending || isBlank(text)} onClick={send}>
           {sendIcon}
         </button>
       </div>

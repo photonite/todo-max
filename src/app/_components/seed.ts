@@ -1,4 +1,5 @@
 import type { Frame } from "@/lib/todos/notes";
+import type { Kind } from "@/lib/todos/kinds";
 import type { Person, Status, Todo } from "@/lib/todos/view";
 
 /** What the board already knows of a todo: enough to draw its card while the rest loads. */
@@ -10,7 +11,8 @@ export type Seed = {
   title: string;
   description: string | null;
   due: string | null;
-  status: Status;
+  kind: Kind;
+  status: Status | null;
   color: string;
   paper: string | null;
   frame: Frame | null;
@@ -19,7 +21,7 @@ export type Seed = {
   owner: Person;
   people: Person[];
   assignees: string[];
-  subtasks: { title: string; status: Status; count: Todo["subtasks"]; due: string | null; assignees: Person[]; manages: boolean }[];
+  subtasks: { title: string; kind: Kind; status: Status | null; count: Todo["subtasks"]; due: string | null; assignees: Person[]; manages: boolean }[];
   attachments: { name: string; url: string }[];
 };
 
@@ -33,6 +35,7 @@ export function seedOf(todo: Todo, subtasks: Todo[], userId: string, parent: See
     title: todo.title,
     description: todo.description,
     due: todo.due_date,
+    kind: todo.kind,
     status: todo.status,
     color: todo.color,
     paper: todo.paper,
@@ -43,7 +46,7 @@ export function seedOf(todo: Todo, subtasks: Todo[], userId: string, parent: See
     owner: todo.owner,
     people: todo.people,
     assignees: todo.assignees.map((p) => p.id),
-    subtasks: subtasks.map((t) => ({ title: t.title, status: t.status, count: t.subtasks, due: t.due_date, assignees: t.assignees, manages: t.manages })),
+    subtasks: subtasks.map((t) => ({ title: t.title, kind: t.kind, status: t.status, count: t.subtasks, due: t.due_date, assignees: t.assignees, manages: t.manages })),
     attachments: todo.attachments.map((a) => ({ name: a.name, url: a.url })),
   };
 }

@@ -119,9 +119,11 @@ export function TodoSkeleton() {
             <svg aria-hidden viewBox="0 0 24 24" className="size-6 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
           </Link>
         )}
-        <span className={inert} aria-hidden>
-          {seen ? <Checkbox size={30} checked={done} disabled readOnly tabIndex={-1} /> : <span className={`${dim} size-[30px]`} />}
-        </span>
+        {seen?.kind !== "note" && (
+          <span className={inert} aria-hidden>
+            {seen ? <Checkbox size={30} checked={done} disabled readOnly tabIndex={-1} /> : <span className={`${dim} size-[30px]`} />}
+          </span>
+        )}
         {seen ? (
           <h2 dir="auto" data-testid="todo-skeleton-title" className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${done ? "line-through decoration-2" : ""}`}><Rich text={seen.title} /></h2>
         ) : (
@@ -179,7 +181,7 @@ export function TodoSkeleton() {
               return (
                 <li key={i} className="pointer-events-none opacity-60">
                   <div className="flex items-start">
-                    <span className="flex size-11 shrink-0 items-center justify-center"><Checkbox size={24} checked={ticked} disabled readOnly tabIndex={-1} /></span>
+                    <span className="flex size-11 shrink-0 items-center justify-center">{t.kind === "note" ? <span className="text-xl leading-none">•</span> : <Checkbox size={24} checked={ticked} disabled readOnly tabIndex={-1} />}</span>
                     <span className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-1 py-1">
                       <span dir="auto" className={`min-w-0 flex-1 basis-24 font-hand text-lg leading-6 break-words ${ticked ? "line-through decoration-2" : ""}`}><Rich text={t.title} /></span>
                       {t.status === "in_progress" && <span className="shrink-0 text-base"><Icon e="✍️" /></span>}
@@ -187,7 +189,7 @@ export function TodoSkeleton() {
                       {t.due && <span className="note-muted shrink-0 text-xs whitespace-nowrap"><DueDate date={t.due} status={t.status} compact /></span>}
                       <Assignees people={t.assignees} userId={seen.me} />
                     </span>
-                    <span className={`${smallIconButton} mt-1`}><Icon e="🎯" className={t.assignees.length ? "" : "opacity-50 grayscale"} /></span>
+                    {t.kind !== "note" && <span className={`${smallIconButton} mt-1`}><Icon e="🎯" className={t.assignees.length ? "" : "opacity-50 grayscale"} /></span>}
                     {t.manages && <span className={`${smallIconButton} mt-1`}><Icon e="🗑️" /></span>}
                   </div>
                 </li>

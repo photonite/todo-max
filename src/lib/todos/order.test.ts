@@ -28,6 +28,17 @@ test("done todos are split off, pinned first in each part", () => {
   expect(ids(done)).toEqual(["done-pin", "done-new"]);
 });
 
+test("a note has no status, so it is never split off as done", () => {
+  const { active, done } = splitDone([{ id: "note", status: null }, { id: "finished", status: "done" }]);
+  expect(ids(active)).toEqual(["note"]);
+  expect(ids(done)).toEqual(["finished"]);
+});
+
+test("sorted by due date, notes come after the dated cards in their usual order", () => {
+  const card = (id: string, day: number, due: string | null) => ({ ...todo(id, day), due_date: due });
+  expect(ids(orderTodos([card("note", 5, null), card("late", 1, "2026-12-30"), card("soon", 2, "2026-12-20")], "due"))).toEqual(["soon", "late", "note"]);
+});
+
 test.each([
   ["yesterday", "2026-12-15", "open", true],
   ["today", "2026-12-16", "open", false],

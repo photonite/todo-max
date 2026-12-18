@@ -4,7 +4,7 @@ import { translatorFor } from "@/i18n/translate";
 
 const names = new Map(["Alice", "Sam", "Mia", "Jo"].map((name) => [name.toLowerCase(), { name, avatar: null as string | null }]));
 const row = (over: Partial<TodoRow> = {}): TodoRow => ({
-  id: "1", owner_id: "alice", title: "t", color: "yellow", paper: "plain", description: null, description_version: 0, due_date: null,
+  id: "1", owner_id: "alice", kind: "todo", title: "t", color: "yellow", paper: "plain", description: null, description_version: 0, due_date: null,
   status: "open", created_at: "2026-01-01",
   todo_pins: [], todo_members: [], todo_invites: [], todo_links: [], todo_assignees: [], ...over,
 });
@@ -65,6 +65,17 @@ describe("toTodos", () => {
     names,
   );
   const get = (id: string) => todos.find((t) => t.id === id)!;
+
+  test("a note under a card is not counted", () => {
+    const mixed = toTodos(
+      [row({ id: "trip" }), row({ id: "flights", status: "done" }), row({ id: "ideas", kind: "note", status: null })],
+      [over("trip", null, ["alice"], true), over("flights", "trip"), over("ideas", "trip")],
+      "alice",
+      names,
+    );
+    expect(mixed.find((t) => t.id === "trip")!.subtasks).toEqual({ done: 1, total: 1 });
+    expect(mixed.find((t) => t.id === "ideas")!.kind).toBe("note");
+  });
 
   test("counts direct subtasks only", () => {
     expect(get("trip").subtasks).toEqual({ done: 1, total: 2 });

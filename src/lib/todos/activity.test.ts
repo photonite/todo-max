@@ -112,6 +112,15 @@ describe("sharingWarning", () => {
   });
 });
 
+describe("kind changes", () => {
+  test.each<[string, string, string]>([
+    ["note", "sam", "Lena made this a note"],
+    ["todo", "lena", "You made this a todo"],
+  ])("to %s seen by %s", (next, viewer, text) => {
+    expect(sentence(row("kind_changed", { next }), viewer)).toBe(text);
+  });
+});
+
 describe("attachments", () => {
   test.each<[ActivityKind, string | null, string, string]>([
     ["attached", "Budget", "sam", "Lena attached “Budget”"],

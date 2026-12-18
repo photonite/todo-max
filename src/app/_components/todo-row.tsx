@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { hasStatus } from "@/lib/todos/kinds";
 import { tilt } from "@/lib/todos/notes";
 import { sharingLabel, type Todo } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
@@ -118,15 +119,17 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
           )
         )}
         <div className="flex items-start">
-          <label data-testid="complete" className="mt-1 flex size-11 shrink-0 cursor-pointer items-center justify-center">
-            <Checkbox
-              aria-label={done ? t("reopen", { title: todo.title }) : t("markDone", { title: todo.title })}
-              checked={struck}
-              disabled={isCrossing}
-              onChange={() => toggle(todo, 600)}
-            />
-          </label>
-          <Link href={href} scroll={false} data-testid="note-link" className={`flex min-h-13 min-w-0 flex-1 flex-col justify-center gap-1 pb-2 pe-3 break-words ${todo.pinned && parentTitle ? "pt-4" : "pt-2"}`}>
+          {hasStatus(todo.kind) && (
+            <label data-testid="complete" className="mt-1 flex size-11 shrink-0 cursor-pointer items-center justify-center">
+              <Checkbox
+                aria-label={done ? t("reopen", { title: todo.title }) : t("markDone", { title: todo.title })}
+                checked={struck}
+                disabled={isCrossing}
+                onChange={() => toggle(todo, 600)}
+              />
+            </label>
+          )}
+          <Link href={href} scroll={false} data-testid="note-link" className={`flex min-h-13 min-w-0 flex-1 flex-col justify-center gap-1 pb-2 pe-3 break-words ${hasStatus(todo.kind) ? "" : "ps-4"} ${todo.pinned && parentTitle ? "pt-4" : "pt-2"}`}>
             {parentTitle && <span dir="auto" data-testid="note-parent" className="note-muted truncate text-xs">{t("inParent")} <Rich text={parentTitle} /></span>}
             <span dir="auto" data-testid="note-title" className={`min-w-0 font-hand ${large ? "text-2xl leading-8" : small ? "text-lg leading-6" : "text-xl leading-7"} break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></span>
             {todo.description && !small && <span dir="auto" data-testid="note-description" className={`note-muted ${large ? "line-clamp-6 text-sm" : "line-clamp-2 text-xs"}`}><Rich text={todo.description} /></span>}
@@ -157,9 +160,13 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
               const theirs = sub.assignees.length > 0 && !sub.assignees.some((p) => p.id === userId);
               return (
                 <li key={sub.id} className="flex items-center">
-                  <label className={`flex size-8 shrink-0 items-center justify-center ${theirs ? "opacity-40" : "cursor-pointer"}`} data-tooltip={theirs ? t("forWho", { names: sub.assignees.map((p) => p.name).join(", ") }) : undefined}>
-                    <Checkbox size={17} aria-label={sub.status === "done" ? t("reopen", { title: sub.title }) : t("markDone", { title: sub.title })} checked={ticked} disabled={theirs || crossing.has(sub.id)} onChange={() => toggle(sub)} />
-                  </label>
+                  {hasStatus(sub.kind) ? (
+                    <label className={`flex size-8 shrink-0 items-center justify-center ${theirs ? "opacity-40" : "cursor-pointer"}`} data-tooltip={theirs ? t("forWho", { names: sub.assignees.map((p) => p.name).join(", ") }) : undefined}>
+                      <Checkbox size={17} aria-label={sub.status === "done" ? t("reopen", { title: sub.title }) : t("markDone", { title: sub.title })} checked={ticked} disabled={theirs || crossing.has(sub.id)} onChange={() => toggle(sub)} />
+                    </label>
+                  ) : (
+                    <span aria-hidden className="flex size-8 shrink-0 items-center justify-center leading-none">•</span>
+                  )}
                   <Link dir="auto" href={href} scroll={false} tabIndex={-1} className={`min-w-0 flex-1 truncate py-1 font-hand text-sm ${ticked ? "line-through opacity-60" : ""}`}><Rich text={sub.title} /></Link>
                 </li>
               );
@@ -182,7 +189,7 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
                 {others.length > 3 && <span className="ps-2.5 text-xs">+{others.length - 3}</span>}
               </span>
             )}
-            {statusIcon && <Mark icon={statusIcon} label={status(todo.status)} />}
+            {statusIcon && todo.status && <Mark icon={statusIcon} label={status(todo.status)} />}
             {label && labelIcon && <Mark icon={labelIcon} label={label} />}
             {todo.due_date && (
               <span data-testid="note-due" className="note-muted ms-auto shrink-0 ps-1 text-xs leading-none whitespace-nowrap">

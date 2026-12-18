@@ -5,6 +5,23 @@ const item = (id: string, parentId: string | null, assignees: string[] = []) => 
   id, parentId, status: "open" as const, owner: { id: "lena" }, assignees: assignees.map((a) => ({ id: a })),
 });
 
+describe("notes", () => {
+  const pick = (over: Partial<Selection>) => ({ ...none, ...over });
+  const note: Facts = { id: "n", status: "note", owner: "sam", assignees: [] };
+  test("a card without a status is a note", () => {
+    expect(statusGroup(null)).toBe("note");
+  });
+  test("a note is shown with no filters, and hidden by a status that is not notes", () => {
+    expect(matches(note, none)).toBe(true);
+    expect(matches(note, pick({ status: ["todo"] }))).toBe(false);
+    expect(matches(note, pick({ status: ["todo", "note"] }))).toBe(true);
+  });
+  test("notes alone", () => {
+    expect(matches(note, pick({ status: ["note"] }))).toBe(true);
+    expect(matches({ ...note, status: "todo" }, pick({ status: ["note"] }))).toBe(false);
+  });
+});
+
 describe("facts", () => {
   test.each([["open", "todo"], ["accepted", "todo"], ["in_progress", "doing"], ["done", "done"]] as const)("%s is %s", (status, group) => {
     expect(statusGroup(status)).toBe(group);

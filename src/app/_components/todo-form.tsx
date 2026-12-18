@@ -3,11 +3,13 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { FormState } from "../actions";
-import { primary, quiet, secondary } from "./buttons";
+import { iconButton, primary, quiet, secondary } from "./buttons";
 import { DateField } from "./date-field";
 import { EmojiPicker } from "./emoji-picker";
 import { FrameMark, FramePicker } from "./frame";
+import { Icon } from "./icon";
 import { useUnsaved } from "./unsaved";
+import { hasDue, type Kind } from "@/lib/todos/kinds";
 import { COLORS, PAPERS, randomColor, type Color, type Frame, type Paper } from "@/lib/todos/notes";
 
 type Values = { title: string; description: string; dueDate: string; color?: Color; paper?: Paper };
@@ -20,6 +22,8 @@ export function TodoForm({
   version = 0,
   descriptionOnly = false,
   pickers = true,
+  kind: fixedKind,
+  chooseKind = false,
   submitLabel,
   onSaved,
   onCancel,
@@ -30,6 +34,10 @@ export function TodoForm({
   descriptionOnly?: boolean;
   /** Color and paper choices. An existing todo has them on its own screen instead. */
   pickers?: boolean;
+  /** The kind of the card being edited, which decides what the form asks for. */
+  kind?: Kind;
+  /** A new card is a todo or a note, chosen on the form. */
+  chooseKind?: boolean;
   submitLabel: string;
   onSaved?: () => void;
   onCancel?: () => void;
@@ -44,6 +52,7 @@ export function TodoForm({
   const [styling, setStyling] = useState(false);
   const [paper, setPaper] = useState<Paper>(initial.paper ?? "plain");
   const [frame, setFrame] = useState<Frame | null>(null);
+  const [chosen, setChosen] = useState<Kind>(fixedKind ?? "todo");
   const values = state.values ?? opened;
   const base = state.conflict ?? { version: opened.version, description: opened.description };
 
@@ -73,6 +82,27 @@ export function TodoForm({
       className={pickers && !descriptionOnly ? "note taped flex flex-col gap-3 px-5 pt-7 pb-4" : "flex flex-col gap-3"}
     >
       {pickers && !descriptionOnly && <FrameMark frame={frame} />}
+      {chooseKind && !descriptionOnly && (
+        <>
+          <input type="hidden" name="kind" value={chosen} />
+          <div role="group" aria-label={t("kind")} data-testid="kind-choice" className="flex gap-0.5 pe-10">
+            {(["todo", "note"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-label={t(k === "todo" ? "kindTodo" : "kindNote")}
+                aria-pressed={chosen === k}
+                data-tooltip={t(k === "todo" ? "kindTodo" : "kindNote")}
+                data-testid={`kind-${k}`}
+                onClick={() => setChosen(k)}
+                className={`${iconButton} aria-pressed:before:bg-foreground/12 aria-pressed:ring-2 aria-pressed:ring-current/40`}
+              >
+                <Icon e={k === "todo" ? "☑️" : "📝"} className={k === "note" ? "text-[15px]" : ""} />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <input type="hidden" name="baseVersion" value={base.version} />
       <input type="hidden" name="baseDescription" value={base.description} />
       {descriptionOnly ? (
@@ -91,9 +121,11 @@ export function TodoForm({
               <textarea ref={description} name="description" dir="auto" aria-label={t("description")} placeholder={t("descriptionPlaceholder")} rows={3} defaultValue={values.description} className={`${inline} min-w-0 text-xl leading-8`} />
               <EmojiPicker input={description} />
             </div>
-            <div className={pickers ? "ps-3" : ""}>
-              <DateField name="dueDate" initial={values.dueDate} />
-            </div>
+            {hasDue(chosen) && (
+              <div className={pickers ? "ps-3" : ""}>
+                <DateField name="dueDate" initial={values.dueDate} />
+              </div>
+            )}
           </div>
           {pickers && (
             <div className="flex flex-col border-t border-current/15 pt-1">

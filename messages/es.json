@@ -44,6 +44,7 @@
     "todo": "Por hacer",
     "doing": "En curso",
     "done": "Hechas",
+    "note": "Notas",
     "clear": "Quitar",
     "clearAll": "Quitar filtros",
     "status": "Filtrar por estado",
@@ -250,7 +251,11 @@
     "deleteTodo": "Eliminar tarea",
     "leaveTodo": "Salir de la tarea",
     "reopen": "Reabrir {title}",
-    "mark": "Marcar {title} como hecha"
+    "mark": "Marcar {title} como hecha",
+    "makeNote": "Convertir en nota",
+    "makeTodo": "Convertir en tarea",
+    "kindWarn": "Pasa a ser una nota: se pierden su estado, su fecha límite y para quién es.",
+    "yesNote": "Sí, convertir en nota"
   },
   "completion": {
     "finishLast": "{count, plural, one {Termina primero su última subtarea.} other {Termina primero sus # subtareas.}}",
@@ -338,7 +343,9 @@
     "droppedThis": "{self, select, yes {La soltaste} other {{who} la soltó}}",
     "tookOff": "{self, select, yes {Se la quitaste a {target}} other {{who} se la quitó a {target}}}",
     "warning": "Las personas a las que invites verán quién está en esto, lo que se ha dicho hasta ahora y todo lo que hay debajo, incluidas las subtareas que se añadan más adelante.",
-    "warningEarlier": " Eso incluye ediciones anteriores y texto eliminado."
+    "warningEarlier": " Eso incluye ediciones anteriores y texto eliminado.",
+    "madeNote": "{who} convirtió esto en una nota",
+    "madeTodo": "{who} convirtió esto en una tarea"
   },
   "timeline": {
     "editYours": "Editar tu comentario",
@@ -370,7 +377,13 @@
     "commentsOnly": "Solo comentarios",
     "showOlder": "Mostrar {count} anteriores",
     "showLess": "Mostrar menos",
-    "none": "Aún no hay actividad"
+    "none": "Aún no hay actividad",
+    "subnote": "Nota",
+    "addSubnoteTip": "Añadir una nota",
+    "newSubnote": "Nota nueva",
+    "nameNotePlaceholder": "Pon nombre a la nota…",
+    "addSubnote": "Añadir nota",
+    "subnoteFail": "No se pudo añadir la nota. Inténtalo de nuevo."
   },
   "notifications": {
     "accepted": "{actor} se unió a “{title}”",
@@ -442,7 +455,10 @@
     "titlePlaceholder": "¿Qué hay que hacer?",
     "styleToggle": "Colores, papel y marco",
     "currentDescription": "Descripción actual",
-    "empty": "(vacío)"
+    "empty": "(vacío)",
+    "kind": "Qué escribir",
+    "kindTodo": "Tarea",
+    "kindNote": "Nota"
   },
   "emoji": {
     "add": "Añadir un emoji",

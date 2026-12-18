@@ -44,6 +44,7 @@
     "todo": "To do",
     "doing": "Doing",
     "done": "Done",
+    "note": "Notes",
     "clear": "Clear",
     "clearAll": "Clear filters",
     "status": "Filter by status",
@@ -250,7 +251,11 @@
     "deleteTodo": "Delete todo",
     "leaveTodo": "Leave todo",
     "reopen": "Reopen {title}",
-    "mark": "Mark {title} as done"
+    "mark": "Mark {title} as done",
+    "makeNote": "Make it a note",
+    "makeTodo": "Make it a todo",
+    "kindWarn": "It becomes a note: its status, due date and who it is for are dropped.",
+    "yesNote": "Yes, make it a note"
   },
   "completion": {
     "finishLast": "{count, plural, one {Finish its last subtask first.} other {Finish its # subtasks first.}}",
@@ -338,7 +343,9 @@
     "droppedThis": "{who} dropped this",
     "tookOff": "{who} took this off {target}",
     "warning": "People you invite will see who is on this, what has been said so far, and everything under it, including subtasks added later.",
-    "warningEarlier": " That includes past edits and deleted text."
+    "warningEarlier": " That includes past edits and deleted text.",
+    "madeNote": "{who} made this a note",
+    "madeTodo": "{who} made this a todo"
   },
   "timeline": {
     "editYours": "Edit your comment",
@@ -370,7 +377,13 @@
     "commentsOnly": "Comments only",
     "showOlder": "Show {count} older",
     "showLess": "Show less",
-    "none": "No activity yet"
+    "none": "No activity yet",
+    "subnote": "Note",
+    "addSubnoteTip": "Add a note",
+    "newSubnote": "New note",
+    "nameNotePlaceholder": "Name the note…",
+    "addSubnote": "Add note",
+    "subnoteFail": "Couldn’t add the note. Please try again."
   },
   "notifications": {
     "accepted": "{actor} joined “{title}”",
@@ -442,7 +455,10 @@
     "titlePlaceholder": "What needs doing?",
     "styleToggle": "Colors, paper and frame",
     "currentDescription": "Current description",
-    "empty": "(empty)"
+    "empty": "(empty)",
+    "kind": "What to write",
+    "kindTodo": "Todo",
+    "kindNote": "Note"
   },
   "emoji": {
     "add": "Add an emoji",

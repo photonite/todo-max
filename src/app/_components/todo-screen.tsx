@@ -10,7 +10,8 @@ import { PeopleList } from "./assign";
 import { Attachments } from "./attachments";
 import { Subtasks } from "./subtasks";
 import { hasUnsaved } from "./unsaved";
-import { deleteTodo, leaveTodo, moveTodoToBoard, setFrame, setLook, setSize, setPinned, setStatus, updateTodo } from "../actions";
+import { deleteTodo, leaveTodo, moveTodoToBoard, setFrame, setKind, setLook, setSize, setPinned, setStatus, updateTodo } from "../actions";
+import { hasStatus } from "@/lib/todos/kinds";
 import { SIZES, COLORS, PAPERS } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
 import { useLocale, useTranslations } from "next-intl";
@@ -100,7 +101,7 @@ function OpenTodo({
   const look = useTranslations("look");
   const statusT = useTranslations("status");
   const activityT = useTranslations("activity");
-  const [mode, setMode] = useState<"view" | "edit" | "delete" | "leave">("view");
+  const [mode, setMode] = useState<"view" | "edit" | "delete" | "leave" | "kind">("view");
   const [people, setPeople] = useSheet();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
@@ -207,7 +208,7 @@ function OpenTodo({
             <svg aria-hidden viewBox="0 0 24 24" className="size-6 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
           </Link>
         )}
-        {mode !== "edit" && (
+        {mode !== "edit" && hasStatus(todo.kind) && (
           <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
             <Checkbox
               size={30}
@@ -254,6 +255,7 @@ function OpenTodo({
           <TodoForm
             action={updateTodo.bind(null, todo.id)}
             initial={{ title: todo.title, description: todo.description ?? "", dueDate: todo.due_date ?? "", color: todo.color, paper: todo.paper }}
+            kind={todo.kind}
             version={todo.descriptionVersion}
             pickers={false}
             submitLabel={t("save")}
@@ -324,7 +326,7 @@ function OpenTodo({
 
           <Timeline todoId={todo.id} activity={activity} comments={comments} userId={user.id} owner={manages} avatars={avatars}>
             {/* The activity says how the todo got here; this is for screen readers. */}
-            <p data-testid="status" className="sr-only">{statusT(todo.status)}</p>
+            {todo.status && <p data-testid="status" className="sr-only">{statusT(todo.status)}</p>}
           </Timeline>
           </div>
 
@@ -347,7 +349,12 @@ function OpenTodo({
                     </div>
                   </>
                 )}
-                <button type="button" popoverTarget={`style-${todo.id}`} className={`${iconButton} ${movable ? "" : "ms-auto"}`} aria-label={look("style")} data-tooltip={look("style")}>
+                {manages && (
+                  <button type="button" className={`${iconButton} ${movable ? "" : "ms-auto"}`} disabled={pending} aria-label={hasStatus(todo.kind) ? t("makeNote") : t("makeTodo")} data-tooltip={hasStatus(todo.kind) ? t("makeNote") : t("makeTodo")} data-testid="kind-button" onClick={() => (hasStatus(todo.kind) ? setMode("kind") : run(() => setKind(todo.id, "todo")))}>
+                    <Icon e={hasStatus(todo.kind) ? "📝" : "☑️"} />
+                  </button>
+                )}
+                <button type="button" popoverTarget={`style-${todo.id}`} className={`${iconButton} ${movable || manages ? "" : "ms-auto"}`} aria-label={look("style")} data-tooltip={look("style")}>
                   <Icon e="🎨" />
                 </button>
                 <div id={`style-${todo.id}`} popover="auto" data-testid="style" className="style-menu note paper min-w-[19rem] p-2">
@@ -384,10 +391,10 @@ function OpenTodo({
               </>
             )}
             <div className={mode === "view" ? "" : "ms-auto"}>
-            {mode === "delete" || mode === "leave" ? (
+            {mode === "delete" || mode === "leave" || mode === "kind" ? (
               <div className="flex flex-wrap items-center justify-end gap-3">
-                <span className="text-sm">{mode === "leave" ? t("leaveAsk") : below ? t("deleteSubs", { count: below }) : t("deletePerm")}</span>
-                <button type="button" className={iconButton} disabled={pending} aria-label={c("confirm")} data-tooltip={mode === "delete" ? t("yesDelete") : t("yesLeave")} onClick={() => run(() => (mode === "delete" ? deleteTodo : leaveTodo)(todo.id))}>
+                <span className="text-sm">{mode === "kind" ? t("kindWarn") : mode === "leave" ? t("leaveAsk") : below ? t("deleteSubs", { count: below }) : t("deletePerm")}</span>
+                <button type="button" className={iconButton} disabled={pending} aria-label={c("confirm")} data-tooltip={mode === "kind" ? t("yesNote") : mode === "delete" ? t("yesDelete") : t("yesLeave")} onClick={() => run(() => (mode === "kind" ? setKind(todo.id, "note") : (mode === "delete" ? deleteTodo : leaveTodo)(todo.id)))}>
                   <Icon e="✅" />
                 </button>
                 <button type="button" className={iconButton} disabled={pending} aria-label={c("cancel")} data-tooltip={c("cancel")} onClick={close}>

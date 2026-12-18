@@ -44,11 +44,11 @@ export function formatDueDate(value: string, tag = "en-US"): string {
 }
 
 /** Splits an ordered list into what is left to do and what is done, keeping the order in each. */
-export function splitDone<T extends { status: string }>(todos: T[]) {
+export function splitDone<T extends { status: string | null }>(todos: T[]) {
   return { active: todos.filter((t) => t.status !== "done"), done: todos.filter((t) => t.status === "done") };
 }
 
 /** Both dates are calendar days as YYYY-MM-DD, `today` in the viewer's timezone. */
-export function isOverdue(dueDate: string, today: string, status: string): boolean {
+export function isOverdue(dueDate: string, today: string, status: string | null): boolean {
   return status !== "done" && dueDate < today;
 }

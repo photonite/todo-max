@@ -13,6 +13,7 @@ import {
 } from "../actions";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import type { Todo } from "@/lib/todos/view";
+import { canAssign } from "@/lib/todos/kinds";
 import { PeopleList } from "./assign";
 import { Checkbox } from "./checkbox";
 import { EmailCombobox } from "./email-combobox";
@@ -170,10 +171,12 @@ export function PeoplePanel({
           <Checkbox size={18} name="notify" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
           {t("emailThem")}
         </label>
-        <label className="-mt-2 flex min-h-10 items-center gap-2 self-start">
-          <Checkbox size={18} name="assign" checked={assign} onChange={(e) => setAssign(e.target.checked)} />
-          <span><Icon e="🎯" /> {t("forThem")}</span>
-        </label>
+        {canAssign(todo.kind) && (
+          <label className="-mt-2 flex min-h-10 items-center gap-2 self-start">
+            <Checkbox size={18} name="assign" checked={assign} onChange={(e) => setAssign(e.target.checked)} />
+            <span><Icon e="🎯" /> {t("forThem")}</span>
+          </label>
+        )}
         {state.error && <p role="alert" className="text-danger">{state.error}</p>}
       </form>
 
