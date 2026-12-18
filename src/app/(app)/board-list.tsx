@@ -107,9 +107,9 @@ export async function BoardList({ board }: { board: string | null }) {
     <>
       <LiveRefresh />
       <LocaleSync saved={settings.data?.locale ?? null} />
-      {/* Opening another board crossfades the old one into the new one, surface and notes. The surface comes before the header so the
-          header's own layer during the transition is painted over it. */}
-      <ViewTransition key={`${board ?? "default"}-surface`} default="none" enter="board-swap" exit="board-swap">
+      {/* Opening another board crossfades the old one into the new one, surface and notes. The surface is one layer that changes in place (a layer
+          that only the new page has would be stacked over the header and footer). */}
+      <ViewTransition name="board-surface" default="none" update="board-swap" share="board-swap">
         <div aria-hidden data-testid="surface" data-surface={current!.surface} data-tint={current!.tint} className="surface-layer" />
       </ViewTransition>
       <BoardBar>

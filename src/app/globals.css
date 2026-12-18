@@ -2285,14 +2285,21 @@ html[lang="ar"] .font-hand:not(h1) {
 ::view-transition-new(root) {
   animation: none;
 }
-/* The header gets a layer of its own while a transition runs, so it stays above the surface instead of going under it. */
-:root:active-view-transition [data-board-bar] {
+/* The header and the footer have layers of their own, above the surface's, so they stay in view while the surface and the notes
+   crossfade instead of going under the surface. They are swapped at once, not faded. (Named all the time: a name given only
+   while a transition runs comes too late for the picture of the old page.) */
+[data-board-bar] {
   view-transition-name: board-bar;
 }
-::view-transition-old(board-bar) {
+.site-footer {
+  view-transition-name: board-footer;
+}
+::view-transition-old(board-bar),
+::view-transition-old(board-footer) {
   display: none;
 }
-::view-transition-new(board-bar) {
+::view-transition-new(board-bar),
+::view-transition-new(board-footer) {
   animation: none;
 }
 @media (prefers-reduced-motion: no-preference) {
