@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { Children, useEffect, useRef, useState, useTransition, type ReactElement } from "react";
+import { IntlMessageFormat } from "intl-messageformat";
 import { useLocale, useTranslations } from "next-intl";
 import { dayTag } from "@/lib/todos/activity";
 import { intlTag } from "@/i18n/translate";
@@ -10,7 +11,7 @@ import { addComment, addSubtask, deleteComment, editComment, markCommentsRead } 
 import { EmojiPicker } from "./emoji-picker";
 import { AttachBox } from "./attachments";
 import { useUnsaved } from "./unsaved";
-import { changedText, sentence, type ActivityRow } from "@/lib/todos/activity";
+import { activityMessage, activityName, changedText, type ActivityInvitee, type ActivityRow } from "@/lib/todos/activity";
 import { isBlank, timeline, tokenize, type CommentRow, type TimelineItem } from "@/lib/todos/timeline";
 import type { Profiles } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
@@ -39,7 +40,7 @@ function Body({ text }: { text: string }) {
         t.type === "text" ? (
           <Rich key={i} text={t.text} />
         ) : t.type === "link" ? (
-          <a key={i} href={t.href} target="_blank" rel="noopener noreferrer" className="underline">{t.text}</a>
+          <a key={i} href={t.href} target="_blank" rel="noopener noreferrer" className="underline"><Rich text={t.text} /></a>
         ) : (
           <a key={i} href={t.href} target="_blank" rel="noopener noreferrer" data-testid="file-chip" className="inline-flex items-center gap-1 rounded-md border border-foreground/25 px-1.5 align-baseline text-sm hover:bg-foreground/10">
             <Icon e={({ "Google Doc": "📝", "Google Sheet": "📊", "Google Slides": "📽️", "Google Drive": "📁" } as const)[t.label]} />
@@ -66,13 +67,32 @@ const eventIcons: Record<ActivityRow["kind"], IconName> = {
   unpinned: "📌",
 };
 
-function Event({ row, userId }: { row: ActivityRow; userId: string }) {
+export function Event({ row, userId, avatar, subjectAvatar, invitee }: { row: ActivityRow; userId: string; avatar: string | null; subjectAvatar: string | null; invitee?: ActivityInvitee }) {
   const t = useTranslations("activity");
   const locale = useLocale();
   const text = changedText(row, t);
+  const message = activityMessage(row, userId, t, dayTag(locale), locale !== "en", invitee?.display_name);
+  const person = (value: string | number, name: string | undefined, url: string | null, key: string) =>
+    typeof value === "string" && name ? (
+      <span key={key} className="inline-flex items-center gap-1 align-middle">
+        <Avatar name={name} url={url} size={16} /><bdi><Rich text={value} /></bdi>
+      </span>
+    ) : value;
+  const actor = row.actor_id ? activityName(row.actor_name) : undefined;
+  const subject = row.subject_id ? activityName(row.subject_name) : undefined;
+  const inviteeName = activityName(invitee?.display_name);
+  const pattern: unknown = t.raw(message.key);
+  if (typeof pattern !== "string") throw new Error(`Invalid activity message: ${message.key}`);
+  const parts = new IntlMessageFormat(pattern, locale).format<ReactElement>({
+    ...message.values,
+    ...(message.values.who !== undefined && { who: person(message.values.who, actor, avatar, "actor") }),
+    ...(message.values.target !== undefined && { target: person(message.values.target, subject, subjectAvatar, "target") }),
+    ...(message.values.name !== undefined && { name: person(message.values.name, subject, subjectAvatar, "name") }),
+    ...(message.values.email !== undefined && { email: person(message.values.email, inviteeName, invitee?.avatar_url ?? null, "invitee") }),
+  });
   const line = (
     <>
-      <span>{sentence(row, userId, t, dayTag(locale), locale !== "en")}</span>{" "}
+      <span>{Children.map(parts, (part) => typeof part === "string" ? <Rich text={part} /> : part)}</span>{" "}
       <bdi><time className="ms-1 opacity-75" dateTime={row.created_at} suppressHydrationWarning>{when(row.created_at, intlTag(locale))}</time></bdi>
     </>
   );
@@ -87,8 +107,8 @@ function Event({ row, userId }: { row: ActivityRow; userId: string }) {
               <span aria-hidden className="ms-1 inline-block motion-safe:transition-transform group-open:rotate-90">›</span>
             </summary>
             <div className="mt-1 rounded-md bg-foreground/5 p-2 break-words">
-              <p className="whitespace-pre-wrap line-through">{text.previous}</p>
-              <p className="mt-1 whitespace-pre-wrap">{text.next}</p>
+              <p className="whitespace-pre-wrap line-through"><Rich text={text.previous} /></p>
+              <p className="mt-1 whitespace-pre-wrap"><Rich text={text.next} /></p>
             </div>
           </details>
         ) : (
@@ -164,7 +184,7 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
         )}
         <div className={`flex min-h-6 items-center gap-1 ${mine ? "flex-row-reverse rtl:flex-row" : ""}`}>
           <p className={`min-w-0 text-[11px] leading-4 break-words`}>
-            <span className="font-medium">{mine ? t("you") : comment.author_name}</span>
+            <span className="font-medium"><Rich text={mine ? t("you") : comment.author_name} /></span>
             <time className="note-muted ms-2" dateTime={comment.created_at} suppressHydrationWarning>{when(comment.created_at, tag)}</time>
             {comment.edited_at && <span className="note-muted ms-1">{t("edited")}</span>}
           </p>
@@ -304,6 +324,7 @@ function useMarkRead(todoId: string, latestComment: number) {
 export function Timeline({
   todoId,
   activity,
+  invitees,
   comments,
   userId,
   owner,
@@ -312,6 +333,7 @@ export function Timeline({
 }: {
   todoId: string;
   activity: ActivityRow[];
+  invitees: ActivityInvitee[];
   comments: CommentRow[];
   userId: string;
   owner: boolean;
@@ -341,7 +363,7 @@ export function Timeline({
 
   const entry = (item: TimelineItem) =>
     item.type === "event" ? (
-      <Event key={item.key} row={item.event} userId={userId} />
+      <Event key={item.key} row={item.event} userId={userId} avatar={(item.event.actor_id && avatars.get(item.event.actor_id)?.avatar) || null} subjectAvatar={(item.event.subject_id && avatars.get(item.event.subject_id)?.avatar) || null} invitee={["invited", "withdrew", "declined"].includes(item.event.kind) ? invitees.find((person) => person.invite_id === item.event.invite_id) : undefined} />
     ) : (
       <Comment key={item.key} comment={item.comment} userId={userId} owner={owner} avatar={(item.comment.author_id && avatars.get(item.comment.author_id)?.avatar) || null} editing={editing === item.comment.id} onEditing={(on) => setEditing(on ? item.comment.id : null)} />
     );

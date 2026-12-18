@@ -407,6 +407,11 @@
     "board_left": "{actor} غادر لوحتك «{title}»",
     "board_invited": "{actor} دعاك إلى اللوحة «{title}»",
     "joinBoard": "الانضمام إلى اللوحة",
+    "todo_invited": "{actor} شارك «{title}» معك",
+    "acceptTodo": "قبول",
+    "decline": "رفض",
+    "declineTodoConfirm": "هل تريد رفض هذه الدعوة؟ لن تتمكن من قبولها لاحقًا.",
+    "confirmDecline": "نعم، ارفض",
     "commentedOne": "{actor} علّق على «{title}»",
     "commentedMany": "{who} ترك {count, plural, zero {# تعليق} one {تعليقًا} two {تعليقين} few {# تعليقات} many {# تعليقًا} other {# تعليق}} على «{title}»",
     "twoNames": "{a} و{b}",
@@ -471,6 +476,7 @@
     "joinedTitle": "أهلًا بك!",
     "joined": "انضممت إلى اللوحة.",
     "accept": "الانضمام إلى اللوحة",
+    "decline": "رفض",
     "unavailable": "هذه الدعوة لم تعد متاحة.",
     "home": "الذهاب إلى لوحاتك"
   },
@@ -489,7 +495,16 @@
   "emoji": {
     "add": "إضافة إيموجي",
     "tip": "إيموجي",
-    "label": "إيموجي"
+    "label": "إيموجي",
+    "responses": "ردود",
+    "feelings": "مشاعر",
+    "planning": "الحياة اليومية",
+    "productivity": "الملاحظات والمهام",
+    "travel": "العطلات والسفر",
+    "camping": "التخييم والطبيعة",
+    "study": "الدراسة",
+    "work": "العمل",
+    "party": "الاحتفال"
   },
   "sheet": {
     "close": "إغلاق"

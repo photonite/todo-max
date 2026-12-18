@@ -104,7 +104,13 @@ export function Tooltips() {
     };
     const onFocus = (e: FocusEvent) => {
       const el = find(e.target);
-      if (el && e.target instanceof Element && e.target.matches(":focus-visible")) aim(el, true);
+      if (el && e.target instanceof Element && e.target.matches(":focus-visible")) {
+        const focused = e.target;
+        clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          if (document.activeElement === focused) aim(el, true);
+        }, 0);
+      }
     };
     const onBlur = () => hide();
     const onKey = (e: KeyboardEvent) => {

@@ -14,6 +14,7 @@ import { Checkbox } from "./checkbox";
 import { EmailCombobox } from "./email-combobox";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { Icon } from "./icon";
+import { Rich } from "./rich";
 
 export type BoardSharingInfo = {
   members: { id: string; name: string; avatar: string | null; role: "owner" | "admin" | "member" }[];
@@ -59,7 +60,6 @@ export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, u
 }) {
   const t = useTranslations("boards");
   const c = useTranslations("common");
-  const router = useRouter();
   const [confirmShare, setConfirmShare] = useState<{ kind: "invite"; email: string } | { kind: "link" }>();
   const [published, setPublished] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<string>();
@@ -151,7 +151,7 @@ export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, u
             <li key={member.id} data-testid="board-member" className="flex flex-wrap items-center justify-between gap-1">
               <span className="flex items-center gap-2">
                 <Avatar name={member.name || t("unknownMember")} url={member.avatar} size={26} />
-                <span className="flex items-center gap-1">{member.name || t("unknownMember")}
+                <span className="flex items-center gap-1"><Rich text={member.name || t("unknownMember")} />
                   {member.role === "owner" ? <CrownGlyph className="size-4" /> : member.role === "admin" ? <ShieldGlyph className="size-4" /> : null}
                   <span className="sr-only">({t(member.role === "owner" ? "ownerRole" : member.role === "admin" ? "adminRole" : "memberRole")})</span>
                 </span>
@@ -159,7 +159,7 @@ export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, u
               {canManage && member.role !== "owner" && member.id !== userId && (
                 confirmRemove === member.id ? (
                   <span className="flex flex-wrap items-center gap-1">
-                    <span>{t("removeMemberAsk", { name: member.name || t("unknownMember") })}</span>
+                    <span><Rich text={t("removeMemberAsk", { name: member.name || t("unknownMember") })} /></span>
                     <Tool label={c("cancel")} onClick={() => setConfirmRemove(undefined)}><CloseGlyph /></Tool>
                     <Tool label={c("confirm")} disabled={pending} onClick={() => run(async () => { await removeBoardMember(boardId, member.id); setConfirmRemove(undefined); })}><CheckGlyph /></Tool>
                   </span>

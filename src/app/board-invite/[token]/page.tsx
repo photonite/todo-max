@@ -6,10 +6,11 @@ import { directionOf } from "@/i18n/locales";
 import { createClient } from "@/lib/supabase/server";
 import { isBoardId } from "@/lib/todos/boards";
 import { Avatar } from "@/app/_components/avatar";
+import { Rich } from "@/app/_components/rich";
 import { Footer } from "@/app/_components/footer";
 import { Wordmark } from "@/app/_components/wordmark";
 import { Intro } from "@/app/login/intro";
-import { acceptBoardShare, switchBoardAccount } from "./actions";
+import { acceptBoardShare, declineBoardShare, switchBoardAccount } from "./actions";
 
 export const metadata: Metadata = { referrer: "no-referrer", robots: { index: false, follow: false } };
 
@@ -56,12 +57,12 @@ export default async function BoardInvitation({ params }: Props) {
           <>
             <p className="flex items-center justify-center gap-2">
               <Avatar name={owner} url={avatar} size={28} />
-              <span>{t.rich("shared", { owner, b: (chunks) => <strong>{chunks}</strong> })}</span>
+              <span>{t.rich("shared", { owner, b: (chunks) => <strong>{Children.map(chunks, (chunk) => typeof chunk === "string" ? <Rich text={chunk} /> : chunk)}</strong> })}</span>
             </p>
             <div inert aria-hidden data-surface={surface} data-tint={tint} className="landing-board pinboard-frame flex flex-col items-center gap-4 px-4 py-6">
               <span data-color={color} className="board-title max-w-full text-3xl">
                 <span className="board-title-tape" />
-                <span dir="auto" className="min-w-0 truncate">{board}</span>
+                <span dir="auto" className="min-w-0 truncate"><Rich text={board} /></span>
               </span>
               <div className="flex w-full justify-center gap-3">
                 {(["yellow", "pink", "blue"] as const).map((c, i) => (
@@ -78,6 +79,7 @@ export default async function BoardInvitation({ params }: Props) {
           <p>{t("invited")}</p>
         )}
         <form action={acceptBoardShare.bind(null, token)}><button className={primary}>{t("accept")}</button></form>
+        <form action={declineBoardShare.bind(null, token)}><button className="w-full rounded-lg border border-foreground/20 px-4 py-2.5 font-medium hover:bg-foreground/5">{t("decline")}</button></form>
       </>,
     );
   }
@@ -86,3 +88,4 @@ export default async function BoardInvitation({ params }: Props) {
   }
   throw new Error(t("loadFail"));
 }
+import { Children } from "react";

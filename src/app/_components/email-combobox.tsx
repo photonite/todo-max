@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { removeSuggestion } from "../actions";
 import { AccessError, connect, hasAccess, searchContacts, type Contact } from "@/lib/google-contacts/client";
 import { mergeSuggestions, type Suggestion } from "@/lib/sharing/suggestions";
+import { Rich } from "./rich";
 
 const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
@@ -234,7 +235,7 @@ export function EmailCombobox({
                       item.suggestion.email
                     ) : (
                       <>
-                        {item.contact.name && <span className="block truncate">{item.contact.name}</span>}
+                        {item.contact.name && <span className="block truncate"><Rich text={item.contact.name} /></span>}
                         <span className={item.contact.name ? "block truncate text-xs opacity-70" : ""}>{item.contact.email}</span>
                       </>
                     )}

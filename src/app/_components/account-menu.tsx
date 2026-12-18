@@ -9,6 +9,7 @@ import { Avatar } from "./avatar";
 import { clearFilters } from "./filters";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
+import { Rich } from "./rich";
 
 export function AccountMenu({ name, email, avatar }: { name: string; email: string; avatar: string | null }) {
   const t = useTranslations("account");
@@ -21,7 +22,7 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
         <div className="flex items-center gap-3 px-2 py-2">
           <Avatar name={name} url={avatar} size={44} />
           <div className="min-w-0">
-            <p className="font-hand text-xl leading-6 break-words">{name}</p>
+            <p className="font-hand text-xl leading-6 break-words"><Rich text={name} /></p>
             <p className="text-xs break-all note-muted">{email}</p>
           </div>
         </div>

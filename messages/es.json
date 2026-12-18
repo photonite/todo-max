@@ -407,6 +407,11 @@
     "board_left": "{actor} dejó tu tablero “{title}”",
     "board_invited": "{actor} te invitó al tablero “{title}”",
     "joinBoard": "Unirme al tablero",
+    "todo_invited": "{actor} compartió “{title}” contigo",
+    "acceptTodo": "Aceptar",
+    "decline": "Rechazar",
+    "declineTodoConfirm": "¿Rechazar esta invitación? No podrás aceptarla después.",
+    "confirmDecline": "Sí, rechazar",
     "commentedOne": "{actor} comentó en “{title}”",
     "commentedMany": "{who} dejó {count} comentarios en “{title}”",
     "twoNames": "{a} y {b}",
@@ -471,6 +476,7 @@
     "joinedTitle": "¡Bienvenido a bordo!",
     "joined": "Te uniste al tablero.",
     "accept": "Unirme al tablero",
+    "decline": "Rechazar",
     "unavailable": "Esta invitación ya no está disponible.",
     "home": "Ir a tus tableros"
   },
@@ -489,7 +495,16 @@
   "emoji": {
     "add": "Añadir un emoji",
     "tip": "Emoji",
-    "label": "Emoji"
+    "label": "Emoji",
+    "responses": "Respuestas",
+    "feelings": "Emociones",
+    "planning": "Día a día",
+    "productivity": "Notas y tareas",
+    "travel": "Vacaciones y viajes",
+    "camping": "Campamento y aire libre",
+    "study": "Estudio",
+    "work": "Trabajo",
+    "party": "Fiesta"
   },
   "sheet": {
     "close": "Cerrar"

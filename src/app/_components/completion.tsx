@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { quiet } from "./buttons";
+import { Rich } from "./rich";
 
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { setStatus, undoComplete } from "../actions";
@@ -89,7 +90,7 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
         <div role="status" data-testid="undo-toast" className="fixed bottom-5 start-4 z-40 flex min-h-12 max-w-[calc(100vw-6.5rem)] items-center gap-2 rounded-xl bg-foreground py-1 pe-1 ps-4 text-sm text-background shadow-lg">
           {toast.kind === "undo" ? (
             <>
-              <span className="min-w-0 truncate">{t("completion.finished", { title: toast.title })}</span>
+              <span className="min-w-0 truncate"><Rich text={t("completion.finished", { title: toast.title })} /></span>
               <button type="button" onClick={() => undo(toast.id)} className={`${quiet} !min-h-11 underline`}>{t("common.undo")}</button>
             </>
           ) : (

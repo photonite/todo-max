@@ -1,6 +1,6 @@
 "use client";
 
-import { iconButton, secondary, smallIconButton } from "./buttons";
+import { iconButton, primary, secondary, smallIconButton } from "./buttons";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,8 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { intlTag } from "@/i18n/translate";
 import { directionOf } from "@/i18n/locales";
 import { markAllNotificationsRead } from "../actions";
-import { acceptBoardInvitation } from "../(app)/board-sharing-actions";
-import { CheckGlyph } from "./glyphs";
+import { acceptBoardInvitation, acceptTodoInvitation, declineInvitation } from "../(app)/board-sharing-actions";
 import { catchUp } from "./live-refresh";
 import { createClient } from "@/lib/supabase/client";
 import { describeNotification, type Notification } from "@/lib/notifications/copy";
@@ -19,7 +18,7 @@ import { Avatar } from "./avatar";
 import { Rich } from "./rich";
 import { ago, groupByDay } from "@/lib/notifications/group";
 
-function Body({ notification: n, unread }: { notification: Notification; unread: boolean }) {
+function Body({ notification: n, unread, action }: { notification: Notification; unread: boolean; action?: React.ReactNode }) {
   const t = useTranslations("notifications");
   const tag = intlTag(useLocale());
   // The todo's title is set in the same hand as on its note.
@@ -37,15 +36,44 @@ function Body({ notification: n, unread }: { notification: Notification; unread:
       <Avatar name={n.actor_name} url={n.avatar ?? null} size={30} />
       <span className="min-w-0 flex-1">
         <span className="block break-words leading-5">
-          {at < 0 ? sentence : <>{sentence.slice(0, at)}<span className="font-hand text-base">{quoted}</span>{sentence.slice(at + quoted.length)}</>}
+          {at < 0 ? <Rich text={sentence} /> : <><Rich text={sentence.slice(0, at)} /><span className="font-hand text-base"><Rich text={quoted} /></span><Rich text={sentence.slice(at + quoted.length)} /></>}
         </span>
         {n.preview && <span dir="auto" data-testid="notification-preview" className="mt-0.5 block truncate text-xs note-muted"><Rich text={n.preview} /></span>}
+        {action && <span className="mt-2 flex flex-wrap gap-2">{action}</span>}
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1.5 pt-0.5">
         <time className="text-[11px] leading-4 note-muted" dateTime={n.created_at} data-tooltip={now && new Date(n.created_at).toLocaleString(tag)}>{ago(n.created_at, now, t)}</time>
         {unread && <span data-testid="notification-dot" className="size-2 rounded-full bg-red-600"><span className="sr-only">{t("new")}</span></span>}
       </span>
     </span>
+  );
+}
+
+export function InvitationActions({ kind, pending, onRespond }: {
+  kind: "board" | "todo";
+  pending: boolean;
+  onRespond: (accept: boolean) => void;
+}) {
+  const t = useTranslations("notifications");
+  const c = useTranslations("common");
+  const [confirming, setConfirming] = useState(false);
+
+  if (confirming) {
+    return (
+      <>
+        <span className="w-full text-xs">{t("declineTodoConfirm")}</span>
+        <button type="button" disabled={pending} className={`${secondary} text-danger`} onClick={() => onRespond(false)}>{t("confirmDecline")}</button>
+        <button type="button" disabled={pending} className={secondary} onClick={() => setConfirming(false)}>{c("cancel")}</button>
+      </>
+    );
+  }
+  return (
+    <>
+      <button type="button" data-testid="notification-join" disabled={pending} className={primary}
+        onClick={() => onRespond(true)}>{t(kind === "board" ? "joinBoard" : "acceptTodo")}</button>
+      <button type="button" data-testid="notification-decline" disabled={pending} className={secondary}
+        onClick={() => kind === "todo" ? setConfirming(true) : onRespond(false)}>{t("decline")}</button>
+    </>
   );
 }
 
@@ -64,6 +92,7 @@ export function NotificationsBell({
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState<Notification | null>(null);
   const [error, setError] = useState(false);
+  const [actionError, setActionError] = useState(false);
   const [joining, setJoining] = useState(false);
   // What was unread when the menu was opened stays highlighted until it is closed.
   const [highlighted, setHighlighted] = useState<ReadonlySet<number>>(new Set());
@@ -139,6 +168,26 @@ export function NotificationsBell({
   }
   const groups = open ? groupByDay(notifications, new Date()) : null;
 
+  function respond(kind: "board" | "todo", inviteId: string, accept: boolean) {
+    setJoining(true);
+    setActionError(false);
+    startTransition(async () => {
+      try {
+        if (accept) {
+          await (kind === "board" ? acceptBoardInvitation(inviteId) : acceptTodoInvitation(inviteId));
+        } else {
+          await declineInvitation(kind, inviteId);
+          router.refresh();
+        }
+      } catch (e) {
+        if (e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT")) throw e;
+        setActionError(true);
+      } finally {
+        setJoining(false);
+      }
+    });
+  }
+
   return (
     <>
       <button
@@ -160,11 +209,11 @@ export function NotificationsBell({
         )}
       </button>
 
-      <div ref={menu} id="notifications-menu" popover="auto" onToggle={onToggle} className="note paper menu w-80 p-2 text-sm">
+      <div ref={menu} id="notifications-menu" popover="auto" onToggle={onToggle} className="note paper menu w-[min(26rem,calc(100vw-1.5rem))] p-2 text-sm">
         {groups && (
           <>
             <p className="sr-only">{t("bell")}</p>
-            {error && <p role="alert" className="px-2 py-1 text-danger">{c("tryAgain")}</p>}
+            {(error || actionError) && <p role="alert" className="px-2 py-1 text-danger">{c("tryAgain")}</p>}
             {notifications.length === 0 ? (
               <div className="flex flex-col items-center gap-1 px-2 py-6 text-center">
                 <Icon e="🔕" className="text-3xl" />
@@ -172,27 +221,25 @@ export function NotificationsBell({
                 <p className="text-xs">{t("quietHint")}</p>
               </div>
             ) : (
-              <div className="max-h-[min(26rem,65dvh)] overflow-y-auto overscroll-contain">
+              <div className="max-h-[min(26rem,65dvh)] overflow-y-auto overflow-x-hidden overscroll-contain">
                 {([["today", groups.today], ["earlier", groups.earlier]] as const).map(([name, list]) => list.length > 0 && (
                   <section key={name} aria-label={t(name)}>
                     <h3 className="px-2 pt-2 pb-1 font-hand text-base note-muted">{t(name)}</h3>
                     <ul>
                       {list.map((n) => {
                         const unread = !n.read_at || highlighted.has(n.id);
+                        const pending = (n.kind === "board_invited" && !!n.invite_id) || (n.kind === "todo_invited" && !!n.todo_invite_id);
                         return (
                           <li key={n.id} data-testid="notification" className={`rounded-lg p-2 ${unread ? "bg-foreground/[0.06]" : ""}`}>
-                            {n.todo_id || n.board_id ? (
+                            {(n.todo_id || n.board_id) && !n.invite_id && !n.todo_invite_id ? (
                               <Link href={n.todo_id ? `/t/${n.todo_id}` : `/b/${n.board_id}`} scroll={false} onClick={() => menu.current?.hidePopover()} className="-m-2 block min-h-11 rounded-lg p-2 hover:bg-foreground/[0.06]">
                                 <Body notification={n} unread={unread} />
                               </Link>
                             ) : (
-                              <Body notification={n} unread={unread} />
-                            )}
-                            {n.kind === "board_invited" && n.invite_id && (
-                              <button type="button" data-testid="notification-join" disabled={joining} className={`${secondary} mt-1 ms-11 inline-flex items-center gap-2`}
-                                onClick={() => { setJoining(true); startTransition(async () => { try { await acceptBoardInvitation(n.invite_id!); menu.current?.hidePopover(); } finally { setJoining(false); } }); }}>
-                                <CheckGlyph className="size-5" />{t("joinBoard")}
-                              </button>
+                              <Body notification={n} unread={unread} action={pending ? (
+                                <InvitationActions kind={n.kind === "board_invited" ? "board" : "todo"} pending={joining}
+                                  onRespond={(accept) => respond(n.kind === "board_invited" ? "board" : "todo", (n.kind === "board_invited" ? n.invite_id : n.todo_invite_id)!, accept)} />
+                              ) : undefined} />
                             )}
                           </li>
                         );
@@ -208,7 +255,7 @@ export function NotificationsBell({
 
       {toast && (
         <div role="status" data-testid="toast" className="fixed end-4 bottom-24 z-40 flex max-w-xs items-start gap-3 rounded-xl bg-foreground px-4 py-3 text-sm text-background shadow-lg">
-          <span className="break-words">{describeNotification(toast, t)}</span>
+          <span className="break-words"><Rich text={describeNotification(toast, t)} /></span>
           <button type="button" onClick={() => setToast(null)} aria-label={t("dismiss")} data-tooltip={t("dismiss")} className={`${smallIconButton} -m-2`}>✕</button>
         </div>
       )}

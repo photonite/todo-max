@@ -74,6 +74,7 @@ function OpenTodo({
   subtasks,
   below,
   activity,
+  activityInvitees,
   comments,
   avatars,
   suggestions,
@@ -97,6 +98,7 @@ function OpenTodo({
   /** How many todos are under this one, at every level. */
   below: number;
   activity: ActivityRow[];
+  activityInvitees: import("@/lib/todos/activity").ActivityInvitee[];
   comments: CommentRow[];
   avatars: Profiles;
   suggestions: Suggestion[];
@@ -338,7 +340,7 @@ function OpenTodo({
 
           <Subtasks subtasks={subtasks} parent={{ id: todo.id, title: todo.title }} userId={user.id} lookup={{ suggestions, user: user.email }} viewingBoard={viewingBoard} deletableIds={deletableIds} />
 
-          <Timeline todoId={todo.id} activity={activity} comments={comments} userId={user.id} owner={manages} avatars={avatars}>
+          <Timeline todoId={todo.id} activity={activity} invitees={activityInvitees} comments={comments} userId={user.id} owner={manages} avatars={avatars}>
             {/* The activity says how the todo got here; this is for screen readers. */}
             {todo.status && <p data-testid="status" className="sr-only">{statusT(todo.status)}</p>}
           </Timeline>
@@ -357,7 +359,7 @@ function OpenTodo({
                       {personalBoards.map((b) => (
                         <button key={b.id ?? "default"} type="button" disabled={pending} aria-pressed={b.id === boardId} data-testid="board-choice" className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${b.id === boardId ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); if (b.id !== boardId) run(() => moveTodoToBoard(todo.id, b.id)); }}>
                           <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
-                          <span dir="auto" className="min-w-0 truncate">{b.name}</span>
+                          <span dir="auto" className="min-w-0 truncate"><Rich text={b.name} /></span>
                         </button>
                       ))}
                       {sharedBoards.length > 0 && <p className="px-2 pt-2 pb-1 font-hand text-base note-muted">{boardT("sharedBoards")}</p>}
@@ -367,7 +369,7 @@ function OpenTodo({
                         return (
                           <button key={b.id} type="button" disabled={pending || (onBoard && !canRemove)} aria-pressed={onBoard} data-testid="shared-board-choice" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] disabled:opacity-60" onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); setError(undefined); setBoardChange({ board: b, action: onBoard ? "remove" : "add" }); }}>
                             <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
-                            <span dir="auto" className="min-w-0 flex-1 truncate">{b.name}</span>
+                            <span dir="auto" className="min-w-0 flex-1 truncate"><Rich text={b.name} /></span>
                             <span className="text-xs note-muted">{onBoard ? (canRemove ? boardT("removeCard") : boardT("onBoard")) : boardT("add")}</span>
                           </button>
                         );

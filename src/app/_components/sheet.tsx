@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { iconButton } from "./buttons";
+import { Rich } from "./rich";
 
 import { useLayoutEffect, useRef, useState } from "react";
 
@@ -63,7 +64,7 @@ export function Sheet({
       ) : (
       <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="text-lg font-semibold"><Rich text={title} /></h2>
           <button type="button" onClick={onClose} aria-label={t("close")} data-tooltip={t("close")} className={`${iconButton} -me-2 !text-base`}>✕</button>
         </div>
         {children}
