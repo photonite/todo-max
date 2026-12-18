@@ -88,3 +88,14 @@ The frame picker SHALL show the frames in groups of borders, stickers and tapes,
 #### Scenario: Stickers have a border too
 - **WHEN** a note has any sticker frame
 - **THEN** a border runs around the note as well, in the sticker's own colors and character (a double border for the seal, a glow for the moon), two palm trees on the top right corner for the vacation; two linked rings for the wedding, and the butterfly brings its own place (an old-fashioned ink and color corner ornament of roses, buds and leaves in the bottom left)
+
+### Requirement: A new note keeps its look on a shared board
+The system SHALL give a note made on a shared board the frame it was made with. When shared styling is enabled on the board, that frame SHALL be the board's for every member; otherwise it SHALL be the maker's own.
+
+#### Scenario: Shared styling on
+- **WHEN** Sam writes a new note on a shared board with shared styling enabled and chooses the stars frame
+- **THEN** every member sees the note with the stars frame
+
+#### Scenario: Shared styling off
+- **WHEN** Sam does the same on a shared board with shared styling off
+- **THEN** only Sam sees the frame
