@@ -623,7 +623,7 @@
   },
   "boards": {
     "label": "اللوحات",
-    "defaultName": "التركيز",
+    "defaultName": "الرئيسية",
     "current": "{name}، اللوحة المفتوحة",
     "newBoard": "لوحة جديدة",
     "namePlaceholder": "الاسم",
