@@ -47,6 +47,8 @@ export default async function BoardInvitation({ params }: Props) {
     const board = typeof data.board_name === "string" ? data.board_name : null;
     const owner = typeof data.owner_name === "string" ? data.owner_name : null;
     const color = typeof data.board_color === "string" ? data.board_color : "yellow";
+    const surface = typeof data.board_surface === "string" ? data.board_surface : "dots";
+    const tint = typeof data.board_tint === "string" ? data.board_tint : "natural";
     const avatar = typeof data.owner_avatar === "string" ? data.owner_avatar : null;
     return shell(
       <>
@@ -56,9 +58,21 @@ export default async function BoardInvitation({ params }: Props) {
               <Avatar name={owner} url={avatar} size={28} />
               <span>{t.rich("shared", { owner, b: (chunks) => <strong>{chunks}</strong> })}</span>
             </p>
-            <div data-color={color} className="note -rotate-1 p-5 break-words">
-              <p dir="auto" className="font-hand text-2xl">{board}</p>
+            <div inert aria-hidden data-surface={surface} data-tint={tint} className="landing-board pinboard-frame flex flex-col items-center gap-4 px-4 py-6">
+              <span data-color={color} className="board-title max-w-full text-3xl">
+                <span className="board-title-tape" />
+                <span dir="auto" className="min-w-0 truncate">{board}</span>
+              </span>
+              <div className="flex w-full justify-center gap-3">
+                {(["yellow", "pink", "blue"] as const).map((c, i) => (
+                  <div key={c} data-color={c} className={`note flex h-16 w-1/4 flex-col gap-1.5 p-2 ${["-rotate-3", "rotate-2", "-rotate-1"][i]}`}>
+                    <span className="h-1.5 w-3/4 rounded-full bg-current opacity-30" />
+                    <span className="h-1.5 w-1/2 rounded-full bg-current opacity-20" />
+                  </div>
+                ))}
+              </div>
             </div>
+            <p className="sr-only">{board}</p>
           </>
         ) : (
           <p>{t("invited")}</p>

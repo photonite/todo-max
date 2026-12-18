@@ -14,7 +14,7 @@ import { COLORS } from "@/lib/todos/notes";
 import { iconButton, primary, quiet, secondary } from "./buttons";
 import { Sheet, useSheet } from "./sheet";
 import type { Suggestion } from "@/lib/sharing/suggestions";
-import { BoardSharingPanel, type BoardSharingInfo } from "./board-sharing-panel";
+import { BoardSharingPanel, LeaveBoard, type BoardSharingInfo } from "./board-sharing-panel";
 import { Avatar } from "./avatar";
 import { EyeGlyph } from "./glyphs";
 import { AddPeopleButton, PersonTag } from "./person-tag";
@@ -252,7 +252,7 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
           ) : (
             <button type="button" data-testid="delete-board" className={`${secondary} text-danger`} onClick={() => setSure(true)}>{t("delete")}</button>
           )
-        ) : <span />}
+        ) : board.id !== null && board.guest ? <LeaveBoard boardId={board.id} onLeft={onClose} /> : <span />}
         {!sure && <button type="button" data-testid="board-done" onClick={editing ? () => setEditing(false) : onClose} className={primary}>{t("done")}</button>}
       </div>
     </div>

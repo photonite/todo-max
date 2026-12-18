@@ -147,3 +147,14 @@ export async function setBoardMemberRole(boardId: string, userId: string, role: 
   if (error) throw new Error("Couldn't change the board member's role.");
   revalidatePath("/", "layout");
 }
+
+/** Joining a board from the invitation notification. */
+export async function acceptBoardInvitation(inviteId: string) {
+  if (!isBoardId(inviteId)) throw new Error("Invalid invitation.");
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("accept_board_invite", { p_invite_id: inviteId });
+  if (error) throw new Error("Couldn't accept the board invitation.");
+  revalidatePath("/", "layout");
+  if (!isBoardId(data)) redirect("/");
+  redirect(`/b/${data}?joined=1`);
+}

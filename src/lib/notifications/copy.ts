@@ -14,13 +14,20 @@ export type NotificationKind =
   | "commented"
   | "subtask_added"
   | "assigned"
-  | "attached";
+  | "attached"
+  | "board_joined"
+  | "board_left"
+  | "board_invited";
 
 export type Notification = {
   id: number;
   kind: NotificationKind;
   /** Null once the todo has been deleted. */
   todo_id: string | null;
+  /** For a member joining or leaving: the board, null once it is deleted. */
+  board_id?: string | null;
+  /** For a board invitation: the invitation, while it can still be accepted. */
+  invite_id?: string | null;
   actor_name: string;
   todo_title: string;
   created_at: string;

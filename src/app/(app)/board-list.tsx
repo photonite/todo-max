@@ -35,7 +35,7 @@ export async function BoardList({ board }: { board: string | null }) {
     supabase.from("profiles").select("id, display_name, avatar_url"),
     supabase
       .from("notifications")
-      .select("id, kind, todo_id, actor_name, todo_title, created_at, read_at, comment_count, actor_names")
+      .select("id, kind, todo_id, board_id, invite_id, actor_name, todo_title, created_at, read_at, comment_count, actor_names")
       .order("updated_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(30),

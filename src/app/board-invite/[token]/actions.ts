@@ -17,7 +17,7 @@ export async function acceptBoardShare(token: string) {
     throw new Error("Couldn't open the shared board.");
   }
   revalidatePath("/", "layout");
-  redirect(`/b/${data.board_id}`);
+  redirect(`/b/${data.board_id}?joined=1`);
 }
 
 export async function switchBoardAccount(token: string) {

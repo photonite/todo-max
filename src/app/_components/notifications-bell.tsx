@@ -1,6 +1,6 @@
 "use client";
 
-import { iconButton, smallIconButton } from "./buttons";
+import { iconButton, secondary, smallIconButton } from "./buttons";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,6 +9,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { intlTag } from "@/i18n/translate";
 import { directionOf } from "@/i18n/locales";
 import { markAllNotificationsRead } from "../actions";
+import { acceptBoardInvitation } from "../(app)/board-sharing-actions";
+import { CheckGlyph } from "./glyphs";
 import { catchUp } from "./live-refresh";
 import { createClient } from "@/lib/supabase/client";
 import { describeNotification, type Notification } from "@/lib/notifications/copy";
@@ -62,6 +64,7 @@ export function NotificationsBell({
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState<Notification | null>(null);
   const [error, setError] = useState(false);
+  const [joining, setJoining] = useState(false);
   // What was unread when the menu was opened stays highlighted until it is closed.
   const [highlighted, setHighlighted] = useState<ReadonlySet<number>>(new Set());
   const [, startTransition] = useTransition();
@@ -178,12 +181,18 @@ export function NotificationsBell({
                         const unread = !n.read_at || highlighted.has(n.id);
                         return (
                           <li key={n.id} data-testid="notification" className={`rounded-lg p-2 ${unread ? "bg-foreground/[0.06]" : ""}`}>
-                            {n.todo_id ? (
-                              <Link href={`/t/${n.todo_id}`} scroll={false} onClick={() => menu.current?.hidePopover()} className="-m-2 block min-h-11 rounded-lg p-2 hover:bg-foreground/[0.06]">
+                            {n.todo_id || n.board_id ? (
+                              <Link href={n.todo_id ? `/t/${n.todo_id}` : `/b/${n.board_id}`} scroll={false} onClick={() => menu.current?.hidePopover()} className="-m-2 block min-h-11 rounded-lg p-2 hover:bg-foreground/[0.06]">
                                 <Body notification={n} unread={unread} />
                               </Link>
                             ) : (
                               <Body notification={n} unread={unread} />
+                            )}
+                            {n.kind === "board_invited" && n.invite_id && (
+                              <button type="button" data-testid="notification-join" disabled={joining} className={`${secondary} mt-1 ms-11 inline-flex items-center gap-2`}
+                                onClick={() => { setJoining(true); startTransition(async () => { try { await acceptBoardInvitation(n.invite_id!); menu.current?.hidePopover(); } finally { setJoining(false); } }); }}>
+                                <CheckGlyph className="size-5" />{t("joinBoard")}
+                              </button>
                             )}
                           </li>
                         );
