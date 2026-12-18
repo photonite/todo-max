@@ -235,8 +235,8 @@ function Tile({ board, look, open, sortable, peek, touch, onOpen, onEdit }: {
 }) {
   const key = board.id ?? "default";
   const router = useRouter();
-  // The boards are not fetched ahead all at once, only the one that is about to be pressed.
-  const warm = () => { if (!open) { router.prefetch(boardHref(board.id)); warmSurface(board.surface); } };
+  // Only the board's images are fetched ahead of pressing it. The page is not: that would be a second request for every switch.
+  const warm = () => { if (!open) warmSurface(board.surface); };
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: key, disabled: !sortable });
   const style = { transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined, transition, zIndex: isDragging ? 5 : undefined };
   return (

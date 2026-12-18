@@ -49,11 +49,13 @@ export function LiveRefresh() {
         if (status === "SUBSCRIBED") catchUp("list", router);
       });
     });
-    window.addEventListener("focus", refresh);
+    // Coming back to the tab, not the window being focused: clicking into the page from the developer tools is not coming back.
+    const visible = () => { if (document.visibilityState === "visible") refresh(); };
+    document.addEventListener("visibilitychange", visible);
 
     return () => {
       cancelled = true;
-      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", visible);
       void supabase.removeChannel(channel);
     };
   }, [router]);

@@ -125,6 +125,7 @@ body {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  view-transition-name: board-surface;
 }
 /* The color of a surface, chosen apart from its pattern. Natural leaves each pattern its own. */
 [data-tint="natural"] { --tint: initial; }
@@ -2294,6 +2295,11 @@ html[lang="ar"] .font-hand:not(h1) {
 .site-footer {
   view-transition-name: board-footer;
 }
+::view-transition-group(board-bar),
+::view-transition-group(board-footer),
+::view-transition-group(board-surface) {
+  animation: none;
+}
 ::view-transition-old(board-bar),
 ::view-transition-old(board-footer) {
   display: none;
@@ -2302,11 +2308,21 @@ html[lang="ar"] .font-hand:not(h1) {
 ::view-transition-new(board-footer) {
   animation: none;
 }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(.board-swap) {
+  ::view-transition-old(.board-swap),
+  ::view-transition-old(board-surface) {
     animation: 220ms ease-in-out both board-fade-out;
   }
-  ::view-transition-new(.board-swap) {
+  ::view-transition-new(.board-swap),
+  ::view-transition-new(board-surface) {
     animation: 220ms ease-in-out both board-fade-in;
   }
 }
