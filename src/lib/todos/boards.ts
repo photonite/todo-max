@@ -16,10 +16,11 @@ export type Tint = (typeof TINTS)[number];
 export const isTint = (value: unknown): value is Tint => (TINTS as readonly unknown[]).includes(value);
 
 /** A board as the person sees it. The default board has no id. */
-export type Board = { id: string | null; name: string; color: Color; sort: Sort; surface: Surface; tint: Tint };
+export type Board = { id: string | null; name: string; color: Color; sort: Sort; surface: Surface; tint: Tint; isShared?: boolean; shareOrder?: boolean; shareStyling?: boolean; guest?: boolean; canManage?: boolean; ownerId?: string };
 
 type DefaultPreference = { sort?: unknown; default_name?: string | null; default_color?: string | null; default_surface?: string | null; default_surface_tint?: string | null } | null;
-type BoardRow = { id: string; name: string; color: string; sort: unknown; surface?: string | null; surface_tint?: string | null };
+type BoardRow = { id: string; name: string; color: string; sort: unknown; surface?: string | null; surface_tint?: string | null; is_shared?: boolean; share_order?: boolean; share_styling?: boolean };
+type SharedBoardRow = Omit<BoardRow, "sort" | "is_shared"> & { owner_id: string };
 
 /** The person's boards in order: the default one, which is kept on their preferences, and then their own. */
 export function buildBoards(preference: DefaultPreference, rows: BoardRow[], defaultName: string): Board[] {
@@ -32,8 +33,21 @@ export function buildBoards(preference: DefaultPreference, rows: BoardRow[], def
       surface: isSurface(preference?.default_surface) ? preference.default_surface : "dots",
       tint: isTint(preference?.default_surface_tint) ? preference.default_surface_tint : "natural",
     },
-    ...rows.map((b) => ({ id: b.id, name: b.name, color: b.color as Color, sort: isSort(b.sort) ? b.sort : "newest", surface: isSurface(b.surface) ? b.surface : "dots", tint: isTint(b.surface_tint) ? b.surface_tint : "natural" }) as Board),
+    ...rows.map((b) => ({ id: b.id, name: b.name, color: b.color as Color, sort: isSort(b.sort) ? b.sort : "newest", surface: isSurface(b.surface) ? b.surface : "dots", tint: isTint(b.surface_tint) ? b.surface_tint : "natural", ...(b.is_shared && { isShared: true, shareOrder: !!b.share_order, shareStyling: !!b.share_styling }) }) as Board),
   ];
+}
+
+export function buildSharedBoards(rows: SharedBoardRow[], sorts: { board_id: string; sort: unknown }[]): Board[] {
+  const personalSorts = new Map(sorts.map((s) => [s.board_id, s.sort]));
+  return rows.map((row) => {
+    if (!isColor(row.color)) throw new Error("Invalid shared board color.");
+    const sort = personalSorts.get(row.id);
+    return {
+      id: row.id, name: row.name, color: row.color, sort: isSort(sort) ? sort : "newest",
+      surface: isSurface(row.surface) ? row.surface : "dots", tint: isTint(row.surface_tint) ? row.surface_tint : "natural",
+      isShared: true, shareOrder: !!row.share_order, shareStyling: !!row.share_styling, guest: true, ownerId: row.owner_id,
+    };
+  });
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -41,6 +55,14 @@ export const isBoardId = (value: unknown): value is string => typeof value === "
 
 /** Where a board is: the default one is at the main address. */
 export const boardHref = (id: string | null) => (id ? `/b/${id}` : "/");
+
+export function todoHref(id: string, board: string | null, fromBoard = false) {
+  const query = new URLSearchParams();
+  if (board) query.set("board", board);
+  if (fromBoard) query.set("from", "board");
+  const suffix = query.toString();
+  return `/t/${id}${suffix ? `?${suffix}` : ""}`;
+}
 
 /** A name without the spaces around it, in the form used to compare names. */
 export const normalizeName = (name: string) => name.trim().toLocaleLowerCase();

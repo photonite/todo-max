@@ -34,6 +34,8 @@ Google is the only sign-in method. Email sign-in is disabled.
 
 Redirects back to the app (`http://localhost:<port>/auth/callback`) are allow-listed in `supabase/config.jsonc` under `auth.additional_redirect_urls`.
 
+If Google reports `redirect_uri_mismatch`, add the exact `redirect_uri` from the error's request details to the Google client's authorized redirect URIs. This is the Supabase callback, not the app's `/auth/callback`; also check that Supabase is using that client's credentials.
+
 For a hosted Supabase project, enable Google and disable Email under Authentication > Providers, use that project's callback URL as the redirect URI in Google, and add your app's `/auth/callback` URL to the allowed redirect URLs.
 
 ## The board
@@ -51,6 +53,15 @@ Any todo or subtask can be **assigned** to one or more of the people on it, or t
 Everyone on a note can **comment** on it, in the same timeline as the activity. New comments notify the others in the app, grouped per note, and by email once until they have looked. A small set of emoji is drawn by hand, from [OpenMoji](https://openmoji.org) (CC BY-SA 4.0, see `public/emoji/LICENSE.txt`).
 
 The privacy policy is at `/privacy`. Its contact address is a placeholder (`CONTACT` in `src/app/privacy/page.tsx`): fill it in before deploying.
+
+## Shared boards
+
+A board can be **shared**. Open a board's panel (click its title, or the people on it) and use the **Sharing** tab: invite someone by email or with a reusable link, and the board becomes shared. Everyone on it sees its notes together, with the people hanging as name tags above them: the owner first (crown), admins with a shield, and you in a warmer paper.
+
+- **Roles.** The owner and **admins** can invite and remove people, turn the invite link on, replace it or turn it off, rename and restyle the board, and choose the options below. Admins are made and unmade in the members list. **Members** can add, change and remove their own notes and use the board. Anyone but the owner can **leave** the board. Removing someone or turning off a link ends access that came only from the board.
+- **Notes on a shared board.** A new note made on the board is on it right away. An existing note you own or are on can be added from its **Boards** button, after a warning that everyone on the board will see it and what is under it. Taking a note off a board is for its owner and the board's owner and admins. Only a note's owner deletes it.
+- **Access is the board's.** People get a note through the board, not through the todo's own people: nobody is added to the note, its status and activity are unchanged, and anyone who had access some other way keeps it. A note can also stay on your own boards.
+- **Order and looks.** Owners and admins can turn on **Same order for everyone** and **Same frames and sizes for everyone**, both off by default. With the first, pins and the custom order are the board's, and pinning shows in the note's activity. With the second, frames and sizes are the board's, and a new note starts with the ones it was made with. Turning an option off brings back everyone's own order or looks. Sort choice and filters are always your own, and a note's color and paper are always the note's.
 
 ## Attachments
 

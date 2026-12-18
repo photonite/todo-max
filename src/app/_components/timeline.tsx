@@ -62,6 +62,8 @@ const eventIcons: Record<ActivityRow["kind"], IconName> = {
   assigned: "🎯", unassigned: "🎯",
   attached: "📎", detached: "📎",
   kind_changed: "📝",
+  pinned: "📌",
+  unpinned: "📌",
 };
 
 function Event({ row, userId }: { row: ActivityRow; userId: string }) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardHref, boardOf, buildBoards, isBoardId, isSurface, nextColor, SURFACES, validateBoardName } from "./boards";
+import { boardHref, boardOf, buildBoards, buildSharedBoards, isBoardId, isSurface, nextColor, SURFACES, todoHref, validateBoardName } from "./boards";
 import { COLORS } from "./notes";
 
 const t = (key: string) => key;
@@ -33,9 +33,19 @@ describe("boardOf", () => {
 });
 
 describe("boards", () => {
+  it("uses each viewer's sort for a board shared with them", () => {
+    const shared = [{ id: "a", owner_id: "owner", name: "Team", color: "blue", surface: "cork", surface_tint: "rose" }];
+    expect(buildSharedBoards(shared, [{ board_id: "a", sort: "custom" }])[0]).toMatchObject({ sort: "custom", isShared: true, guest: true });
+    expect(buildSharedBoards(shared, [])[0].sort).toBe("newest");
+  });
   it("links the default board to the main address", () => {
     expect(boardHref(null)).toBe("/");
     expect(boardHref("abc")).toBe("/b/abc");
+  });
+  it("keeps shared-board context when opening cards and pinned subtasks", () => {
+    expect(todoHref("a", "team")).toBe("/t/a?board=team");
+    expect(todoHref("b", "team", true)).toBe("/t/b?board=team&from=board");
+    expect(todoHref("b", null, true)).toBe("/t/b?from=board");
   });
   it("accepts only ids that are uuids", () => {
     expect(isBoardId("20000000-0000-0000-0000-0000000000a1")).toBe(true);

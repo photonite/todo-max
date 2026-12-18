@@ -90,7 +90,7 @@ export function NotificationsBell({
   useEffect(() => {
     const supabase = createClient();
     let cancelled = false;
-    const channel = supabase.channel("notifications").on(
+    const channel = supabase.channel(`notifications-${crypto.randomUUID()}`).on(
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
       (payload) => {

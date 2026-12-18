@@ -17,12 +17,15 @@ export function Sheet({
   title,
   onClose,
   bare = false,
+  wide = false,
   children,
 }: {
   title: string;
   onClose: () => void;
   /** The content brings its own surface, such as a sticky note: no heading and no background. */
   bare?: boolean;
+  /** Room for more than a note: a larger panel on a wide screen. */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   const t = useTranslations("sheet");
@@ -46,7 +49,7 @@ export function Sheet({
         // A click on the dialog element itself is a click on the backdrop.
         if (e.target === e.currentTarget) onClose();
       }}
-      className={`m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-x-clip overflow-y-auto p-0 text-foreground backdrop:bg-black/40 sm:m-auto sm:max-w-md ${bare ? "bg-transparent" : "rounded-t-2xl bg-surface sm:rounded-2xl"}`}
+      className={`m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-x-clip overflow-y-auto p-0 text-foreground backdrop:bg-black/40 sm:m-auto ${wide ? "sm:max-w-2xl" : "sm:max-w-md"} ${bare ? "bg-transparent" : "rounded-t-2xl bg-surface sm:rounded-2xl"}`}
     >
       {bare ? (
         // Room around the note for a frame's sticker, which sticks out past its edge.

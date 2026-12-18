@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { ViewTransition } from "react";
 import { requireUser } from "@/lib/auth";
-import { boardOf, buildBoards, isBoardId } from "@/lib/todos/boards";
+import { boardOf, buildBoards, buildSharedBoards, isBoardId } from "@/lib/todos/boards";
 import { orderTodos, splitDone } from "@/lib/todos/order";
 import { TODO_COLUMNS } from "@/lib/todos/query";
 import { toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos/view";
@@ -10,10 +10,11 @@ import type { Notification } from "@/lib/notifications/copy";
 import { AccountMenu } from "../_components/account-menu";
 import { Bricks } from "../_components/bricks";
 import { Filters, NoMatch } from "../_components/filters";
-import { BoardName } from "../_components/board-flags";
+import { BoardName, BoardPeople } from "../_components/board-flags";
 import { Footer } from "../_components/footer";
 import { PinMode, SortMenu } from "../_components/sort-menu";
 import { factsOf } from "@/lib/todos/filters";
+import { ScrollTop } from "../_components/scroll-top";
 import { LiveRefresh } from "../_components/live-refresh";
 import { LocaleSync } from "../_components/locale-sync";
 import { NewTodo } from "../_components/new-todo";
@@ -27,7 +28,7 @@ export async function BoardList({ board }: { board: string | null }) {
   const tb = await getTranslations("boards");
   const { supabase, user } = await requireUser();
   // RLS limits every query: todos owned or joined, and profiles of connected people.
-  const [{ data, error }, overview, comments, profiles, notifications, unread, spots, preference, settings, boardRows, placedRows] = await Promise.all([
+  const [{ data, error }, overview, comments, profiles, notifications, unread, spots, preference, settings, boardRows, placedRows, sharedBoards, sharedCards, sharedSorts, memberships] = await Promise.all([
     supabase.from("todos").select(TODO_COLUMNS),
     supabase.rpc("todo_overview"),
     supabase.from("todo_entries").select("todo_id").is("deleted_at", null),
@@ -42,11 +43,19 @@ export async function BoardList({ board }: { board: string | null }) {
     supabase.from("todo_positions").select("todo_id, position"),
     supabase.from("board_preferences").select("sort, drop_pins, default_name, default_color, default_surface, default_surface_tint").maybeSingle(),
     supabase.from("user_settings").select("locale").maybeSingle(),
-    supabase.from("boards").select("id, name, color, sort, surface, surface_tint").order("position"),
+    supabase.from("boards").select("id, name, color, sort, surface, surface_tint, is_shared, share_order, share_styling").order("position"),
     supabase.from("todo_boards").select("todo_id, board_id"),
+    supabase.rpc("get_shared_boards"),
+    supabase.from("board_cards").select("todo_id, board_id, shared_pinned, shared_position, shared_frame, shared_size"),
+    supabase.from("board_member_sorts").select("board_id, sort"),
+    supabase.from("board_members").select("board_id, user_id, role").is("ended_at", null),
   ]);
-  if (boardRows.error || placedRows.error) throw new Error("Couldn't load your boards.");
-  const boards = buildBoards(preference.data, boardRows.data ?? [], tb("defaultName"));
+  if (boardRows.error || placedRows.error || sharedBoards.error || sharedCards.error || sharedSorts.error || memberships.error) throw new Error("Couldn't load your boards.");
+  const roles = new Map((memberships.data ?? []).filter((m) => m.user_id === user.id).map((m) => [m.board_id, m.role]));
+  const boards = [
+    ...buildBoards(preference.data, boardRows.data ?? [], tb("defaultName")),
+    ...buildSharedBoards(sharedBoards.data ?? [], sharedSorts.data ?? []).map((b) => ({ ...b, canManage: b.id !== null && roles.get(b.id) === "admin" })),
+  ];
   const current = boards.find((b) => b.id === board);
   // An address that is not one of the person's boards goes to the default one.
   if (board !== null && (!isBoardId(board) || !current)) redirect("/");
@@ -78,6 +87,17 @@ export async function BoardList({ board }: { board: string | null }) {
 
   const people = toProfiles(profiles.data);
   const me = people.get(user.id);
+  const boardPeople: { id: string; name: string; avatar: string | null; owner: boolean; admin?: boolean; you?: boolean }[] = [];
+  if (current!.isShared) {
+    const ownerId = current!.guest ? current!.ownerId : user.id;
+    if (!ownerId) throw new Error("Couldn't load the board owner.");
+    const ids = [ownerId, ...(memberships.data ?? []).filter((m) => m.board_id === board && m.user_id !== ownerId).map((m) => m.user_id)];
+    if (!ids.includes(user.id)) ids.splice(1, 0, user.id);
+    for (const id of ids) {
+      const person = people.get(id);
+      boardPeople.push({ id, name: person?.name || tb("unknownMember"), avatar: person?.avatar ?? null, owner: id === ownerId, admin: (memberships.data ?? []).some((m) => m.board_id === board && m.user_id === id && m.role === "admin"), you: id === user.id });
+    }
+  }
   const todos = toTodos(data as TodoRow[], overview.data as OverviewRow[], user.id, people);
   // A subtask is shown inside its parent. It gets a note of its own if pinned, or if the parent is not the viewer's to see.
   const commentCounts = new Map<string, number>();
@@ -86,11 +106,27 @@ export async function BoardList({ board }: { board: string | null }) {
   const under = (id: string) => oldestFirst.filter((t) => t.parentId === id);
   const sort = current!.sort;
   const dropPins = preference.data?.drop_pins === "pin";
-  const positions = new Map((spots.data ?? []).map((p) => [p.todo_id, p.position]));
+  // When the members of a shared board keep its order together, the pins and places are the board's. The same for frames and sizes.
+  const cards = new Map((sharedCards.data ?? []).filter((p) => p.board_id === board).map((p) => [p.todo_id, p]));
+  const togetherOrder = !!current!.isShared && !!current!.shareOrder;
+  const togetherLook = !!current!.isShared && !!current!.shareStyling;
+  const positions = new Map(togetherOrder
+    ? [...cards.values()].filter((c) => c.shared_position !== null).map((c) => [c.todo_id, c.shared_position as number])
+    : (spots.data ?? []).map((p) => [p.todo_id, p.position]));
   // A todo is on one board for each person, and a subtask is on its parent's.
   const byId = new Map(todos.map((t) => [t.id, t]));
   const placed = new Map((placedRows.data ?? []).map((p) => [p.todo_id as string, p.board_id as string]));
-  const onBoard = todos.filter((t) => (!t.parentId || t.pinned) && boardOf(t, byId, placed) === board);
+  const common = new Map((sharedCards.data ?? []).filter((p) => p.board_id === board).map((p) => [p.todo_id as string, p.board_id as string]));
+  const shown = todos.map((t) => {
+    const card = cards.get(t.id);
+    if (!card || (!togetherOrder && !togetherLook)) return t;
+    return {
+      ...t,
+      ...(togetherOrder && { pinned: card.shared_pinned }),
+      ...(togetherLook && { frame: (card.shared_frame as typeof t.frame) ?? null, size: (card.shared_size as typeof t.size) ?? null }),
+    };
+  });
+  const onBoard = shown.filter((t) => (!t.parentId || t.pinned) && boardOf(t, byId, current!.isShared ? common : placed) === board);
   const { active, done } = splitDone(orderTodos(onBoard, sort, positions));
   // The person's own order, shown or not, so a note dragged while sorted another way still goes into it.
   const custom = splitDone(orderTodos(onBoard, "custom", positions)).active.map((t) => t.id);
@@ -106,22 +142,27 @@ export async function BoardList({ board }: { board: string | null }) {
   return (
     <>
       <LiveRefresh />
+      <ScrollTop board={board} />
       <LocaleSync saved={settings.data?.locale ?? null} />
       {/* Opening another board crossfades the old one into the new one, surface and notes. The surface is named in the styles, as one
           layer that changes in place: a layer only the new page has would be stacked over the header and footer. */}
-      <div aria-hidden data-testid="surface" data-surface={current!.surface} data-tint={current!.tint} className="surface-layer" />
+      <div aria-hidden data-testid="surface" data-surface={current!.surface} data-tint={current!.tint} data-shared={current!.isShared || undefined} className="surface-layer" />
       <BoardBar>
-        <NewTodo board={board} />
-        <BoardName id={current!.id} name={current!.name} color={current!.color} />
+        <NewTodo board={board} shared={current!.isShared} />
+        <div dir="ltr" className="flex min-w-0 items-center gap-1">
+          <BoardName id={current!.id} name={current!.name} color={current!.color} shared={current!.isShared} editable={!current!.guest || current!.canManage} />
+        </div>
         <div className="ms-auto flex items-center gap-1">
           <PinMode dropPins={dropPins} />
-          <SortMenu sort={sort} dropPins={dropPins} board={board} />
+          <SortMenu sort={sort} dropPins={dropPins} board={board} guest={current!.guest} />
           <Filters {...filters} />
           <NotificationsBell userId={user.id} unread={unread.count ?? 0} notifications={notices} />
           <AccountMenu name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />
         </div>
       </BoardBar>
       <ViewTransition key={board ?? "default"} default="none" enter="board-swap" exit="board-swap">
+        <>
+        {current!.isShared && current!.id && <BoardPeople boardId={current!.id} people={boardPeople} />}
         {active.length + done.length === 0 ? (
           <div data-color="yellow" className="note mx-auto mt-10 flex w-56 -rotate-2 flex-col gap-2 p-6 text-center">
             <p className="font-hand text-2xl">{t("empty")}</p>
@@ -139,16 +180,18 @@ export async function BoardList({ board }: { board: string | null }) {
             <Bricks
               key={board ?? "default"}
               board={board}
+              guest={current!.guest}
               active={active.map((t) => t.id)}
               custom={custom}
               pinned={active.filter((t) => t.pinned).map((t) => t.id)}
               // A subtask is on the board only while pinned, so unpinning it takes it off.
               leaves={active.filter((t) => t.pinned && t.parentId).map((t) => t.id)}
               dropPins={dropPins}
-              items={notes.map((todo) => ({ id: todo.id, title: todo.title, node: <TodoNote key={todo.id} todo={todo} subtasks={under(todo.id)} comments={commentCounts.get(todo.id) ?? 0} parentTitle={todos.find((t) => t.id === todo.parentId)?.title} userId={user.id} /> }))}
+              items={notes.map((todo) => ({ id: todo.id, title: todo.title, node: <TodoNote key={todo.id} todo={todo} subtasks={under(todo.id)} comments={commentCounts.get(todo.id) ?? 0} parentTitle={todos.find((t) => t.id === todo.parentId)?.title} userId={user.id} sharedBoard={current!.isShared ? board : null} /> }))}
             />
           </>
         )}
+        </>
       </ViewTransition>
       <NoMatch {...filters} />
       <Footer />

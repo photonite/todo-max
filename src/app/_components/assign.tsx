@@ -9,6 +9,7 @@ import type { Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { EmailCombobox } from "./email-combobox";
 import { Avatar } from "./avatar";
+import { CheckGlyph, CloseGlyph, UserMinusGlyph } from "./glyphs";
 import { secondary, smallIconButton } from "./buttons";
 import { Checkbox } from "./checkbox";
 import { Icon } from "./icon";
@@ -79,11 +80,11 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
               </label>
               {!assignOnly && todo.manages && member && (removing === person.id ? (
                 <span className="flex items-center gap-1">
-                  <button type="button" className={`${secondary} text-danger`} disabled={pending} onClick={() => run(() => removeMember(todo.id, person.id))}>{t("remove")}</button>
-                  <button type="button" className={secondary} disabled={pending} onClick={() => setRemoving(undefined)}>{t("keep")}</button>
+                  <button type="button" className={smallIconButton} disabled={pending} aria-label={t("remove")} data-tooltip={t("remove")} onClick={() => run(() => removeMember(todo.id, person.id))}><CheckGlyph /></button>
+                  <button type="button" className={smallIconButton} disabled={pending} aria-label={t("keep")} data-tooltip={t("keep")} onClick={() => setRemoving(undefined)}><CloseGlyph /></button>
                 </span>
               ) : (
-                <button type="button" className={smallIconButton} disabled={pending} aria-label={t("removeTitle", { name: person.name })} data-tooltip={t("remove")} onClick={() => setRemoving(person.id)}>✕</button>
+                <button type="button" className={smallIconButton} disabled={pending} aria-label={t("removeTitle", { name: person.name })} data-tooltip={t("remove")} onClick={() => setRemoving(person.id)}><UserMinusGlyph /></button>
               ))}
             </li>
           );

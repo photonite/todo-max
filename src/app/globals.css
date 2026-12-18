@@ -127,6 +127,16 @@ body {
   pointer-events: none;
   view-transition-name: board-surface;
 }
+/* A shared board has a strip of washi tape along the top of the page, so it is told from one's own at a glance. */
+.surface-layer[data-shared]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  background: repeating-linear-gradient(-45deg, #e58a8a 0 8px, #f6e3b4 8px 16px, #7fb7a8 16px 24px, #f6e3b4 24px 32px);
+  opacity: 0.85;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+}
 /* The color of a surface, chosen apart from its pattern. Natural leaves each pattern its own. */
 [data-tint="natural"] { --tint: initial; }
 [data-tint="white"] { --tint: light-dark(#fbfaf6, #38383a); }
@@ -145,6 +155,9 @@ body {
 [data-tint="rose"] { --bh: -55deg; --bs: 0.4; }
 [data-tint="slate"] { --bh: 155deg; --bs: 0.2; }
 .surface-layer[data-surface="dots"][data-tint="natural"] {
+  background: none;
+}
+.surface-layer[data-surface="dots"][data-tint="natural"]:not([data-shared]) {
   display: none;
 }
 .surface-layer[data-surface="plain"] {
@@ -466,6 +479,12 @@ body {
   position: relative;
   display: inline-flex;
   align-items: center;
+}
+.board-people-list {
+  scrollbar-width: none;
+}
+.board-people-list::-webkit-scrollbar {
+  display: none;
 }
 .board-title-wrap .title-edit {
   position: relative;
@@ -1891,6 +1910,23 @@ html[lang="ar"] .font-hand:not(h1) {
   transform: translateX(0);
 }
 /* A small cork board with a few notes pinned on it: a board in the panel, and the preview in its editor. */
+/* A shared board's miniature has a strip of washi tape across its top and the people of the board at its corner. */
+.mini-tape {
+  position: absolute;
+  inset: -5px 10% auto;
+  height: 7px;
+  rotate: -1.5deg;
+  opacity: 0.92;
+  background: repeating-linear-gradient(-45deg, #e58a8a 0 4px, #f6e3b4 4px 8px, #7fb7a8 8px 12px, #f6e3b4 12px 16px);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
+}
+.mini-people {
+  position: absolute;
+  inset-inline-end: -3px;
+  bottom: -3px;
+  display: flex;
+  align-items: center;
+}
 .mini {
   position: relative;
   display: grid;
@@ -2122,6 +2158,9 @@ html[lang="ar"] .font-hand:not(h1) {
   display: none;
 }
 /* The one thing always showing: the name of the open board. */
+.board-hint-wrap {
+  display: contents;
+}
 .flag-hint {
   position: fixed;
   top: 6.5rem;
@@ -2161,6 +2200,25 @@ html[lang="ar"] .font-hand:not(h1) {
   cursor: pointer;
   isolation: isolate;
 }
+.board-card .board-title {
+  display: inline-flex;
+}
+/* The pencil on the name shows only when the name is pointed at or focused. */
+.board-title-edit {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.board-title:is(:hover, :focus-visible) .board-title-edit {
+  opacity: 0.7;
+}
+.board-title-edit:hover {
+  opacity: 1 !important;
+}
+@media (hover: none) {
+  .board-title-edit {
+    opacity: 0.6;
+  }
+}
 .board-title-tape {
   position: absolute;
   inset: auto 0 0.45rem;
@@ -2176,6 +2234,22 @@ html[lang="ar"] .font-hand:not(h1) {
   outline-offset: 2px;
 }
 @media (max-width: 639px) {
+  .board-hint-wrap {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    z-index: 19;
+    display: flex;
+    max-width: calc(100vw - 1rem);
+    align-items: flex-end;
+    transform: translateX(-50%);
+  }
+  .board-hint-wrap .board-people {
+    max-width: min(45vw, 12rem);
+  }
+  .board-hint-wrap[data-shown="true"] .board-people {
+    visibility: hidden;
+  }
   .board-title {
     display: none;
   }
@@ -2259,15 +2333,16 @@ html[lang="ar"] .font-hand:not(h1) {
     max-width: 70vw;
   }
   .flag-hint {
+    position: relative;
     top: auto;
-    bottom: 0;
+    bottom: auto;
     right: auto;
-    left: 50%;
+    left: auto;
     width: auto;
     min-height: 0;
     height: 1.6rem;
     padding: 0 0.75rem;
-    transform: translateX(-50%);
+    transform: none;
   }
   .flag-add {
     min-height: 0;
@@ -2292,6 +2367,42 @@ html[lang="ar"] .font-hand:not(h1) {
 [data-board-bar] {
   view-transition-name: board-bar;
 }
+/* Notes scroll under the fixed header: they are blurred there, fading out at its lower edge, so they don't show through its icons.
+   It is a layer of its own, not part of the header, which is named for the view transitions and so can't blur what is behind it. */
+.board-bar-veil {
+  display: none;
+}
+@media (min-width: 40rem) {
+  .board-bar-veil {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    height: 6.5rem;
+    z-index: 10;
+    pointer-events: none;
+    backdrop-filter: blur(14px);
+    mask-image: linear-gradient(to bottom, #000 65%, transparent);
+  }
+  /* Nothing is under the header until the page is scrolled, so the blur comes in with the first bit of scrolling. */
+  @supports (animation-timeline: scroll()) {
+    .board-bar-veil {
+      /* Off unless the page scrolls: with nothing to scroll the timeline has no range, and the animation doesn't apply. */
+      opacity: 0;
+      animation: board-bar-veil linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 3rem;
+    }
+  }
+}
+@keyframes board-bar-veil {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .site-footer {
   view-transition-name: board-footer;
 }
@@ -2347,6 +2458,12 @@ dialog:has(.board-card) .close-chip {
   height: 2rem;
   color: var(--foreground);
   transition: transform 120ms;
+}
+/* On a phone the tabs are above the card, so its title is lower by what they stand over it. */
+@media (max-width: 639px) {
+  dialog:has(.board-rail) .close-chip {
+    top: calc(1.5rem + 9px + 1.25rem + 36px);
+  }
 }
 dialog:has(.board-card) .close-chip:hover {
   transform: scale(1.15);

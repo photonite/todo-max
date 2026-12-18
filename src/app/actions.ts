@@ -11,7 +11,7 @@ import { sendInviteEmail, type InviteEmailOutcome } from "@/lib/sharing/invite-e
 import { hashToken, newToken } from "@/lib/sharing/token";
 import { hasDue, isKind, type Kind } from "@/lib/todos/kinds";
 import { validateTodo } from "@/lib/todos/validation";
-import { isColor, isFrame, isPaper, isSize } from "@/lib/todos/notes";
+import { isColor, isFrame, isPaper, isSize, randomColor } from "@/lib/todos/notes";
 import { isSort } from "@/lib/todos/order";
 import { isBoardId, isSurface, isTint, nextColor, validateBoardName } from "@/lib/todos/boards";
 import { COMMENT_MAX, isBlank } from "@/lib/todos/timeline";
@@ -66,13 +66,27 @@ export async function createTodo(_: FormState, form: FormData): Promise<FormStat
 
   const frame = String(form.get("frame") ?? "");
   const board = String(form.get("board") ?? "");
+  const size = String(form.get("size") ?? "");
   const asked = form.get("kind");
   const kind: Kind = isKind(asked) ? asked : "todo";
+  if (form.get("sharedBoard") === "true") {
+    if (!isBoardId(board)) return { error: await msg("couldnTSaveTheTodoPleaseTry"), values };
+    const { error } = await supabase.rpc("create_board_card", {
+      p_board_id: board, p_title: result.value.title, p_description: result.value.description,
+      p_due_date: hasDue(kind) ? result.value.due_date : null,
+      p_color: result.value.color ?? randomColor(), p_paper: result.value.paper ?? "plain",
+      p_kind: kind, p_frame: isFrame(frame) ? frame : null, p_size: isSize(size) ? size : undefined,
+    });
+    if (error) return { error: await msg("couldnTSaveTheTodoPleaseTry"), values };
+    revalidatePath("/", "layout");
+    return { saved: Date.now() };
+  }
   // A kind without a due date has none, whatever the form said.
   const { data, error } = await supabase.from("todos").insert({ ...result.value, ...(hasDue(kind) ? {} : { due_date: null }), kind, owner_id: user.id }).select("id").single();
   if (error) return { error: await msg("couldnTSaveTheTodoPleaseTry"), values };
   // The todo is saved either way: a frame or a board that didn't stick can be chosen again on it.
   if (isFrame(frame)) await supabase.from("todo_frames").insert({ user_id: user.id, todo_id: data.id, frame });
+  if (isSize(size)) await supabase.from("todo_sizes").insert({ user_id: user.id, todo_id: data.id, size });
   if (isBoardId(board)) await supabase.from("todo_boards").insert({ user_id: user.id, todo_id: data.id, board_id: board });
 
   revalidatePath("/", "layout");
@@ -162,10 +176,28 @@ export async function setLook(id: string, look: { color: string } | { paper: str
   revalidatePath("/", "layout");
 }
 
+/** True when the board is a shared one whose members keep this part of its presentation together. */
+async function sharedFor(supabase: Awaited<ReturnType<typeof requireUser>>["supabase"], board: string | null, part: "order" | "styling") {
+  if (!board || !UUID.test(board)) return false;
+  const { data, error } = await supabase.rpc("get_shared_boards");
+  if (error) throw new Error("Couldn't load the board.");
+  const row = (data ?? []).find((b: { id: string }) => b.id === board) as { share_order: boolean; share_styling: boolean } | undefined;
+  if (row) return part === "order" ? row.share_order : row.share_styling;
+  // The owner's own shared board is not in the list above for them if they are not a member row; read it directly.
+  const own = await supabase.from("boards").select("share_order, share_styling, is_shared").eq("id", board).maybeSingle();
+  return own.data?.is_shared ? (part === "order" ? own.data.share_order : own.data.share_styling) : false;
+}
+
 /** Sets or clears the caller's own frame around a todo's note. RLS limits it to todos they can see. */
-export async function setFrame(id: string, frame: string | null) {
+export async function setFrame(id: string, frame: string | null, board: string | null = null) {
   const { supabase, user } = await requireUser();
   if (frame !== null && !isFrame(frame)) throw new Error("Unknown frame.");
+  if (await sharedFor(supabase, board, "styling")) {
+    const shared = await supabase.rpc("set_shared_frame", { p_board_id: board!, p_todo_id: id, p_frame: frame as string });
+    if (shared.error) throw new Error("Couldn't change the frame.");
+    revalidatePath("/", "layout");
+    return;
+  }
   const { error } = frame
     ? await supabase.from("todo_frames").upsert({ user_id: user.id, todo_id: id, frame })
     : await supabase.from("todo_frames").delete().eq("todo_id", id);
@@ -174,9 +206,15 @@ export async function setFrame(id: string, frame: string | null) {
 }
 
 /** Sets how big a todo's note is on the caller's own board. Null is the normal size. */
-export async function setSize(id: string, size: string | null) {
+export async function setSize(id: string, size: string | null, board: string | null = null) {
   const { supabase, user } = await requireUser();
   if (size !== null && !isSize(size)) throw new Error("Unknown size.");
+  if (await sharedFor(supabase, board, "styling")) {
+    const shared = await supabase.rpc("set_shared_size", { p_board_id: board!, p_todo_id: id, p_size: size as string });
+    if (shared.error) throw new Error("Couldn't change the size.");
+    revalidatePath("/", "layout");
+    return;
+  }
   const { error } = size
     ? await supabase.from("todo_sizes").upsert({ user_id: user.id, todo_id: id, size })
     : await supabase.from("todo_sizes").delete().eq("todo_id", id);
@@ -314,8 +352,8 @@ export async function switchAccount(token: string) {
 
 export async function deleteTodo(id: string) {
   const { supabase } = await requireUser();
-  const { error } = await supabase.from("todos").delete().eq("id", id);
-  if (error) throw new Error("Couldn't delete the todo.");
+  const { data, error } = await supabase.from("todos").delete().eq("id", id).select("id").maybeSingle();
+  if (error || !data) throw new Error("Couldn't delete the todo.");
   revalidatePath("/", "layout");
   redirect("/");
 }
@@ -381,8 +419,14 @@ export async function deleteSubtask(id: string) {
   revalidatePath("/", "layout");
 }
 
-export async function setPinned(id: string, pinned: boolean) {
+export async function setPinned(id: string, pinned: boolean, board: string | null = null) {
   const { supabase, user } = await requireUser();
+  if (await sharedFor(supabase, board, "order")) {
+    const shared = await supabase.rpc("set_shared_pin", { p_board_id: board!, p_todo_id: id, p_pinned: pinned });
+    if (shared.error) throw new Error("Couldn't update the pin.");
+    revalidatePath("/", "layout");
+    return;
+  }
   const { error } = pinned
     ? await supabase
         .from("todo_pins")
@@ -418,18 +462,19 @@ export async function rememberLocale(locale: string) {
 }
 
 /** How the viewer sorts their board. Choosing custom shows the arrangement they made, which sorting another way never touches. */
-export async function setBoardSort(sort: string, board: string | null = null) {
+export async function setBoardSort(sort: string, board: string | null = null, guest = false) {
   const { supabase, user } = await requireUser();
   if (!isSort(sort)) throw new Error("That isn't a way to sort.");
-  const { error } = await saveSort(supabase, user.id, board, sort);
+  const { error } = await saveSort(supabase, user.id, board, sort, guest);
   if (error) throw new Error("Couldn't change the sort.");
   revalidatePath("/", "layout");
 }
 
 /** A board's sort lives on the board, and the default board's on the person's preferences. */
-async function saveSort(supabase: Client, userId: string, board: string | null, sort: string) {
+async function saveSort(supabase: Client, userId: string, board: string | null, sort: string, guest = false) {
   if (board === null) return supabase.from("board_preferences").upsert({ user_id: userId, sort }, { onConflict: "user_id" });
   if (!isBoardId(board)) return { error: new Error("That isn't a board.") };
+  if (guest) return supabase.from("board_member_sorts").upsert({ user_id: userId, board_id: board, sort }, { onConflict: "board_id,user_id" });
   return supabase.from("boards").update({ sort }).eq("id", board).eq("user_id", userId);
 }
 
@@ -449,10 +494,20 @@ export async function setDropPins(mode: string) {
  * Saves the order the viewer arranged their notes in, and shows the board that way. Pinned notes stay first.
  * `change` is a note that was dropped across the pinned line and is pinned or unpinned by it.
  */
-export async function arrangeNotes(ids: string[], change?: { id: string; pinned: boolean }, board: string | null = null) {
+export async function arrangeNotes(ids: string[], change?: { id: string; pinned: boolean }, board: string | null = null, guest = false) {
   const { supabase, user } = await requireUser();
   if (!Array.isArray(ids) || !ids.length || ids.length > MOST_NOTES || new Set(ids).size !== ids.length || ids.some((id) => typeof id !== "string" || !UUID.test(id))) {
     throw new Error("Couldn't save that order.");
+  }
+  if (await sharedFor(supabase, board, "order")) {
+    if (change && !ids.includes(change.id)) throw new Error("Couldn't save that order.");
+    const [saved, chosen] = await Promise.all([
+      supabase.rpc("arrange_shared_cards", { p_board_id: board!, p_ids: ids, p_change_id: change?.id as string, p_change_pinned: change?.pinned as boolean }),
+      saveSort(supabase, user.id, board, "custom", guest),
+    ]);
+    if (saved.error || chosen.error) throw new Error("Couldn't save that order.");
+    revalidatePath("/", "layout");
+    return;
   }
   if (change) {
     if (!ids.includes(change.id)) throw new Error("Couldn't save that order.");
@@ -468,7 +523,7 @@ export async function arrangeNotes(ids: string[], change?: { id: string; pinned:
   const rows = ordered.map((todo_id, i) => ({ user_id: user.id, todo_id, position: i * 1024 }));
   const [saved, chosen] = await Promise.all([
     supabase.from("todo_positions").upsert(rows, { onConflict: "user_id,todo_id" }),
-    saveSort(supabase, user.id, board, "custom"),
+    saveSort(supabase, user.id, board, "custom", guest),
   ]);
   if (saved.error || chosen.error) throw new Error("Couldn't save that order.");
   revalidatePath("/", "layout");

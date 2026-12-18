@@ -8,10 +8,17 @@ import { useTranslations } from "next-intl";
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { addBoard, arrangeBoards, deleteBoard, recolorBoard, renameBoard, setBoardSurface, setBoardTint } from "../actions";
+import { deleteSharedBoard, updateSharedBoard } from "../(app)/board-sharing-actions";
 import { boardHref, BOARD_NAME_MAX, SURFACES, TINTS, type Board } from "@/lib/todos/boards";
 import { COLORS } from "@/lib/todos/notes";
-import { primary, quiet, secondary } from "./buttons";
+import { iconButton, primary, quiet, secondary } from "./buttons";
 import { Sheet, useSheet } from "./sheet";
+import type { Suggestion } from "@/lib/sharing/suggestions";
+import { BoardSharingPanel, type BoardSharingInfo } from "./board-sharing-panel";
+import { Avatar } from "./avatar";
+import { EyeGlyph } from "./glyphs";
+import { AddPeopleButton, PersonTag } from "./person-tag";
+import { Icon } from "./icon";
 
 const field = "w-full rounded-md border border-current/30 bg-transparent px-2 py-1.5 outline-none focus:border-current/70";
 
@@ -112,8 +119,44 @@ export function AddBoard({ taken, onDone }: { taken: Board["color"][]; onDone?: 
   );
 }
 
+/** The icons down the side of the board's panel that switch between what it holds. The default board has nothing to share, so no sharing icon. */
+function BoardRail({ tab, sharing, color, onTab }: { tab: "info" | "sharing"; sharing: boolean; color: Board["color"]; onTab: (tab: "info" | "sharing") => void }) {
+  const t = useTranslations("boards");
+  const list = [
+    { id: "info" as const, label: t("tabInfo"), icon: <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.6v.2" /></svg> },
+    ...(sharing ? [{ id: "sharing" as const, label: t("tabSharing"), icon: <PeopleIcon className="size-5" /> }] : []),
+  ];
+  if (list.length < 2) return null;
+  return (
+    <div role="tablist" aria-orientation="vertical" aria-label={t("manageTitle")} className="board-rail relative z-10 -mb-3 flex shrink-0 flex-row items-end gap-2 ps-4 sm:-me-3 sm:mb-0 sm:flex-col sm:items-end sm:ps-0 sm:pt-10">
+      {list.map(({ id, label, icon }) => (
+        <button key={id} type="button" role="tab" id={`board-tab-${id}`} aria-selected={tab === id} aria-controls="board-tabpanel" aria-label={label} data-tooltip={label} data-testid={`board-tab-${id}`} onClick={() => onTab(id)}
+          data-color={color}
+          className={`grid w-12 place-items-center rounded-t-xl border-x border-t border-black/15 bg-[var(--note,#fffdf5)] pb-3 text-foreground shadow-[0_-2px_5px_rgb(0_0_0/0.22)] motion-safe:transition-[width,height,opacity] focus-visible:outline-2 sm:h-12 sm:rounded-s-xl sm:rounded-te-none sm:border-x-0 sm:border-y sm:border-s sm:pb-0 sm:pe-3 sm:shadow-[-3px_2px_5px_rgb(0_0_0/0.28)] ${tab === id ? "h-12 sm:w-14" : "h-10 brightness-[0.93] hover:brightness-100 sm:w-11 sm:hover:w-12"}`}>
+          {icon}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The heading of the board's panel: its name, underlined in the board's color as in the header. `children` sit at its end. */
+function PanelTitle({ name, color, children }: { name: string; color: Board["color"]; children?: React.ReactNode }) {
+  const t = useTranslations("boards");
+  return (
+    <h2 className="flex min-w-0 items-center gap-2 self-stretch pe-12 font-hand text-2xl" data-testid="board-panel-title" aria-label={t("manageNamed", { name })}>
+      <span aria-hidden>{t("manageTitle")}:</span>
+      <span aria-hidden data-color={color} className="board-title pointer-events-none">
+        <span className="board-title-tape" />
+        <span dir="auto" className="min-w-0 truncate">{name}</span>
+      </span>
+      {children}
+    </h2>
+  );
+}
+
 /** Name, color, surface and deletion of a board, on a note with a preview of the board that changes as it is edited. */
-function BoardEditor({ board, look, onClose }: { board: Board; look?: { colors: string[]; count: number }; onClose: () => void }) {
+function BoardEditor({ board, look, members, onClose }: { board: Board; look?: { colors: string[]; count: number; total?: number; done?: number }; members: BoardSharingInfo["members"]; onClose: () => void }) {
   const t = useTranslations("boards");
   const [name, setName] = useState(board.name);
   const [color, setColor] = useState(board.color);
@@ -122,6 +165,8 @@ function BoardEditor({ board, look, onClose }: { board: Board; look?: { colors: 
   const [error, setError] = useState<string>();
   const [sure, setSure] = useState(false);
   const [pending, start] = useTransition();
+  const [editing, setEditing] = useState(false);
+  const canEdit = !board.guest || !!board.canManage;
   const act = (f: () => Promise<{ error?: string } | void>) => {
     setError(undefined);
     start(async () => {
@@ -138,58 +183,94 @@ function BoardEditor({ board, look, onClose }: { board: Board; look?: { colors: 
   const saveName = () => {
     if (!name.trim() || name.trim() === board.name) return;
     act(async () => {
+      if (board.isShared && board.id) return updateSharedBoard(board.id, { name });
       const result = await renameBoard(board.id, name);
       if (result.error) setName(board.name);
       return result;
     });
   };
   return (
-    <div data-surface={surface} data-tint={tint} className="board-card" data-testid="manage-board">
-      <h2 className="self-start font-hand text-2xl">{t("editTitle")}</h2>
+    <div data-surface={surface} data-tint={tint} className="board-card min-w-0 flex-1" data-testid="manage-board" id="board-tabpanel">
+      <PanelTitle name={board.name} color={color}>
+        {canEdit && !editing && <button type="button" data-testid="board-edit-info" aria-label={t("edit", { name: board.name })} data-tooltip={t("edit", { name: board.name })} onClick={() => setEditing(true)} className={iconButton}><Icon e="✏️" /></button>}
+      </PanelTitle>
       <div className="flex justify-center">
         <span aria-hidden data-surface={surface} data-tint={tint} className="mini mini-lg" data-testid="board-preview">
           <PreviewNotes colors={look?.colors} />
         </span>
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); saveName(); }} className="board-chip">
+      {!editing && (
+        <dl className="board-chip grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 text-base" data-testid="board-info">
+          <dt className="grid size-6 place-items-center text-foreground/70" aria-label={t("infoOwner")} data-tooltip={t("infoOwner")} role="img"><svg aria-hidden viewBox="0 0 24 24" className="size-5 text-amber-500" fill="currentColor" stroke="#7a5a00" strokeWidth="1.2" strokeLinejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" /></svg></dt>
+          <dd className="flex min-w-0 items-center gap-2">
+            {(() => {
+              const owner = members.find((m) => m.role === "owner");
+              if (!owner) return <span>{t("infoYou")}</span>;
+              return <><Avatar name={owner.name} url={owner.avatar} size={20} /><span dir="auto" className="min-w-0 truncate">{owner.name || t("unknownMember")}</span></>;
+            })()}
+          </dd>
+          {board.isShared && (
+            <>
+              <dt className="grid size-6 place-items-center text-foreground/70" aria-label={t("infoPeople")} data-tooltip={t("infoPeople")} role="img"><PeopleIcon className="size-5" /></dt>
+              <dd>{members.length}</dd>
+            </>
+          )}
+          <dt className="grid size-6 place-items-center text-foreground/70" aria-label={t("infoCards")} data-tooltip={t("infoCards")} role="img"><svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 5.5A1.5 1.5 0 0 1 6.5 4h11A1.5 1.5 0 0 1 19 5.5V14l-5 6H6.5A1.5 1.5 0 0 1 5 18.5z" /><path d="M19 14h-4a1 1 0 0 0-1 1v5M8.5 9h7M8.5 12.5h4" /></svg></dt>
+          <dd>{look?.total ?? 0}{look?.done ? <span className="text-foreground/60"> · {t("infoDone", { n: look.done })}</span> : null}</dd>
+        </dl>
+      )}
+      {canEdit && editing && <form onSubmit={(e) => { e.preventDefault(); saveName(); }} className="board-chip">
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-hand text-base">{t("rename")}</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} maxLength={BOARD_NAME_MAX} aria-label={t("rename")} dir="auto" className={field} data-autofocus />
+          <input value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} maxLength={BOARD_NAME_MAX} aria-label={t("rename")} dir="auto" className={field} autoFocus />
         </label>
-      </form>
-      <StyleFields color={color} surface={surface} tint={tint}
-        onColor={(c) => { setColor(c); act(() => recolorBoard(board.id, c)); }}
-        onSurface={(x) => { setSurface(x); act(() => setBoardSurface(board.id, x)); }}
-        onTint={(x) => { setTint(x); act(() => setBoardTint(board.id, x)); }} />
+      </form>}
+      {canEdit && editing && <StyleFields color={color} surface={surface} tint={tint}
+        onColor={(c) => { setColor(c); act(() => board.isShared && board.id ? updateSharedBoard(board.id, { color: c }) : recolorBoard(board.id, c)); }}
+        onSurface={(x) => { setSurface(x); act(() => board.isShared && board.id ? updateSharedBoard(board.id, { surface: x }) : setBoardSurface(board.id, x)); }}
+        onTint={(x) => { setTint(x); act(() => board.isShared && board.id ? updateSharedBoard(board.id, { tint: x }) : setBoardTint(board.id, x)); }} />}
       {error && <p role="alert" className="board-chip text-sm text-danger">{error}</p>}
       <div className="board-chip flex items-center justify-between gap-2">
-        {board.id !== null ? (
+        {board.id !== null && canEdit && editing ? (
           sure ? (
             <div className="board-chip flex flex-col gap-1 text-sm">
               <p>{t("deleteHint")}</p>
               <div className="flex gap-1">
                 <button type="button" className={quiet} onClick={() => setSure(false)}>{t("keep")}</button>
-                <button type="button" disabled={pending} data-testid="confirm-delete-board" className={`${secondary} text-danger`} onClick={() => act(() => deleteBoard(board.id!))}>{t("confirmDelete")}</button>
+                <button type="button" disabled={pending} data-testid="confirm-delete-board" className={`${secondary} text-danger`} onClick={() => act(() => board.isShared ? deleteSharedBoard(board.id!) : deleteBoard(board.id!))}>{t("confirmDelete")}</button>
               </div>
             </div>
           ) : (
             <button type="button" data-testid="delete-board" className={`${secondary} text-danger`} onClick={() => setSure(true)}>{t("delete")}</button>
           )
         ) : <span />}
-        {!sure && <button type="button" onClick={onClose} className={primary}>{t("done")}</button>}
+        {!sure && <button type="button" data-testid="board-done" onClick={editing ? () => setEditing(false) : onClose} className={primary}>{t("done")}</button>}
       </div>
     </div>
   );
 }
 
 /** A small cork board with a few of the board's notes pinned on it: what the panel shows of a board on a wide screen. */
-function Mini({ look, surface, tint }: { look?: { colors: string[]; count: number }; surface: Board["surface"]; tint: Board["tint"] }) {
+function Mini({ look, surface, tint, people }: { look?: { colors: string[]; count: number }; surface: Board["surface"]; tint: Board["tint"]; people?: BoardSharingInfo["members"] }) {
+  const shown = people ? [...people].sort((a, b) => Number(b.role === "owner") - Number(a.role === "owner")).slice(0, 3) : [];
   return (
     <span aria-hidden data-surface={surface} data-tint={tint} className="mini">
       {(look?.colors ?? []).map((color, i) => (
         <span key={i} data-color={color} className="mini-note" />
       ))}
       {look && look.count > look.colors.length && <span className="mini-more">+{look.count - look.colors.length}</span>}
+      {people && (
+        <>
+          <span className="mini-tape" />
+          <span className="mini-people">
+            {shown.map((person) => (
+              <span key={person.id} className="relative -ms-1 first:ms-0 rounded-full ring-1 ring-white">
+                <Avatar name={person.name} url={person.avatar} size={14} />
+              </span>
+            ))}
+          </span>
+        </>
+      )}
     </span>
   );
 }
@@ -198,19 +279,20 @@ function Mini({ look, surface, tint }: { look?: { colors: string[]; count: numbe
 const SHOW = "boards:show";
 /** Asks for the editor of a board to open: the detail is its id, `null` for the default board. */
 const EDIT = "boards:edit";
+const SHARE = "boards:share";
 
 /** The pencil beside a board: it edits that board without opening it. */
 function Pencil({ name, onClick, className = "" }: { name: string; onClick: () => void; className?: string }) {
   const t = useTranslations("boards");
   return (
     <button type="button" aria-label={t("edit", { name })} data-tooltip={t("edit", { name })} data-testid="board-edit" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClick(); }} className={`flag-edit ${className}`}>
-      <span aria-hidden>✎</span>
+      <EyeGlyph className="size-4" />
     </button>
   );
 }
 
 /** The name of the open board, in the header. Hovering or touching it brings out the boards, and the pencil beside it edits it. */
-export function BoardName({ id, name, color }: { id: string | null; name: string; color: Board["color"] }) {
+export function BoardName({ id, name, color, shared = false, editable = true }: { id: string | null; name: string; color: Board["color"]; shared?: boolean; editable?: boolean }) {
   const t = useTranslations("boards");
   // On a wide screen the boards come down as a panel under the name, so they are told where it is.
   const show = (e: React.SyntheticEvent<HTMLElement>) => {
@@ -218,23 +300,67 @@ export function BoardName({ id, name, color }: { id: string | null; name: string
     window.dispatchEvent(new CustomEvent(SHOW, { detail: { x: box.left, y: box.bottom, hover: e.type === "pointerenter" } }));
   };
   return (
-    <span className="board-title-wrap">
-      <button type="button" data-color={color} data-testid="board-title" aria-label={t("show", { name })} onPointerEnter={(e) => { if (e.pointerType === "mouse") show(e); }} onClick={show} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) show(e); }} className="board-title">
-        <span aria-hidden className="board-title-tape" />
+    <span className="board-title-wrap min-w-0">
+      <button type="button" data-color={color} data-testid="board-title" aria-label={t("show", { name: shared ? t("sharedBoardName", { name }) : name })} onPointerEnter={(e) => { if (e.pointerType === "mouse") show(e); }} onClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType === "mouse" || (e.target as Element).closest("[data-edit]")) window.dispatchEvent(new CustomEvent(EDIT, { detail: id })); else show(e); }} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) show(e); }} className="board-title">
+        {/* The underline is under the name alone: the icon after it is clear of it. */}
+        <span aria-hidden className="board-title-tape" style={editable ? { insetInlineEnd: "1.875rem" } : undefined} />
         <span dir="auto" className="min-w-0 truncate">{name}</span>
+        {editable && <span data-edit data-testid="board-title-edit" aria-hidden className="board-title-edit ms-1.5 grid size-5 shrink-0 place-items-center"><EyeGlyph className="size-5" /></span>}
       </button>
-      <Pencil name={name} onClick={() => window.dispatchEvent(new CustomEvent(EDIT, { detail: id }))} className="title-edit" />
     </span>
   );
 }
 
+function PeopleIcon({ className }: { className: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="9" cy="8" r="3" /><path d="M3.5 19c.6-3.5 2.4-5 5.5-5s4.9 1.5 5.5 5M16 5.2a3 3 0 0 1 0 5.6M17 14.2c2.1.4 3.2 1.9 3.5 4.8" />
+    </svg>
+  );
+}
+
+function SharedBoardMark({ className }: { className: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.75">
+      <circle cx="9" cy="12" r="5" /><circle cx="15" cy="12" r="5" />
+    </svg>
+  );
+}
+
+/** The people of a shared board: name tags hanging from a strip of washi tape above the notes. The owner's is larger and has a crown. */
+export function BoardPeople({ boardId, people, className = "", inert = false }: { boardId: string; people: { id: string; name: string; avatar: string | null; owner: boolean; admin?: boolean; you?: boolean }[]; className?: string; inert?: boolean }) {
+  const t = useTranslations("boards");
+  const sharing = useTranslations("sharing");
+  const share = () => window.dispatchEvent(new CustomEvent(SHARE, { detail: boardId }));
+  const owner = people.find((person) => person.owner);
+  const ordered = [...(owner ? [owner] : []), ...people.filter((person) => !person.owner)];
+  return (
+    <aside aria-label={sharing("sharedWith", { names: people.map((person) => person.name).join(", ") })} data-testid="board-people" inert={inert} className={`board-people relative flex items-start justify-end gap-2 px-3 pb-1 pt-2 ${className}`}>
+      <ul className="relative flex min-w-0 flex-wrap items-start justify-end gap-x-3 gap-y-3 pb-1.5">
+        {ordered.map((person, i) => {
+          const who = person.you ? t("you") : person.name;
+          const label = person.owner ? `${who} (${t("ownerRole")})` : person.admin ? `${who} (${t("adminRole")})` : who;
+          return (
+            <li key={person.id}>
+              <PersonTag name={person.name} avatar={person.avatar} owner={person.owner} admin={person.admin} you={person.you} label={label} index={i} testId={person.owner ? "board-owner" : "board-person"} onClick={share} />
+            </li>
+          );
+        })}
+        <li>
+          <AddPeopleButton testId="board-add-people" label={t("sharing")} onClick={share} index={ordered.length} />
+        </li>
+      </ul>
+    </aside>
+  );
+}
+
 /** A board's tile in the panel: pressing it opens the board, the pencil edits it, and dragging it puts it in order. */
-function Tile({ board, look, open, sortable, peek, touch, onOpen, onEdit }: {
-  board: Board; look?: { colors: string[]; count: number }; open: boolean; sortable: boolean; peek: boolean;
+function Tile({ board, look, members, open, sortable, peek, touch, onOpen, onEdit }: {
+  board: Board; look?: { colors: string[]; count: number }; members: BoardSharingInfo["members"]; open: boolean; sortable: boolean; peek: boolean;
   touch: Record<string, unknown>; onOpen: () => void; onEdit: () => void;
 }) {
   const key = board.id ?? "default";
-  const router = useRouter();
+  const t = useTranslations("boards");
   // Only the board's images are fetched ahead of pressing it. The page is not: that would be a second request for every switch.
   const warm = () => { if (!open) warmSurface(board.surface); };
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: key, disabled: !sortable });
@@ -244,12 +370,13 @@ function Tile({ board, look, open, sortable, peek, touch, onOpen, onEdit }: {
       <Link
         href={boardHref(board.id)}
         prefetch={false}
+        scroll={false}
         onPointerEnter={warm}
         onFocus={warm}
         onClick={onOpen}
         aria-current={open ? "page" : undefined}
-        aria-label={open ? undefined : board.name}
-        data-tooltip={board.name}
+        aria-label={board.isShared ? t("sharedBoardName", { name: board.name }) : open ? undefined : board.name}
+        data-tooltip={board.isShared ? t("sharedBoardName", { name: board.name }) : board.name}
         data-open={open ? "true" : undefined}
         data-peek={peek ? "true" : undefined}
         data-color={board.color}
@@ -259,9 +386,10 @@ function Tile({ board, look, open, sortable, peek, touch, onOpen, onEdit }: {
         {...touch}
         {...(sortable ? { "aria-describedby": attributes["aria-describedby"], "aria-roledescription": attributes["aria-roledescription"], ...listeners } : {})}
       >
-        <Mini look={look} surface={board.surface} tint={board.tint} />
+        <Mini look={look} surface={board.surface} tint={board.tint} people={board.isShared ? members : undefined} />
         <span dir="auto" className="flag-name">{board.name}</span>
       </Link>
+      {/* One button, whatever the person can do: it opens the board's panel, to look at it, edit it or share it. */}
       <Pencil name={board.name} onClick={onEdit} />
     </div>
   );
@@ -271,7 +399,7 @@ function Tile({ board, look, open, sortable, peek, touch, onOpen, onEdit }: {
  * The person's boards: on a wide screen a panel of colored paper strips under the name in the header, on a phone flags
  * along the bottom. With only the default board they are that board and a tile for adding another.
  */
-export function BoardFlags({ boards, looks = {} }: { boards: Board[]; looks?: Record<string, { colors: string[]; count: number }> }) {
+export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail = "", suggestions = [] }: { boards: Board[]; looks?: Record<string, { colors: string[]; count: number; total?: number; done?: number }>; sharing?: Record<string, BoardSharingInfo>; userId: string; userEmail?: string; suggestions?: Suggestion[] }) {
   const t = useTranslations("boards");
   const router = useRouter();
   // The open board is in the address. Under an open todo the address says nothing about it, so the last one stays.
@@ -298,8 +426,8 @@ export function BoardFlags({ boards, looks = {} }: { boards: Board[]; looks?: Re
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const peekTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The board being edited: its id, `null` for the default one, `undefined` when none is.
-  const [editing, setEditing] = useState<string | null | undefined>();
-  const edit = (id: string | null) => { clearTimeout(away.current); setShown(false); setEditing(id); };
+  const [managing, setManaging] = useState<{ id: string | null; tab: "info" | "sharing" }>();
+  const edit = (id: string | null) => { clearTimeout(away.current); setShown(false); setManaging({ id, tab: "info" }); };
   const dndId = useId();
   const dropped = useRef(0);
   const sensors = useSensors(
@@ -308,7 +436,7 @@ export function BoardFlags({ boards, looks = {} }: { boards: Board[]; looks?: Re
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates, keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space"] } }),
   );
   // The default board stays first: only the others are put in order.
-  const own = boards.filter((b) => b.id !== null).map((b) => b.id!);
+  const own = boards.filter((b) => b.id !== null && !b.guest).map((b) => b.id!);
   function onDragEnd(e: DragEndEvent) {
     // What is let go of is not also pressed.
     dropped.current = Date.now();
@@ -324,7 +452,13 @@ export function BoardFlags({ boards, looks = {} }: { boards: Board[]; looks?: Re
   // On a phone the strip scrolls sideways, so the open board is brought to the middle when it comes out.
   const strip = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (shown) strip.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: "center", block: "center", behavior: "instant" });
+    // Only the strip itself is moved: scrollIntoView would also scroll the page.
+    const list = strip.current;
+    const open = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (shown && list && open && list.scrollWidth > list.clientWidth) {
+      const box = open.getBoundingClientRect(), frame = list.getBoundingClientRect();
+      list.scrollLeft += box.left + box.width / 2 - (frame.left + frame.width / 2);
+    }
   }, [shown]);
 
   // The name in the header asks for the flags. The pointer has some way to go to reach them, so they wait a little longer.
@@ -344,9 +478,18 @@ export function BoardFlags({ boards, looks = {} }: { boards: Board[]; looks?: Re
   // The pencil beside the name in the header edits the open board.
   useEffect(() => {
     const onEdit = (e: Event) => edit((e as CustomEvent<string | null>).detail ?? null);
+    const onShare = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (boards.some((b) => b.id === id)) {
+        clearTimeout(away.current);
+        setShown(false);
+        setManaging({ id, tab: "sharing" });
+      }
+    };
     window.addEventListener(EDIT, onEdit);
-    return () => window.removeEventListener(EDIT, onEdit);
-  });
+    window.addEventListener(SHARE, onShare);
+    return () => { window.removeEventListener(EDIT, onEdit); window.removeEventListener(SHARE, onShare); };
+  }, [boards]);
 
   // The number keys open the first nine boards, unless something else has the keyboard.
   useEffect(() => {
@@ -359,7 +502,7 @@ export function BoardFlags({ boards, looks = {} }: { boards: Board[]; looks?: Re
       if (!board || board.id === current) return;
       e.preventDefault();
       warmSurface(board.surface);
-      router.push(boardHref(board.id));
+      router.push(boardHref(board.id), { scroll: false });
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -369,18 +512,20 @@ export function BoardFlags({ boards, looks = {} }: { boards: Board[]; looks?: Re
   return (
     <>
       {/* The only thing always in view: the name of the open board, on a tab of its color. Coming near it brings out all the flags. */}
-      <span
-        aria-hidden
-        data-color={open.color}
-        data-shown={shown}
-        data-testid="board-hint"
-        className="flag-hint"
-        onPointerEnter={(e) => { if (e.pointerType === "mouse") show(); }}
-        onPointerLeave={(e) => hide(e.pointerType === "mouse" ? 350 : 3500)}
-        onPointerDown={(e) => { if (e.pointerType !== "mouse") { opened.current = Date.now(); show(); hide(3500); } }}
-      >
-        <span dir="auto" className="flag-name">{open.name}</span>
-      </span>
+      <div dir="ltr" className="board-hint-wrap" data-shown={shown}>
+        <span
+          aria-hidden
+          data-color={open.color}
+          data-shown={shown}
+          data-testid="board-hint"
+          className="flag-hint"
+          onPointerEnter={(e) => { if (e.pointerType === "mouse") show(); }}
+          onPointerLeave={(e) => hide(e.pointerType === "mouse" ? 350 : 3500)}
+          onPointerDown={(e) => { if (e.pointerType !== "mouse") { opened.current = Date.now(); show(); hide(3500); } }}
+        >
+          <span dir="auto" className="flag-name">{open.isShared && <SharedBoardMark className="me-1 inline-block size-3.5 align-[-0.1em]" />}{open.name}</span>
+        </span>
+      </div>
       <nav
         ref={strip}
         aria-label={t("label")}
@@ -415,20 +560,36 @@ export function BoardFlags({ boards, looks = {} }: { boards: Board[]; looks?: Re
                 onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
               };
               return (
-                <Tile key={key} board={b} look={looks[key]} open={b.id === current} sortable={b.id !== null && own.length > 1} peek={peek === key} touch={touch} onOpen={() => { clearTimeout(away.current); setShown(false); }} onEdit={() => edit(b.id)} />
+                <Tile key={key} board={b} look={looks[key]} members={(b.id && sharing[b.id]?.members) || []} open={b.id === current} sortable={b.id !== null && !b.guest && own.length > 1} peek={peek === key} touch={touch} onOpen={() => { clearTimeout(away.current); setShown(false); }} onEdit={() => edit(b.id)} />
               );
             })}
           </SortableContext>
         </DndContext>
-        <button type="button" onClick={() => { clearTimeout(away.current); setShown(false); setAdding(true); }} aria-label={t("newBoard")} data-tooltip={t("newBoard")} data-testid="board-add" className="flag flag-add" disabled={boards.length >= 12}>
+        <button type="button" onClick={() => { clearTimeout(away.current); setShown(false); setAdding(true); }} aria-label={t("newBoard")} data-tooltip={t("newBoard")} data-testid="board-add" className="flag flag-add" disabled={own.length >= 11}>
           <span aria-hidden>+</span>
         </button>
       </nav>
-      {editing !== undefined && (
-        <Sheet title={t("editTitle")} bare onClose={() => setEditing(undefined)}>
-          <BoardEditor key={editing ?? "default"} board={boards.find((b) => b.id === editing) ?? boards[0]} look={looks[editing ?? "default"]} onClose={() => setEditing(undefined)} />
-        </Sheet>
-      )}
+      {managing && (() => {
+        const target = boards.find((b) => b.id === managing.id) ?? boards[0];
+        const tab = managing.tab === "sharing" && target.id ? "sharing" : "info";
+                const rail = <BoardRail tab={tab} sharing={!!target.id} color={target.color} onTab={(next) => setManaging({ id: managing.id, tab: next })} />;
+        const close = () => setManaging(undefined);
+        return (
+          <Sheet title={t("manageTitle")} bare wide onClose={close}>
+            <div className="flex flex-col items-stretch sm:flex-row sm:items-start">
+              {rail}
+            {tab === "info" ? (
+              <BoardEditor key={managing.id ?? "default"} board={target} look={looks[managing.id ?? "default"]} members={(managing.id && sharing[managing.id]?.members) || []} onClose={close} />
+            ) : (
+              <div data-surface={target.surface} data-tint={target.tint} className="board-card min-w-0 flex-1" id="board-tabpanel" role="tabpanel" aria-labelledby="board-tab-sharing">
+                <PanelTitle name={target.name} color={target.color} />
+                <BoardSharingPanel boardId={target.id!} shared={!!target.isShared} owner={!target.guest} canManage={!target.guest || !!target.canManage} userId={userId} userEmail={userEmail} suggestions={suggestions} shareOrder={!!target.shareOrder} shareStyling={!!target.shareStyling} onDone={close} info={sharing[target.id!] ?? { members: [], invites: [], linkOn: false }} />
+              </div>
+            )}
+            </div>
+          </Sheet>
+        );
+      })()}
       {adding && (
         <Sheet title={t("newBoard")} bare onClose={() => setAdding(false)}>
           <AddBoard taken={boards.map((b) => b.color)} onDone={() => setAdding(false)} />

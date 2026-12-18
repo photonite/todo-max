@@ -1,4 +1,5 @@
 // Every button in the app is one of these. Swatches, checkboxes and menu rows are the exceptions.
+// Prefer an icon to words (see glyphs.tsx): the meaning goes in an aria-label and a tooltip. Words stay for what needs them, such as a warning or a name.
 
 const press = "shrink-0 items-center justify-center motion-safe:transition active:scale-95 disabled:pointer-events-none disabled:opacity-40";
 

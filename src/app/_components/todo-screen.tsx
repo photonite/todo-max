@@ -5,12 +5,13 @@ import { useCardLook } from "./todo-shell";
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { CloseTo, CloseTodo, HomeTo, RESET_TODO, SETTLE_TODO } from "./close-todo";
-import { boardHref, type Board } from "@/lib/todos/boards";
+import { boardHref, todoHref, type Board } from "@/lib/todos/boards";
 import { PeopleList } from "./assign";
 import { Attachments } from "./attachments";
 import { Subtasks } from "./subtasks";
 import { hasUnsaved } from "./unsaved";
 import { deleteTodo, leaveTodo, moveTodoToBoard, setFrame, setKind, setLook, setSize, setPinned, setStatus, updateTodo } from "../actions";
+import { addBoardCard, removeBoardCard } from "../(app)/board-sharing-actions";
 import { hasStatus } from "@/lib/todos/kinds";
 import { SIZES, COLORS, PAPERS } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
@@ -24,12 +25,12 @@ import { Rich } from "./rich";
 import { Timeline } from "./timeline";
 import type { CommentRow } from "@/lib/todos/timeline";
 import { Avatar } from "./avatar";
-import { iconButton } from "./buttons";
+import { iconButton, primary, secondary } from "./buttons";
 import { Checkbox } from "./checkbox";
 import { useCompletion } from "./completion";
 import { DueDate } from "./due-date";
 import { PeoplePanel } from "./people-panel";
-import { useSheet } from "./sheet";
+import { Sheet, useSheet } from "./sheet";
 import { TodoForm } from "./todo-form";
 import { Icon } from "./icon";
 
@@ -79,10 +80,16 @@ function OpenTodo({
   user,
   boards,
   boardId,
+  sharedIds,
+  viewingBoard,
+  deletableIds,
 }: {
   /** The viewer's boards and the one this todo is on for them. */
   boards: Board[];
   boardId: string | null;
+  sharedIds: string[];
+  viewingBoard: string | null;
+  deletableIds: string[];
   todo: Todo;
   /** The todo this is a part of, if the viewer can see it. */
   parent: { id: string; title: string } | null;
@@ -103,6 +110,7 @@ function OpenTodo({
   const activityT = useTranslations("activity");
   const [mode, setMode] = useState<"view" | "edit" | "delete" | "leave" | "kind">("view");
   const [people, setPeople] = useSheet();
+  const [boardChange, setBoardChange] = useState<{ board: Board; action: "add" | "remove" }>();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const { crossing, toggle } = useCompletion();
@@ -116,7 +124,11 @@ function OpenTodo({
   // What a button in an email asked for. Nothing is changed until it is confirmed here.
   const step = search.get("do");
   const root = useRef<HTMLDivElement>(null);
-  const clearStep = useCallback(() => window.history.replaceState(null, "", window.location.pathname), []);
+  const clearStep = useCallback(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("do");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+  }, []);
   useEffect(() => {
     if (step !== "reply" && step !== "share") return;
     // After the note has finished opening, which moves the focus itself.
@@ -127,18 +139,20 @@ function OpenTodo({
     }, 350);
     return () => clearTimeout(timer);
   }, [step, todo.manages, setPeople, clearStep]);
-  const destination = parent && !fromBoard ? `/t/${parent.id}` : "/";
+  const destination = parent && !fromBoard ? todoHref(parent.id, viewingBoard) : "/";
   useLayoutEffect(() => {
     setDestination(destination);
     return () => setDestination("/");
   }, [destination, setDestination]);
   // Closing the todo goes back to the board it is on.
   useLayoutEffect(() => {
-    setHome(boardHref(boardId));
+    setHome(boardHref(viewingBoard ?? boardId));
     return () => setHome("/");
-  }, [boardId, setHome]);
+  }, [boardId, viewingBoard, setHome]);
   const close = useCallback(() => setMode("view"), [setMode]);
-  const movable = !parent && boards.length > 1;
+  const personalBoards = boards.filter((b) => !b.isShared);
+  const sharedBoards = boards.filter((b) => b.isShared && b.id);
+  const movable = !parent && (personalBoards.length > 1 || sharedBoards.length > 0);
   const closePeople = useCallback(() => setPeople(false), [setPeople]);
   useEffect(() => {
     if (!people) return;
@@ -197,7 +211,7 @@ function OpenTodo({
           <span dir="auto" className="min-w-0 truncate"><Rich text={parent.title} /></span>
         </Link>
       ) : parent && (
-        <Link href={`/t/${parent.id}`} scroll={false} onNavigate={(e) => { if (hasUnsaved()) { e.preventDefault(); closeTodo(); } }} data-testid="parent" className="-mb-7 flex min-h-9 max-w-full items-center gap-1.5 self-start pt-2 text-sm note-muted hover:underline">
+        <Link href={todoHref(parent.id, viewingBoard)} scroll={false} onNavigate={(e) => { if (hasUnsaved()) { e.preventDefault(); closeTodo(); } }} data-testid="parent" className="-mb-7 flex min-h-9 max-w-full items-center gap-1.5 self-start pt-2 text-sm note-muted hover:underline">
           <span className="shrink-0">{t("in")}</span>
           <span dir="auto" className="min-w-0 truncate"><Rich text={parent.title} /></span>
         </Link>
@@ -231,7 +245,7 @@ function OpenTodo({
             <Icon e="✍️" />
           </button>
         )}
-        <button type="button" className={`${iconButton} ${todo.pinned ? "before:bg-foreground/10" : ""}`} disabled={pending} aria-label={todo.pinned ? t("unpin") : t("pin")} data-tooltip={todo.pinned ? t("unpin") : t("pin")} onClick={() => run(() => setPinned(todo.id, !todo.pinned))}>
+        <button type="button" className={`${iconButton} ${todo.pinned ? "before:bg-foreground/10" : ""}`} disabled={pending} aria-label={todo.pinned ? t("unpin") : t("pin")} data-tooltip={todo.pinned ? t("unpin") : t("pin")} onClick={() => run(() => setPinned(todo.id, !todo.pinned, viewingBoard))}>
           <Icon e="📌" className={`text-xl motion-safe:transition ${todo.pinned ? "-rotate-45 drop-shadow" : "opacity-40 grayscale"}`} />
         </button>
       </div>
@@ -322,7 +336,7 @@ function OpenTodo({
           <div className={editing ? "hidden" : "contents"}>
           <Attachments todo={todo} userId={user.id} />
 
-          <Subtasks subtasks={subtasks} parent={{ id: todo.id, title: todo.title }} userId={user.id} lookup={{ suggestions, user: user.email }} />
+          <Subtasks subtasks={subtasks} parent={{ id: todo.id, title: todo.title }} userId={user.id} lookup={{ suggestions, user: user.email }} viewingBoard={viewingBoard} deletableIds={deletableIds} />
 
           <Timeline todoId={todo.id} activity={activity} comments={comments} userId={user.id} owner={manages} avatars={avatars}>
             {/* The activity says how the todo got here; this is for screen readers. */}
@@ -339,13 +353,25 @@ function OpenTodo({
                       <Icon e="📌" />
                     </button>
                     <div id={`board-${todo.id}`} popover="auto" data-testid="board-menu" className="style-menu note paper min-w-[15rem] p-2">
-                      <p className="px-2 pb-1 font-hand text-base note-muted">{boardT("moveTo")}</p>
-                      {boards.map((b) => (
+                      <p className="px-2 pb-1 font-hand text-base note-muted">{sharedBoards.length ? boardT("personalBoards") : boardT("moveTo")}</p>
+                      {personalBoards.map((b) => (
                         <button key={b.id ?? "default"} type="button" disabled={pending} aria-pressed={b.id === boardId} data-testid="board-choice" className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${b.id === boardId ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); if (b.id !== boardId) run(() => moveTodoToBoard(todo.id, b.id)); }}>
                           <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
                           <span dir="auto" className="min-w-0 truncate">{b.name}</span>
                         </button>
                       ))}
+                      {sharedBoards.length > 0 && <p className="px-2 pt-2 pb-1 font-hand text-base note-muted">{boardT("sharedBoards")}</p>}
+                      {sharedBoards.map((b) => {
+                        const onBoard = b.id !== null && sharedIds.includes(b.id);
+                        const canRemove = owner || !b.guest || b.canManage;
+                        return (
+                          <button key={b.id} type="button" disabled={pending || (onBoard && !canRemove)} aria-pressed={onBoard} data-testid="shared-board-choice" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] disabled:opacity-60" onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); setError(undefined); setBoardChange({ board: b, action: onBoard ? "remove" : "add" }); }}>
+                            <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
+                            <span dir="auto" className="min-w-0 flex-1 truncate">{b.name}</span>
+                            <span className="text-xs note-muted">{onBoard ? (canRemove ? boardT("removeCard") : boardT("onBoard")) : boardT("add")}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </>
                 )}
@@ -379,14 +405,14 @@ function OpenTodo({
                   )}
                   <div role="group" aria-label={look("size")} className="mt-2 flex">
                     {([SIZES[0], null, SIZES[1]] as const).map((z) => (
-                      <button key={z ?? "normal"} type="button" className={swatch} disabled={pending} aria-label={look(z ?? "normal")} aria-pressed={z === todo.size} data-tooltip={look(z ?? "normal")} onClick={() => run(() => setSize(todo.id, z))}>
+                      <button key={z ?? "normal"} type="button" className={swatch} disabled={pending} aria-label={look(z ?? "normal")} aria-pressed={z === todo.size} data-tooltip={look(z ?? "normal")} onClick={() => run(() => setSize(todo.id, z, viewingBoard))}>
                         <span aria-hidden className={`m-auto flex size-6 items-center justify-center rounded-[4px] ${z === todo.size ? "ring-2 ring-foreground" : ""}`}>
                           <span data-color={todo.color} className={`block bg-[var(--note)] shadow-[0_0_0_1px_rgb(0_0_0/0.25)] ${z === "small" ? "h-2.5 w-3.5" : z === "large" ? "h-[18px] w-6" : "h-3.5 w-[18px]"}`} />
                         </span>
                       </button>
                     ))}
                   </div>
-                  <FramePicker value={todo.frame} color={todo.color} disabled={pending} className="mt-2" onPick={(f) => run(() => setFrame(todo.id, f))} />
+                  <FramePicker value={todo.frame} color={todo.color} disabled={pending} className="mt-2" onPick={(f) => run(() => setFrame(todo.id, f, viewingBoard))} />
                 </div>
               </>
             )}
@@ -401,9 +427,9 @@ function OpenTodo({
                   <Icon e="✖️" />
                 </button>
               </div>
-            ) : manages || member ? (
-              <button type="button" className={iconButton} disabled={pending} aria-label={manages ? t("deleteTodo") : t("leaveTodo")} data-tooltip={manages ? t("deleteTodo") : t("leaveTodo")} onClick={() => setMode(manages ? "delete" : "leave")}>
-                <Icon e={manages ? "🗑️" : "👋"} />
+            ) : deletableIds.includes(todo.id) || member ? (
+              <button type="button" className={iconButton} disabled={pending} aria-label={deletableIds.includes(todo.id) ? t("deleteTodo") : t("leaveTodo")} data-tooltip={deletableIds.includes(todo.id) ? t("deleteTodo") : t("leaveTodo")} onClick={() => setMode(deletableIds.includes(todo.id) ? "delete" : "leave")}>
+                <Icon e={deletableIds.includes(todo.id) ? "🗑️" : "👋"} />
               </button>
             ) : null}
             </div>
@@ -411,7 +437,20 @@ function OpenTodo({
 
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
-
+      {boardChange && (
+        <Sheet title={boardT(boardChange.action === "add" ? "addCard" : "removeCard")} onClose={() => setBoardChange(undefined)}>
+          <p>{boardT(boardChange.action === "add" ? "addCardWarning" : "removeCardWarning", { name: boardChange.board.name })}</p>
+          {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className={secondary} onClick={() => setBoardChange(undefined)}>{c("cancel")}</button>
+            <button type="button" className={primary} disabled={pending} onClick={() => run(async () => {
+              if (!boardChange.board.id) throw new Error("Invalid board.");
+              await (boardChange.action === "add" ? addBoardCard : removeBoardCard)(boardChange.board.id, todo.id);
+              setBoardChange(undefined);
+            })}>{c("confirm")}</button>
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { hasStatus } from "@/lib/todos/kinds";
+import { todoHref } from "@/lib/todos/boards";
 import { tilt } from "@/lib/todos/notes";
 import { sharingLabel, type Todo } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
@@ -35,7 +36,7 @@ function Mark({ icon, label }: { icon: IconName; label: string }) {
 const stopDrag = { onMouseDown: (e: React.SyntheticEvent) => e.stopPropagation(), onPointerDown: (e: React.SyntheticEvent) => e.stopPropagation(), onTouchStart: (e: React.SyntheticEvent) => e.stopPropagation(), onKeyDown: (e: React.KeyboardEvent) => e.stopPropagation() };
 
 /** One sticky note on the board. */
-export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { todo: Todo; subtasks: Todo[]; comments: number; parentTitle?: string; userId: string }) {
+export function TodoNote({ todo, subtasks, comments, parentTitle, userId, sharedBoard = null }: { todo: Todo; subtasks: Todo[]; comments: number; parentTitle?: string; userId: string; sharedBoard?: string | null }) {
   const t = useTranslations("note");
   const sharing = useTranslations("sharing");
   const status = useTranslations("status");
@@ -58,14 +59,16 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId }: { to
   }, [todo.created_at]);
 
   const label = sharingLabel(todo, userId, sharing);
-  const others = todo.people.slice(1).filter((p) => p.id !== userId);
-  const theirOwner = todo.owner.id !== userId;
+  // On a shared board every member must see the same card, so the faces don't depend on who is looking: the owner and everyone else are always shown.
+  const onShared = sharedBoard !== null;
+  const others = todo.people.slice(1).filter((p) => onShared || p.id !== userId);
+  const theirOwner = onShared || todo.owner.id !== userId;
   const statusIcon = todo.status === "accepted" || todo.status === "in_progress" ? statusIcons[todo.status] : undefined;
   const labelIcon = label === sharing("waiting") ? ("⏳" as const) : label === sharing("declined") ? ("🚫" as const) : undefined;
   // A small note is its title and nothing else.
   const small = todo.size === "small";
   const large = todo.size === "large";
-  const href = `/t/${todo.id}${todo.parentId ? "?from=board" : ""}`;
+  const href = todoHref(todo.id, sharedBoard, !!todo.parentId);
 
   return (
     <li ref={(el) => { item.current = el; setNodeRef(el); }} {...pointer} style={{ transform: isDragging ? undefined : CSS.Translate.toString(transform), transition: isDragging ? undefined : transition }} data-testid="todo" data-pinned={todo.pinned ? "true" : "false"} data-id={todo.id} data-seed={JSON.stringify(seedOf(todo, subtasks, userId, todo.parentId && parentTitle ? { id: todo.parentId, title: parentTitle } : null))} data-size={todo.size ?? undefined} className={`group/note ${isCrossing ? "note-crossing" : ""} ${large ? "col-span-2" : ""} ${isDragging ? "relative z-30" : ""} ${dropKind === "blocked" ? "cursor-not-allowed" : ""}`}>

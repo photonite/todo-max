@@ -10,7 +10,7 @@ export type ActivityKind =
   | "subtask_added" | "subtask_done" | "subtask_reopened" | "subtask_deleted"
   | "assigned" | "unassigned"
   | "attached" | "detached"
-  | "kind_changed";
+  | "kind_changed" | "pinned" | "unpinned";
 
 export type ActivityRow = {
   id: number;

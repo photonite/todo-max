@@ -97,6 +97,15 @@ describe("signed out", () => {
 });
 
 describe("create and edit", () => {
+  test("creates a shared board card atomically and reports errors", async () => {
+    const values = { title: "Shared", board: "af050000-0000-0000-0000-000000000011", sharedBoard: "true", color: "blue", frame: "heart" };
+    expect((await createTodo({}, form(values))).saved).toBeTruthy();
+    expect(rpc).toHaveBeenCalledWith("create_board_card", expect.objectContaining({ p_board_id: values.board, p_title: "Shared", p_color: "blue", p_frame: "heart" }));
+    expect(insert).not.toHaveBeenCalled();
+    rpc.mockResolvedValueOnce({ error: { message: "not allowed" } });
+    expect((await createTodo({}, form(values))).error).toBeTruthy();
+  });
+
   test.each<Record<string, string>>([
     { title: "  " },
     { title: "a".repeat(201) },
@@ -348,6 +357,13 @@ describe("board order", () => {
     await setBoardSort("title");
     expect(from).toHaveBeenCalledWith("board_preferences");
     expect(upsert).toHaveBeenCalledWith({ user_id: "user-a", sort: "title" }, { onConflict: "user_id" });
+  });
+
+  test("a shared board member saves their own sort separately", async () => {
+    const board = "af050000-0000-0000-0000-000000000011";
+    await setBoardSort("title", board, true);
+    expect(from).toHaveBeenCalledWith("board_member_sorts");
+    expect(upsert).toHaveBeenCalledWith({ user_id: "user-a", board_id: board, sort: "title" }, { onConflict: "board_id,user_id" });
   });
 
   test("a sort that does not exist is refused", async () => {

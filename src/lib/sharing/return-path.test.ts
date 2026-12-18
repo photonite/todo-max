@@ -7,6 +7,19 @@ test("honors a share path with a real token", () => {
   expect(safeReturnPath(path)).toBe(path);
 });
 
+test("returns to a board invitation after sign-in", () => {
+  const path = `/board-invite/${newToken()}`;
+  expect(safeReturnPath(path)).toBe(path);
+});
+
+test.each([
+  "/board-invite/", "/board-invite/short", `/board-invite/${"a".repeat(43)}/..`,
+  `/board-invite/${"a".repeat(43)}?next=//evil.test`, `/board-invite/${"a".repeat(43)}\n`,
+  `//evil.test/board-invite/${"a".repeat(43)}`, `https://evil.test/board-invite/${"a".repeat(43)}`,
+])("rejects unsafe board invitation path %j", (value) => {
+  expect(safeReturnPath(value)).toBe("/");
+});
+
 test.each([
   undefined, "", "/", "/login", "/s/", "/s/short", "https://evil.test", "//evil.test",
   `https://evil.test/s/${"a".repeat(43)}`, `//evil.test/s/${"a".repeat(43)}`,

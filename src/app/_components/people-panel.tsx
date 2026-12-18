@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import { useUnsaved } from "./unsaved";
 import type { Translate } from "@/i18n/translate";
 
-import { primary, quiet, secondary, smallIconButton } from "./buttons";
+import { quiet, secondary, smallIconButton } from "./buttons";
+import { CheckGlyph, CloseGlyph, CopyGlyph, LinkGlyph, LinkOffGlyph, MailGlyph, RefreshGlyph, SendGlyph } from "./glyphs";
 
 import { useActionState, useState, useTransition } from "react";
 import {
@@ -51,8 +52,8 @@ function LinkField({ path, label }: { path: string; label: string }) {
   return (
     <div className="flex gap-2">
       <input readOnly value={url} aria-label={label} onFocus={(e) => e.target.select()} className={field} />
-      <button type="button" className={secondary} onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => setCopied(false))}>
-        {copied ? t("copied") : t("copy")}
+      <button type="button" className={smallIconButton} aria-label={copied ? t("copied") : t("copy")} data-tooltip={copied ? t("copied") : t("copy")} onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => setCopied(false))}>
+        {copied ? <CheckGlyph /> : <CopyGlyph />}
       </button>
     </div>
   );
@@ -128,7 +129,7 @@ export function PeoplePanel({
             <span className="min-w-0 truncate">{i.email}</span>
             <span className="flex shrink-0 items-center gap-1">
               <span className="text-xs opacity-60">{i.declined ? t("declined") : t("inviteStatus")}</span>
-              <button type="button" className={smallIconButton} disabled={busy} aria-label={t("cancelInviteFor", { email: i.email })} data-tooltip={t("cancelInvite")} onClick={() => run(() => withdrawInvite(i.id))}>✕</button>
+              <button type="button" className={smallIconButton} disabled={busy} aria-label={t("cancelInviteFor", { email: i.email })} data-tooltip={t("cancelInvite")} onClick={() => run(() => withdrawInvite(i.id))}><CloseGlyph /></button>
             </span>
           </li>
         ))}
@@ -139,6 +140,7 @@ export function PeoplePanel({
       </p>
 
       <form action={action} noValidate className="flex flex-col">
+        <p className="mb-1 flex items-center gap-2 font-medium"><MailGlyph className="size-4 shrink-0" />{t("shareByEmail")}</p>
         {chips.length > 0 && (
           <ul className="flex flex-wrap gap-1">
             {chips.map((chip) => (
@@ -163,8 +165,8 @@ export function PeoplePanel({
           user={user}
         />
         </div>
-          <button className={primary} disabled={pending || (!chips.length && !draft.trim())}>
-            {pending ? t("inviting") : t("invite")}
+          <button className={smallIconButton} disabled={pending || (!chips.length && !draft.trim())} aria-label={pending ? t("inviting") : t("invite")} data-tooltip={pending ? t("inviting") : t("invite")}>
+            <SendGlyph />
           </button>
         </div>
         <label className="flex min-h-10 items-center gap-2 self-start">
@@ -194,22 +196,21 @@ export function PeoplePanel({
       <div className="flex flex-col gap-2 border-t border-foreground/10 pt-3">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-medium">{t("inviteLink")}</p>
+            <p className="flex items-center gap-2 text-sm font-medium">{todo.linkOn ? <LinkGlyph className="size-4 shrink-0" /> : <LinkOffGlyph className="size-4 shrink-0 opacity-60" />}{t("shareByLink")}</p>
             <p className="text-xs opacity-70">
               {todo.linkOn ? t("linkOn") : t("linkOff")}
             </p>
           </div>
-          {!todo.linkOn && (
-            <button type="button" className={secondary} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}>{t("createLink")}</button>
+          {!todo.linkOn ? (
+            <button type="button" className={secondary} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}><LinkGlyph className="size-4" />{t("createLink")}</button>
+          ) : (
+            <span className="flex shrink-0 gap-1">
+              <button type="button" className={smallIconButton} disabled={busy} aria-label={t("newLink")} data-tooltip={t("newLink")} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}><RefreshGlyph /></button>
+              <button type="button" className={smallIconButton} disabled={busy} aria-label={t("turnOff")} data-tooltip={t("turnOff")} onClick={() => run(() => turnOffLink(todo.id))}><LinkOffGlyph /></button>
+            </span>
           )}
         </div>
         {todo.linkOn && link && <LinkField path={link} label={t("inviteLink")} />}
-        {todo.linkOn && (
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" className={secondary} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}>{t("newLink")}</button>
-            <button type="button" className={secondary} disabled={busy} onClick={() => run(() => turnOffLink(todo.id))}>{t("turnOff")}</button>
-          </div>
-        )}
       </div>
 
       <button type="button" className={`${quiet} self-center`} onClick={onClose}>{t("done")}</button>

@@ -6,6 +6,7 @@ import { deleteSubtask } from "../actions";
 import { PeopleList, type Lookup } from "./assign";
 import { useTranslations } from "next-intl";
 import { canAssign, hasStatus } from "@/lib/todos/kinds";
+import { todoHref } from "@/lib/todos/boards";
 import { type Todo } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
 import { smallIconButton } from "./buttons";
@@ -47,7 +48,7 @@ export function Assignees({ people, userId }: { people: Todo["assignees"]; userI
   );
 }
 
-function Line({ todo, userId, lookup, parent }: { todo: Todo; userId: string; lookup: Lookup; parent: Seed["parent"] }) {
+function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo: Todo; userId: string; lookup: Lookup; parent: Seed["parent"]; viewingBoard: string | null; canDelete: boolean }) {
   const t = useTranslations("subtasks");
   const c = useTranslations("common");
   const status = useTranslations("status");
@@ -98,7 +99,7 @@ function Line({ todo, userId, lookup, parent }: { todo: Todo; userId: string; lo
         // A note has nothing to tick.
         <span aria-hidden data-testid="note-mark" className="flex size-11 shrink-0 items-center justify-center text-xl leading-none">•</span>
       )}
-      <Link href={`/t/${todo.id}`} scroll={false} className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-1 py-1 motion-safe:transition-colors hover:bg-foreground/[0.06]">
+      <Link href={todoHref(todo.id, viewingBoard)} scroll={false} className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-1 py-1 motion-safe:transition-colors hover:bg-foreground/[0.06]">
         <span dir="auto" className={`min-w-0 flex-1 basis-24 font-hand text-lg leading-6 break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></span>
         {todo.status === "in_progress" && (
           <span className="shrink-0 text-base" data-tooltip={status("in_progress")}>
@@ -119,7 +120,7 @@ function Line({ todo, userId, lookup, parent }: { todo: Todo; userId: string; lo
           <Icon e="🎯" className={todo.assignees.length ? "" : "opacity-50 grayscale"} />
         </button>
       )}
-      {todo.manages && (
+      {canDelete && (
         <button type="button" className={`${smallIconButton} mt-1`} aria-label={t("deleteTitle", { title: todo.title })} aria-expanded={deleting} data-tooltip={t("delete")} onClick={() => setDeleting(!deleting)}>
           <Icon e="🗑️" />
         </button>
@@ -143,13 +144,13 @@ function Line({ todo, userId, lookup, parent }: { todo: Todo; userId: string; lo
 }
 
 /** A todo's direct subtasks, one line each. New ones are written in the comment box. */
-export function Subtasks({ subtasks, userId, lookup, parent }: { subtasks: Todo[]; userId: string; lookup: Lookup; parent: Seed["parent"] }) {
+export function Subtasks({ subtasks, userId, lookup, parent, viewingBoard, deletableIds }: { subtasks: Todo[]; userId: string; lookup: Lookup; parent: Seed["parent"]; viewingBoard: string | null; deletableIds: string[] }) {
   const t = useTranslations("subtasks");
   if (!subtasks.length) return null;
   return (
     <section data-testid="subtasks" aria-label={t("section")} className="-mx-2 -mt-2">
       <ul className="flex flex-col">
-        {subtasks.map((sub) => <Line key={sub.id} todo={sub} userId={userId} lookup={lookup} parent={parent} />)}
+        {subtasks.map((sub) => <Line key={sub.id} todo={sub} userId={userId} lookup={lookup} parent={parent} viewingBoard={viewingBoard} canDelete={deletableIds.includes(sub.id)} />)}
       </ul>
     </section>
   );

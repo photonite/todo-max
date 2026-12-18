@@ -10,7 +10,7 @@ import { FrameMark, FramePicker } from "./frame";
 import { Icon } from "./icon";
 import { useUnsaved } from "./unsaved";
 import { hasDue, type Kind } from "@/lib/todos/kinds";
-import { COLORS, PAPERS, randomColor, type Color, type Frame, type Paper } from "@/lib/todos/notes";
+import { COLORS, PAPERS, SIZES, randomColor, type Color, type Frame, type Paper, type Size } from "@/lib/todos/notes";
 
 type Values = { title: string; description: string; dueDate: string; color?: Color; paper?: Paper };
 // Editing in place: the text stays where it was, with a dashed line to say it can be written on.
@@ -52,6 +52,7 @@ export function TodoForm({
   const [styling, setStyling] = useState(false);
   const [paper, setPaper] = useState<Paper>(initial.paper ?? "plain");
   const [frame, setFrame] = useState<Frame | null>(null);
+  const [size, setSize] = useState<Size | null>(null);
   const [chosen, setChosen] = useState<Kind>(fixedKind ?? "todo");
   const values = state.values ?? opened;
   const base = state.conflict ?? { version: opened.version, description: opened.description };
@@ -132,6 +133,7 @@ export function TodoForm({
               <input type="hidden" name="color" value={color} />
               <input type="hidden" name="paper" value={paper} />
               {frame && <input type="hidden" name="frame" value={frame} />}
+              {size && <input type="hidden" name="size" value={size} />}
               <button type="button" aria-expanded={styling} onClick={() => setStyling((v) => !v)} className="-mx-1 flex min-h-9 items-center gap-2 rounded-lg px-1 text-start text-sm hover:bg-foreground/[0.07]">
                 <span aria-hidden data-color={color} data-paper={paper} className="block size-5 rounded-[5px] border border-current/30 bg-[var(--note)]" />
                 {t("styleToggle")}
@@ -150,6 +152,15 @@ export function TodoForm({
                 {PAPERS.map((p) => (
                   <button key={p} type="button" aria-label={look(`papers.${p}`)} aria-pressed={p === paper} data-tooltip={look(`papers.${p}`)} onClick={() => setPaper(p)} className="group flex size-9 items-center justify-center rounded-full">
                     <span aria-hidden data-color={color} data-paper={p} className={`block size-7 rounded-[5px] border border-current/30 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${p === paper ? "ring-2 ring-[#262420]/80" : ""}`} />
+                  </button>
+                ))}
+              </div>
+              <div role="group" aria-label={look("size")} className="-mx-2 mt-2 flex">
+                {([SIZES[0], null, SIZES[1]] as const).map((z) => (
+                  <button key={z ?? "normal"} type="button" aria-label={look(z ?? "normal")} aria-pressed={z === size} data-tooltip={look(z ?? "normal")} onClick={() => setSize(z)} className="flex size-9 items-center justify-center rounded-full motion-safe:transition hover:scale-110 active:scale-95">
+                    <span aria-hidden className={`m-auto flex size-6 items-center justify-center rounded-[4px] ${z === size ? "ring-2 ring-foreground" : ""}`}>
+                      <span data-color={color} className={`block bg-[var(--note)] shadow-[0_0_0_1px_rgb(0_0_0/0.25)] ${z === "small" ? "h-2.5 w-3.5" : z === "large" ? "h-[18px] w-6" : "h-3.5 w-[18px]"}`} />
+                    </span>
                   </button>
                 ))}
               </div>
