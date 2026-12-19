@@ -21,6 +21,18 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Someone already signed in has no use for the login page: send them on.
+  if (user && request.method === "GET" && request.nextUrl.pathname === "/login") {
+    const url = request.nextUrl.clone();
+    const next = safeReturnPath(request.nextUrl.searchParams.get("next") ?? undefined);
+    const [path, query = ""] = next.split("?");
+    url.pathname = path;
+    url.search = query ? `?${query}` : "";
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return redirect;
+  }
+
   // A signed-out visitor following a todo link: carry the path through sign-in.
   const { pathname } = request.nextUrl;
   if (!user && request.method === "GET" && isTodoPath(pathname)) {
