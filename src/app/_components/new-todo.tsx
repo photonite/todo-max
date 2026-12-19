@@ -64,7 +64,7 @@ export function NewTodo({ board, shared = false, logo = false }: { board: string
         </span>
       </button>
       {open && (
-        <Sheet title={t("label")} bare onClose={close}>
+        <Sheet title={t("label")} bare closeAt="top-[3.25rem] end-9 z-30" onClose={close}>
           <TodoForm action={(state, form) => { form.set("board", board ?? ""); form.set("sharedBoard", String(shared)); return createTodo(state, form); }} initial={{ title: "", description: "", dueDate: "", color }} chooseKind submitLabel={t("submit")} onSaved={saved} onCancel={close} />
         </Sheet>
       )}

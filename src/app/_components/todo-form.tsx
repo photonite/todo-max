@@ -1,12 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { FormState } from "../actions";
 import { iconButton, primary, quiet, secondary } from "./buttons";
 import { DateField } from "./date-field";
 import { EmojiPicker } from "./emoji-picker";
-import { FrameMark, FramePicker } from "./frame";
+import { FrameMark, LookNote } from "./frame";
+import { LookPanel } from "./look-panel";
+import { BrushGlyph } from "./glyphs";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
 import { useUnsaved } from "./unsaved";
@@ -50,7 +52,7 @@ export function TodoForm({
   // Frozen when the form opens: a live refresh must not move the version this draft is based on.
   const [opened] = useState({ ...initial, version });
   const [color, setColor] = useState<Color>(() => initial.color ?? randomColor());
-  const [styling, setStyling] = useState(false);
+  const lookId = useId();
   const [paper, setPaper] = useState<Paper>(initial.paper ?? "plain");
   const [frame, setFrame] = useState<Frame | null>(null);
   const [size, setSize] = useState<Size | null>(null);
@@ -70,6 +72,23 @@ export function TodoForm({
     return !descriptionOnly && (now("title") !== opened.title || now("dueDate") !== opened.dueDate);
   });
 
+  // Tapping outside the look panel only closes it: the click that follows must not reach the sheet behind and close the form.
+  useEffect(() => {
+    const panel = document.getElementById(lookId);
+    if (!panel) return;
+    let down: EventTarget | null = null;
+    const swallow = (e: Event) => { e.stopPropagation(); e.preventDefault(); };
+    const noted = (e: Event) => { down = e.target; };
+    const toggled = (e: Event) => {
+      if ((e as ToggleEvent).newState !== "closed" || !down || panel.contains(down as Node) || (down as Element).closest?.("[data-testid=look-toggle]")) return;
+      document.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener("click", swallow, true), 500);
+    };
+    document.addEventListener("pointerdown", noted, true);
+    panel.addEventListener("beforetoggle", toggled);
+    return () => { document.removeEventListener("pointerdown", noted, true); panel.removeEventListener("beforetoggle", toggled); };
+  }, [lookId]);
+
   useEffect(() => {
     if (state.saved) onSaved?.();
   }, [state.saved, onSaved]);
@@ -84,10 +103,20 @@ export function TodoForm({
       className={pickers && !descriptionOnly ? "note taped flex flex-col gap-3 px-5 pt-7 pb-4" : "flex flex-col gap-3"}
     >
       {pickers && !descriptionOnly && <FrameMark frame={frame} />}
-      {chooseKind && !descriptionOnly && (
+      {pickers && !descriptionOnly && (
         <>
-          <input type="hidden" name="kind" value={chosen} />
-          <div role="group" aria-label={t("kind")} data-testid="kind-choice" className="flex gap-0.5 pe-10">
+          <input type="hidden" name="color" value={color} />
+          <input type="hidden" name="paper" value={paper} />
+          {frame && <input type="hidden" name="frame" value={frame} />}
+          {size && <input type="hidden" name="size" value={size} />}
+        </>
+      )}
+      {(pickers || chooseKind) && !descriptionOnly && (
+        <div className="flex items-center gap-1 pe-10">
+          {chooseKind && (
+            <>
+              <input type="hidden" name="kind" value={chosen} />
+              <div role="group" aria-label={t("kind")} data-testid="kind-choice" className="flex gap-0.5">
             {(["todo", "note"] as const).map((k) => (
               <button
                 key={k}
@@ -102,11 +131,25 @@ export function TodoForm({
                 <Icon e={k === "todo" ? "☑️" : "📝"} className={k === "note" ? "text-[15px]" : ""} />
               </button>
             ))}
+              </div>
+            </>
+          )}
+          {pickers && (
+            <>
+              {chooseKind && <span aria-hidden className="mx-1.5 h-5 w-px bg-current/25" />}
+            <button type="button" aria-label={t("styleToggle")} popoverTarget={lookId} data-tooltip={t("styleToggle")} data-testid="look-toggle" className="flex h-11 items-center gap-0.5 rounded-xl px-2 hover:bg-foreground/[0.07] aria-expanded:bg-foreground/12 aria-expanded:ring-2 aria-expanded:ring-current/30">
+              <LookNote color={color} paper={paper} size={size} frame={frame} />
+              <BrushGlyph className="relative -ms-3 size-7 shrink-0 translate-y-2" />
+            </button>
+            </>
+          )}
+          <div id={lookId} popover="auto" data-testid="look-panel" className="style-menu min-w-[19rem] rounded-xl bg-white p-2 text-[#262420] shadow-xl ring-1 ring-black/10 [color-scheme:light]">
+            <div className="flex flex-col gap-1.5">
+              <LookPanel color={color} paper={paper} size={size} frame={frame} onColor={setColor} onPaper={setPaper} onSize={setSize} onFrame={setFrame} />
+            </div>
           </div>
-        </>
+        </div>
       )}
-      <input type="hidden" name="baseVersion" value={base.version} />
-      <input type="hidden" name="baseDescription" value={base.description} />
       {descriptionOnly ? (
         <div className="flex items-end gap-1">
           <textarea ref={description} name="description" dir="auto" aria-label={t("description")} placeholder={t("descriptionPlaceholder")} rows={4} defaultValue={values.description} className={`${inline} text-xl leading-8`} />
@@ -129,47 +172,6 @@ export function TodoForm({
               </div>
             )}
           </div>
-          {pickers && (
-            <div className="flex flex-col border-t border-current/15 pt-1">
-              <input type="hidden" name="color" value={color} />
-              <input type="hidden" name="paper" value={paper} />
-              {frame && <input type="hidden" name="frame" value={frame} />}
-              {size && <input type="hidden" name="size" value={size} />}
-              <button type="button" aria-expanded={styling} onClick={() => setStyling((v) => !v)} className="-mx-1 flex min-h-9 items-center gap-2 rounded-lg px-1 text-start text-sm hover:bg-foreground/[0.07]">
-                <span aria-hidden data-color={color} data-paper={paper} className="block size-5 rounded-[5px] border border-current/30 bg-[var(--note)]" />
-                {t("styleToggle")}
-                <svg aria-hidden viewBox="0 0 24 24" className={`ms-auto size-4 motion-safe:transition-transform ${styling ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
-              </button>
-              {styling && (
-                <>
-              <div role="group" aria-label={look("color")} className="-mx-2 mt-1 flex flex-wrap">
-                {COLORS.map((col) => (
-                  <button key={col} type="button" aria-label={look(`colors.${col}`)} aria-pressed={col === color} data-tooltip={look(`colors.${col}`)} onClick={() => setColor(col)} className="group flex size-9 items-center justify-center rounded-full">
-                    <span aria-hidden data-color={col} className={`block size-6 rounded-[50%_45%_55%_48%] border border-current/30 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${col === color ? "ring-2 ring-[#262420]/80" : ""}`} />
-                  </button>
-                ))}
-              </div>
-              <div role="group" aria-label={look("paper")} className="-mx-2 mt-2 grid grid-cols-8">
-                {PAPERS.map((p) => (
-                  <button key={p} type="button" aria-label={look(`papers.${p}`)} aria-pressed={p === paper} data-tooltip={look(`papers.${p}`)} onClick={() => setPaper(p)} className="group flex size-9 items-center justify-center rounded-full">
-                    <span aria-hidden data-color={color} data-paper={p} className={`block size-7 rounded-[5px] border border-current/30 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${p === paper ? "ring-2 ring-[#262420]/80" : ""}`} />
-                  </button>
-                ))}
-              </div>
-              <div role="group" aria-label={look("size")} className="-mx-2 mt-2 flex">
-                {([SIZES[0], null, SIZES[1]] as const).map((z) => (
-                  <button key={z ?? "normal"} type="button" aria-label={look(z ?? "normal")} aria-pressed={z === size} data-tooltip={look(z ?? "normal")} onClick={() => setSize(z)} className="flex size-9 items-center justify-center rounded-full motion-safe:transition hover:scale-110 active:scale-95">
-                    <span aria-hidden className={`m-auto flex size-6 items-center justify-center rounded-[4px] ${z === size ? "ring-2 ring-foreground" : ""}`}>
-                      <span data-color={color} className={`block bg-[var(--note)] shadow-[0_0_0_1px_rgb(0_0_0/0.25)] ${z === "small" ? "h-2.5 w-3.5" : z === "large" ? "h-[18px] w-6" : "h-3.5 w-[18px]"}`} />
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <FramePicker value={frame} color={color} onPick={setFrame} className="-mx-2 mt-2" />
-                </>
-              )}
-            </div>
-          )}
         </>
       )}
       {state.error && (

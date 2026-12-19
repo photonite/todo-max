@@ -13,14 +13,16 @@ import { hasUnsaved } from "./unsaved";
 import { deleteTodo, leaveTodo, moveTodoToBoard, setFrame, setKind, setLook, setSize, setPinned, setStatus, updateTodo } from "../actions";
 import { addBoardCard, removeBoardCard } from "../(app)/board-sharing-actions";
 import { hasStatus } from "@/lib/todos/kinds";
-import { SIZES, COLORS, PAPERS } from "@/lib/todos/notes";
+import type { Color, Paper } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
 import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "@/i18n/locales";
 import { textDirection } from "@/lib/text-direction";
 import type { Profiles, Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
-import { FramePicker } from "./frame";
+import { LookNote } from "./frame";
+import { BrushGlyph } from "./glyphs";
+import { LookPanel } from "./look-panel";
 import { Rich } from "./rich";
 import { Timeline } from "./timeline";
 import type { CommentRow } from "@/lib/todos/timeline";
@@ -36,7 +38,6 @@ import { Fit } from "./fit-title";
 import { Icon } from "./icon";
 
 // Narrower than it is tall, so all ten choices and the delete button share a line on a phone.
-const swatch = "flex size-9 rounded-full items-center justify-center motion-safe:transition hover:scale-110 active:scale-95 disabled:opacity-50";
 
 /**
  * Remounted to put its forms away when it is opened again after being closed. Not while it is
@@ -383,39 +384,24 @@ function OpenTodo({
                     <Icon e={hasStatus(todo.kind) ? "📝" : "☑️"} />
                   </button>
                 )}
-                <button type="button" popoverTarget={`style-${todo.id}`} className={`${iconButton} ${movable || manages ? "" : "ms-auto"}`} aria-label={look("style")} data-tooltip={look("style")}>
-                  <Icon e="🎨" />
+                {manages && <span aria-hidden className="mx-1.5 h-5 w-px bg-current/25" />}
+                <button type="button" popoverTarget={`style-${todo.id}`} className={`flex h-11 items-center gap-0.5 rounded-xl px-2 hover:bg-foreground/[0.07] ${movable || manages ? "" : "ms-auto"}`} aria-label={look("style")} data-tooltip={look("style")}>
+                  <LookNote color={todo.color} paper={todo.paper} size={todo.size} frame={todo.frame} />
+                  <BrushGlyph className="relative -ms-3 size-7 shrink-0 translate-y-2" />
                 </button>
-                <div id={`style-${todo.id}`} popover="auto" data-testid="style" className="style-menu note paper min-w-[19rem] p-2">
-                  {owner && !parent && (
-                    <>
-                      <div role="group" aria-label={look("color")} className="flex">
-                        {COLORS.map((col) => (
-                          <button key={col} type="button" className={swatch} disabled={pending} aria-label={look(`colors.${col}`)} aria-pressed={col === todo.color} data-tooltip={look(`colors.${col}`)} onClick={() => run(() => setLook(todo.id, { color: col }))}>
-                            <span aria-hidden data-color={col} className={`m-auto block size-6 rounded-[50%_45%_55%_48%] border border-foreground/30 bg-[var(--note)] ${col === todo.color ? "ring-2 ring-foreground" : ""}`} />
-                          </button>
-                        ))}
-                      </div>
-                      <div role="group" aria-label={look("paper")} className="mt-2 grid grid-cols-8">
-                        {PAPERS.map((p) => (
-                          <button key={p} type="button" className={swatch} disabled={pending} aria-label={look(`papers.${p}`)} aria-pressed={p === todo.paper} data-tooltip={look(`papers.${p}`)} onClick={() => run(() => setLook(todo.id, { paper: p }))}>
-                            <span aria-hidden data-color={todo.color} data-paper={p} className={`m-auto block size-7 rounded-[5px] border border-foreground/30 bg-[var(--note)] ${p === todo.paper ? "ring-2 ring-foreground" : ""}`} />
-                          </button>
-                        ))}
-                      </div>
-                      <div className="my-1 border-t border-dashed border-current/20" />
-                    </>
-                  )}
-                  <div role="group" aria-label={look("size")} className="mt-2 flex">
-                    {([SIZES[0], null, SIZES[1]] as const).map((z) => (
-                      <button key={z ?? "normal"} type="button" className={swatch} disabled={pending} aria-label={look(z ?? "normal")} aria-pressed={z === todo.size} data-tooltip={look(z ?? "normal")} onClick={() => run(() => setSize(todo.id, z, viewingBoard))}>
-                        <span aria-hidden className={`m-auto flex size-6 items-center justify-center rounded-[4px] ${z === todo.size ? "ring-2 ring-foreground" : ""}`}>
-                          <span data-color={todo.color} className={`block bg-[var(--note)] shadow-[0_0_0_1px_rgb(0_0_0/0.25)] ${z === "small" ? "h-2.5 w-3.5" : z === "large" ? "h-[18px] w-6" : "h-3.5 w-[18px]"}`} />
-                        </span>
-                      </button>
-                    ))}
+                <div id={`style-${todo.id}`} popover="auto" data-testid="style" className="style-menu min-w-[19rem] rounded-xl bg-white p-2 text-[#262420] shadow-xl ring-1 ring-black/10 [color-scheme:light]">
+                  <div className="flex flex-col gap-1.5">
+                    <LookPanel
+                      color={todo.color}
+                      paper={todo.paper}
+                      size={todo.size}
+                      frame={todo.frame}
+                      disabled={pending}
+                      {...(owner && !parent && { onColor: (col: Color) => run(() => setLook(todo.id, { color: col })), onPaper: (p: Paper) => run(() => setLook(todo.id, { paper: p })) })}
+                      onSize={(z) => run(() => setSize(todo.id, z, viewingBoard))}
+                      onFrame={(f) => run(() => setFrame(todo.id, f, viewingBoard))}
+                    />
                   </div>
-                  <FramePicker value={todo.frame} color={todo.color} disabled={pending} className="mt-2" onPick={(f) => run(() => setFrame(todo.id, f, viewingBoard))} />
                 </div>
               </>
             )}
