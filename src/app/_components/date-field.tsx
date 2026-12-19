@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { dayTag } from "@/lib/todos/activity";
 import { intlTag } from "@/i18n/translate";
 import { Icon } from "./icon";
+import { Picker } from "./picker";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -69,10 +70,9 @@ export function DateField({ name, initial }: { name: string; initial: string }) 
           {value ? parse(value).toLocaleDateString(tag, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : t("add")}
         </span>
       </button>
-      <div
+      <Picker
         ref={popup}
         id={id}
-        popover="auto"
         data-testid="calendar"
         onToggle={(e) => {
           setOpen(e.newState === "open");
@@ -113,7 +113,7 @@ export function DateField({ name, initial }: { name: string; initial: string }) 
             <button type="button" className={chip} onClick={() => pick(iso(addDays(7)))}>{t("nextWeek")}</button>
             {value && <button type="button" className={`${chip} text-danger`} onClick={() => pick("")}>{t("clear")}</button>}
           </div>
-      </div>
+      </Picker>
     </div>
   );
 }

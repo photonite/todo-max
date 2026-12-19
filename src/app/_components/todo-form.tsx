@@ -14,10 +14,10 @@ import { Rich } from "./rich";
 import { useUnsaved } from "./unsaved";
 import { hasDue, type Kind } from "@/lib/todos/kinds";
 import { COLORS, PAPERS, SIZES, randomColor, type Color, type Frame, type Paper, type Size } from "@/lib/todos/notes";
+import { inlineField } from "./form-field-styles";
+import { Picker } from "./picker";
 
 type Values = { title: string; description: string; dueDate: string; color?: Color; paper?: Paper };
-// Editing in place: the text stays where it was, with a dashed line to say it can be written on.
-const inline = "w-full rounded-none border-0 border-b border-dashed border-current/35 bg-transparent px-0 py-1 outline-none placeholder:text-current/50 focus:border-solid focus:border-current/70";
 
 export function TodoForm({
   action,
@@ -71,23 +71,6 @@ export function TodoForm({
     if (now("description") !== opened.description.replace(/\r\n/g, "\n")) return true;
     return !descriptionOnly && (now("title") !== opened.title || now("dueDate") !== opened.dueDate);
   });
-
-  // Tapping outside the look panel only closes it: the click that follows must not reach the sheet behind and close the form.
-  useEffect(() => {
-    const panel = document.getElementById(lookId);
-    if (!panel) return;
-    let down: EventTarget | null = null;
-    const swallow = (e: Event) => { e.stopPropagation(); e.preventDefault(); };
-    const noted = (e: Event) => { down = e.target; };
-    const toggled = (e: Event) => {
-      if ((e as ToggleEvent).newState !== "closed" || !down || panel.contains(down as Node) || (down as Element).closest?.("[data-testid=look-toggle]")) return;
-      document.addEventListener("click", swallow, { capture: true, once: true });
-      setTimeout(() => document.removeEventListener("click", swallow, true), 500);
-    };
-    document.addEventListener("pointerdown", noted, true);
-    panel.addEventListener("beforetoggle", toggled);
-    return () => { document.removeEventListener("pointerdown", noted, true); panel.removeEventListener("beforetoggle", toggled); };
-  }, [lookId]);
 
   useEffect(() => {
     if (state.saved) onSaved?.();
@@ -143,27 +126,27 @@ export function TodoForm({
             </button>
             </>
           )}
-          <div id={lookId} popover="auto" data-testid="look-panel" className="style-menu min-w-[19rem] rounded-xl bg-white p-2 text-[#262420] shadow-xl ring-1 ring-black/10 [color-scheme:light]">
+          <Picker id={lookId} data-testid="look-panel" className="style-menu min-w-[19rem] rounded-xl bg-white p-2 text-[#262420] shadow-xl ring-1 ring-black/10 [color-scheme:light]">
             <div className="flex flex-col gap-1.5">
               <LookPanel color={color} paper={paper} size={size} frame={frame} onColor={setColor} onPaper={setPaper} onSize={setSize} onFrame={setFrame} />
             </div>
-          </div>
+          </Picker>
         </div>
       )}
       {descriptionOnly ? (
         <div className="flex items-end gap-1">
-          <textarea ref={description} name="description" dir="auto" aria-label={t("description")} placeholder={t("descriptionPlaceholder")} rows={4} defaultValue={values.description} className={`${inline} text-xl leading-8`} />
+          <textarea ref={description} name="description" dir="auto" aria-label={t("description")} placeholder={t("descriptionPlaceholder")} rows={4} defaultValue={values.description} className={`${inlineField} text-xl leading-8`} />
           <EmojiPicker input={description} />
         </div>
       ) : (
         <>
           <div className="flex flex-col gap-2">
             <div className={`flex items-end gap-1 ${pickers ? "pe-10" : ""}`}>
-              <input ref={title} name="title" {...(pickers && { "data-autofocus": true })} dir="auto" aria-label={t("title")} placeholder={t("titlePlaceholder")} defaultValue={values.title} className={`${inline} min-w-0 font-hand text-2xl`} />
+              <input ref={title} name="title" {...(pickers && { "data-autofocus": true })} dir="auto" aria-label={t("title")} placeholder={t("titlePlaceholder")} defaultValue={values.title} className={`${inlineField} min-w-0 font-hand text-2xl`} />
               <EmojiPicker input={title} />
             </div>
             <div className="flex items-end gap-1">
-              <textarea ref={description} name="description" dir="auto" aria-label={t("description")} placeholder={t("descriptionPlaceholder")} rows={3} defaultValue={values.description} className={`${inline} min-w-0 text-xl leading-8`} />
+              <textarea ref={description} name="description" dir="auto" aria-label={t("description")} placeholder={t("descriptionPlaceholder")} rows={3} defaultValue={values.description} className={`${inlineField} min-w-0 text-xl leading-8`} />
               <EmojiPicker input={description} />
             </div>
             {hasDue(chosen) && (

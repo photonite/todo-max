@@ -36,6 +36,7 @@ import { Sheet, useSheet } from "./sheet";
 import { TodoForm } from "./todo-form";
 import { Fit } from "./fit-title";
 import { Icon } from "./icon";
+import { Picker } from "./picker";
 
 // Narrower than it is tall, so all ten choices and the delete button share a line on a phone.
 
@@ -356,7 +357,7 @@ function OpenTodo({
                     <button type="button" popoverTarget={`board-${todo.id}`} className={`${iconButton} ms-auto`} aria-label={boardT("move")} data-tooltip={boardT("move")} data-testid="board-button">
                       <Icon e="📌" />
                     </button>
-                    <div id={`board-${todo.id}`} popover="auto" data-testid="board-menu" className="style-menu note paper min-w-[15rem] p-2">
+                    <Picker id={`board-${todo.id}`} data-testid="board-menu" className="style-menu note paper min-w-[15rem] p-2">
                       <p className="px-2 pb-1 font-hand text-base note-muted">{sharedBoards.length ? boardT("personalBoards") : boardT("moveTo")}</p>
                       {personalBoards.map((b) => (
                         <button key={b.id ?? "default"} type="button" disabled={pending} aria-pressed={b.id === boardId} data-testid="board-choice" className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${b.id === boardId ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); if (b.id !== boardId) run(() => moveTodoToBoard(todo.id, b.id)); }}>
@@ -376,7 +377,7 @@ function OpenTodo({
                           </button>
                         );
                       })}
-                    </div>
+                    </Picker>
                   </>
                 )}
                 {manages && (
@@ -389,7 +390,7 @@ function OpenTodo({
                   <LookNote color={todo.color} paper={todo.paper} size={todo.size} frame={todo.frame} />
                   <BrushGlyph className="relative -ms-3 size-7 shrink-0 translate-y-2" />
                 </button>
-                <div id={`style-${todo.id}`} popover="auto" data-testid="style" className="style-menu min-w-[19rem] rounded-xl bg-white p-2 text-[#262420] shadow-xl ring-1 ring-black/10 [color-scheme:light]">
+                <Picker id={`style-${todo.id}`} data-testid="style" className="style-menu min-w-[19rem] rounded-xl bg-white p-2 text-[#262420] shadow-xl ring-1 ring-black/10 [color-scheme:light]">
                   <div className="flex flex-col gap-1.5">
                     <LookPanel
                       color={todo.color}
@@ -402,7 +403,7 @@ function OpenTodo({
                       onFrame={(f) => run(() => setFrame(todo.id, f, viewingBoard))}
                     />
                   </div>
-                </div>
+                </Picker>
               </>
             )}
             <div className={mode === "view" ? "" : "ms-auto"}>

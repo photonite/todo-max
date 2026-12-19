@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { createHash, createHmac, randomUUID } from "node:crypto";
-import { createBrowserClient } from "@supabase/ssr";
+import { createHash, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
+import { localSessionCookies } from "./local-session";
 
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
 
@@ -15,7 +15,6 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     throw new Error("Local Supabase URL and keys are required.");
   }
   const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
-  const jwtSecret = execFileSync("docker", ["exec", "supabase_auth_todo-max", "printenv", "GOTRUE_JWT_SECRET"], { encoding: "utf8" }).trim();
   const ids: string[] = [];
   const emails: string[] = [];
   const contexts: BrowserContext[] = [];
@@ -26,25 +25,7 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
     ids.push(created.data.user.id);
     emails.push(email);
-    let cookies: { name: string; value: string }[] = [];
-    const client = createBrowserClient(url!, publicKey!, {
-      isSingleton: false,
-      cookies: {
-        getAll: () => cookies,
-        setAll: (next) => {
-          for (const cookie of next) {
-            cookies = cookies.filter((old) => old.name !== cookie.name);
-            if (cookie.options.maxAge !== 0) cookies.push({ name: cookie.name, value: cookie.value });
-          }
-        },
-      },
-    });
-    const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
-    const now = Math.floor(Date.now() / 1000);
-    const payload = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ aud: "authenticated", role: "authenticated", sub: created.data.user.id, email, iat: now, exp: now + 3600 })}`;
-    const accessToken = `${payload}.${createHmac("sha256", jwtSecret).update(payload).digest("base64url")}`;
-    const signedIn = await client.auth.setSession({ access_token: accessToken, refresh_token: "local-board-test" });
-    if (signedIn.error) throw new Error(`Could not sign in the local test user: ${signedIn.error.message}`);
+    const cookies = await localSessionCookies(url!, publicKey!, created.data.user.id, email);
     const context = await browserInstance.newContext();
     contexts.push(context);
     await context.addCookies(cookies.map((cookie) => ({ ...cookie, url: "http://localhost:3100" })));
@@ -71,7 +52,7 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     await expect(owner.getByTestId("board-people")).toHaveCount(0);
 
     await owner.setViewportSize({ width: 375, height: 812 });
-    await owner.locator('[data-testid="pad"]:visible').click();
+    await owner.getByRole("button", { name: "New todo" }).click();
     const form = owner.getByTestId("note-preview");
     const title = form.getByRole("textbox", { name: "Title" });
     await title.fill("Existing shared card XX");

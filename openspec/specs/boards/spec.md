@@ -55,7 +55,7 @@ When a person has more than one board, each board SHALL be shown with its name, 
 - **THEN** they stay out until he chooses a board, touches outside them or presses Escape
 
 ### Requirement: The open board is named
-The name of the open board SHALL always be shown in the header, with one board too. On a phone it SHALL be in the first row of the header, beside the button that is the logo and the new-note pad, and run onto a second line below when it is long, cut with an ellipsis after that, and nothing SHALL be shown at the bottom of the screen for it. Hovering, focusing or touching it SHALL bring out the boards. With only the default board, they SHALL be that board and a tile for adding another board.
+The open board name SHALL always appear in the header. On phones it SHALL sit beside the logo and new-note pad, wrap to a second line when long, and truncate; it SHALL not be repeated at the bottom. On desktop its title SHALL allow up to 20rem before truncating. Hovering, focusing or touching the name SHALL reveal boards; with only the default board, the add-board tile SHALL be available.
 
 #### Scenario: The name
 - **WHEN** Lena is on "Work" and has more than one board
@@ -76,6 +76,10 @@ The name of the open board SHALL always be shown in the header, with one board t
 #### Scenario: Sort and pin choices on a phone
 - **WHEN** Sam, on a phone, opens the search panel
 - **THEN** the sort choices and the pin choices are in it, and the header has no sort button
+
+#### Scenario: Wider board title on desktop
+- **WHEN** Lena opens a long board name on a desktop
+- **THEN** the header title can use up to 20rem before truncating
 
 ### Requirement: Flags can be reached without a pointer
 The boards SHALL come out when the name in the header or one of them has the keyboard focus. The number keys 1 to 9 SHALL open the first nine boards, except while typing in a field.
@@ -167,10 +171,10 @@ A link to a todo, in an email or a notification, SHALL open the todo and, when t
 - **THEN** she returns to the page of the board that todo is on for her
 
 ### Requirement: A board has a surface
-Each board SHALL have a surface, the backdrop behind its notes, chosen from dots, grid paper, ruled paper, linen, cork, wood, bamboo, felt, glass, styrofoam, baize, chalkboard and plain, drawn in files apart from the styles and fitting the color mode. A new board and every board that existed before SHALL have dots. A person SHALL be able to change a board's surface, including the default board's, from the same menu as its name and color, and the change SHALL show at once. The surface SHALL fill the page behind the notes and SHALL change with the board when boards are switched. The surface is a pattern, and its color SHALL be chosen apart from it among natural (the pattern's own color), white, amber, sage, teal, indigo, rose and slate; every board starts natural, and the color SHALL be kept per board, the default board's included, and shown in the panel and the preview.
+Each board SHALL have a surface, the backdrop behind its notes, chosen from dots, grid paper, ruled paper, linen, cork, wood, bamboo, felt, glass, styrofoam, baize, chalkboard and plain, drawn in files apart from the styles and fitting the color mode. A new board and every board that existed before SHALL have dots. A person SHALL be able to change a board's surface, including the default board's, from the board style popover, and the change SHALL show at once. The surface SHALL fill the page behind the notes and SHALL change with the board when boards are switched. The surface is a pattern, and its color SHALL be chosen apart from it among natural (the pattern's own color), white, amber, sage, teal, indigo, rose and slate; every board starts natural, and the color SHALL be kept per board, the default board's included, and shown in the panel and the preview.
 
 #### Scenario: Choose a surface
-- **WHEN** Lena opens the menu of her board "Home" and chooses cork
+- **WHEN** Lena opens the style popover for her board "Home" and chooses cork
 - **THEN** the page behind the notes of "Home" becomes cork, and her other boards keep their own surfaces
 
 #### Scenario: The default surface
@@ -215,7 +219,7 @@ Every board in the panel SHALL show a pencil that opens that board's editor, alw
 - **THEN** each flag has a pencil she can press, and the editor opens as a card that fits the screen
 
 ### Requirement: The editor is a card with a preview
-Editing a board SHALL happen in a card that looks like a board, a frame round its surface with each question on a paper label, and so SHALL adding one, not a menu or a sticky note, that shows a preview of the board with its surface, paper color and name and, below it, the name, the paper color, the surface pattern, the surface color and delete, with delete last and apart from the rest. A change SHALL show on the preview at once and be kept when it is made, without a save button to press.
+Board editing and creation SHALL use framed board cards, not menus or sticky notes. Previews SHALL show the surface, paper color and name. Each card SHALL offer the name and one style control; non-default boards SHALL show delete last and apart. The style control SHALL open a compact note-panel-like popover for board color, surface pattern and tint. Choices SHALL update previews immediately; existing boards SHALL save immediately and Add Board on submission.
 
 #### Scenario: Delete is apart
 - **WHEN** Lena opens the editor for "Home"
@@ -224,6 +228,55 @@ Editing a board SHALL happen in a card that looks like a board, a frame round it
 #### Scenario: The default board
 - **WHEN** Lena opens the editor for the default board
 - **THEN** she can change its name, color and surface, and there is no delete
+
+#### Scenario: Style without renaming
+- **WHEN** a person who can manage an existing board opens its editor without choosing to rename the board
+- **THEN** its style control is available and opens the board style popover
+
+#### Scenario: Style while adding a board
+- **WHEN** a person creates a board and opens its style control
+- **THEN** the same popover offers the board color, surface pattern and surface color
+
+#### Scenario: Closing the style popover
+- **WHEN** the style popover is open and a person presses Escape or clicks outside it
+- **THEN** only the popover closes, leaving the board editor or Add Board form open
+
+#### Scenario: Existing board choices are saved
+- **WHEN** a person changes a style choice on an existing board
+- **THEN** the preview updates and the choice is saved immediately
+
+#### Scenario: New board choices are drafts
+- **WHEN** a person changes a style choice while adding a board
+- **THEN** the preview updates and the choice is included when the board is submitted
+
+### Requirement: Board forms use heading name fields
+The Add Board form SHALL place its name input in the heading row. Both board forms SHALL match the note title field's styling and include an emoji picker.
+
+#### Scenario: Add a board name
+- **WHEN** a person opens Add Board
+- **THEN** the name input appears in the heading row with the style and close controls
+
+### Requirement: Existing board names are edited in place
+The existing-board heading SHALL display only the board name, without a "Board:" prefix. Selecting the edit action SHALL replace the displayed name with a focused input in the same position. Non-empty name changes SHALL save on Enter or blur, and the style control SHALL remain available while the input is active.
+
+#### Scenario: Edit a board name in place
+- **WHEN** a manager selects the edit pencil for a board
+- **THEN** the name becomes a focused input in the heading, and its style control remains available
+
+#### Scenario: Save an in-place name edit
+- **WHEN** a manager presses Enter or leaves the name input after changing it to a non-empty value
+- **THEN** the new name is saved
+
+### Requirement: Board sheets align their close actions
+The close button for an existing board editor and the Add Board form SHALL appear in the same heading row as that form's other actions.
+
+#### Scenario: Close the board editor
+- **WHEN** a manager opens an existing board editor
+- **THEN** its close button aligns in the heading row with the name-edit and style controls
+
+#### Scenario: Close Add Board
+- **WHEN** a person opens Add Board
+- **THEN** its close button aligns in the heading row with the style control
 
 ### Requirement: Boards are put in order by dragging
 A person SHALL be able to change the order of their own boards by dragging one to a new place among the others in the panel, with a mouse, with a finger held on it for a moment, or with the keyboard. The default board SHALL stay first and SHALL NOT be moved, and no board SHALL be dropped before it. The new order SHALL be kept, SHALL be the order of the panel and of the number keys, and the boards SHALL NOT be moved by the buttons that used to say earlier and later, which are removed.

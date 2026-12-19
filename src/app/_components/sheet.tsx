@@ -19,6 +19,7 @@ export function Sheet({
   onClose,
   bare = false,
   wide = false,
+  showCloseButton = true,
   closeAt = "top-7 end-7",
   children,
 }: {
@@ -28,11 +29,12 @@ export function Sheet({
   bare?: boolean;
   /** Room for more than a note: a larger panel on a wide screen. */
   wide?: boolean;
+  /** Whether to render the sheet's default close action. */
+  showCloseButton?: boolean;
   /** Where the close button sits on a bare sheet, as positioning classes. */
   closeAt?: string;
   children: React.ReactNode;
 }) {
-  const t = useTranslations("sheet");
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current;
@@ -60,19 +62,28 @@ export function Sheet({
         <div className="relative px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {children}
           {/* After the content, so it isn't the first thing focused. */}
-          <button type="button" onClick={onClose} aria-label={t("close")} data-tooltip={t("close")} className={`${iconButton} close-chip !absolute ${closeAt} text-[#262420]`}>
-            <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
-          </button>
+          {showCloseButton && <SheetCloseButton onClose={onClose} drawn className={`close-chip !absolute ${closeAt} text-[#262420]`} />}
         </div>
       ) : (
       <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold"><Rich text={title} /></h2>
-          <button type="button" onClick={onClose} aria-label={t("close")} data-tooltip={t("close")} className={`${iconButton} -me-2 !text-base`}>✕</button>
+          {showCloseButton && <SheetCloseButton onClose={onClose} className="-me-2 !text-base" />}
         </div>
         {children}
       </div>
       )}
     </dialog>
+  );
+}
+
+export function SheetCloseButton({ onClose, className = "", drawn = false }: { onClose: () => void; className?: string; drawn?: boolean }) {
+  const t = useTranslations("sheet");
+  return (
+    <button type="button" onClick={onClose} aria-label={t("close")} data-tooltip={t("close")} className={`${iconButton} ${className}`}>
+      {drawn ? (
+        <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+      ) : "✕"}
+    </button>
   );
 }
