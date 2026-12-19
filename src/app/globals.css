@@ -463,14 +463,14 @@ body {
 }
 .flag-edit {
   position: absolute;
-  top: -6px;
-  inset-inline-end: -6px;
+  top: -9px;
+  inset-inline-end: -9px;
   z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 2.1rem;
+  height: 2.1rem;
   border-radius: 50%;
   background: #fffdf5;
   color: #262420;
@@ -497,6 +497,10 @@ body {
   .flag-edit {
     opacity: 1;
   }
+}
+.flag-edit svg {
+  width: 1.6rem;
+  height: 1.6rem;
 }
 .board-title-wrap {
   position: relative;
@@ -2269,14 +2273,14 @@ html[lang="ar"] .font-hand:not(h1) {
   transition: opacity 120ms;
 }
 .board-title:is(:hover, :focus-visible) .board-title-edit {
-  opacity: 0.7;
+  opacity: 1;
 }
 .board-title-edit:hover {
   opacity: 1 !important;
 }
 @media (hover: none) {
   .board-title-edit {
-    opacity: 0.6;
+    opacity: 1;
   }
 }
 .board-title-tape {

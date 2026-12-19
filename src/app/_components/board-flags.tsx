@@ -16,7 +16,7 @@ import { Sheet, useSheet } from "./sheet";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { BoardSharingPanel, LeaveBoard, type BoardSharingInfo } from "./board-sharing-panel";
 import { Avatar } from "./avatar";
-import { EyeGlyph } from "./glyphs";
+import { ManageGlyph } from "./glyphs";
 import { AddPeopleButton, PersonTag } from "./person-tag";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
@@ -299,7 +299,7 @@ function Pencil({ name, onClick, className = "" }: { name: string; onClick: () =
   const t = useTranslations("boards");
   return (
     <button type="button" aria-label={t("edit", { name })} data-tooltip={t("edit", { name })} data-testid="board-edit" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClick(); }} className={`flag-edit ${className}`}>
-      <EyeGlyph className="size-4" />
+      <ManageGlyph className="size-4" />
     </button>
   );
 }
@@ -318,7 +318,7 @@ export function BoardName({ id, name, color, shared = false, editable = true }: 
         {/* The underline is under the name alone: the icon after it is clear of it. */}
         <span aria-hidden className="board-title-tape" style={editable ? { insetInlineEnd: "1.875rem" } : undefined} />
         <span dir="auto" className="min-w-0 truncate max-sm:whitespace-normal max-sm:break-words max-sm:[display:-webkit-box] max-sm:[-webkit-box-orient:vertical] max-sm:[-webkit-line-clamp:2] max-sm:!my-0 max-sm:!py-0"><Rich text={name} /></span>
-        {editable && <span data-edit data-testid="board-title-edit" aria-hidden className="board-title-edit ms-1.5 grid size-5 shrink-0 place-items-center"><EyeGlyph className="size-5" /></span>}
+        {editable && <span data-edit data-testid="board-title-edit" aria-hidden className="board-title-edit ms-1.5 grid size-6 shrink-0 place-items-center"><ManageGlyph className="size-6" /></span>}
       </button>
     </span>
   );

@@ -751,7 +751,7 @@
     "you": "Vos",
     "error": "No se pudo hacer. Intentalo de nuevo.",
     "show": "{name}. Mostrar los tableros",
-    "edit": "Editar {name}",
+    "edit": "Administrar {name}",
     "editTitle": "Editar tablero",
     "manageTitle": "Tablero",
     "manageNamed": "Tablero: {name}",
