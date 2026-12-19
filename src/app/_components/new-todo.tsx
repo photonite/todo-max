@@ -7,6 +7,7 @@ import { randomColor, type Color } from "@/lib/todos/notes";
 import { Sheet, useSheet } from "./sheet";
 import { clearFilters } from "./filters";
 import { TodoForm } from "./todo-form";
+import { Mark } from "./wordmark";
 
 // The color of the sheet on top of the pad, which is the color of the next todo.
 let next: Color | null = null;
@@ -23,8 +24,8 @@ function turn() {
 
 const sheet = "note absolute inset-0";
 
-/** A pad of sticky notes. Taking the top one starts a new todo. */
-export function NewTodo({ board, shared = false }: { board: string | null; shared?: boolean }) {
+/** A pad of sticky notes. Taking the top one starts a new todo. With `logo`, on a phone it is the app's mark, since the header has no room for both, and its smile is a plus that turns into a smile while the new note is open. */
+export function NewTodo({ board, shared = false, logo = false }: { board: string | null; shared?: boolean; logo?: boolean }) {
   const t = useTranslations("newTodo");
   const [open, setOpen] = useSheet();
   const [tearing, setTearing] = useState<Color | null>(null);
@@ -48,7 +49,12 @@ export function NewTodo({ board, shared = false }: { board: string | null; share
         data-tooltip={t("label")}
         className="group relative flex h-12 w-12 shrink-0 -rotate-3 items-center justify-center text-[#262420] active:scale-95"
       >
-        <span aria-hidden className="absolute inset-1">
+        {logo && (
+          <span aria-hidden data-testid="pad-logo" className="sm:hidden">
+            <Mark className="size-11" morph plus={!open} />
+          </span>
+        )}
+        <span aria-hidden className={`absolute inset-1 ${logo ? "max-sm:hidden" : ""}`}>
           <span data-color={color} className={`${sheet} translate-x-[3px] translate-y-[3px] rotate-6 brightness-90`} />
           <span data-color={color} className={`${sheet} translate-x-[1.5px] translate-y-[1.5px] rotate-3 brightness-95`} />
           <span data-color={color} data-testid="pad" className={`${sheet} flex items-center justify-center motion-safe:transition-transform motion-safe:duration-200 group-hover:-translate-y-1 group-hover:-rotate-3`}>

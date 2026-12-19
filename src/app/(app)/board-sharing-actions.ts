@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { sendBoardInviteEmail } from "@/lib/sharing/board-invite-email";
 import { hashToken, newToken } from "@/lib/sharing/token";
-import { isBoardId, isSurface, isTint, BOARD_NAME_MAX } from "@/lib/todos/boards";
+import { isBoardId, isSurface, isTint, nameLength, BOARD_NAME_MAX } from "@/lib/todos/boards";
 import { isColor } from "@/lib/todos/notes";
 
 export async function shareBoard(boardId: string) {
@@ -43,7 +43,7 @@ export async function setBoardSharing(boardId: string, change: { order?: boolean
 
 export async function updateSharedBoard(boardId: string, change: { name?: string; color?: string; surface?: string; tint?: string }) {
   if (!isBoardId(boardId)
-    || (change.name !== undefined && (!change.name.trim() || [...change.name.trim()].length > BOARD_NAME_MAX))
+    || (change.name !== undefined && (!change.name.trim() || nameLength(change.name.trim()) > BOARD_NAME_MAX))
     || (change.color !== undefined && !isColor(change.color))
     || (change.surface !== undefined && !isSurface(change.surface))
     || (change.tint !== undefined && !isTint(change.tint))) throw new Error("Invalid board settings.");

@@ -21,7 +21,7 @@ export const boardKey = (board: string | null) => (board === null ? "default" : 
  * The quick search: an icon in the header, or Ctrl or Cmd and K, opens a field with the best few matches among every card the
  * person can see. `board` is the board that is open, so the search can be narrowed to it; leave it out when there is none.
  */
-export function SearchBox({ board, filters }: { board?: string | null; filters?: React.ReactNode }) {
+export function SearchBox({ board, filters, view }: { board?: string | null; filters?: React.ReactNode; view?: React.ReactNode }) {
   const t = useTranslations("search");
   const filtering = useFiltering();
   const router = useRouter();
@@ -141,6 +141,7 @@ export function SearchBox({ board, filters }: { board?: string | null; filters?:
         </div>
           {filters && <div className="board-chip flex min-h-[3.25rem] max-w-full items-center !p-1 max-sm:w-full" data-testid="search-filter-panel">{filters}</div>}
         </div>
+        {view && <div data-testid="search-view" className="board-chip flex items-center justify-between gap-2 !p-1 sm:hidden">{view}</div>}
         <div>
           {failed ? (
             <p role="alert" className="board-chip px-2 py-3 text-danger">{t("errorLoad")}</p>

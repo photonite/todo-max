@@ -23,24 +23,15 @@ function SortIcon({ sort, className = "size-6" }: { sort: Sort; className?: stri
   );
 }
 
-/** How the board is ordered. My order is the one arranged by dragging, and it is kept while another sort is shown. */
-export function SortMenu({ sort, dropPins, board, guest = false }: { sort: Sort; dropPins: boolean; board: string | null; guest?: boolean }) {
-  const t = useTranslations("sort");
-  const [drop, chooseDrop] = useDropPins(dropPins, "sort-menu");
+/** The sort being shown, and choosing another. It follows the server, which also changes it when a note is dragged. */
+function useSort(sort: Sort, board: string | null, guest: boolean, menu?: string) {
   const [chosen, setChosen] = useState(sort);
   const [from, setFrom] = useState(sort);
   const [, start] = useTransition();
-  // Follow the server, which also changes it when a note is dragged.
   if (from !== sort) {
     setFrom(sort);
     setChosen(sort);
   }
-  // The other menus hang from the right edge of the page. This one hangs from its own button, which is further left. On a phone it is a sheet at the bottom.
-  const place = (button: HTMLElement) => {
-    const menu = document.getElementById("sort-menu");
-    if (!menu) return;
-    menu.style.insetInlineEnd = window.innerWidth >= 640 ? `${Math.max(8, document.documentElement.dir === "rtl" ? button.getBoundingClientRect().left : window.innerWidth - button.getBoundingClientRect().right)}px` : "";
-  };
   const choose = (next: Sort) => {
     setChosen(next);
     start(async () => {
@@ -50,7 +41,35 @@ export function SortMenu({ sort, dropPins, board, guest = false }: { sort: Sort;
         setChosen(sort);
       }
     });
-    document.getElementById("sort-menu")?.hidePopover();
+    if (menu) document.getElementById(menu)?.hidePopover();
+  };
+  return [chosen, choose] as const;
+}
+
+/** The ways to sort as a row of buttons. */
+function SortChoices({ chosen, choose }: { chosen: Sort; choose: (next: Sort) => void }) {
+  const t = useTranslations("sort");
+  return (
+    <div role="group" aria-label={t("label")} className="flex">
+      {SORTS.map((s) => (
+        <button key={s} type="button" aria-label={t(s)} aria-pressed={chosen === s} data-tooltip={t(s)} onClick={() => choose(s)} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-full motion-safe:transition hover:bg-foreground/[0.07] aria-pressed:bg-foreground/[0.12] aria-pressed:ring-2 aria-pressed:ring-foreground/40">
+          <SortIcon sort={s} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** How the board is ordered. My order is the one arranged by dragging, and it is kept while another sort is shown. */
+export function SortMenu({ sort, dropPins, board, guest = false }: { sort: Sort; dropPins: boolean; board: string | null; guest?: boolean }) {
+  const t = useTranslations("sort");
+  const [drop, chooseDrop] = useDropPins(dropPins, "sort-menu");
+  const [chosen, choose] = useSort(sort, board, guest, "sort-menu");
+  // The other menus hang from the right edge of the page. This one hangs from its own button, which is further left. On a phone it is a sheet at the bottom.
+  const place = (button: HTMLElement) => {
+    const menu = document.getElementById("sort-menu");
+    if (!menu) return;
+    menu.style.insetInlineEnd = window.innerWidth >= 640 ? `${Math.max(8, document.documentElement.dir === "rtl" ? button.getBoundingClientRect().left : window.innerWidth - button.getBoundingClientRect().right)}px` : "";
   };
   return (
     <>
@@ -58,18 +77,24 @@ export function SortMenu({ sort, dropPins, board, guest = false }: { sort: Sort;
         <SortIcon sort={chosen} />
       </button>
       <div id="sort-menu" popover="auto" data-testid="sort-menu" className="note paper menu p-2">
-        <div role="group" aria-label={t("label")} className="flex">
-          {SORTS.map((s) => (
-            <button key={s} type="button" aria-label={t(s)} aria-pressed={chosen === s} data-tooltip={t(s)} onClick={() => choose(s)} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-full motion-safe:transition hover:bg-foreground/[0.07] aria-pressed:bg-foreground/[0.12] aria-pressed:ring-2 aria-pressed:ring-foreground/40">
-              <SortIcon sort={s} />
-            </button>
-          ))}
-        </div>
+        <SortChoices chosen={chosen} choose={choose} />
         <div className="sm:hidden">
           <div className="my-1 border-t border-dashed border-current/20" />
           <PinChoices drop={drop} choose={chooseDrop} />
         </div>
       </div>
+    </>
+  );
+}
+
+/** On a phone the sort and the pin choices are in the panel that holds the search and the filters, so the header has one button fewer. */
+export function ViewOptions({ sort, dropPins, board, guest = false }: { sort: Sort; dropPins: boolean; board: string | null; guest?: boolean }) {
+  const [drop, chooseDrop] = useDropPins(dropPins, "");
+  const [chosen, choose] = useSort(sort, board, guest);
+  return (
+    <>
+      <SortChoices chosen={chosen} choose={choose} />
+      <PinChoices drop={drop} choose={chooseDrop} />
     </>
   );
 }
@@ -84,7 +109,7 @@ function PinIcon({ slashed }: { slashed: boolean }) {
 }
 
 /** What dropping a note across the pinned line does, as a button of its own beside Sort. */
-function useDropPins(dropPins: boolean, menu: string) {
+function useDropPins(dropPins: boolean, menu?: string) {
   const [drop, setDrop] = useState(dropPins);
   const [seen, setSeen] = useState(dropPins);
   const [, start] = useTransition();
@@ -101,7 +126,7 @@ function useDropPins(dropPins: boolean, menu: string) {
         setDrop(dropPins);
       }
     });
-    document.getElementById(menu)?.hidePopover();
+    if (menu) document.getElementById(menu)?.hidePopover();
   };
   return [drop, choose] as const;
 }

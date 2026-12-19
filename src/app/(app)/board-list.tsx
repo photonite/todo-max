@@ -14,7 +14,7 @@ import { SearchBox } from "../_components/search-box";
 import { Filters, NoMatch } from "../_components/filters";
 import { BoardName, BoardPeople } from "../_components/board-flags";
 import { Footer } from "../_components/footer";
-import { PinMode, SortMenu } from "../_components/sort-menu";
+import { PinMode, SortMenu, ViewOptions } from "../_components/sort-menu";
 import { factsOf } from "@/lib/todos/filters";
 import { ScrollTop } from "../_components/scroll-top";
 import { LiveRefresh } from "../_components/live-refresh";
@@ -127,16 +127,17 @@ export async function BoardList({ board }: { board: string | null }) {
       {/* Opening another board crossfades the old one into the new one, surface and notes. The surface is named in the styles, as one
           layer that changes in place: a layer only the new page has would be stacked over the header and footer. */}
       <div aria-hidden data-testid="surface" data-surface={current!.surface} data-tint={current!.tint} data-shared={current!.isShared || undefined} className="surface-layer" />
-      <BoardBar>
-        <NewTodo board={board} shared={current!.isShared} />
+      <BoardBar named>
+        <NewTodo board={board} shared={current!.isShared} logo />
         <div dir="ltr" className="flex min-w-0 items-center gap-1">
           <BoardName id={current!.id} name={current!.name} color={current!.color} shared={current!.isShared} editable={!current!.guest || current!.canManage} />
         </div>
-        <div className="ms-auto flex items-center gap-1">
+        <div className="ms-auto flex shrink-0 items-center gap-1">
           <PinMode dropPins={dropPins} />
-          <SortMenu sort={sort} dropPins={dropPins} board={board} guest={current!.guest} />
+          {/* On a phone the order is chosen in the search panel, to leave the header room for the name. */}
+          <span className="contents max-sm:hidden"><SortMenu sort={sort} dropPins={dropPins} board={board} guest={current!.guest} /></span>
           {/* Finding things is one button: the words and the filters share its panel. */}
-          <SearchBox board={board} filters={<Filters {...filters} embedded />} />
+          <SearchBox board={board} filters={<Filters {...filters} embedded />} view={<ViewOptions sort={sort} dropPins={dropPins} board={board} guest={current!.guest} />} />
           <span aria-hidden className="mx-1 h-6 w-px bg-foreground/15 max-sm:hidden" />
           <NotificationsBell userId={user.id} unread={unread.count ?? 0} notifications={notices} />
           <AccountMenu name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />
