@@ -484,7 +484,7 @@ body {
 .flag-edit::after {
   content: "";
   position: absolute;
-  inset: -0.5rem;
+  inset: -0.7rem;
 }
 .flag-item:hover .flag-edit,
 .flag-item:focus-within .flag-edit,
@@ -518,34 +518,6 @@ body {
   box-shadow: none;
   color: var(--foreground);
 }
-@media (max-width: 639px) {
-  .board-title-wrap {
-    display: none;
-  }
-  /* In the strip along the bottom only the open board has a pencil, as a small tab joined to its own. The others are edited by opening them. */
-  .flag-item:not(:has(.flag[data-open="true"])) .flag-edit {
-    display: none;
-  }
-  .flag-edit {
-    position: relative;
-    top: auto;
-    inset-inline-end: auto;
-    flex: none;
-    width: 2rem;
-    height: 2.25rem;
-    margin-inline-start: 2px;
-    align-self: flex-end;
-    border-radius: 8px 8px 0 0;
-    background: var(--note);
-    box-shadow: 0 -1px 2px rgb(0 0 0 / 0.2);
-    font-size: 1rem;
-    opacity: 1;
-  }
-  .flag-edit::after {
-    inset: 0;
-  }
-}
-
 /* Sticky notes */
 .note {
   /* Paper is light in both modes, and so is everything drawn on it. */
@@ -1039,6 +1011,34 @@ body {
 }
 
 /* A hand-drawn emoji, sitting where the character would be. */
+/* The mark's smile and a plus sign turn into each other: the smile flattens into the bar of the plus, and the other bar grows through it. */
+.mark-morph .mark-smile,
+.mark-morph .mark-bar {
+  stroke-width: 2.4px;
+  vector-effect: non-scaling-stroke;
+  transform-origin: 28px 35px;
+}
+.mark-morph .mark-bar {
+  transform: scaleY(0.01);
+  /* Not drawn at all until it is the plus: a bar with no height is still a dot. */
+  opacity: 0;
+}
+.mark-morph[data-plus="true"] .mark-smile {
+  /* Not quite zero height, since a shape with none is not drawn at all, and shorter so the plus is a small one. */
+  transform: scaleY(0.01) scaleX(0.6);
+}
+.mark-morph[data-plus="true"] .mark-bar {
+  transform: scaleY(1);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mark-morph .mark-smile {
+    transition: transform 0.3s cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+  .mark-morph .mark-bar {
+    transition: transform 0.3s cubic-bezier(0.3, 1.3, 0.5, 1) 0.1s, opacity 0.1s linear 0.1s;
+  }
+}
 .ink {
   position: relative;
   display: inline-block;
@@ -1046,6 +1046,13 @@ body {
   text-align: center;
   white-space: nowrap;
   text-indent: 0;
+}
+/* A drawn emoji is taller and wider than its line, so text that is cut to its line (an ellipsis) gets a little room around it, taken back with a negative margin. */
+.truncate:has(.ink) {
+  padding-block: 0.3em;
+  margin-block: -0.3em;
+  padding-inline: 0.15em;
+  margin-inline: -0.15em;
 }
 .ink::before {
   content: "";
@@ -2008,124 +2015,171 @@ html[lang="ar"] .font-hand:not(h1) {
   color: #fff;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
 }
-/* On a phone the flags are only names, so there is no little board in them. */
-@media (max-width: 639px) {
-  .board-flags .mini {
-    display: none;
-  }
+/* The boards come down under the name in the header as small cork boards with their notes pinned on, and scroll when there are many. */
+.board-flags {
+  top: var(--panel-y, 4rem);
+  right: auto;
+  left: var(--panel-x, 1rem);
+  width: max-content;
+  max-width: min(34rem, calc(100vw - 2rem));
+  max-height: min(26rem, calc(100dvh - var(--panel-y, 4rem) - 1rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 10px;
+  padding: 0.75rem 0.75rem 0.85rem;
+  /* A shelf of its own, so the notes below never show through, and a drop shadow to lift it off them. */
+  border-radius: 0 0 14px 14px;
+  background: var(--background);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.12), 0 14px 28px -4px rgb(0 0 0 / 0.28), 0 28px 48px -12px rgb(0 0 0 / 0.2);
+  transform: translateY(-6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s, transform 0.12s;
 }
-/* On a wide screen the boards come down under the name in the header as small cork boards with their notes pinned on, and scroll when there are many. */
-@media (min-width: 640px) {
-  .board-flags {
-    top: var(--panel-y, 4rem);
-    right: auto;
-    left: var(--panel-x, 1rem);
-    width: max-content;
-    max-width: min(34rem, calc(100vw - 2rem));
-    max-height: min(26rem, calc(100dvh - var(--panel-y, 4rem) - 1rem));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 10px 10px;
-    padding: 0.75rem 0.75rem 0.85rem;
-    /* A shelf of its own, so the notes below never show through, and a drop shadow to lift it off them. */
-    border-radius: 0 0 14px 14px;
-    background: var(--background);
-    box-shadow: 0 2px 4px rgb(0 0 0 / 0.12), 0 14px 28px -4px rgb(0 0 0 / 0.28), 0 28px 48px -12px rgb(0 0 0 / 0.2);
-    transform: translateY(-6px);
+.board-flags[data-shown="true"] {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+.board-flags::before {
+  display: none;
+}
+.board-flags::-webkit-scrollbar {
+  display: none;
+}
+/* Each board: a framed piece of cork, and its name on a paper label below. */
+.board-flags .flag {
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 0;
+  width: 5.25rem;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  opacity: 1;
+}
+.board-flags .flag::before {
+  display: none;
+}
+/* The open board is a different kind of element from the others, so nothing about a board is animated when it takes over. */
+.board-flags .flag {
+  transition: none;
+}
+.board-flags .flag:hover .mini,
+.board-flags .flag:focus-visible .mini {
+  translate: 0 -2px;
+  box-shadow: inset 1px 1px 3px rgb(0 0 0 / 0.35), 2px 6px 10px rgb(0 0 0 / 0.3);
+}
+.board-flags .flag-name {
+  writing-mode: horizontal-tb;
+  align-self: center;
+  max-width: 100%;
+  max-height: none;
+  margin-top: 4px;
+  padding: 0 0.4rem;
+  border-radius: 2px;
+  background: var(--note);
+  box-shadow: 1px 1px 2px rgb(0 0 0 / 0.25);
+  font-size: 0.85rem;
+  line-height: 1.2;
+  /* A long name goes on to more lines, and is never cut. */
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  text-overflow: clip;
+}
+/* The open board has a pin through its frame and its label stands out. */
+/* The open board is as wide as the others. */
+.board-flags .flag[data-open="true"] {
+  width: 5.25rem;
+  min-height: 0;
+}
+.board-flags .flag[data-open="true"] .mini {
+  outline: 2px solid var(--foreground);
+}
+.board-flags .flag[data-open="true"] .flag-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.board-flags .flag-add {
+  width: 5.25rem;
+  height: calc(2.6rem + 6px);
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed color-mix(in srgb, var(--foreground) 35%, transparent);
+  border-radius: 3px;
+  background: none;
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
+  font-size: 1.6rem;
+}
+/* On a phone the panel is a large card in the middle of the screen, over a shadow that dims the page, and the page behind it does not move. */
+.board-flags-veil {
+  display: none;
+}
+@media (max-width: 639px) {
+  .board-flags-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: block;
+    background: rgb(0 0 0 / 0.5);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.12s, transform 0.12s;
+    transition: opacity 0.18s;
   }
-  .board-flags[data-shown="true"] {
-    transform: none;
+  .board-flags-veil[data-shown="true"] {
     opacity: 1;
     pointer-events: auto;
   }
-  .board-flags::before {
-    display: none;
+  .board-flags {
+    z-index: 31;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    width: min(26rem, calc(100vw - 1.5rem));
+    max-width: none;
+    max-height: calc(100dvh - 5rem);
+    justify-content: center;
+    gap: 14px 12px;
+    padding: 1.25rem 1rem 1.4rem;
+    border-radius: 16px;
+    box-shadow: 0 4px 10px rgb(0 0 0 / 0.25), 0 24px 60px -8px rgb(0 0 0 / 0.55);
+    transform: translate(-50%, -46%);
   }
-  .board-flags::-webkit-scrollbar {
-    display: none;
+  .board-flags[data-shown="true"] {
+    transform: translate(-50%, -50%);
   }
-  /* Each board: a framed piece of cork, and its name on a paper label below. */
-  .board-flags .flag {
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: stretch;
-    gap: 0;
-    width: 5.25rem;
-    min-height: 0;
-    padding: 0;
-    background: none;
-    box-shadow: none;
-    border-radius: 0;
-    opacity: 1;
+  .board-flags .flag,
+  .board-flags .flag[data-open="true"],
+  .board-flags .flag-add {
+    width: 9.5rem;
   }
-  .board-flags .flag::before {
-    display: none;
+  .board-flags .mini {
+    height: 4.4rem;
   }
-  /* The open board is a different kind of element from the others, so nothing about a board is animated when it takes over. */
-  .board-flags .flag {
-    transition: none;
-  }
-  .board-flags .flag:hover .mini,
-  .board-flags .flag:focus-visible .mini {
-    translate: 0 -2px;
-    box-shadow: inset 1px 1px 3px rgb(0 0 0 / 0.35), 2px 6px 10px rgb(0 0 0 / 0.3);
-  }
-  .board-flags .flag-name {
-    writing-mode: horizontal-tb;
-    align-self: center;
-    max-width: 100%;
-    max-height: none;
-    margin-top: 4px;
-    padding: 0 0.4rem;
-    border-radius: 2px;
-    background: var(--note);
-    box-shadow: 1px 1px 2px rgb(0 0 0 / 0.25);
-    font-size: 0.85rem;
-    line-height: 1.2;
-    /* A long name goes on to more lines, and is never cut. */
-    white-space: normal;
-    text-align: center;
-    overflow-wrap: anywhere;
-    overflow: visible;
-    text-overflow: clip;
-  }
-  /* The open board has a pin through its frame and its label stands out. */
-  /* The open board is as wide as the others. */
-  .board-flags .flag[data-open="true"] {
-    width: 5.25rem;
-    min-height: 0;
-  }
-  .board-flags .flag[data-open="true"] .mini {
-    outline: 2px solid var(--foreground);
-  }
+  .board-flags .flag-name,
   .board-flags .flag[data-open="true"] .flag-name {
-    font-size: 0.85rem;
-    font-weight: 700;
+    font-size: 1rem;
   }
   .board-flags .flag-add {
-    width: 5.25rem;
-    height: calc(2.6rem + 6px);
-    align-items: center;
-    justify-content: center;
-    border: 2px dashed color-mix(in srgb, var(--foreground) 35%, transparent);
-    border-radius: 3px;
-    background: none;
-    color: color-mix(in srgb, var(--foreground) 60%, transparent);
-    font-size: 1.6rem;
+    height: calc(4.4rem + 6px);
+  }
+  html[data-boards-open] {
+    overflow: hidden;
   }
 }
 .board-flags[data-shown="true"]::before {
   display: none;
 }
-.flag,
-.flag-hint {
+.flag {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2190,40 +2244,13 @@ html[lang="ar"] .font-hand:not(h1) {
 .flag-add:disabled {
   display: none;
 }
-/* The one thing always showing: the name of the open board. */
-.board-hint-wrap {
-  display: contents;
-}
-.flag-hint {
-  position: fixed;
-  top: 6.5rem;
-  right: 0;
-  z-index: 19;
-  width: 1.9rem;
-  min-height: 4.5rem;
-  padding: 0.5rem 0.2rem;
-  cursor: default;
-}
-.flag-hint .flag-name {
-  font-size: 1.05rem;
-  max-height: 8rem;
-}
-.flag-hint[data-shown="true"] {
-  opacity: 0;
-  pointer-events: none;
-}
-/* On a wide screen the name is in the header, so the tab at the edge is only for a phone. */
-@media (min-width: 640px) {
-  .flag-hint {
-    display: none;
-  }
-}
 /* The name of the open board in the header, beside the pad. A piece of tape in the board's color says which it is. */
 .board-title {
   position: relative;
   display: inline-flex;
   align-items: center;
-  max-width: 14rem;
+  min-width: 0;
+  max-width: min(14rem, 100%);
   min-height: 2.75rem;
   padding: 0 0.25rem;
   font-family: var(--hand-face, inherit);
@@ -2266,33 +2293,26 @@ html[lang="ar"] .font-hand:not(h1) {
   outline: 2px solid var(--foreground);
   outline-offset: 2px;
 }
+/* On a phone the name needs all the room it can get, and a board is edited from its pencil in the panel. */
 @media (max-width: 639px) {
-  .board-hint-wrap {
-    position: fixed;
-    bottom: 0;
-    left: 50%;
-    z-index: 19;
-    display: flex;
-    max-width: calc(100vw - 1rem);
-    align-items: flex-end;
-    transform: translateX(-50%);
-  }
-  .board-hint-wrap .board-people {
-    max-width: min(45vw, 12rem);
-  }
-  .board-hint-wrap[data-shown="true"] .board-people {
-    visibility: hidden;
-  }
+  /* A long name goes on to a second line below, and the first line stays level with the other things in the header. */
   .board-title {
+    align-items: flex-start;
+    height: 2.75rem;
+    padding-top: calc((2.75rem - 1.45em) / 2);
+    /* Tall enough for a drawn emoji, which is bigger than the text, without padding that would show a third line. */
+    line-height: 1.45;
+  }
+  .board-title-edit {
     display: none;
+  }
+  .board-title-tape {
+    inset-inline-end: 0 !important;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .board-flags {
     transition: transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
-  }
-  .flag-hint {
-    transition: opacity 150ms ease;
   }
   .flag {
     transition: opacity 160ms ease, transform 160ms ease;
@@ -2301,91 +2321,6 @@ html[lang="ar"] .font-hand:not(h1) {
     transform: translateY(-2px);
   }
 }
-/* On a phone the tabs are along the bottom, so the notes keep the whole width. */
-@media (max-width: 639px) {
-  .board-flags {
-    top: auto;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    flex-direction: row;
-    justify-content: center;
-    align-items: flex-end;
-    gap: 6px;
-    padding: 0 0.5rem env(safe-area-inset-bottom);
-    transform: translateY(100%);
-    /* With many boards the strip scrolls sideways, and no name is cut short. */
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    justify-content: safe center;
-  }
-  .board-flags::-webkit-scrollbar {
-    display: none;
-  }
-  /* The small tab at the bottom is what a finger reaches for, so the zone beside the edge is not needed. */
-  .board-flags::before {
-    display: none;
-  }
-  .board-flags[data-shown="true"] {
-    transform: translateY(0);
-  }
-  .flag,
-  .flag-hint {
-    border-radius: 8px 8px 0 0;
-    box-shadow: 0 -1px 2px rgb(0 0 0 / 0.2);
-  }
-  .flag {
-    flex: none;
-    width: auto;
-    min-width: 2.75rem;
-    min-height: 0;
-    height: 2.25rem;
-    padding: 0 0.75rem;
-  }
-  .flag::before {
-    inset: -10px -3px 0 -3px;
-  }
-  .flag[data-open="true"] {
-    width: auto;
-    min-height: 0;
-  }
-  .flag-name,
-  .flag-hint .flag-name {
-    writing-mode: horizontal-tb;
-    font-size: 0.95rem;
-    max-height: none;
-  }
-  /* In the strip a name is shown whole. The tab that stands for the open board shortens a very long one. */
-  .flag .flag-name {
-    max-width: none;
-    overflow: visible;
-    text-overflow: clip;
-  }
-  .flag-hint .flag-name {
-    max-width: 70vw;
-  }
-  .flag-hint {
-    position: relative;
-    top: auto;
-    bottom: auto;
-    right: auto;
-    left: auto;
-    width: auto;
-    min-height: 0;
-    height: 1.6rem;
-    padding: 0 0.75rem;
-    transform: none;
-  }
-  .flag-add {
-    min-height: 0;
-    font-size: 1.1rem;
-  }
-  .flag:hover:not([data-open="true"]) {
-    transform: none;
-  }
-}
-
 /* Opening another board: the old one fades out as the new one fades in, in step, so the page behind never shows through. The rest of the page (the header) is swapped at once,
    not crossfaded, so it does not flicker under the fading notes. */
 ::view-transition-old(root) {

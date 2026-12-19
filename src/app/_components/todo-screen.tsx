@@ -32,6 +32,7 @@ import { DueDate } from "./due-date";
 import { PeoplePanel } from "./people-panel";
 import { Sheet, useSheet } from "./sheet";
 import { TodoForm } from "./todo-form";
+import { Fit } from "./fit-title";
 import { Icon } from "./icon";
 
 // Narrower than it is tall, so all ten choices and the delete button share a line on a phone.
@@ -235,7 +236,7 @@ function OpenTodo({
             />
           </label>
         )}
-        <h2 dir="auto" hidden={mode === "edit"} className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${struck && mode !== "edit" ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></h2>
+        <Fit as="h2" text={todo.title} dir="auto" hidden={mode === "edit"} className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${struck && mode !== "edit" ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></Fit>
         {mode === "edit" && <span className="flex-1" />}
         {mode !== "edit" && (
           <button type="button" className={iconButton} disabled={pending} aria-label={t("edit")} data-tooltip={t("edit")} onClick={() => setMode("edit")}>

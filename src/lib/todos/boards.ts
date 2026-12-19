@@ -93,13 +93,19 @@ export function nextColor(used: readonly Color[]): Color {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+/** How long a name is as the database counts it: a drawn emoji is one character, not the two or more a string counts. */
+export const nameLength = (name: string) => [...name].length;
+
+/** A name cut to the longest a board can have, never in the middle of an emoji. */
+export const clipName = (name: string) => [...name].slice(0, BOARD_NAME_MAX).join("");
+
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 /** Whether a name can be used for a board, given the names of the person's other boards. */
 export function validateBoardName(name: string, others: readonly string[], t: Translate): { ok: true; value: string } | { ok: false; error: string } {
   const value = name.trim();
   if (!value) return { ok: false, error: t("boardNameRequired") };
-  if (value.length > BOARD_NAME_MAX) return { ok: false, error: t("boardNameTooLong", { max: BOARD_NAME_MAX }) };
+  if (nameLength(value) > BOARD_NAME_MAX) return { ok: false, error: t("boardNameTooLong", { max: BOARD_NAME_MAX }) };
   if (others.some((o) => normalizeName(o) === normalizeName(value))) return { ok: false, error: t("boardNameTaken") };
   return { ok: true, value };
 }

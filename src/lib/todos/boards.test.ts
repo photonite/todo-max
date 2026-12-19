@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardHref, boardOf, buildBoards, buildSharedBoards, isBoardId, isSurface, nextColor, SURFACES, todoHref, validateBoardName } from "./boards";
+import { boardHref, boardOf, buildBoards, buildSharedBoards, clipName, isBoardId, isSurface, nameLength, nextColor, SURFACES, todoHref, validateBoardName } from "./boards";
 import { COLORS } from "./notes";
 
 const t = (key: string) => key;
@@ -83,5 +83,19 @@ describe("surfaces", () => {
   it("keeps the default board's own name, color and surface", () => {
     const [first] = buildBoards({ default_name: "Today", default_color: "pink", default_surface: "chalkboard", sort: "custom" }, [], "Focus");
     expect(first).toEqual({ id: null, name: "Today", color: "pink", sort: "custom", surface: "chalkboard", tint: "natural" });
+  });
+});
+
+describe("names with emoji", () => {
+  const t = (key: string) => key;
+  it("counts by character, as the database does, so a plain emoji is one", () => {
+    expect(nameLength("😀")).toBe(1);
+    expect(nameLength("😀".repeat(40))).toBe(40);
+    expect(validateBoardName("😀".repeat(40), [], t)).toEqual({ ok: true, value: "😀".repeat(40) });
+    expect(validateBoardName("😀".repeat(41), [], t)).toEqual({ ok: false, error: "boardNameTooLong" });
+  });
+  it("cuts a name without splitting an emoji", () => {
+    expect(clipName("😀".repeat(45))).toBe("😀".repeat(40));
+    expect(clipName("Trip 🏕️")).toBe("Trip 🏕️");
   });
 });

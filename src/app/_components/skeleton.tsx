@@ -18,12 +18,13 @@ import { APP_NAME } from "@/lib/brand";
 import { Mark } from "./wordmark";
 
 /** The board's bar, which stays on top while scrolling on a wide screen and scrolls away on a phone, where it is transparent and notes would run under it. The loaded page and its loading fallback both draw it, so nothing moves when the data arrives. */
-export function BoardBar({ children, wrap }: { children?: React.ReactNode; wrap?: boolean }) {
+/** `named` is for a page whose header carries the open board's name, which takes the place of the app's name on a phone. */
+export function BoardBar({ children, wrap, named }: { children?: React.ReactNode; wrap?: boolean; named?: boolean }) {
   return (
     <>
       <div aria-hidden className="board-bar-veil" />
       <header data-board-bar className={`relative z-20 sm:sticky sm:top-0 -mx-4 -mt-3 -mb-3 flex items-center gap-2 px-4 py-3 sm:gap-3 ${wrap ? "flex-wrap" : ""}`}>
-        <h1 className="flex items-center gap-1 font-hand text-xl font-bold sm:gap-1.5 sm:text-3xl"><Mark className="size-5 shrink-0 sm:size-9" />{APP_NAME}</h1>
+        <h1 className={`font-hand text-xl font-bold sm:text-3xl ${named ? "max-sm:sr-only" : ""}`}><Link href="/" prefetch={false} scroll={false} className="flex items-center gap-1 sm:gap-1.5"><Mark className="size-5 shrink-0 sm:size-9" />{APP_NAME}</Link></h1>
         {children}
       </header>
     </>
@@ -82,7 +83,7 @@ export function BoardSkeleton() {
   const t = useTranslations("loading");
   return (
     <div role="status" aria-busy="true" aria-label={t("board")} data-testid="board-skeleton">
-      <BoardBar>
+      <BoardBar named>
         <span aria-hidden className="skeleton-late block h-10 w-28 rounded-[3px] bg-foreground/10 sm:w-40" />
         <div aria-hidden className="skeleton-late ms-auto flex items-center gap-1">
           <span className={circle} />

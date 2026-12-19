@@ -5,6 +5,7 @@ import { tilt, type Frame } from "@/lib/todos/notes";
 import { pieces, type Hit, type Range, type SearchBoard } from "@/lib/todos/search";
 import { PeopleGlyph } from "./glyphs";
 import { Checkbox } from "./checkbox";
+import { Fit } from "./fit-title";
 import { FrameMark } from "./frame";
 import { Icon, type IconName } from "./icon";
 
@@ -81,9 +82,9 @@ export function SearchResult({ hit, boards, preferred, active, onOpen, id, role,
           )}
           <span className={`flex min-h-13 min-w-0 flex-1 flex-col justify-center gap-1 pb-2 pe-3 pt-2 break-words ${group === "note" ? "ps-4" : ""}`}>
             {hit.card.parentId && <span dir="auto" className="note-muted truncate text-xs">{t("inNote", { note: hit.card.noteTitle })}</span>}
-            <span dir="auto" className={`min-w-0 break-words font-hand ${hit.card.size === "large" ? "text-2xl leading-8" : small ? "text-lg leading-6" : "text-xl leading-7"} ${done ? "line-through decoration-2" : ""}`}>
+            <Fit text={hit.card.title} dir="auto" className={`min-w-0 break-words font-hand ${hit.card.size === "large" ? "text-2xl leading-8" : small ? "text-lg leading-6" : "text-xl leading-7"} ${done ? "line-through decoration-2" : ""}`}>
               <Marked text={hit.card.title} ranges={hit.title} />
-            </span>
+            </Fit>
             {/* As on a board, the start of the description; when the words are further in, the part around them. */}
             {!small && (hit.snippet || hit.card.description) && (
               <span dir="auto" className={`note-muted ${hit.card.size === "large" ? "line-clamp-6 text-sm" : "line-clamp-2 text-xs"}`}>
@@ -113,9 +114,9 @@ export function SearchResult({ hit, boards, preferred, active, onOpen, id, role,
       </span>
       <span data-color={hit.card.color} data-paper={hit.card.paper} className="note relative block min-w-0 flex-1 rounded-sm text-[#1f1f1f] shadow-md"><FrameMark frame={frame} compact /><span className="slip flex items-start gap-2 rounded-sm px-2.5 py-2">
         <span className="min-w-0 flex-1">
-        <span dir="auto" className={`block break-words font-hand text-lg leading-5 ${done ? "line-through decoration-2" : ""}`}>
+        <Fit text={hit.card.title} dir="auto" className={`block break-words font-hand text-lg leading-5 ${done ? "line-through decoration-2" : ""}`}>
           <Marked text={hit.card.title} ranges={hit.title} />
-        </span>
+        </Fit>
         {hit.snippet && (
           <span dir="auto" className="mt-0.5 block break-words text-xs opacity-70"><Marked text={hit.snippet.text} ranges={hit.snippet.ranges} /></span>
         )}

@@ -12,6 +12,10 @@ Each note has an **Activity** section: who created, renamed, joined, started, fi
 
 A note can have **subtasks**, and those can have their own. A subtask is a todo like any other: it opens as a note, with its own description, comments, activity and due date. It shows as a line inside the note it belongs to and stays off the board unless you pin it. A note can be ticked done once all its subtasks are. Everyone on a note is on everything under it. You can also invite someone to a single subtask: they see it and what is under it, and nothing above it.
 
+The open board's **name** is in the header, and can include emoji. On a phone the logo is also the new-note button: it shows a plus, which turns into a smile while the note is being written. Touching or hovering it brings out your boards as small cork boards with their notes pinned on. On a phone they open as a large card in the middle of the screen over a dimmed page, and stay until you pick a board, touch outside the card or press Escape.
+
+A note's **title** keeps its normal size. On a narrow screen, when its longest word would not fit, the title shrinks just enough for that word to fit, down to a small floor; only a word that still does not fit, such as an address, is broken in the middle.
+
 Any todo or subtask can be **assigned** to one or more of the people on it, or to nobody. Assigning doesn't lock it: anyone on it can still tick it done.
 
 Everyone on a note can **comment** on it, in the same timeline as the activity. New comments notify the others in the app, grouped per note, and by email once until they have looked. Displayed emoji use colored drawings by [OpenMoji](https://openmoji.org) (CC BY-SA 4.0, see `public/emoji/LICENSE.txt`); editable fields retain the original text.
