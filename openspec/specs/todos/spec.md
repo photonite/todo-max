@@ -487,12 +487,28 @@ A note's completion control SHALL be beside the start of its title, and a note S
 - **THEN** its note shows the checkbox and the title on the same line, with no empty row below them
 
 ### Requirement: Writing a new todo on its note
-The form for a new todo SHALL be drawn as the sticky note it will become, in the color and paper currently chosen, with the title focused when it opens. Color and paper SHALL be chosen with named swatches on that note.
+The form for a new todo SHALL be drawn as the sticky note it will become, in the color and paper currently chosen, with the title focused when it opens. The note's look SHALL be chosen in the look panel, opened from one icon button in the top row of the form.
 
 #### Scenario: Choosing a look while writing
 - **WHEN** a user picks pink and lined while writing a new todo
 - **THEN** the note they are writing on becomes pink lined paper
 - **AND** the saved todo has that color and paper
+
+### Requirement: Look panel
+A note's color, paper, size and frame SHALL be chosen in one white panel, the same for a new note and for an existing one: colors and sizes on one row, then papers, then every frame on the same grid as the papers. It SHALL rise from the bottom of the screen on a phone. Closing it by tapping outside or by Escape SHALL leave the form open. Only the owner SHALL see colors and papers on an existing note.
+
+#### Scenario: One icon on both
+- **WHEN** a user writes a new note or opens an existing one
+- **THEN** the look button is a small sticky note showing the chosen color, paper, size and frame, with a brush overlapping its corner
+- **AND** it sits to the right of the todo/note icon, set apart by a divider
+
+#### Scenario: Closing the panel
+- **WHEN** the look panel is open on a new-note form and the user taps outside it or presses Escape
+- **THEN** only the panel closes and the form stays open
+
+#### Scenario: Close button clear of a frame
+- **WHEN** a corner frame such as a ribbon is chosen on a new note
+- **THEN** the close button stays in line with the top row of buttons and is not covered by the frame
 
 ### Requirement: No way back while editing
 While a todo or subtask is being edited, its screen SHALL show only the form being edited: no back control and nothing else of the todo (its people, attachments, subtasks, comments, activity, or its style, move and delete controls). Saving or cancelling brings everything back, and what was half typed in a hidden part (a comment, a subtask) SHALL be kept.
@@ -519,3 +535,26 @@ The style control SHALL show its choices in labeled groups for color, paper, siz
 #### Scenario: On a phone
 - **WHEN** the style control is open on a 375 pixel wide screen
 - **THEN** every choice can be reached without scrolling sideways and is at least 24 by 24 pixels
+
+### Requirement: Titles stay readable in narrow notes
+A note's title SHALL keep its normal size when every word in it fits. When its longest word does not fit, the font SHALL shrink just enough for that word to fit, down to a floor of 14 pixels. Only a word that does not fit even at the floor SHALL be broken in the middle. This SHALL apply on the board, in the open note and in search results, and SHALL follow width changes.
+
+#### Scenario: A title that fits
+- **WHEN** Lena's note "Pack the tent" is shown at a width where every word fits
+- **THEN** its title is shown at the normal size
+
+#### Scenario: A word that does not fit at the normal size
+- **WHEN** Sam opens the board on a 375px phone, where a note's title is about 104px wide, and a title has the word "Improvement"
+- **THEN** the font is made smaller until "Improvement" fits on a line, and no word is broken
+
+#### Scenario: A word that does not fit at the floor
+- **WHEN** Marta's note is titled with a 70 character address that is wider than the note even at 14 pixels
+- **THEN** the title stays at 14 pixels, the address is broken in the middle and stays inside the note
+
+#### Scenario: The width changes
+- **WHEN** the phone is turned so the notes are wider
+- **THEN** titles that were shrunk go back to the normal size where their words now fit
+
+#### Scenario: Another script
+- **WHEN** a title is written in Arabic
+- **THEN** it is fitted in the same way and keeps its direction

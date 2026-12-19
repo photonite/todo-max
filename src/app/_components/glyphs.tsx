@@ -38,8 +38,22 @@ export const CheckGlyph = (p: Props) => <Glyph {...p}><path d="M5 12.5l4.5 4.5L1
 export const CloseGlyph = (p: Props) => <Glyph {...p}><path d="M6 6l12 12M18 6L6 18" /></Glyph>;
 export const LeaveGlyph = (p: Props) => <Glyph {...p}><path d="M14 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H14M10 12h10M17 8.5l3.5 3.5-3.5 3.5" /></Glyph>;
 export const PencilGlyph = (p: Props) => <Glyph {...p}><path d="M4 20l1-4.2L16.6 4.2a1.8 1.8 0 0 1 2.5 0l.7.7a1.8 1.8 0 0 1 0 2.5L8.2 19zM14.5 6.3l3.2 3.2" /></Glyph>;
-/** An eye: look at this board, its details and its people. */
-export const EyeGlyph = (p: Props) => <Glyph {...p}><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></Glyph>;
+/** A flat paintbrush in the logo's colours: styling. */
+export const BrushGlyph = ({ className = "size-6" }: Props) => (
+  <svg viewBox="0 0 24 24" aria-hidden className={className} stroke="#111" strokeWidth=".8" strokeLinejoin="round">
+    <path d="M21.600 2.400C16 3.800 11.400 7.800 9.600 12.200l2.400 2.400C16.200 12.600 20.200 8 21.600 2.400z" fill="#8a5a2c" />
+    <path d="M8.400 13.400l2.600 2.600c-.2 2.700-2 4.600-5 5.100-1.200.2-2.400 0-3.400-.5 1.500-.9 2-1.900 2.200-3.100.3-1.800 1.300-3.100 3.600-4.100z" fill="#e5484d" />
+  </svg>
+);
+/** A note with two sliders, in the logo's colours: manage this board's settings, look and people. */
+export const ManageGlyph = ({ className = "size-5" }: Props) => (
+  <svg viewBox="0 0 24 24" aria-hidden className={className} strokeLinejoin="round" strokeLinecap="round" stroke="#1e2a44" strokeWidth="1.800">
+    <rect x="3.500" y="3.500" width="17" height="17" rx="3" fill="#fcd34f" />
+    <path d="M7.500 9h9M7.500 15h9" fill="none" />
+    <circle cx="14" cy="9" r="2" fill="#e5484d" />
+    <circle cx="10" cy="15" r="2" fill="#2fa8e0" />
+  </svg>
+);
 
 /** Search and filter in one: a magnifier with the narrowing lines of a filter inside its lens. */
 export const FindGlyph = (p: Props) => <Glyph {...p}><circle cx="10.500" cy="10.500" r="7" /><path d="M15.700 15.700L20.500 20.500" /><path d="M7.500 8.500h6M8.700 11h3.600M9.800 13.500h1.400" /></Glyph>;

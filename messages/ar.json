@@ -751,7 +751,7 @@
     "you": "أنت",
     "error": "تعذّر تنفيذ ذلك. حاول مرة أخرى.",
     "show": "{name}. إظهار اللوحات",
-    "edit": "تعديل {name}",
+    "edit": "إدارة {name}",
     "editTitle": "تعديل اللوحة",
     "manageTitle": "اللوحة",
     "manageNamed": "اللوحة: {name}",

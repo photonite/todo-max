@@ -19,6 +19,7 @@ export function Sheet({
   onClose,
   bare = false,
   wide = false,
+  closeAt = "top-7 end-7",
   children,
 }: {
   title: string;
@@ -27,6 +28,8 @@ export function Sheet({
   bare?: boolean;
   /** Room for more than a note: a larger panel on a wide screen. */
   wide?: boolean;
+  /** Where the close button sits on a bare sheet, as positioning classes. */
+  closeAt?: string;
   children: React.ReactNode;
 }) {
   const t = useTranslations("sheet");
@@ -57,7 +60,7 @@ export function Sheet({
         <div className="relative px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {children}
           {/* After the content, so it isn't the first thing focused. */}
-          <button type="button" onClick={onClose} aria-label={t("close")} data-tooltip={t("close")} className={`${iconButton} close-chip !absolute top-7 end-7 text-[#262420]`}>
+          <button type="button" onClick={onClose} aria-label={t("close")} data-tooltip={t("close")} className={`${iconButton} close-chip !absolute ${closeAt} text-[#262420]`}>
             <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
           </button>
         </div>

@@ -9,17 +9,18 @@ import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, us
 import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { addBoard, arrangeBoards, deleteBoard, recolorBoard, renameBoard, setBoardSurface, setBoardTint } from "../actions";
 import { deleteSharedBoard, updateSharedBoard } from "../(app)/board-sharing-actions";
-import { boardHref, BOARD_NAME_MAX, SURFACES, TINTS, type Board } from "@/lib/todos/boards";
+import { boardHref, clipName, SURFACES, TINTS, type Board } from "@/lib/todos/boards";
 import { COLORS } from "@/lib/todos/notes";
 import { iconButton, primary, quiet, secondary } from "./buttons";
 import { Sheet, useSheet } from "./sheet";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { BoardSharingPanel, LeaveBoard, type BoardSharingInfo } from "./board-sharing-panel";
 import { Avatar } from "./avatar";
-import { EyeGlyph } from "./glyphs";
+import { ManageGlyph } from "./glyphs";
 import { AddPeopleButton, PersonTag } from "./person-tag";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
+import { EmojiPicker } from "./emoji-picker";
 
 const field = "w-full rounded-md border border-current/30 bg-transparent px-2 py-1.5 outline-none focus:border-current/70";
 
@@ -91,6 +92,7 @@ export function AddBoard({ taken, onDone }: { taken: Board["color"][]; onDone?: 
   const t = useTranslations("boards");
   const router = useRouter();
   const [name, setName] = useState("");
+  const nameField = useRef<HTMLInputElement>(null);
   // A color nobody uses yet, so boards are easy to tell apart, until one is picked.
   const [color, setColor] = useState<Board["color"]>(() => COLORS.find((c) => !taken.includes(c)) ?? COLORS[0]);
   const [surface, setSurface] = useState<Board["surface"]>("dots");
@@ -118,7 +120,7 @@ export function AddBoard({ taken, onDone }: { taken: Board["color"][]; onDone?: 
       </div>
       <label className="board-chip flex flex-col gap-1 text-sm">
         <span className="font-hand text-base">{t("rename")}</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={BOARD_NAME_MAX} placeholder={t("namePlaceholder")} aria-label={t("newBoard")} data-autofocus dir="auto" className={field} />
+        <span className="flex items-center gap-1"><input ref={nameField} value={name} onChange={(e) => setName(clipName(e.target.value))} placeholder={t("namePlaceholder")} aria-label={t("newBoard")} data-autofocus dir="auto" className={`${field} min-w-0 flex-1`} /><EmojiPicker input={nameField} onChange={(v) => setName(clipName(v))} /></span>
       </label>
       <StyleFields color={color} surface={surface} tint={tint} onColor={setColor} onSurface={setSurface} onTint={setTint} />
       {error && <p role="alert" className="board-chip text-sm text-danger">{error}</p>}
@@ -169,6 +171,7 @@ function PanelTitle({ name, color, children }: { name: string; color: Board["col
 function BoardEditor({ board, look, members, onClose }: { board: Board; look?: { colors: string[]; count: number; total?: number; done?: number }; members: BoardSharingInfo["members"]; onClose: () => void }) {
   const t = useTranslations("boards");
   const [name, setName] = useState(board.name);
+  const nameField = useRef<HTMLInputElement>(null);
   const [color, setColor] = useState(board.color);
   const [surface, setSurface] = useState(board.surface);
   const [tint, setTint] = useState(board.tint);
@@ -232,7 +235,7 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
       {canEdit && editing && <form onSubmit={(e) => { e.preventDefault(); saveName(); }} className="board-chip">
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-hand text-base">{t("rename")}</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} maxLength={BOARD_NAME_MAX} aria-label={t("rename")} dir="auto" className={field} autoFocus />
+          <span className="flex items-center gap-1"><input ref={nameField} value={name} onChange={(e) => setName(clipName(e.target.value))} onBlur={saveName} aria-label={t("rename")} dir="auto" className={`${field} min-w-0 flex-1`} autoFocus /><EmojiPicker input={nameField} onChange={(v) => setName(clipName(v))} /></span>
         </label>
       </form>}
       {canEdit && editing && <StyleFields color={color} surface={surface} tint={tint}
@@ -296,7 +299,7 @@ function Pencil({ name, onClick, className = "" }: { name: string; onClick: () =
   const t = useTranslations("boards");
   return (
     <button type="button" aria-label={t("edit", { name })} data-tooltip={t("edit", { name })} data-testid="board-edit" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClick(); }} className={`flag-edit ${className}`}>
-      <EyeGlyph className="size-4" />
+      <ManageGlyph className="size-4" />
     </button>
   );
 }
@@ -314,8 +317,8 @@ export function BoardName({ id, name, color, shared = false, editable = true }: 
       <button type="button" data-color={color} data-testid="board-title" aria-label={t("show", { name: shared ? t("sharedBoardName", { name }) : name })} onPointerEnter={(e) => { if (e.pointerType === "mouse") show(e); }} onClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType === "mouse" || (e.target as Element).closest("[data-edit]")) window.dispatchEvent(new CustomEvent(EDIT, { detail: id })); else show(e); }} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) show(e); }} className="board-title">
         {/* The underline is under the name alone: the icon after it is clear of it. */}
         <span aria-hidden className="board-title-tape" style={editable ? { insetInlineEnd: "1.875rem" } : undefined} />
-        <span dir="auto" className="min-w-0 truncate"><Rich text={name} /></span>
-        {editable && <span data-edit data-testid="board-title-edit" aria-hidden className="board-title-edit ms-1.5 grid size-5 shrink-0 place-items-center"><EyeGlyph className="size-5" /></span>}
+        <span dir="auto" className="min-w-0 truncate max-sm:whitespace-normal max-sm:break-words max-sm:[display:-webkit-box] max-sm:[-webkit-box-orient:vertical] max-sm:[-webkit-line-clamp:2] max-sm:!my-0 max-sm:!py-0"><Rich text={name} /></span>
+        {editable && <span data-edit data-testid="board-title-edit" aria-hidden className="board-title-edit ms-1.5 grid size-6 shrink-0 place-items-center"><ManageGlyph className="size-6" /></span>}
       </button>
     </span>
   );
@@ -425,6 +428,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
   const away = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The touch that brings the strip out must not also press what comes out under the finger.
   const opened = useRef(0);
+  const phone = () => window.matchMedia("(max-width: 639px)").matches;
   const show = () => {
     clearTimeout(away.current);
     setShown(true);
@@ -459,18 +463,6 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
   // A new board is named on a note in the middle of the screen, like a new todo.
   const [adding, setAdding] = useSheet();
 
-  // On a phone the strip scrolls sideways, so the open board is brought to the middle when it comes out.
-  const strip = useRef<HTMLElement>(null);
-  useEffect(() => {
-    // Only the strip itself is moved: scrollIntoView would also scroll the page.
-    const list = strip.current;
-    const open = list?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (shown && list && open && list.scrollWidth > list.clientWidth) {
-      const box = open.getBoundingClientRect(), frame = list.getBoundingClientRect();
-      list.scrollLeft += box.left + box.width / 2 - (frame.left + frame.width / 2);
-    }
-  }, [shown]);
-
   // The name in the header asks for the flags. The pointer has some way to go to reach them, so they wait a little longer.
   useEffect(() => {
     const onShow = (e: Event) => {
@@ -479,7 +471,8 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
       if (!at?.hover) opened.current = Date.now();
       if (at) setAnchor({ x: Math.max(8, Math.min(at.x, window.innerWidth - 17 * 16 - 8)), y: at.y });
       show();
-      hide(1800);
+      // A pointer has some way to go to reach them, so they wait a little; a finger has no pointer to leave, so they stay until it is done with them.
+      if (at?.hover || !phone()) hide(1800);
     };
     window.addEventListener(SHOW, onShow);
     return () => window.removeEventListener(SHOW, onShow);
@@ -518,35 +511,39 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [boards, current, router]);
 
-  const open = boards.find((b) => b.id === current) ?? boards[0];
+  // On a phone they stay out until one is chosen, a touch lands outside them or Escape is pressed, and the page behind does not move.
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!shown || !phone()) return;
+    const close = () => { clearTimeout(away.current); setShown(false); };
+    const outside = (e: PointerEvent) => {
+      if (e.target instanceof Element && (panel.current?.contains(e.target) || e.target.closest('[data-testid="board-title"]'))) return;
+      close();
+    };
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.documentElement.setAttribute("data-boards-open", "");
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.documentElement.removeAttribute("data-boards-open");
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [shown]);
+
   return (
     <>
-      {/* The only thing always in view: the name of the open board, on a tab of its color. Coming near it brings out all the flags. */}
-      <div dir="ltr" className="board-hint-wrap" data-shown={shown}>
-        <span
-          aria-hidden
-          data-color={open.color}
-          data-shown={shown}
-          data-testid="board-hint"
-          className="flag-hint"
-          onPointerEnter={(e) => { if (e.pointerType === "mouse") show(); }}
-          onPointerLeave={(e) => hide(e.pointerType === "mouse" ? 350 : 3500)}
-          onPointerDown={(e) => { if (e.pointerType !== "mouse") { opened.current = Date.now(); show(); hide(3500); } }}
-        >
-          <span dir="auto" className="flag-name">{open.isShared && <SharedBoardMark className="me-1 inline-block size-3.5 align-[-0.1em]" />}<Rich text={open.name} /></span>
-        </span>
-      </div>
+      {/* On a phone the page behind the boards is dimmed, and touching it puts them away. */}
+      <div aria-hidden data-shown={shown} className="board-flags-veil" />
       <nav
-        ref={strip}
+        ref={panel}
         aria-label={t("label")}
         data-testid="board-flags"
         data-shown={shown}
         className="board-flags"
         style={anchor ? ({ "--panel-x": `${anchor.x}px`, "--panel-y": `${anchor.y}px` } as React.CSSProperties) : undefined}
         onPointerEnter={(e) => { if (e.pointerType === "mouse") show(); }}
-        onPointerLeave={(e) => hide(e.pointerType === "mouse" ? 350 : 3500)}
-        // A finger on the hidden strip opens it, and nothing is pressed by that touch.
-        onPointerDownCapture={(e) => { if (e.pointerType !== "mouse" && !shown) { e.preventDefault(); e.stopPropagation(); opened.current = Date.now(); show(); hide(3500); } }}
+        onPointerLeave={(e) => { if (e.pointerType === "mouse") hide(350); }}
         onClickCapture={(e) => { if (!shown || Date.now() - opened.current < 600 || Date.now() - dropped.current < 400) { e.preventDefault(); e.stopPropagation(); } }}
         onFocus={show}
         onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) hide(150); }}

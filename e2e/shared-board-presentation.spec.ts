@@ -77,9 +77,10 @@ test("shared boards: options, new notes, pins, and the same cards for everyone",
     await sam.page.getByRole("button", { name: "New todo" }).click();
     const title = `Framed ${run}`;
     await sam.page.getByPlaceholder("What needs doing?").fill(title);
-    await sam.page.getByRole("button", { name: "Colors, paper and frame" }).click();
+    await sam.page.getByTestId("look-toggle").click();
     await sam.page.getByRole("button", { name: "large" }).first().click();
     await sam.page.getByRole("button", { name: /stars/i }).first().click();
+    await sam.page.keyboard.press("Escape");
     await sam.page.getByRole("button", { name: "Stick it" }).click();
     let framed = "";
     await expect.poll(async () => {

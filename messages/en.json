@@ -751,7 +751,7 @@
     "you": "You",
     "error": "Couldn’t do that. Please try again.",
     "show": "{name}. Show the boards",
-    "edit": "Edit {name}",
+    "edit": "Manage {name}",
     "editTitle": "Edit board",
     "manageTitle": "Board",
     "manageNamed": "Board: {name}",
