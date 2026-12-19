@@ -276,7 +276,7 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
       {attaching ? (
         <AttachBox todoId={todoId} onDone={() => setAttaching(false)} toggles={toggles} field={field.replace("field-sizing-content", "min-w-0")} sendIcon={sendIcon} />
       ) : (
-      <div className="flex items-end gap-1">
+      <div className="flex flex-wrap items-end gap-1 sm:flex-nowrap">
         {toggles}
         <textarea
           ref={input}
@@ -285,7 +285,7 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
           dir="auto"
           aria-label={adding === "note" ? t("newSubnote") : subtask ? t("newSubtask") : t("writeComment")}
           placeholder={adding === "note" ? t("nameNotePlaceholder") : subtask ? t("namePlaceholder") : t("writePlaceholder")}
-          className={field}
+          className={`${field} max-sm:order-first`}
           value={text}
           readOnly={pending}
           onChange={(e) => change(e.target.value)}
