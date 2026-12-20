@@ -4,7 +4,7 @@ export function postTrackedSave(path: string, accessToken: string, locale: strin
   }
   return fetch(path, {
     method: "POST",
-    credentials: "omit",
+    credentials: "same-origin",
     redirect: "error",
     cache: "no-store",
     headers: {

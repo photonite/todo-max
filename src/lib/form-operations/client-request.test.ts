@@ -3,7 +3,7 @@ import { postTrackedSave } from "./client-request";
 
 afterEach(() => vi.unstubAllGlobals());
 
-test("sends a single bearer-authenticated request without cookies or redirects", async () => {
+test("sends a single bearer-authenticated same-origin request without following redirects", async () => {
   const fetch = vi.fn(async () => new Response("{}"));
   vi.stubGlobal("fetch", fetch);
   const body = new FormData();
@@ -12,7 +12,7 @@ test("sends a single bearer-authenticated request without cookies or redirects",
   expect(fetch).toHaveBeenCalledOnce();
   expect(fetch).toHaveBeenCalledWith("/api/form-saves/todos", {
     method: "POST",
-    credentials: "omit",
+    credentials: "same-origin",
     redirect: "error",
     cache: "no-store",
     headers: { authorization: "Bearer access-token", "x-form-locale": "es" },
