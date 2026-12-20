@@ -1,7 +1,8 @@
 "use client";
 
+import { useTrackedRouter } from "./fetch-activity";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+
 import { useLocale, useTranslations } from "next-intl";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { primary, secondary, smallIconButton } from "./buttons";
@@ -40,7 +41,7 @@ export function LeaveBoard({ boardId, onLeft, active = () => true }: { boardId: 
   const c = useTranslations("common");
   const operationsText = useTranslations("formOperations");
   const locale = useLocale();
-  const router = useRouter();
+  const router = useTrackedRouter();
   const owner = useOperationOwner();
   const operations = useOperations();
   const mounted = useRef(true);

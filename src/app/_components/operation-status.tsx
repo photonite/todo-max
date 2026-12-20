@@ -1,7 +1,8 @@
 "use client";
 
+import { useTracked, useTrackedRouter } from "./fetch-activity";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+
 import { useEffect, useRef, useState } from "react";
 import { directionOf } from "@/i18n/locales";
 import { boardSettingDraft, boardSettingOrder, saveBoardSetting } from "@/lib/form-operations/board-setting-client";
@@ -23,8 +24,9 @@ export function OperationStatus() {
   const t = useTranslations("formOperations");
   const locale = useLocale();
   const owner = useOperationOwner();
+  const { loading } = useTracked();
   const operations = useOperations();
-  const router = useRouter();
+  const router = useTrackedRouter();
   const retrying = useRef(new Set<number>());
   const [recovering, setRecovering] = useState<number>();
   const source = operations.find((operation) => operation.id === recovering && operation.status === "failed");
@@ -60,6 +62,7 @@ export function OperationStatus() {
     const timer = setTimeout(() => finished.forEach((operation) => owner.discard(operation.id)), armed && attention === 0 ? 900 : 0);
     return () => clearTimeout(timer);
   }, [operations, pending, attention, armed, owner]);
+  // Saving state and a slow fetch are separate notes, so neither hides the other.
   const chip = attention > 0 ? "attention" : pending > 0 ? (armed ? "saving" : undefined) : armed && operations.length > 0 ? "saved" : undefined;
   const listed = operations.filter((operation) => operation.status !== "succeeded" || operation.notice);
   const chipLabel = chip === "attention" ? t("needsAttention", { count: attention }) : chip === "saving" ? t("savingCount", { count: pending }) : t("succeeded");
@@ -108,7 +111,18 @@ export function OperationStatus() {
           {chip === "attention" && <bdi aria-hidden className="save-note-count">{attention}</bdi>}
         </button>
       )}
-      <span className="sr-only">{chip ? chipLabel : ""}</span>
+      {loading && (
+        <div
+          role="img"
+          data-testid="load-chip"
+          aria-label={t("loadingLabel")}
+          title={t("loadingLabel")}
+          className={`save-note load-note fixed bottom-[4.5rem] z-40 ${chip ? "left-[5.25rem]" : "left-4"}`}
+        >
+          <svg aria-hidden viewBox="0 0 24 24" className="load-glass" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12M6 21h12M7.5 3c0 4.5 2.5 6.5 4.5 9-2 2.5-4.5 4.5-4.5 9M16.5 3c0 4.5-2.5 6.5-4.5 9 2 2.5 4.5 4.5 4.5 9" /><path className="load-sand" d="M9.8 19.5h4.4M10 7h4" fill="currentColor" /></svg>
+        </div>
+      )}
+      <span className="sr-only">{[chip ? chipLabel : "", loading ? t("loadingLabel") : ""].filter(Boolean).join(". ")}</span>
       {chip === "attention" && open && listed.length > 0 && (
         <aside dir={directionOf(locale)} aria-label={t("label")} className="fixed bottom-[8rem] left-4 z-40 max-h-[50dvh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-foreground/15 bg-surface p-3 text-sm shadow-lg">
           <div>

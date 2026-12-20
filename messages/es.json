@@ -21,6 +21,7 @@
     "reload": "Recargar"
   },
   "formOperations": {
+    "loadingLabel": "Cargando",
     "savingCount": "Guardando {count, plural, one {# cambio} other {# cambios}}",
     "needsAttention": "{count, plural, one {# guardado necesita atención} other {# guardados necesitan atención}}",
     "label": "Actividad de guardado",

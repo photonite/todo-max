@@ -1,0 +1,57 @@
+import { randomUUID } from "node:crypto";
+import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test } from "@playwright/test";
+
+// Runs against a local Supabase with throwaway users, never a hosted one. The app must be pointed at the same project.
+test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
+
+test.use({ actionTimeout: 20_000 });
+
+test("a slow refresh after a change shows the loading note and dims the activity", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(180_000);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !publicKey || !secret || !["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+    throw new Error("A local Supabase URL and keys are required.");
+  }
+  if (!baseURL) throw new Error("Playwright's baseURL is required.");
+  const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
+  const email = `load-${randomUUID().slice(0, 8)}-lena@example.test`;
+  const password = "correct horse battery";
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: "Lena" } });
+  if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
+  const userId = created.data.user.id;
+  const context = await browser.newContext();
+  try {
+    let jar: { name: string; value: string }[] = [];
+    const client = createServerClient(url, publicKey, { cookies: { getAll: () => [], setAll: (next) => { jar = next; } } });
+    const signedIn = await client.auth.signInWithPassword({ email, password });
+    if (signedIn.error) throw new Error("Could not sign in the test user.");
+    await context.addCookies(jar.map(({ name, value }) => ({ name, value, url: baseURL })));
+    const todo = await admin.from("todos").insert({ owner_id: userId, title: "Pack the tent", kind: "todo", color: "yellow" }).select("id").single();
+    if (todo.error) throw new Error("Could not create a test note.");
+    const page = await context.newPage();
+    await page.goto(`/t/${todo.data.id}`);
+    await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 30_000 });
+    // After hydration, which would otherwise close the style panel again.
+    await page.waitForTimeout(2500);
+    await page.route("**/t/**", async (route) => {
+      if (route.request().headers()["rsc"] === "1") await new Promise((resolve) => setTimeout(resolve, 2500));
+      await route.continue();
+    });
+    await page.getByRole("button", { name: "Style", exact: true }).click();
+    await page.waitForTimeout(600);
+    await page.getByTestId("style").getByRole("button", { name: "pink", exact: true }).click();
+    // The refresh after the save is slow: the note shows it, and the activity dims in place.
+    await expect(page.getByTestId("load-chip")).toBeVisible({ timeout: 6000 });
+    await expect(page.locator("html")).toHaveAttribute("data-fetching", "");
+    await expect(page.getByTestId("activity")).toBeVisible();
+    await expect(page.getByTestId("load-chip")).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.locator("html")).not.toHaveAttribute("data-fetching", "");
+  } finally {
+    await context.close();
+    await admin.auth.admin.deleteUser(userId);
+  }
+});

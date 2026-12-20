@@ -21,6 +21,7 @@
     "reload": "Reload"
   },
   "formOperations": {
+    "loadingLabel": "Loading",
     "savingCount": "Saving {count, plural, one {# change} other {# changes}}",
     "needsAttention": "{count, plural, one {# save needs attention} other {# saves need attention}}",
     "label": "Save activity",

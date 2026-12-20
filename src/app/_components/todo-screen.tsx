@@ -1,5 +1,6 @@
 "use client";
 
+import { useTrackedRouter } from "./fetch-activity";
 import Link from "next/link";
 import { useCardLook } from "./todo-shell";
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
@@ -17,7 +18,7 @@ import { hasStatus } from "@/lib/todos/kinds";
 import type { Color, Frame, Paper, Size } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+
 import { directionOf } from "@/i18n/locales";
 import { textDirection } from "@/lib/text-direction";
 import type { Profiles, Todo } from "@/lib/todos/view";
@@ -122,7 +123,7 @@ function OpenTodo({
   const editActive = useRef(false);
   // A style choice shows at once and saves in the background; a key leaves the draft when the server shows it or its save fails.
   const locale = useLocale();
-  const router = useRouter();
+  const router = useTrackedRouter();
   const formText = useTranslations("formOperations");
   const [styled, setStyled] = useState<{ color?: Color; paper?: Paper; size?: Size | null; frame?: Frame | null }>({});
   const latest = useRef<Record<string, string | null>>({});

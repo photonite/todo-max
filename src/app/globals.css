@@ -2571,5 +2571,31 @@ dialog:has(.board-card) .close-chip:active {
 @media (prefers-reduced-motion: reduce) {
   .save-note, .save-note::after { animation: none; }
   .save-note[data-state="saving"] .save-note-mark { animation: save-pulse 1.2s ease-in-out infinite; }
-  @keyframes save-pulse { 50% { opacity: 0.35; } }
+}
+
+/* Loading feedback: while a slow fetch the person started is running, what will be replaced dims in place, with soft lines beneath. */
+[data-dim-on-fetch] { position: relative; transition: opacity 0.2s; }
+html[data-fetching] [data-dim-on-fetch] { opacity: 0.55; }
+html[data-fetching] [data-dim-on-fetch]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.5rem;
+  bottom: -1.4rem;
+  height: 0.7rem;
+  pointer-events: none;
+  border-radius: 999px;
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 70% 0.25rem no-repeat,
+    linear-gradient(currentColor, currentColor) 0 0.45rem / 45% 0.25rem no-repeat;
+  color: rgb(128 128 128 / 0.35);
+  animation: save-pulse 1.4s ease-in-out infinite;
+}
+/* Loading: the sticky note holds an hourglass that turns over, over and over. */
+.load-note { background: #ffe9a0; width: 2.75rem; height: 2.75rem; transform: rotate(2deg); animation: none; }
+.load-glass { width: 1.7rem; height: 1.7rem; animation: load-turn 1.8s ease-in-out infinite; }
+@keyframes load-turn { 0%, 35% { transform: rotate(0); } 65%, 100% { transform: rotate(180deg); } }
+@keyframes save-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-fetching] [data-dim-on-fetch]::after { animation: none; }
+  .load-glass { animation: none; }
 }

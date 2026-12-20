@@ -1,7 +1,8 @@
 "use client";
 
+import { useTrackedRouter } from "./fetch-activity";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+
 import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { loadSearchCorpus } from "../(app)/search-actions";
@@ -24,7 +25,7 @@ export const boardKey = (board: string | null) => (board === null ? "default" : 
 export function SearchBox({ board, filters, view }: { board?: string | null; filters?: React.ReactNode; view?: React.ReactNode }) {
   const t = useTranslations("search");
   const filtering = useFiltering();
-  const router = useRouter();
+  const router = useTrackedRouter();
   const menu = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const [corpus, setCorpus] = useState<{ cards: SearchCard[]; boards: SearchBoard[] } | null>(null);

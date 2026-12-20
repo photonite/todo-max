@@ -1,8 +1,9 @@
 "use client";
 
+import { useTrackedRouter } from "./fetch-activity";
 import Link from "next/link";
 import { warmSurface } from "./surface-images";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
@@ -144,7 +145,7 @@ function AddBoard({ taken, initial, scope, active, onSaved, onClose, onSuccess }
   const operationsText = useTranslations("formOperations");
   const locale = useLocale();
   const owner = useOperationOwner();
-  const router = useRouter();
+  const router = useTrackedRouter();
   const [name, setName] = useState(initial?.name ?? "");
   const nameField = useRef<HTMLInputElement>(null);
   // A color nobody uses yet, so boards are easy to tell apart, until one is picked.
@@ -334,7 +335,7 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
   const locale = useLocale();
   const owner = useOperationOwner();
   const operations = useOperations();
-  const router = useRouter();
+  const router = useTrackedRouter();
   const scope = `board-editor:${board.id ?? "default"}`;
   const active = useRef(true);
   const submitted = useRef<number | null>(null);
@@ -635,7 +636,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
   const operationsText = useTranslations("formOperations");
   const leaveText = useTranslations("leave");
   const owner = useOperationOwner();
-  const router = useRouter();
+  const router = useTrackedRouter();
   useLayoutEffect(() => { owner.initializeAccount(userId); }, [owner, userId]);
   // The open board is in the address. Under an open todo the address says nothing about it, so the last one stays.
   const path = usePathname();

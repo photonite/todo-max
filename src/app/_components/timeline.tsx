@@ -386,7 +386,7 @@ export function Timeline({
     );
 
   return (
-    <section data-testid="activity" aria-label={t("activity")} className="rounded-xl bg-foreground/5 p-4 text-sm">
+    <section data-testid="activity" data-dim-on-fetch aria-label={t("activity")} className="rounded-xl bg-foreground/5 p-4 text-sm">
       {children}
       {mixed && (
         <div role="group" aria-label={t("show")} className="-mt-2 mb-1 flex justify-end">

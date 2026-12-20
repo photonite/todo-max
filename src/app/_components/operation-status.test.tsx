@@ -8,12 +8,17 @@ const mocks = vi.hoisted(() => ({
   operations: [] as Operation[],
   discard: vi.fn(),
   locale: "en" as "en" | "es" | "ar",
+  loading: false,
 }));
 
 vi.mock("next-intl", async (importOriginal) => ({
   ...await importOriginal<typeof import("next-intl")>(),
   useTranslations: () => translatorFor(mocks.locale, "formOperations"),
   useLocale: () => mocks.locale,
+}));
+vi.mock("./fetch-activity", () => ({
+  useTracked: () => ({ loading: mocks.loading }),
+  useTrackedRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./operation-provider", () => ({
@@ -35,6 +40,7 @@ beforeEach(() => {
   mocks.operations = [];
   mocks.discard.mockReset();
   mocks.locale = "en";
+  mocks.loading = false;
 });
 
 test("keeps an empty live region without displaying a status panel", () => {
@@ -89,4 +95,20 @@ test.each([
   expect(html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
   expect(html).toContain("left-4");
   expect(html).not.toContain("end-4");
+});
+
+test("shows a loading note while a slow fetch runs, with no saves or failures", () => {
+  mocks.loading = true;
+  const html = renderToStaticMarkup(<OperationStatus />);
+  expect(html).toContain('data-testid="load-chip"');
+  expect(html).not.toContain("save-chip");
+  expect(html).toContain('aria-label="Loading"');
+});
+
+test("keeps the saving note and the loading note side by side", () => {
+  mocks.loading = true;
+  mocks.operations = [{ id: 2, scope: "note", label: "Note", status: "failed", error: "No" }];
+  const html = renderToStaticMarkup(<OperationStatus />);
+  expect(html).toContain('data-state="attention"');
+  expect(html).toContain('data-testid="load-chip"');
 });

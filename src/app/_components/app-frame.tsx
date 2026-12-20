@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter, useSelectedLayoutSegment } from "next/navigation";
+import { useTrackedRouter } from "./fetch-activity";
+import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { primary, secondary } from "./buttons";
 import { CloseTo, CloseTodo, HomeTo, RESET_TODO, SETTLE_TODO } from "./close-todo";
@@ -21,7 +22,7 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
   const t = useTranslations("leave");
   const operationsText = useTranslations("formOperations");
   const owner = useOperationOwner();
-  const router = useRouter();
+  const router = useTrackedRouter();
   const path = usePathname();
   const open = useSelectedLayoutSegment() === "t";
   const [asking, setAsking] = useSheet();

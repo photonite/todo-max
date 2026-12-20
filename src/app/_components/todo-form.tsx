@@ -1,8 +1,9 @@
 "use client";
 
+import { useTrackedRouter } from "./fetch-activity";
 import { useActionState, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+
 import type { FormState } from "../actions";
 import { iconButton, primary, quiet, secondary } from "./buttons";
 import { DateField } from "./date-field";
@@ -62,7 +63,7 @@ export function TodoForm({
   const operationsText = useTranslations("formOperations");
   const locale = useLocale();
   const owner = useOperationOwner();
-  const router = useRouter();
+  const router = useTrackedRouter();
   const [actionState, formAction, actionPending] = useActionState(action, {});
   const [trackedError, setTrackedError] = useState<string>();
   const [trackedState, setTrackedState] = useState<FormState>({});

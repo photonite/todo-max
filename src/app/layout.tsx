@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { FetchActivityProvider } from "./_components/fetch-activity";
 import { Kalam, Lemonada } from "next/font/google";
 import { IntlProvider } from "./_components/intl-provider";
 import { OperationProvider } from "./_components/operation-provider";
@@ -33,9 +34,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Suspense>
           <IntlProvider>
             <OperationProvider>
-              {children}
-              <OperationStatus />
-              <Tooltips />
+              <FetchActivityProvider>
+                {children}
+                <OperationStatus />
+                <Tooltips />
+              </FetchActivityProvider>
             </OperationProvider>
           </IntlProvider>
         </Suspense>
