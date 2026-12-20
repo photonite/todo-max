@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { createBrowserClient } from "@supabase/ssr";
 
-export async function localSessionCookies(url: string, publicKey: string, userId: string, email: string) {
+export function localAccessToken(url: string, userId: string, email: string, expiresIn = 3600) {
   const parsed = new URL(url);
   if (!["127.0.0.1", "localhost"].includes(parsed.hostname) || parsed.port !== "54321") {
     throw new Error("A local Supabase URL on port 54321 is required.");
@@ -10,8 +10,12 @@ export async function localSessionCookies(url: string, publicKey: string, userId
   const jwtSecret = execFileSync("docker", ["exec", "supabase_auth_todo-max", "printenv", "GOTRUE_JWT_SECRET"], { encoding: "utf8" }).trim();
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const now = Math.floor(Date.now() / 1000);
-  const payload = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ aud: "authenticated", role: "authenticated", sub: userId, email, iat: now, exp: now + 3600 })}`;
-  const accessToken = `${payload}.${createHmac("sha256", jwtSecret).update(payload).digest("base64url")}`;
+  const payload = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ aud: "authenticated", role: "authenticated", sub: userId, email, iat: now + Math.min(expiresIn - 1, 0), exp: now + expiresIn })}`;
+  return `${payload}.${createHmac("sha256", jwtSecret).update(payload).digest("base64url")}`;
+}
+
+export async function localSessionCookies(url: string, publicKey: string, userId: string, email: string) {
+  const accessToken = localAccessToken(url, userId, email);
   let cookies: { name: string; value: string }[] = [];
   const client = createBrowserClient(url, publicKey, {
     isSingleton: false,

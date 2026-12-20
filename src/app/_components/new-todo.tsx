@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createTodo } from "../actions";
 import { useTranslations } from "next-intl";
 import { randomColor, type Color } from "@/lib/todos/notes";
@@ -8,6 +8,9 @@ import { Sheet, useSheet } from "./sheet";
 import { clearFilters } from "./filters";
 import { TodoForm } from "./todo-form";
 import { Mark } from "./wordmark";
+import { useOperationOwner } from "./operation-provider";
+import { primary, secondary } from "./buttons";
+import type { NewNoteDraft } from "@/lib/form-operations/note-draft";
 
 // The color of the sheet on top of the pad, which is the color of the next todo.
 let next: Color | null = null;
@@ -24,19 +27,72 @@ function turn() {
 
 const sheet = "note absolute inset-0";
 
+export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved, onOperationSaved }: {
+  board: string | null; shared: boolean; color: Color; initial?: NewNoteDraft;
+  onClose: () => void; onSaved?: () => void; onOperationSaved?: () => void;
+}) {
+  const t = useTranslations("newTodo");
+  const operationsText = useTranslations("formOperations");
+  const owner = useOperationOwner();
+  const scope = `note-create:${useId()}`;
+  const active = useRef(true);
+  const [asking, setAsking] = useState(false);
+  useLayoutEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+
+  function close() {
+    active.current = false;
+    setAsking(false);
+    onClose();
+  }
+  function requestClose() {
+    if (owner.getSnapshot().some((operation) => operation.scope === scope && (operation.status === "pending" || operation.status === "unknown"))) setAsking(true);
+    else close();
+  }
+  function saved() {
+    close();
+    onSaved?.();
+  }
+
+  return (
+    <>
+      <Sheet title={t("label")} bare closeAt="top-[3.25rem] end-9 z-30" onClose={requestClose}>
+        <TodoForm
+          action={(state, form) => { form.set("board", board ?? ""); form.set("sharedBoard", String(shared)); return createTodo(state, form); }}
+          initial={initial ?? { title: "", description: "", dueDate: "", color }}
+          chooseKind
+          submitLabel={t("submit")}
+          tracked={{ type: "create", scope, board, shared, active, onOperationSaved }}
+          onSaved={saved}
+          onCancel={requestClose}
+        />
+      </Sheet>
+      {asking && (
+        <Sheet title={operationsText("leaveTitle")} onClose={() => setAsking(false)}>
+          <p className="mb-4 text-sm">{operationsText("leaveBody")}</p>
+          <div className="flex justify-end gap-2">
+            <button type="button" className={secondary} onClick={close}>{operationsText("leave")}</button>
+            <button type="button" className={primary} data-autofocus onClick={() => setAsking(false)}>{operationsText("stay")}</button>
+          </div>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
 /** A pad of sticky notes. Taking the top one starts a new todo. With `logo`, on a phone it is the app's mark, since the header has no room for both, and its smile is a plus that turns into a smile while the new note is open. */
 export function NewTodo({ board, shared = false, logo = false }: { board: string | null; shared?: boolean; logo?: boolean }) {
   const t = useTranslations("newTodo");
   const [open, setOpen] = useSheet();
   const [tearing, setTearing] = useState<Color | null>(null);
   const color = useSyncExternalStore(subscribe, current, () => "yellow" as Color);
-  const close = useCallback(() => setOpen(false), [setOpen]);
   const saved = useCallback(() => {
-    setOpen(false);
     turn();
     // Otherwise the new note might be one the filters hide.
     clearFilters();
-  }, [setOpen]);
+  }, []);
   return (
     <>
       <button
@@ -63,11 +119,7 @@ export function NewTodo({ board, shared = false, logo = false }: { board: string
           {tearing && <span data-color={tearing} className={`${sheet} tear pointer-events-none motion-reduce:hidden`} onAnimationEnd={() => setTearing(null)} />}
         </span>
       </button>
-      {open && (
-        <Sheet title={t("label")} bare closeAt="top-[3.25rem] end-9 z-30" onClose={close}>
-          <TodoForm action={(state, form) => { form.set("board", board ?? ""); form.set("sharedBoard", String(shared)); return createTodo(state, form); }} initial={{ title: "", description: "", dueDate: "", color }} chooseKind submitLabel={t("submit")} onSaved={saved} onCancel={close} />
-        </Sheet>
-      )}
+      {open && <NewTodoDialog board={board} shared={shared} color={color} onClose={() => setOpen(false)} onSaved={saved} />}
     </>
   );
 }

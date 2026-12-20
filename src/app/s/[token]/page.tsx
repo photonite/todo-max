@@ -14,6 +14,7 @@ import { Wordmark } from "../../_components/wordmark";
 import { Footer } from "../../_components/footer";
 import { Intro } from "@/app/login/intro";
 import { Rich } from "@/app/_components/rich";
+import { AccountTransitionForm } from "@/app/_components/account-transition-form";
 
 // The token is in the URL: keep it out of Referer headers and search indexes.
 export const metadata: Metadata = { referrer: "no-referrer", robots: { index: false, follow: false } };
@@ -70,9 +71,9 @@ async function Share({ params, searchParams }: Props) {
           <p>
             {t.rich("wrongAccount", { masked: preview.masked_email, email: auth.user?.email ?? "", b: (chunks) => <strong className="break-all">{chunks}</strong> })}
           </p>
-          <form action={switchAccount.bind(null, token)}>
-            <button className={primary}>{t("switch")}</button>
-          </form>
+          <AccountTransitionForm action={switchAccount.bind(null, token)} transition="switch-todo" token={token} className={primary}>
+            {t("switch")}
+          </AccountTransitionForm>
         </>
       );
     case "owner":

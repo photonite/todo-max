@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { FetchActivityProvider } from "./_components/fetch-activity";
 import { Kalam, Lemonada } from "next/font/google";
 import { IntlProvider } from "./_components/intl-provider";
+import { OperationProvider } from "./_components/operation-provider";
+import { OperationStatus } from "./_components/operation-status";
 import { Tooltips } from "./_components/tooltips";
 import "./globals.css";
 import { APP_NAME } from "@/lib/brand";
@@ -30,8 +33,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="antialiased">
         <Suspense>
           <IntlProvider>
-            {children}
-            <Tooltips />
+            <OperationProvider>
+              <FetchActivityProvider>
+                {children}
+                <OperationStatus />
+                <Tooltips />
+              </FetchActivityProvider>
+            </OperationProvider>
           </IntlProvider>
         </Suspense>
       </body>

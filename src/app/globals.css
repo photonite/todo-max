@@ -858,6 +858,31 @@ body {
     opacity: 0.7;
   }
 }
+/* What is still on its way glints as a light passes over it, so it reads as loading and not as empty. */
+.skeleton-bar {
+  position: relative;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-bar::after,
+  .skeleton-panel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.5) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: skeleton-glint 1.6s ease-in-out infinite;
+  }
+}
+.skeleton-panel {
+  position: relative;
+  overflow: hidden;
+}
+@keyframes skeleton-glint {
+  to {
+    transform: translateX(100%);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .tear {
     animation: tear 320ms ease-in both;
@@ -2523,3 +2548,82 @@ dialog:has(.board-card) .close-chip:active {
   0% { opacity: 1; transform: translate(0, 0) rotate(0); }
   100% { opacity: 0; transform: translate(var(--dx), -3.5rem) rotate(300deg); }
 }
+
+/* Compact save status: a small sticky note, like the notes on the boards. */
+.save-note {
+  position: fixed;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 3px 3px 3px 3px;
+  background: #ffe27a;
+  color: #262420;
+  font-weight: 700;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.22);
+  transform: rotate(-3deg);
+  animation: save-sway 1.8s ease-in-out infinite;
+}
+.save-note::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0.8rem;
+  height: 0.8rem;
+  background: linear-gradient(315deg, transparent 50%, rgb(0 0 0 / 0.18) 50%);
+  transform-origin: 100% 100%;
+  animation: save-lift 1.8s ease-in-out infinite;
+}
+.save-note[data-state="saved"] { animation: none; background: #b9e8a8; }
+.save-note[data-state="saved"]::after { animation: none; }
+.save-note[data-state="attention"] { animation: none; background: #ffb4a8; }
+.save-note[data-state="attention"]::after { animation: none; }
+.save-note-count {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.4rem;
+  min-width: 1.15rem;
+  border-radius: 999px;
+  background: #262420;
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 1.15rem;
+  text-align: center;
+}
+@keyframes save-sway { 50% { transform: rotate(3deg); } }
+@keyframes save-lift { 50% { transform: scale(1.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .save-note, .save-note::after { animation: none; }
+  .save-note[data-state="saving"] .save-note-mark { animation: save-pulse 1.2s ease-in-out infinite; }
+}
+
+/* Loading feedback: while a slow fetch the person started is running, what will be replaced dims in place, with soft lines beneath. */
+[data-dim-on-fetch] { position: relative; transition: opacity 0.2s; }
+html[data-fetching] [data-dim-on-fetch] { opacity: 0.55; }
+html[data-fetching] [data-dim-on-fetch]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.5rem;
+  bottom: -1.4rem;
+  height: 0.7rem;
+  pointer-events: none;
+  border-radius: 999px;
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 70% 0.25rem no-repeat,
+    linear-gradient(currentColor, currentColor) 0 0.45rem / 45% 0.25rem no-repeat;
+  color: rgb(128 128 128 / 0.35);
+  animation: save-pulse 1.4s ease-in-out infinite;
+}
+/* Loading: the sticky note holds an hourglass that turns over, over and over. */
+.load-note { background: #ffe9a0; width: 2.75rem; height: 2.75rem; transform: rotate(2deg); animation: none; }
+.load-glass { width: 1.7rem; height: 1.7rem; animation: load-turn 1.8s ease-in-out infinite; }
+@keyframes load-turn { 0%, 35% { transform: rotate(0); } 65%, 100% { transform: rotate(180deg); } }
+@keyframes save-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-fetching] [data-dim-on-fetch]::after { animation: none; }
+  .load-glass { animation: none; }
+}
+
+/* Switching boards: the header stays real, and the notes of the board being left give way to blank ones. */
+main[data-switching] [data-bricks] { display: none; }

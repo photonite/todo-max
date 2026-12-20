@@ -7,9 +7,8 @@ import type { Translate } from "@/i18n/translate";
 import { quiet, secondary, smallIconButton } from "./buttons";
 import { CheckGlyph, CloseGlyph, CopyGlyph, LinkGlyph, LinkOffGlyph, MailGlyph, RefreshGlyph, SendGlyph } from "./glyphs";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState } from "react";
 import {
-  invitePeople, replaceLink, turnOffLink, withdrawInvite,
   type InviteResult, type InviteState,
 } from "../actions";
 import type { Suggestion } from "@/lib/sharing/suggestions";
@@ -19,6 +18,7 @@ import { PeopleList } from "./assign";
 import { Checkbox } from "./checkbox";
 import { EmailCombobox } from "./email-combobox";
 import { Icon } from "./icon";
+import { useTrackedAction } from "./use-tracked-action";
 
 // Small controls in a tight space: the plain font, and all the same height as the text fields.
 
@@ -81,18 +81,11 @@ export function PeoplePanel({
   const [draft, setDraft] = useState("");
   const [notify, setNotify] = useState(true);
   const [assign, setAssign] = useState(false);
-  const [error, setError] = useState<string>();
   const [link, setLink] = useState<string>();
-  const [busy, startTransition] = useTransition();
+  const action = useTrackedAction(`todo:${todo.id}:people`);
+  const busy = action.pending("invite") || action.pending("withdraw") || action.pending("link");
+  const [state, setState] = useState<InviteState>({});
   useUnsaved(() => chips.length > 0 || draft.trim() !== "");
-  const [state, action, pending] = useActionState(async (prev: InviteState, form: FormData) => {
-    const next = await invitePeople(todo.id, prev, form);
-    if (!next.error) {
-      setChips([]);
-      setDraft("");
-    }
-    return next;
-  }, {});
 
   function add(values: string[]) {
     const fresh = values.map((v) => v.trim()).filter(Boolean);
@@ -108,18 +101,6 @@ export function PeoplePanel({
     } else setDraft(value);
   }
 
-  function run(fn: () => Promise<void>) {
-    setError(undefined);
-    startTransition(async () => {
-      try {
-        await fn();
-      } catch (e) {
-        if (e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT")) throw e;
-        setError(c("tryAgain"));
-      }
-    });
-  }
-
   return (
     <div data-testid="people" className="flex flex-col gap-2 text-[13px]">
       <PeopleList todo={todo} userId={userId} lookup={{ suggestions, user }} />
@@ -129,7 +110,12 @@ export function PeoplePanel({
             <span className="min-w-0 truncate">{i.email}</span>
             <span className="flex shrink-0 items-center gap-1">
               <span className="text-xs opacity-60">{i.declined ? t("declined") : t("inviteStatus")}</span>
-              <button type="button" className={smallIconButton} disabled={busy} aria-label={t("cancelInviteFor", { email: i.email })} data-tooltip={t("cancelInvite")} onClick={() => run(() => withdrawInvite(i.id))}><CloseGlyph /></button>
+              <button type="button" className={smallIconButton} disabled={busy} aria-label={t("cancelInviteFor", { email: i.email })} data-tooltip={t("cancelInvite")} onClick={() => action.run({
+                key: `withdraw:${i.id}`,
+                label: t("cancelInvite"),
+                path: `/api/form-saves/invitations/todo/${i.id}/withdraw`,
+                rejected: c("tryAgain"),
+              })}><CloseGlyph /></button>
             </span>
           </li>
         ))}
@@ -139,7 +125,24 @@ export function PeoplePanel({
         {warning}
       </p>
 
-      <form action={action} noValidate className="flex flex-col">
+      <form noValidate className="flex flex-col" onSubmit={(event) => {
+        event.preventDefault();
+        const addresses = [...chips, draft.trim()].filter(Boolean).join(",");
+        if (!addresses || action.pending("invite")) return;
+        action.run({
+          key: "invite",
+          label: t("invite"),
+          path: `/api/form-saves/todos/${todo.id}/invitations`,
+          fields: { email: addresses, notify: notify ? "on" : "off", assign: assign ? "on" : "off" },
+          rejected: c("tryAgain"),
+          onSuccess: (value) => {
+            if (!value || typeof value !== "object") return;
+            const next = value as InviteState;
+            setState(next);
+            if (!next.error) { setChips([]); setDraft(""); }
+          },
+        });
+      }}>
         <p className="mb-1 flex items-center gap-2 font-medium"><MailGlyph className="size-4 shrink-0" />{t("shareByEmail")}</p>
         {chips.length > 0 && (
           <ul className="flex flex-wrap gap-1">
@@ -165,7 +168,7 @@ export function PeoplePanel({
           user={user}
         />
         </div>
-          <button className={smallIconButton} disabled={pending || (!chips.length && !draft.trim())} aria-label={pending ? t("inviting") : t("invite")} data-tooltip={pending ? t("inviting") : t("invite")}>
+          <button type="submit" className={smallIconButton} disabled={action.pending("invite") || (!chips.length && !draft.trim())} aria-label={action.pending("invite") ? t("inviting") : t("invite")} data-tooltip={action.pending("invite") ? t("inviting") : t("invite")}>
             <SendGlyph />
           </button>
         </div>
@@ -202,11 +205,36 @@ export function PeoplePanel({
             </p>
           </div>
           {!todo.linkOn ? (
-            <button type="button" className={secondary} disabled={busy} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}><LinkGlyph className="size-4" />{t("createLink")}</button>
+            <button type="button" className={secondary} disabled={busy} onClick={() => action.run({
+              key: "link",
+              label: t("createLink"),
+              path: `/api/form-saves/todos/${todo.id}/link/replace`,
+              fields: { confirm: "yes" },
+              rejected: c("tryAgain"),
+              onSuccess: (value) => {
+                if (value && typeof value === "object" && "path" in value && typeof value.path === "string") setLink(value.path);
+              },
+            })}><LinkGlyph className="size-4" />{t("createLink")}</button>
           ) : (
             <span className="flex shrink-0 gap-1">
-              <button type="button" className={smallIconButton} disabled={busy} aria-label={t("newLink")} data-tooltip={t("newLink")} onClick={() => run(async () => setLink(await replaceLink(todo.id)))}><RefreshGlyph /></button>
-              <button type="button" className={smallIconButton} disabled={busy} aria-label={t("turnOff")} data-tooltip={t("turnOff")} onClick={() => run(() => turnOffLink(todo.id))}><LinkOffGlyph /></button>
+              <button type="button" className={smallIconButton} disabled={busy} aria-label={t("newLink")} data-tooltip={t("newLink")} onClick={() => action.run({
+                key: "link",
+                label: t("newLink"),
+                path: `/api/form-saves/todos/${todo.id}/link/replace`,
+                fields: { confirm: "yes" },
+                rejected: c("tryAgain"),
+                onSuccess: (value) => {
+                  if (value && typeof value === "object" && "path" in value && typeof value.path === "string") setLink(value.path);
+                },
+              })}><RefreshGlyph /></button>
+              <button type="button" className={smallIconButton} disabled={busy} aria-label={t("turnOff")} data-tooltip={t("turnOff")} onClick={() => action.run({
+                key: "link",
+                label: t("turnOff"),
+                path: `/api/form-saves/todos/${todo.id}/link/disable`,
+                fields: { confirm: "yes" },
+                rejected: c("tryAgain"),
+                onSuccess: () => setLink(undefined),
+              })}><LinkOffGlyph /></button>
             </span>
           )}
         </div>
@@ -215,7 +243,7 @@ export function PeoplePanel({
 
       <button type="button" className={`${quiet} self-center`} onClick={onClose}>{t("done")}</button>
 
-      {error && <p role="alert" className="text-danger">{error}</p>}
+      {action.error && <p role="alert" className="text-danger">{action.error}</p>}
     </div>
   );
 }

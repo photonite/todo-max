@@ -12,6 +12,46 @@
     "label": "Account",
     "signOut": "Sign out"
   },
+  "accountTransition": {
+    "title": "Leave this account?",
+    "body": "Some work is still saving or needs your attention. Its outcome and draft recovery may be lost if you continue.",
+    "continue": "Continue",
+    "stay": "Stay",
+    "uncertain": "We couldn't confirm whether the account changed. Reload to check before trying again.",
+    "reload": "Reload"
+  },
+  "formOperations": {
+    "loadingLabel": "Loading",
+    "savingCount": "Saving {count, plural, one {# change} other {# changes}}",
+    "needsAttention": "{count, plural, one {# save needs attention} other {# saves need attention}}",
+    "label": "Save activity",
+    "attention": "Needs attention",
+    "pending": "Saving",
+    "succeeded": "Saved",
+    "failed": "Not saved",
+    "unknown": "Outcome unknown. Check before trying again.",
+    "authenticationError": "Please sign in again before saving.",
+    "saveError": "The save was rejected.",
+    "alreadySaving": "This note is still saving. Wait for its result before saving another edit.",
+    "invitationUndelivered": "The invitation was created, but its link was not delivered. Withdraw the invitation and create a new one.",
+    "invitationUnshared": "The email was not sent. If you did not share the link, withdraw the invitation and create a new one.",
+    "linkUnavailable": "The link was created after you left. Replace it to get a new link.",
+    "leaveTitle": "Leave while saving?",
+    "leaveBody": "Your save will continue. You can check its status and recover it if it fails.",
+    "leaveMixedBody": "Your save will continue, but your other unsaved changes will be discarded.",
+    "leaveDiscard": "Leave and discard changes",
+    "leave": "Leave",
+    "stay": "Stay",
+    "recover": "Recover draft",
+    "recoverFor": "Recover draft for {label}",
+    "retryChoice": "Retry choice",
+    "retryChoiceFor": "Retry choice for {label}",
+    "retryFailed": "The choice was not saved.",
+    "dismiss": "Dismiss",
+    "dismissFor": "Dismiss {label}",
+    "discardDraft": "Discard draft",
+    "discardDraftFor": "Discard draft for {label}"
+  },
   "sort": {
     "label": "Sort",
     "current": "Sort: {sort}",
@@ -614,7 +654,10 @@
   "notAvailable": {
     "title": "This todo isn't available.",
     "hint": "It may have been deleted, or it isn't shared with you.",
-    "back": "Back to your todos"
+    "back": "Back to your todos",
+    "boardTitle": "This board isn't available.",
+    "boardHint": "It may have been deleted, or it isn't shared with you.",
+    "boardBack": "Back to your default board"
   },
   "privacy": {
     "s1": "What {app} stores",

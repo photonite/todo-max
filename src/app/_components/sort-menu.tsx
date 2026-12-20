@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { setBoardSort, setDropPins } from "../actions";
+import { useState } from "react";
 import { SORTS, type Sort } from "@/lib/todos/order";
 import { useTranslations } from "next-intl";
 import { iconButton } from "./buttons";
+import { useTrackedAction } from "./use-tracked-action";
 
 
 /** One small drawing for each way to sort: a clock, a clock looking back, a calendar, the letters, and a grip. */
@@ -27,19 +27,21 @@ function SortIcon({ sort, className = "size-6" }: { sort: Sort; className?: stri
 function useSort(sort: Sort, board: string | null, guest: boolean, menu?: string) {
   const [chosen, setChosen] = useState(sort);
   const [from, setFrom] = useState(sort);
-  const [, start] = useTransition();
+  const action = useTrackedAction(`board:${board ?? "default"}:sort`);
   if (from !== sort) {
     setFrom(sort);
     setChosen(sort);
   }
   const choose = (next: Sort) => {
     setChosen(next);
-    start(async () => {
-      try {
-        await setBoardSort(next, board, guest);
-      } catch {
-        setChosen(sort);
-      }
+    action.run({
+      key: "choice",
+      label: next,
+      path: "/api/form-saves/boards/sort",
+      fields: { sort: next, board: board ?? "", guest: guest ? "true" : "false" },
+      order: `board:${board ?? "default"}:sort`,
+      snapshot: { kind: "board-sort", board: board ?? "", sort: next },
+      rejected: "The sort was not saved.",
     });
     if (menu) document.getElementById(menu)?.hidePopover();
   };
@@ -112,19 +114,21 @@ function PinIcon({ slashed }: { slashed: boolean }) {
 function useDropPins(dropPins: boolean, menu?: string) {
   const [drop, setDrop] = useState(dropPins);
   const [seen, setSeen] = useState(dropPins);
-  const [, start] = useTransition();
+  const action = useTrackedAction("account:drop-pins");
   if (seen !== dropPins) {
     setSeen(dropPins);
     setDrop(dropPins);
   }
   const choose = (next: boolean) => {
     setDrop(next);
-    start(async () => {
-      try {
-        await setDropPins(next ? "pin" : "block");
-      } catch {
-        setDrop(dropPins);
-      }
+    action.run({
+      key: "choice",
+      label: next ? "Pins" : "Blocked",
+      path: "/api/form-saves/boards/drop-pins",
+      fields: { mode: next ? "pin" : "block" },
+      order: "account:drop-pins",
+      snapshot: { kind: "drop-pins", mode: next ? "pin" : "block" },
+      rejected: "The pin choice was not saved.",
     });
     if (menu) document.getElementById(menu)?.hidePopover();
   };

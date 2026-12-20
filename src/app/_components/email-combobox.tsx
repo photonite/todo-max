@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useTrackedTransition } from "./fetch-activity";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { removeSuggestion } from "../actions";
 import { AccessError, connect, hasAccess, searchContacts, type Contact } from "@/lib/google-contacts/client";
@@ -51,7 +52,7 @@ export function EmailCombobox({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useTrackedTransition();
   const [connected, setConnected] = useState(() => !!clientId && hasAccess(user));
   const [result, setResult] = useState<{ query: string; contacts: Contact[]; failed: boolean } | null>(null);
 

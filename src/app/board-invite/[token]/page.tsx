@@ -10,6 +10,7 @@ import { Rich } from "@/app/_components/rich";
 import { Footer } from "@/app/_components/footer";
 import { Wordmark } from "@/app/_components/wordmark";
 import { Intro } from "@/app/login/intro";
+import { AccountTransitionForm } from "@/app/_components/account-transition-form";
 import { acceptBoardShare, declineBoardShare, switchBoardAccount } from "./actions";
 
 export const metadata: Metadata = { referrer: "no-referrer", robots: { index: false, follow: false } };
@@ -39,7 +40,7 @@ export default async function BoardInvitation({ params }: Props) {
     return shell(<><p>{t("signedOut")}</p><GoogleButton returnTo={path} /></>);
   }
   if (data.state === "wrong_account") {
-    return shell(<><p>{t("wrongAccount")}</p><form action={switchBoardAccount.bind(null, token)}><button className={primary}>{t("switch")}</button></form></>);
+    return shell(<><p>{t("wrongAccount")}</p><AccountTransitionForm action={switchBoardAccount.bind(null, token)} transition="switch-board" token={token} className={primary}>{t("switch")}</AccountTransitionForm></>);
   }
   if (data.state === "member" && isBoardId(data.board_id)) {
     return shell(<><p>{t("already")}</p><Link className="underline" href={`/b/${data.board_id}`}>{t("open")}</Link></>);

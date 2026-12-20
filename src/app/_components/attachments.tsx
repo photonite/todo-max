@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "@/i18n/locales";
-import { addAttachment, removeAttachment } from "../actions";
 import { pickFiles, pickerConfig } from "@/lib/google-drive/picker";
 import { googleFile } from "@/lib/todos/timeline";
 import type { Todo } from "@/lib/todos/view";
@@ -11,6 +10,9 @@ import { iconButton, smallIconButton } from "./buttons";
 import { Icon, type IconName } from "./icon";
 import { Rich } from "./rich";
 import { useUnsaved } from "./unsaved";
+import { RESET_TODO } from "./close-todo";
+import { useAttachmentSave } from "./use-attachment-save";
+import { useTrackedAction } from "./use-tracked-action";
 
 // Google's own mark, so it is not redrawn like the app's icons.
 // eslint-disable-next-line @next/next/no-img-element
@@ -31,16 +33,15 @@ function Item({ attachment, removable }: { attachment: Todo["attachments"][numbe
   const locale = useLocale();
   const c = useTranslations("common");
   const [asking, setAsking] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const action = useTrackedAction(`attachment:${attachment.id}`);
+  const pending = action.pending("delete");
   function remove() {
-    setFailed(false);
-    startTransition(async () => {
-      try {
-        await removeAttachment(attachment.id);
-      } catch {
-        setFailed(true);
-      }
+    action.run({
+      key: "delete",
+      label: t("removeTitle", { name: attachment.name }),
+      path: `/api/form-saves/attachments/${attachment.id}/delete`,
+      rejected: t("tryAgain"),
+      onSuccess: () => setAsking(false),
     });
   }
   return (
@@ -57,7 +58,7 @@ function Item({ attachment, removable }: { attachment: Todo["attachments"][numbe
       ) : (
         removable && <button type="button" className={smallIconButton} aria-label={t("removeTitle", { name: attachment.name })} data-tooltip={t("remove")} onClick={() => setAsking(true)}><Icon e="🗑️" /></button>
       )}
-      {failed && <span role="alert" className="text-xs text-danger">{t("tryAgain")}</span>}
+      {action.error && <span role="alert" className="text-xs text-danger">{action.error}</span>}
     </li>
   );
 }
@@ -76,29 +77,48 @@ export function Attachments({ todo, userId }: { todo: Todo; userId: string }) {
 /** Where an attachment is added: a pasted link, or files picked from Drive. */
 export function AttachBox({ todoId, onDone, toggles, field, sendIcon }: { todoId: string; onDone: () => void; toggles: React.ReactNode; field: string; sendIcon: React.ReactNode }) {
   const t = useTranslations("attach");
+  const operationsText = useTranslations("formOperations");
   const [url, setUrl] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
-  const [pending, startTransition] = useTransition();
-  useUnsaved(() => url.trim() !== "" || name.trim() !== "");
+  const [selecting, setSelecting] = useState(false);
+  const choosing = useRef(false);
+  const lifetime = useRef(0);
+  useLayoutEffect(() => {
+    lifetime.current++;
+    const deactivate = () => { lifetime.current++; };
+    window.addEventListener(RESET_TODO, deactivate);
+    return () => { deactivate(); window.removeEventListener(RESET_TODO, deactivate); };
+  }, []);
+  const attachment = useAttachmentSave({
+    todoId,
+    captureActive: () => {
+      const current = lifetime.current;
+      return () => lifetime.current === current;
+    },
+    onSaved: onDone,
+  });
+  const pending = selecting || attachment.pending;
+  useUnsaved(() => !attachment.pending && (url.trim() !== "" || name.trim() !== ""));
   const picker = pickerConfig();
 
-  function save(files: () => Promise<{ name: string; url: string }[]>) {
-    if (pending) return;
+  async function chooseFiles() {
+    if (pending || choosing.current || !picker) return;
+    choosing.current = true;
+    setSelecting(true);
     setError(undefined);
-    startTransition(async () => {
-      try {
-        const list = await files();
-        if (!list.length) return;
-        for (const file of list) {
-          const result = await addAttachment(todoId, file.name, file.url);
-          if (result.error) return setError(result.error);
-        }
-        onDone();
-      } catch {
-        setError(t("couldnt"));
+    const current = lifetime.current;
+    try {
+      const files = await pickFiles(picker);
+      if (lifetime.current === current) attachment.save(files);
+    } catch {
+      if (lifetime.current === current) setError(t("couldnt"));
+    } finally {
+      choosing.current = false;
+      if (lifetime.current === current) {
+        setSelecting(false);
       }
-    });
+    }
   }
 
   return (
@@ -107,24 +127,26 @@ export function AttachBox({ todoId, onDone, toggles, field, sendIcon }: { todoId
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (url.trim()) save(async () => [{ name, url }]);
+        if (url.trim()) attachment.save([{ name, url }]);
       }}
     >
       <div className="flex items-end gap-1">
-        {toggles}
-        <input className={field} value={url} onChange={(e) => { setUrl(e.target.value); setError(undefined); }} readOnly={pending} aria-label={t("link")} placeholder={t("paste")} autoFocus inputMode="url" />
+        <fieldset disabled={pending} className="contents">{toggles}</fieldset>
+        <input className={field} value={url} onChange={(e) => { setUrl(e.target.value); setError(undefined); attachment.clearError(); }} readOnly={pending} aria-label={t("link")} placeholder={t("paste")} autoFocus inputMode="url" />
         {picker && (
-          <button type="button" className={iconButton} disabled={pending} aria-label={t("fromDrive")} data-tooltip={t("chooseDrive")} onClick={() => save(() => pickFiles(picker))}>
+          <button type="button" className={iconButton} disabled={pending} aria-label={t("fromDrive")} data-tooltip={t("chooseDrive")} onClick={chooseFiles}>
             {driveLogo}
           </button>
         )}
         <button className={`${iconButton} ${picker ? "-ms-4" : ""}`} disabled={pending || !url.trim()} aria-label={t("attachLink")} data-tooltip={t("attachLink")}>{sendIcon}</button>
       </div>
       {url.trim() !== "" && (
-        <input className={`${field} mt-2`} value={name} onChange={(e) => setName(e.target.value)} readOnly={pending} aria-label={t("name")} placeholder={t("nameIt")} maxLength={200} />
+        <input className={`${field} mt-2`} value={name} onChange={(e) => { setName(e.target.value); attachment.clearError(); }} readOnly={pending} aria-label={t("name")} placeholder={t("nameIt")} maxLength={200} />
       )}
       <p className="note-muted mt-1.5 px-1 text-[11px] leading-snug">{t("note")}</p>
+      {attachment.pending && <p role="status" className="mt-1 px-1 text-xs">{operationsText(attachment.uncertain ? "unknown" : "pending")}</p>}
       {error && <p role="alert" className="mt-1 px-1 text-xs text-danger">{error}</p>}
+      {attachment.error && <p role="alert" className="mt-1 px-1 text-xs text-danger">{attachment.error}</p>}
     </form>
   );
 }

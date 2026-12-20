@@ -15,3 +15,6 @@ export const HomeTo = createContext<(href: string) => void>(() => {});
 export const RESET_TODO = "todo:reset";
 /** The note is about to go: whatever was discarded can be cleared. */
 export const SETTLE_TODO = "todo:settle";
+
+/** Sent when a person presses another board, so the board area can show a placeholder while the new one is fetched. */
+export const SWITCH_BOARD = "board:switch";

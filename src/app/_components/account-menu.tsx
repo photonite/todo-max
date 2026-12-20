@@ -10,6 +10,7 @@ import { clearFilters } from "./filters";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
 import { Rich } from "./rich";
+import { AccountTransitionForm } from "./account-transition-form";
 
 export function AccountMenu({ name, email, avatar }: { name: string; email: string; avatar: string | null }) {
   const t = useTranslations("account");
@@ -31,15 +32,15 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
         <div className="my-1 border-t border-dashed border-current/20" />
         <LanguageSwitch />
         <div className="my-1 border-t border-dashed border-current/20" />
-        <form action={signOut} onSubmit={() => {
-          forgetDriveAccess();
-          clearFilters();
-        }}>
-          <button className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start hover:bg-foreground/[0.07]">
+        <AccountTransitionForm
+          action={signOut}
+          transition="sign-out"
+          className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start hover:bg-foreground/[0.07]"
+          onSuccess={() => { forgetDriveAccess(); clearFilters(); }}
+        >
             <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" /></svg>
             {t("signOut")}
-          </button>
-        </form>
+        </AccountTransitionForm>
       </div>
     </>
   );

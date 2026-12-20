@@ -1,15 +1,15 @@
 "use client";
 
-import { iconButton, primary, secondary, smallIconButton } from "./buttons";
+import { LinkPending, useTrackedTransition } from "./fetch-activity";
+import { iconButton, secondary, smallIconButton } from "./buttons";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { intlTag } from "@/i18n/translate";
 import { directionOf } from "@/i18n/locales";
 import { markAllNotificationsRead } from "../actions";
-import { acceptBoardInvitation, acceptTodoInvitation, declineInvitation } from "../(app)/board-sharing-actions";
 import { catchUp } from "./live-refresh";
 import { createClient } from "@/lib/supabase/client";
 import { describeNotification, type Notification } from "@/lib/notifications/copy";
@@ -17,6 +17,7 @@ import { Icon } from "./icon";
 import { Avatar } from "./avatar";
 import { Rich } from "./rich";
 import { ago, groupByDay } from "@/lib/notifications/group";
+import { useTrackedAction } from "./use-tracked-action";
 
 function Body({ notification: n, unread, action }: { notification: Notification; unread: boolean; action?: React.ReactNode }) {
   const t = useTranslations("notifications");
@@ -95,13 +96,13 @@ export function NotificationsBell({
   const c = useTranslations("common");
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const menuOpen = useRef(false);
   const [toast, setToast] = useState<Notification | null>(null);
   const [error, setError] = useState(false);
-  const [actionError, setActionError] = useState(false);
-  const [joining, setJoining] = useState(false);
+  const tracked = useTrackedAction("invitation-response", () => menuOpen.current);
   // What was unread when the menu was opened stays highlighted until it is closed.
   const [highlighted, setHighlighted] = useState<ReadonlySet<number>>(new Set());
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useTrackedTransition();
 
   // Opening the menu reads everything, including what arrives while it is open.
   useEffect(() => {
@@ -168,28 +169,26 @@ export function NotificationsBell({
   const menu = useRef<HTMLDivElement>(null);
   function onToggle(e: React.ToggleEvent<HTMLDivElement>) {
     const opening = e.newState === "open";
+    menuOpen.current = opening;
     if (opening) setHighlighted(new Set(notifications.filter((n) => !n.read_at).map((n) => n.id)));
     setOpen(opening);
   }
   const groups = open ? groupByDay(notifications, new Date()) : null;
 
   function respond(kind: "board" | "todo", inviteId: string, accept: boolean) {
-    setJoining(true);
-    setActionError(false);
-    startTransition(async () => {
-      try {
-        if (accept) {
-          await (kind === "board" ? acceptBoardInvitation(inviteId) : acceptTodoInvitation(inviteId));
+    tracked.clearError();
+    tracked.run({
+      key: `respond:${inviteId}`,
+      label: accept ? c("confirm") : c("cancel"),
+      path: `/api/form-saves/invitations/${kind}/${inviteId}/${accept ? "accept" : "decline"}`,
+      rejected: c("tryAgain"),
+      onSuccess: (value) => {
+        if (value && typeof value === "object" && "destination" in value && typeof value.destination === "string") {
+          router.push(value.destination);
         } else {
-          await declineInvitation(kind, inviteId);
           router.refresh();
         }
-      } catch (e) {
-        if (e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT")) throw e;
-        setActionError(true);
-      } finally {
-        setJoining(false);
-      }
+      },
     });
   }
 
@@ -218,7 +217,7 @@ export function NotificationsBell({
         {groups && (
           <>
             <p className="sr-only">{t("bell")}</p>
-            {(error || actionError) && <p role="alert" className="px-2 py-1 text-danger">{c("tryAgain")}</p>}
+            {(error || tracked.error) && <p role="alert" className="px-2 py-1 text-danger">{tracked.error || c("tryAgain")}</p>}
             {notifications.length === 0 ? (
               <div className="flex flex-col items-center gap-1 px-2 py-6 text-center">
                 <Icon e="🔕" className="text-3xl" />
@@ -238,11 +237,12 @@ export function NotificationsBell({
                           <li key={n.id} data-testid="notification" className={`rounded-lg p-2 ${unread ? "bg-foreground/[0.06]" : ""}`}>
                             {(n.todo_id || n.board_id) && !n.invite_id && !n.todo_invite_id ? (
                               <Link href={n.todo_id ? `/t/${n.todo_id}` : `/b/${n.board_id}`} scroll={false} onClick={() => menu.current?.hidePopover()} className="-m-2 block min-h-11 rounded-lg p-2 hover:bg-foreground/[0.06]">
+                                <LinkPending />
                                 <Body notification={n} unread={unread} />
                               </Link>
                             ) : (
                               <Body notification={n} unread={unread} action={pending ? (
-                                <InvitationActions kind={n.kind === "board_invited" ? "board" : "todo"} pending={joining}
+                                <InvitationActions kind={n.kind === "board_invited" ? "board" : "todo"} pending={n.invite_id ? tracked.pending(`respond:${n.invite_id}`) : n.todo_invite_id ? tracked.pending(`respond:${n.todo_invite_id}`) : false}
                                   onRespond={(accept) => respond(n.kind === "board_invited" ? "board" : "todo", (n.kind === "board_invited" ? n.invite_id : n.todo_invite_id)!, accept)} />
                               ) : undefined} />
                             )}
