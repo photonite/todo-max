@@ -2,7 +2,7 @@
 
 import { LinkPending } from "./fetch-activity";
 import Link from "next/link";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { hasStatus } from "@/lib/todos/kinds";
@@ -13,6 +13,7 @@ import { Avatar } from "./avatar";
 import { seedOf } from "./seed";
 import { Checkbox } from "./checkbox";
 import { useCompletion } from "./completion";
+import { useBoardDeletion } from "./board-deletion";
 import { DueDate } from "./due-date";
 import { FrameMark } from "./frame";
 import { Rich } from "./rich";
@@ -48,6 +49,8 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
   const arranging = useArranging() && todo.status !== "done";
   const over = useCrossing();
   const pin = usePin();
+  const deletion = useBoardDeletion();
+  const [asking, setAsking] = useState(false);
   const dropKind = over?.id === todo.id ? over.kind : null;
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: todo.id, disabled: !arranging });
   const { onKeyDown, ...pointer } = listeners ?? {};
@@ -71,6 +74,10 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
   const small = todo.size === "small";
   const large = todo.size === "large";
   const href = todoHref(todo.id, sharedBoard, !!todo.parentId);
+  // The owner deletes; anyone else on the note leaves it.
+  const departure = todo.role === "owner" ? "delete" : "leave";
+  // A note taken off the board (waiting for its Undo, or on its way out) is not drawn.
+  if (deletion.hidden.has(todo.id)) return null;
 
   return (
     <li ref={(el) => { item.current = el; setNodeRef(el); }} {...pointer} style={{ transform: isDragging ? undefined : CSS.Translate.toString(transform), transition: isDragging ? undefined : transition }} data-testid="todo" data-pinned={todo.pinned ? "true" : "false"} data-id={todo.id} data-seed={JSON.stringify(seedOf(todo, subtasks, userId, todo.parentId && parentTitle ? { id: todo.parentId, title: parentTitle } : null))} data-size={todo.size ?? undefined} className={`group/note ${isCrossing ? "note-crossing" : ""} ${large ? "col-span-2" : ""} ${isDragging ? "relative z-30" : ""} ${dropKind === "blocked" ? "cursor-not-allowed" : ""}`}>
@@ -123,6 +130,15 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
             </button>
           )
         )}
+        {/* Delete (or Leave) sits low on the right: pressing it asks once, in place, and never opens the note or starts a drag. */}
+        {!isDragging && !isCrossing && (asking ? (
+          <span role="group" aria-label={t(departure === "delete" ? "deleteAsk" : "leaveAsk", { title: todo.title })} data-testid="delete-confirm" {...stopDrag} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") setAsking(false); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAsking(false); }} className="absolute inset-0 z-20 flex items-center justify-center gap-2 rounded-[inherit] bg-black/25 text-[#2b2b2b] backdrop-blur-[1px]">
+            <button type="button" autoFocus data-testid="delete-yes" aria-label={t(departure === "delete" ? "deleteYes" : "leaveYes")} data-tooltip={t(departure === "delete" ? "deleteYes" : "leaveYes")} onClick={() => { setAsking(false); deletion.remove({ id: todo.id, title: todo.title }, departure); }} className="grid size-11 place-items-center rounded-full bg-[#f6a6a1] shadow-md ring-2 ring-white/80 motion-safe:transition hover:scale-110 hover:bg-[#f2918b] active:scale-95"><Icon e={departure === "delete" ? "🗑️" : "👋"} className="text-2xl" /></button>
+            <button type="button" data-testid="delete-no" aria-label={t("deleteNo")} data-tooltip={t("deleteNo")} onClick={() => setAsking(false)} className="grid size-11 place-items-center rounded-full bg-white shadow-md ring-2 ring-white/80 motion-safe:transition hover:scale-110 active:scale-95"><svg aria-hidden viewBox="0 0 24 24" className="size-6 text-[#2b2b2b]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg></button>
+          </span>
+        ) : (
+          <button type="button" data-testid="delete" aria-label={t(departure === "delete" ? "delete" : "leave", { title: todo.title })} data-tooltip={t(departure === "delete" ? "deleteTip" : "leaveTip")} onClick={() => setAsking(true)} {...stopDrag} className={`absolute bottom-0 right-0 z-10 grid size-8 place-items-center rounded-full opacity-0 motion-safe:transition hover:scale-110 focus-visible:opacity-100 group-hover/note:opacity-80 [@media(hover:none)]:opacity-70`}><Icon e={departure === "delete" ? "🗑️" : "👋"} className="text-base drop-shadow-sm" /></button>
+        ))}
         <div className="flex items-start">
           {hasStatus(todo.kind) && (
             <label data-testid="complete" className="mt-1 flex size-11 shrink-0 cursor-pointer items-center justify-center">

@@ -4,7 +4,7 @@ What Papelito does, and how to try the sharing locally.
 
 ## The board
 
-A board holds notes and todos, drawn as sticky notes. Press **+** to add one, and choose todo or note and open the look button beside it, a small sticky note with a brush showing the look so far, to pick the color, size, paper and frame (including four that say what a note means: urgent, idea, done and deadline) on one white panel as you write it. An open note has the same button and panel. Tap a note to open it, tick it to finish it (**Undo** is there for a few seconds), and find finished ones under **Done**. Light and dark mode are in the menu behind your photo, top right.
+A board holds notes and todos, drawn as sticky notes. Press **+** to add one, and choose todo or note and open the look button beside it, a small sticky note with a brush showing the look so far, to pick the color, size, paper and frame (including four that say what a note means: urgent, idea, done and deadline) on one white panel as you write it. An open note has the same button and panel. Tap a note to open it, tick it to finish it (**Undo** is there for a few seconds), and find finished ones under **Done**. To delete a note, press the small bin at the bottom of its tile and confirm with the tick; **Undo** stays for a few seconds, and on a note that is someone else's the same button says leave. Light and dark mode are in the menu behind your photo, top right.
 
 On a shared todo, the owner picks how the note looks and everyone sees the same.
 

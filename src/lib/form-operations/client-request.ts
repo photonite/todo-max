@@ -1,4 +1,4 @@
-export function postTrackedSave(path: string, accessToken: string, locale: string, body: FormData) {
+export function postTrackedSave(path: string, accessToken: string, locale: string, body: FormData, options: { keepalive?: boolean } = {}) {
   if (!/^\/api\/form-saves\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+$/i.test(path)) {
     throw new Error("Invalid tracked save path.");
   }
@@ -12,5 +12,6 @@ export function postTrackedSave(path: string, accessToken: string, locale: strin
       "x-form-locale": locale,
     },
     body,
+    ...(options.keepalive && { keepalive: true }),
   });
 }

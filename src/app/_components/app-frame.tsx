@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { primary, secondary } from "./buttons";
 import { CloseTo, CloseTodo, HomeTo, RESET_TODO, SETTLE_TODO, SWITCH_BOARD } from "./close-todo";
 import { CompletionProvider } from "./completion";
+import { BoardDeletionProvider } from "./board-deletion";
 import { Sheet, useSheet } from "./sheet";
 import { hasUnsaved } from "./unsaved";
 import { TodoShell } from "./todo-shell";
@@ -182,6 +183,7 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
 
   return (
     <CompletionProvider>
+      <BoardDeletionProvider>
       <main inert={shown} data-switching={showSwitching || undefined} className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 pt-6">
         {list}
         {showSwitching && (lateSwitching?.host ? createPortal(<NotesSkeleton />, lateSwitching.host) : <NotesSkeleton />)}
@@ -210,6 +212,7 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
           </div>
         </Sheet>
       )}
+      </BoardDeletionProvider>
     </CompletionProvider>
   );
 }
