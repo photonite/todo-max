@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSelectedLayoutSegment } from "next/navigation";
+import { usePathname, useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { primary, secondary } from "./buttons";
 import { CloseTo, CloseTodo, HomeTo, RESET_TODO, SETTLE_TODO } from "./close-todo";
@@ -8,6 +8,7 @@ import { CompletionProvider } from "./completion";
 import { Sheet, useSheet } from "./sheet";
 import { hasUnsaved } from "./unsaved";
 import { useTranslations } from "next-intl";
+import { useOperationOwner } from "./operation-provider";
 
 /** As long as the closing animation in globals.css. */
 const CLOSING_MS = 200;
@@ -18,9 +19,13 @@ const CLOSING_MS = 200;
  */
 export function AppFrame({ list, children }: { list: React.ReactNode; children: React.ReactNode }) {
   const t = useTranslations("leave");
+  const operationsText = useTranslations("formOperations");
+  const owner = useOperationOwner();
   const router = useRouter();
+  const path = usePathname();
   const open = useSelectedLayoutSegment() === "t";
   const [asking, setAsking] = useSheet();
+  const [reason, setReason] = useState<"draft" | "pending" | "both">("draft");
   const [closing, setClosing] = useState(false);
   if (closing && !open) setClosing(false);
   const destination = useRef("/");
@@ -56,9 +61,14 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
   }, [router, setAsking]);
   const request = useCallback((board: boolean) => {
     toBoard.current = board;
-    if (hasUnsaved()) setAsking(true);
-    else leave();
-  }, [leave, setAsking]);
+    const id = /^\/t\/([0-9a-f-]{36})(?:\/|$)/i.exec(path)?.[1];
+    const pending = !!id && owner.getSnapshot().some((operation) => (operation.scope === `todo:${id}` || operation.scope.startsWith(`todo:${id}:`)) && (operation.status === "pending" || operation.status === "unknown"));
+    const draft = hasUnsaved();
+    if (pending || draft) {
+      setReason(pending ? draft ? "both" : "pending" : "draft");
+      setAsking(true);
+    } else leave();
+  }, [leave, owner, path, setAsking]);
   const close = useCallback(() => request(false), [request]);
 
   useEffect(() => {
@@ -103,11 +113,11 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
         </CloseTo>
       </aside>
       {asking && (
-        <Sheet title={t("title")} onClose={() => setAsking(false)}>
-          <p className="mb-4 text-sm">{t("body")}</p>
+        <Sheet title={reason === "draft" ? t("title") : operationsText("leaveTitle")} onClose={() => setAsking(false)}>
+          <p className="mb-4 text-sm">{reason === "draft" ? t("body") : operationsText(reason === "both" ? "leaveMixedBody" : "leaveBody")}</p>
           <div className="flex justify-end gap-2">
-            <button type="button" className={`${secondary} text-danger`} onClick={leave}>{t("discard")}</button>
-            <button type="button" className={primary} autoFocus onClick={() => setAsking(false)}>{t("keep")}</button>
+            <button type="button" className={`${secondary} ${reason !== "pending" ? "text-danger" : ""}`} onClick={leave}>{reason === "draft" ? t("discard") : operationsText(reason === "both" ? "leaveDiscard" : "leave")}</button>
+            <button type="button" className={primary} autoFocus onClick={() => setAsking(false)}>{reason === "draft" ? t("keep") : operationsText("stay")}</button>
           </div>
         </Sheet>
       )}

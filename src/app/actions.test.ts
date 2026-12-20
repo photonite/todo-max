@@ -6,6 +6,14 @@ const rpc = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser }, from, rpc }),
 }));
+vi.mock("@supabase/supabase-js", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@supabase/supabase-js")>(),
+  createClient: () => ({ auth: { getUser }, from, rpc }),
+}));
+vi.mock("@/lib/supabase/env", () => ({
+  supabaseUrl: "https://example.supabase.co",
+  supabaseKey: "test-key",
+}));
 const sendInviteEmail = vi.fn();
 vi.mock("@/lib/sharing/invite-email", () => ({
   sendInviteEmail: (...args: unknown[]) => sendInviteEmail(...args),
@@ -28,12 +36,24 @@ import {
   addComment, deleteComment, editComment,
   addSubtask, setAssigned, addAttachment, removeAttachment,
 } from "./actions";
+import { POST as createTodoRequest } from "./api/form-saves/todos/route";
+import { POST as deleteTodoRequest } from "./api/form-saves/todos/[id]/delete/route";
 
 const form = (values: Record<string, string>) => {
   const f = new FormData();
   Object.entries(values).forEach(([k, v]) => f.set(k, v));
   return f;
 };
+const saveRequest = (path: string, values: Record<string, string>) => new Request(`https://app.example${path}`, {
+  method: "POST",
+  headers: {
+    host: "app.example",
+    origin: "https://app.example",
+    authorization: "Bearer token",
+    "x-form-locale": "en",
+  },
+  body: form(values),
+});
 const eq = vi.fn();
 const select = vi.fn();
 const insert = vi.fn();
@@ -97,6 +117,60 @@ describe("signed out", () => {
 });
 
 describe("create and edit", () => {
+  test("tracked creation matches the Server Action's results and mutation", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(123);
+    try {
+      for (const values of [
+        { title: " ", color: "pink" },
+        { title: "Test", color: "pink" },
+      ]) {
+        rpc.mockClear();
+        const actionResult = await createTodo({}, form(values));
+        const actionCalls = rpc.mock.calls.slice();
+        rpc.mockClear();
+        const response = await createTodoRequest(saveRequest("/api/form-saves/todos", values));
+        expect(await response.json()).toEqual(actionResult);
+        expect(rpc.mock.calls).toEqual(actionCalls);
+      }
+      const values = { title: "Test", color: "pink" };
+      rpc.mockResolvedValueOnce({ data: null, error: { code: "42501" }, status: 403 });
+      const actionResult = await createTodo({}, form(values));
+      rpc.mockResolvedValueOnce({ data: null, error: { code: "42501" }, status: 403 });
+      const response = await createTodoRequest(saveRequest("/api/form-saves/todos", values));
+      expect(await response.json()).toEqual(actionResult);
+      expect(actionResult.error).toBeTruthy();
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  test("tracked creation treats an interrupted database response as uncertain", async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "", message: "fetch failed" }, status: 0 });
+    const response = await createTodoRequest(saveRequest("/api/form-saves/todos", { title: "Test", color: "pink" }));
+    expect(response.status).toBe(503);
+    expect(response.headers.has("set-cookie")).toBe(false);
+  });
+
+  test("both creation transports reject an unauthenticated user without mutation", async () => {
+    getUser.mockResolvedValue({ data: { user: null }, error: null });
+    await expect(createTodo({}, form({ title: "Test" }))).rejects.toThrow("redirect:/login");
+    const response = await createTodoRequest(saveRequest("/api/form-saves/todos", { title: "Test" }));
+    expect(response.status).toBe(401);
+    expect(response.headers.has("set-cookie")).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  test("tracked deletion returns the Server Action's redirect as data", async () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    select.mockReturnValue({ maybeSingle });
+    await expect(deleteTodo(id)).rejects.toThrow("redirect:/");
+    const response = await deleteTodoRequest(
+      saveRequest(`/api/form-saves/todos/${id}/delete`, { confirm: "yes" }),
+      { params: Promise.resolve({ id }) },
+    );
+    expect(await response.json()).toEqual({ destination: "/" });
+  });
+
   test("creates a shared board card atomically and reports errors", async () => {
     const values = { title: "Shared", board: "af050000-0000-0000-0000-000000000011", sharedBoard: "true", color: "blue", frame: "heart" };
     expect((await createTodo({}, form(values))).saved).toBeTruthy();
@@ -116,6 +190,17 @@ describe("create and edit", () => {
     expect((await updateTodo("1", {}, form(values))).error).toBeTruthy();
     expect(insert).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
+  });
+
+  test.each<Record<string, string>>([
+    { title: "ok", frame: "invalid" },
+    { title: "ok", size: "invalid" },
+    { title: "ok", board: "invalid" },
+    { title: "ok", kind: "invalid" },
+    { title: "ok", sharedBoard: "invalid" },
+  ])("rejects malformed creation choices before saving", async (values) => {
+    expect((await createTodo({}, form(values))).error).toBeTruthy();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   test("cleared optional fields are written as null", async () => {
@@ -139,7 +224,11 @@ describe("note look", () => {
 describe("frames", () => {
   test("a new todo can be created framed", async () => {
     await createTodo({}, form({ title: "x", frame: "heart" }));
-    expect(insert).toHaveBeenCalledWith({ user_id: "user-a", todo_id: "share-1", frame: "heart" });
+    expect(rpc).toHaveBeenCalledWith("create_personal_card", expect.objectContaining({ p_title: "x", p_frame: "heart" }));
+  });
+  test("a failed personal creation reports an error instead of partial success", async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "42501" } });
+    expect((await createTodo({}, form({ title: "x", frame: "heart" }))).error).toBeTruthy();
   });
   test("refuses an unknown frame", async () => {
     await expect(setFrame("1", "gold")).rejects.toThrow("Unknown frame.");

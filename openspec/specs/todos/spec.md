@@ -446,7 +446,7 @@ A note SHALL NOT print its status or sharing state as text. It SHALL show `accep
 - **THEN** its note shows 🤝, with "Accepted" as the tooltip
 
 ### Requirement: Closing a todo
-Closing a todo's screen with its back control, Escape or a click outside the note SHALL put away every form open in it. If closing would discard something the user has entered and not saved, the system SHALL ask first, offering to keep editing or to discard. Leaving with the browser's back button SHALL NOT discard unsaved input. The note SHALL animate out, unless the user has asked for reduced motion.
+Closing a todo's screen with its back control, Escape or a click outside the note SHALL put away every form open in it. If closing would discard something the user has entered and not saved, the system SHALL ask first, offering to keep editing or to discard. If an operation is pending, leaving SHALL follow the confirmation, continued status, and recovery requirements of `form-operations`; leaving does not cancel the submitted operation. Leaving with the browser's back button SHALL NOT discard unsaved input. The note SHALL animate out, unless the user has asked for reduced motion.
 
 #### Scenario: Nothing entered
 - **WHEN** a user opens the edit form, changes nothing and closes the todo
@@ -461,12 +461,16 @@ Closing a todo's screen with its back control, Escape or a click outside the not
 - **THEN** the todo stays open with what they entered
 
 #### Scenario: Discard
-- **WHEN** the user chooses to discard
+- **WHEN** the user chooses to discard an unsubmitted draft and no operation is pending
 - **THEN** the todo closes, nothing is saved, and the forms are closed and empty when they open it again
 
 #### Scenario: Browser back
 - **WHEN** a user with a half-written comment leaves with the browser's back button and returns to the todo
 - **THEN** the comment is still there
+
+#### Scenario: Leave during a submitted save
+- **WHEN** a user confirms leaving a todo while a submitted edit is still saving
+- **THEN** the save continues, its status remains visible, and the draft can be recovered if it fails
 
 ### Requirement: Subtasks in the list
 The system SHALL leave a subtask out of the user's list when the user can see its parent and has not pinned the subtask.

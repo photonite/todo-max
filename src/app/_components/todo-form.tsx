@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useActionState, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import type { FormState } from "../actions";
 import { iconButton, primary, quiet, secondary } from "./buttons";
 import { DateField } from "./date-field";
@@ -16,8 +17,16 @@ import { hasDue, type Kind } from "@/lib/todos/kinds";
 import { COLORS, PAPERS, SIZES, randomColor, type Color, type Frame, type Paper, type Size } from "@/lib/todos/notes";
 import { inlineField } from "./form-field-styles";
 import { Picker } from "./picker";
+import { Sheet } from "./sheet";
+import { postTrackedSave } from "@/lib/form-operations/client-request";
+import { useOperationOwner } from "./operation-provider";
 
-type Values = { title: string; description: string; dueDate: string; color?: Color; paper?: Paper };
+type Values = { title: string; description: string; dueDate: string; color?: Color; paper?: Paper; frame?: Frame | null; size?: Size | null; kind?: Kind; baseDescription?: string };
+type Tracked = {
+  scope: string;
+  active: React.RefObject<boolean>;
+  onOperationSaved?: () => void;
+} & ({ type: "create"; board: string | null; shared: boolean } | { type: "edit"; id: string });
 
 export function TodoForm({
   action,
@@ -30,6 +39,7 @@ export function TodoForm({
   submitLabel,
   onSaved,
   onCancel,
+  tracked,
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
   initial?: Values;
@@ -44,27 +54,40 @@ export function TodoForm({
   submitLabel: string;
   onSaved?: () => void;
   onCancel?: () => void;
+  tracked?: Tracked;
 }) {
   const t = useTranslations("form");
   const c = useTranslations("common");
   const look = useTranslations("look");
-  const [state, formAction, pending] = useActionState(action, {});
+  const operationsText = useTranslations("formOperations");
+  const locale = useLocale();
+  const owner = useOperationOwner();
+  const router = useRouter();
+  const [actionState, formAction, actionPending] = useActionState(action, {});
+  const [trackedError, setTrackedError] = useState<string>();
+  const [trackedState, setTrackedState] = useState<FormState>({});
+  const [trackedPending, setTrackedPending] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const busy = useRef(false);
+  const submitted = useRef<number | null>(null);
+  const state = tracked ? trackedState : actionState;
+  const pending = actionPending || trackedPending;
   // Frozen when the form opens: a live refresh must not move the version this draft is based on.
   const [opened] = useState({ ...initial, version });
   const [color, setColor] = useState<Color>(() => initial.color ?? randomColor());
   const lookId = useId();
   const [paper, setPaper] = useState<Paper>(initial.paper ?? "plain");
-  const [frame, setFrame] = useState<Frame | null>(null);
-  const [size, setSize] = useState<Size | null>(null);
-  const [chosen, setChosen] = useState<Kind>(fixedKind ?? "todo");
+  const [frame, setFrame] = useState<Frame | null>(initial.frame ?? null);
+  const [size, setSize] = useState<Size | null>(initial.size ?? null);
+  const [chosen, setChosen] = useState<Kind>(initial.kind ?? fixedKind ?? "todo");
   const values = state.values ?? opened;
-  const base = state.conflict ?? { version: opened.version, description: opened.description };
+  const base = state.conflict ?? { version: opened.version, description: opened.baseDescription ?? opened.description };
 
   const form = useRef<HTMLFormElement>(null);
   const title = useRef<HTMLInputElement>(null);
   const description = useRef<HTMLTextAreaElement>(null);
   useUnsaved(() => {
-    if (!form.current || state.saved) return false;
+    if (!form.current || state.saved || pending) return false;
     const data = new FormData(form.current);
     // Browsers submit a textarea's line breaks as CRLF.
     const now = (name: string) => String(data.get(name) ?? "").replace(/\r\n/g, "\n");
@@ -76,16 +99,105 @@ export function TodoForm({
     if (state.saved) onSaved?.();
   }, [state.saved, onSaved]);
 
+  useLayoutEffect(() => owner.subscribe(() => {
+    if (submitted.current !== null && !owner.getSnapshot().some((operation) => operation.id === submitted.current)) onCancel?.();
+  }), [owner, onCancel]);
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    if (!tracked) return;
+    event.preventDefault();
+    if (busy.current) return;
+    if (!owner.getAccountId()) {
+      setTrackedError(operationsText("authenticationError"));
+      return;
+    }
+    if (tracked.type === "edit" && owner.getSnapshot().some((operation) => operation.scope === tracked.scope && (operation.status === "pending" || operation.status === "unknown"))) {
+      setTrackedError(operationsText("alreadySaving"));
+      return;
+    }
+    const data = new FormData(event.currentTarget);
+    const values = {
+      title: String(data.get("title") ?? ""),
+      description: String(data.get("description") ?? ""),
+      dueDate: String(data.get("dueDate") ?? ""),
+      color, paper, frame: frame ?? "", size: size ?? "", kind: chosen,
+    };
+    const snapshot = tracked.type === "create"
+      ? { ...values, _recovery: "note-create", board: tracked.board ?? "", sharedBoard: String(tracked.shared) }
+      : { ...values, _recovery: "note-edit", id: tracked.id, baseVersion: String(data.get("baseVersion") ?? ""), baseDescription: String(data.get("baseDescription") ?? "") };
+    busy.current = true;
+    setTrackedPending(true);
+    setTrackedError(undefined);
+    let conflict: FormState["conflict"];
+    const operation = owner.start({
+      scope: tracked.scope,
+      label: `${submitLabel}: ${snapshot.title.trim()}`,
+      snapshot,
+      authenticationError: operationsText("authenticationError"),
+      send: async (token) => {
+        const body = new FormData();
+        for (const [key, value] of Object.entries(snapshot)) {
+          if (key === "_recovery" || (tracked.type === "edit" && ["id", "color", "paper", "frame", "size", "kind"].includes(key))) continue;
+          body.set(key, value);
+        }
+        const path = tracked.type === "create" ? "/api/form-saves/todos" : `/api/form-saves/todos/${tracked.id}/edit`;
+        const response = await postTrackedSave(path, token, locale, body);
+        if (response.status === 401) return { status: "failed", error: operationsText("authenticationError") };
+        if (response.status >= 400 && response.status < 500) return { status: "failed", error: operationsText("saveError") };
+        if (!response.ok) return { status: "unknown" };
+        const result: unknown = await response.json();
+        if (!result || typeof result !== "object") return { status: "unknown" };
+        if ("error" in result && typeof result.error === "string") {
+          if ("conflict" in result && result.conflict && typeof result.conflict === "object"
+            && "version" in result.conflict && typeof result.conflict.version === "number"
+            && "description" in result.conflict && typeof result.conflict.description === "string") {
+            conflict = { version: result.conflict.version, description: result.conflict.description };
+          }
+          return { status: "failed", error: result.error };
+        }
+        if ("saved" in result && typeof result.saved === "number") return { status: "succeeded", value: undefined };
+        return { status: "unknown" };
+      },
+    });
+    submitted.current = operation.id;
+    void operation.settled.then((result) => {
+      if (result.status === "succeeded") {
+        tracked.onOperationSaved?.();
+        if (tracked.active.current) onSaved?.();
+        router.refresh();
+      } else if (tracked.active.current && result.status === "account-changed") {
+        onCancel?.();
+      } else if (tracked.active.current && result.status === "failed") {
+        busy.current = false;
+        setTrackedPending(false);
+        setTrackedState(conflict ? { conflict } : {});
+        setTrackedError(result.error);
+      } else if (tracked.active.current && result.status === "unknown") {
+        setTrackedError(operationsText("unknown"));
+      }
+    });
+  }
+
+  function cancel() {
+    if (tracked?.type === "edit" && owner.getSnapshot().some((operation) => operation.scope === tracked.scope && (operation.status === "pending" || operation.status === "unknown"))) setAsking(true);
+    else onCancel?.();
+  }
+
   return (
+    <>
     <form
       ref={form}
       action={formAction}
+      onSubmit={submit}
       noValidate
       // A new todo is written on the note it will become.
       {...(pickers && !descriptionOnly && { "data-testid": "note-preview", "data-color": color, "data-paper": paper, "data-framed": frame ? "" : undefined })}
       className={pickers && !descriptionOnly ? "note taped flex flex-col gap-3 px-5 pt-7 pb-4" : "flex flex-col gap-3"}
     >
+      <fieldset disabled={pending} className="contents">
       {pickers && !descriptionOnly && <FrameMark frame={frame} />}
+      <input type="hidden" name="baseVersion" value={base.version} />
+      <input type="hidden" name="baseDescription" value={base.description} />
       {pickers && !descriptionOnly && (
         <>
           <input type="hidden" name="color" value={color} />
@@ -168,16 +280,29 @@ export function TodoForm({
           <p className="whitespace-pre-wrap break-words"><Rich text={state.conflict.description || t("empty")} /></p>
         </div>
       )}
+      </fieldset>
+      {trackedError && <p role="alert" className="text-sm text-danger">{trackedError}</p>}
+      {trackedPending && !trackedError && <p role="status" className="text-sm">{operationsText("pending")}</p>}
       <div className={`flex gap-2 ${pickers && !descriptionOnly ? "flex-row-reverse" : ""}`}>
         <button disabled={pending} className={primary}>
           {submitLabel}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className={pickers && !descriptionOnly ? quiet : secondary}>
+          <button type="button" onClick={cancel} className={pickers && !descriptionOnly ? quiet : secondary}>
             {c("cancel")}
           </button>
         )}
       </div>
     </form>
+    {asking && (
+      <Sheet title={operationsText("leaveTitle")} onClose={() => setAsking(false)}>
+        <p className="mb-4 text-sm">{operationsText("leaveBody")}</p>
+        <div className="flex justify-end gap-2">
+          <button type="button" className={secondary} onClick={() => { setAsking(false); onCancel?.(); }}>{operationsText("leave")}</button>
+          <button type="button" className={primary} data-autofocus onClick={() => setAsking(false)}>{operationsText("stay")}</button>
+        </div>
+      </Sheet>
+    )}
+    </>
   );
 }

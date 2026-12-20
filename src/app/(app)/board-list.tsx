@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { redirect } from "next/navigation";
+import Link from "next/link";
 import { ViewTransition } from "react";
 import { requireUser } from "@/lib/auth";
 import { boardOf, buildBoards, buildSharedBoards, isBoardId } from "@/lib/todos/boards";
@@ -59,8 +59,17 @@ export async function BoardList({ board }: { board: string | null }) {
     ...buildSharedBoards(sharedBoards.data ?? [], sharedSorts.data ?? []).map((b) => ({ ...b, canManage: b.id !== null && roles.get(b.id) === "admin" })),
   ];
   const current = boards.find((b) => b.id === board);
-  // An address that is not one of the person's boards goes to the default one.
-  if (board !== null && (!isBoardId(board) || !current)) redirect("/");
+  // An address that is not one of the person's boards stays at the URL and reports that it is unavailable.
+  if (board !== null && (!isBoardId(board) || !current)) {
+    const unavailable = await getTranslations("notAvailable");
+    return (
+      <div data-testid="not-available-board" className="note-lift m-auto flex w-full max-w-sm flex-col items-center gap-3 px-6 py-16 text-center lg:rounded-2xl lg:bg-surface lg:py-10">
+        <p className="font-hand text-2xl">{unavailable("boardTitle")}</p>
+        <p className="text-sm">{unavailable("boardHint")}</p>
+        <Link href="/" scroll={false} className="flex min-h-11 items-center underline">{unavailable("boardBack")}</Link>
+      </div>
+    );
+  }
   if (error || overview.error || comments.error || profiles.error || notifications.error || unread.error || spots.error || preference.error) throw new Error("Couldn't load your todos.");
 
   const notices = await buildNotices(supabase, user.id, notifications.data as Notification[], profiles.data ?? []);

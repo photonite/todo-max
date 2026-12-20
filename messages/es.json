@@ -12,6 +12,43 @@
     "label": "Cuenta",
     "signOut": "Cerrar sesión"
   },
+  "accountTransition": {
+    "title": "¿Salir de esta cuenta?",
+    "body": "Hay cambios que se están guardando o necesitan tu atención. Si continuás, podrías perder su estado y la posibilidad de recuperar los borradores.",
+    "continue": "Continuar",
+    "stay": "Quedarme",
+    "uncertain": "No pudimos confirmar si cambió la cuenta. Recargá para comprobarlo antes de volver a intentar.",
+    "reload": "Recargar"
+  },
+  "formOperations": {
+    "label": "Actividad de guardado",
+    "attention": "Necesita atención",
+    "pending": "Guardando",
+    "succeeded": "Guardado",
+    "failed": "No se guardó",
+    "unknown": "Resultado desconocido. Comprobalo antes de volver a intentar.",
+    "authenticationError": "Volvé a iniciar sesión antes de guardar.",
+    "saveError": "No se pudo guardar.",
+    "alreadySaving": "Esta nota todavía se está guardando. Esperá el resultado antes de guardar otra edición.",
+    "invitationUndelivered": "Se creó la invitación, pero no se entregó el link. Retirá la invitación y creá una nueva.",
+    "invitationUnshared": "No se envió el mail. Si no compartiste el link, retirá la invitación y creá una nueva.",
+    "linkUnavailable": "El link se creó después de que saliste. Reemplazalo para obtener uno nuevo.",
+    "leaveTitle": "¿Salir mientras se guarda?",
+    "leaveBody": "El guardado continuará. Podés consultar su estado y recuperar el borrador si falla.",
+    "leaveMixedBody": "El guardado continuará, pero se descartarán los otros cambios sin guardar.",
+    "leaveDiscard": "Salir y descartar cambios",
+    "leave": "Salir",
+    "stay": "Quedarme",
+    "recover": "Recuperar borrador",
+    "recoverFor": "Recuperar borrador de {label}",
+    "retryChoice": "Reintentar elección",
+    "retryChoiceFor": "Reintentar elección de {label}",
+    "retryFailed": "No se guardó la elección.",
+    "dismiss": "Descartar aviso",
+    "dismissFor": "Descartar aviso de {label}",
+    "discardDraft": "Descartar borrador",
+    "discardDraftFor": "Descartar borrador de {label}"
+  },
   "sort": {
     "label": "Ordenar",
     "current": "Orden: {sort}",
@@ -614,7 +651,10 @@
   "notAvailable": {
     "title": "Esta tarea no está disponible.",
     "hint": "Puede que se haya eliminado o que no esté compartida con vos.",
-    "back": "Volver a tus tareas"
+    "back": "Volver a tus tareas",
+    "boardTitle": "Este tablero no está disponible.",
+    "boardHint": "Puede que se haya eliminado o que no esté compartido con vos.",
+    "boardBack": "Volver a tu tablero principal"
   },
   "privacy": {
     "s1": "Qué guarda {app}",

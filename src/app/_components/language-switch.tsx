@@ -1,29 +1,32 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { setLocale } from "../actions";
 import { LOCALES, LOCALE_NAMES, type Locale } from "@/i18n/locales";
+import { useTrackedAction } from "./use-tracked-action";
 
 /** The language choice. Each language is written in itself, so it can be found whatever the page is in. */
 export function LanguageSwitch() {
   const t = useTranslations("language");
+  const operationsText = useTranslations("formOperations");
   const current = useLocale() as Locale;
   const [chosen, setChosen] = useState<Locale>(current);
   const [seen, setSeen] = useState<Locale>(current);
-  const [, start] = useTransition();
+  const action = useTrackedAction("account");
   if (seen !== current) {
     setSeen(current);
     setChosen(current);
   }
   const choose = (next: Locale) => {
     setChosen(next);
-    start(async () => {
-      try {
-        await setLocale(next);
-      } catch {
-        setChosen(current);
-      }
+    action.run({
+      key: "locale",
+      label: t("label"),
+      path: "/api/form-saves/account/locale",
+      fields: { locale: next },
+      order: "account:locale",
+      snapshot: { kind: "account-locale", locale: next },
+      rejected: t("label"),
     });
   };
   return (
@@ -36,6 +39,8 @@ export function LanguageSwitch() {
           </button>
         ))}
       </div>
+      {action.pending("locale") && <p role="status" className="mt-1 px-1 text-xs">{operationsText("pending")}</p>}
+      {action.error && <p role="alert" className="mt-1 px-1 text-xs text-danger">{action.error}</p>}
     </div>
   );
 }

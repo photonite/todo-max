@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { inviteAndAssign, removeMember, setAssigned, setInviteAssigned } from "../actions";
 import { useUnsaved } from "./unsaved";
 import { canAssign } from "@/lib/todos/kinds";
 import type { Todo } from "@/lib/todos/view";
@@ -14,6 +13,7 @@ import { secondary, smallIconButton } from "./buttons";
 import { Checkbox } from "./checkbox";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
+import { useTrackedAction } from "./use-tracked-action";
 
 /** What the field for a new address completes from: the same as when sharing. */
 export type Lookup = { suggestions: Suggestion[]; user: string };
@@ -22,20 +22,11 @@ export type Lookup = { suggestions: Suggestion[]; user: string };
 export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo: Todo; userId: string; lookup: Lookup; assignOnly?: boolean }) {
   const t = useTranslations("assign");
   const c = useTranslations("common");
-  const [error, setError] = useState<string>();
   const [removing, setRemoving] = useState<string>();
-  const [pending, startTransition] = useTransition();
-
-  function run(fn: () => Promise<void>) {
-    setError(undefined);
-    startTransition(async () => {
-      try {
-        await fn();
-        setRemoving(undefined);
-      } catch {
-        setError(c("tryAgain"));
-      }
-    });
+  const action = useTrackedAction(`todo:${todo.id}:assignment`);
+  const pending = (key: string) => action.pending(key);
+  function run(key: string, label: string, path: string, fields: Record<string, string>, onSuccess?: () => void) {
+    action.run({ key, label, path, fields, rejected: c("tryAgain"), onSuccess: () => { setRemoving(undefined); onSuccess?.(); } });
   }
 
   const [email, setEmail] = useState("");
@@ -43,18 +34,25 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
   useUnsaved(() => email.trim() !== "");
   function invite(e: React.FormEvent) {
     e.preventDefault();
-    if (pending || !email.trim()) return;
-    setError(undefined);
+    if (action.pending("invite") || !email.trim()) return;
+    action.clearError();
     setResult(undefined);
-    startTransition(async () => {
-      try {
-        const r = await inviteAndAssign(todo.id, email);
-        if (r.error) return setError(r.error);
+    action.run({
+      key: "invite",
+      label: t("inviteAssign"),
+      path: `/api/form-saves/todos/${todo.id}/invite-and-assign`,
+      fields: { email },
+      rejected: c("tryAgain"),
+      onSuccess: (value) => {
+        if (!value || typeof value !== "object") return;
+        const r = value as { error?: string; message?: string; path?: string };
+        if (r.error) {
+          action.setError(r.error);
+          return;
+        }
         setEmail("");
         setResult(r);
-      } catch {
-        setError(c("tryAgain"));
-      }
+      },
     });
   }
 
@@ -71,7 +69,7 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
           return (
             <li key={person.id} data-testid={i === 0 ? "owner-row" : member ? "member" : "inherited"} className="flex items-center justify-between gap-2">
               <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 motion-safe:transition-colors hover:bg-foreground/[0.06]">
-                {assignable && <Checkbox size={20} aria-label={t("assignTo", { name: me ? t("you") : person.name })} checked={assigned.has(person.id)} disabled={pending} onChange={(e) => { const on = e.target.checked; run(() => setAssigned(todo.id, person.id, on)); }} />}
+                {assignable && <Checkbox size={20} aria-label={t("assignTo", { name: me ? t("you") : person.name })} checked={assigned.has(person.id)} disabled={pending(`person:${person.id}`)} onChange={(e) => { const on = e.target.checked; run(`person:${person.id}`, t("assignTo", { name: me ? t("you") : person.name }), `/api/form-saves/todos/${todo.id}/assignment`, { user: person.id, assigned: on ? "true" : "false" }); }} />}
                 <Avatar name={person.name} url={person.avatar} size={26} />
                 <span className="min-w-0 break-words">
                   <Rich text={me ? t("You") : person.name} />
@@ -81,11 +79,11 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
               </label>
               {!assignOnly && todo.manages && member && (removing === person.id ? (
                 <span className="flex items-center gap-1">
-                  <button type="button" className={smallIconButton} disabled={pending} aria-label={t("remove")} data-tooltip={t("remove")} onClick={() => run(() => removeMember(todo.id, person.id))}><CheckGlyph /></button>
-                  <button type="button" className={smallIconButton} disabled={pending} aria-label={t("keep")} data-tooltip={t("keep")} onClick={() => setRemoving(undefined)}><CloseGlyph /></button>
+                  <button type="button" className={smallIconButton} disabled={pending(`remove:${person.id}`)} aria-label={t("remove")} data-tooltip={t("remove")} onClick={() => run(`remove:${person.id}`, t("removeTitle", { name: person.name }), `/api/form-saves/todos/${todo.id}/members/remove`, { user: person.id })}><CheckGlyph /></button>
+                  <button type="button" className={smallIconButton} disabled={pending(`remove:${person.id}`)} aria-label={t("keep")} data-tooltip={t("keep")} onClick={() => setRemoving(undefined)}><CloseGlyph /></button>
                 </span>
               ) : (
-                <button type="button" className={smallIconButton} disabled={pending} aria-label={t("removeTitle", { name: person.name })} data-tooltip={t("remove")} onClick={() => setRemoving(person.id)}><UserMinusGlyph /></button>
+                <button type="button" className={smallIconButton} disabled={pending(`remove:${person.id}`)} aria-label={t("removeTitle", { name: person.name })} data-tooltip={t("remove")} onClick={() => setRemoving(person.id)}><UserMinusGlyph /></button>
               ))}
             </li>
           );
@@ -93,7 +91,7 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
         {todo.invitees.map((invitee) => (
           <li key={invitee.id} data-testid="invitee">
             <label className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1 motion-safe:transition-colors hover:bg-foreground/[0.06]">
-              {assignable && <Checkbox size={20} aria-label={t("assignTo", { name: invitee.email })} checked={invitee.assigned} disabled={pending} onChange={(e) => { const on = e.target.checked; run(() => setInviteAssigned(todo.id, invitee.id, on)); }} />}
+              {assignable && <Checkbox size={20} aria-label={t("assignTo", { name: invitee.email })} checked={invitee.assigned} disabled={pending(`invite-assignment:${invitee.id}`)} onChange={(e) => { const on = e.target.checked; run(`invite-assignment:${invitee.id}`, t("assignTo", { name: invitee.email }), `/api/form-saves/todos/${todo.id}/invite-assignment`, { invite: invitee.id, assigned: on ? "true" : "false" }); }} />}
               <span className="min-w-0 break-all">{invitee.email}<span className="note-muted text-xs">{t("invited")}</span></span>
             </label>
           </li>
@@ -106,17 +104,17 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
             <div className="min-w-0 flex-1">
               <EmailCombobox
                 value={email}
-                onChange={(value) => { setEmail(value); setError(undefined); }}
-                onPick={(picked) => { setEmail(picked); setError(undefined); }}
+                onChange={(value) => { setEmail(value); action.clearError(); }}
+                onPick={(picked) => { setEmail(picked); action.clearError(); }}
                 suggestions={lookup.suggestions.filter((s) => !todo.invitees.some((i) => i.email === s.email))}
                 user={lookup.user}
-                readOnly={pending}
+                readOnly={pending("invite")}
                 label={t("someoneNew")}
                 placeholder={t("someoneNewPlaceholder")}
                 className="h-10 w-full min-w-0 border-b border-dashed border-current/35 bg-transparent px-1 outline-none placeholder:text-current/50 focus:border-solid focus:border-current/70"
               />
             </div>
-            {email.trim() && <button className={secondary} disabled={pending}>{t("inviteAssign")}</button>}
+            {email.trim() && <button className={secondary} disabled={pending("invite")}>{t("inviteAssign")}</button>}
           </div>
           {email.trim() && <p className="note-muted text-xs">{t("emailed")}</p>}
           {result && (
@@ -127,7 +125,7 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
           )}
         </form>
       )}
-      {error && <p role="alert" className="text-danger">{error}</p>}
+      {action.error && <p role="alert" className="text-danger">{action.error}</p>}
     </div>
   );
 }

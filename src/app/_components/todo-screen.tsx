@@ -37,6 +37,7 @@ import { TodoForm } from "./todo-form";
 import { Fit } from "./fit-title";
 import { Icon } from "./icon";
 import { Picker } from "./picker";
+import { useOperationOwner, useOperations } from "./operation-provider";
 
 // Narrower than it is tall, so all ten choices and the delete button share a line on a phone.
 
@@ -113,6 +114,10 @@ function OpenTodo({
   const look = useTranslations("look");
   const statusT = useTranslations("status");
   const activityT = useTranslations("activity");
+  const operationOwner = useOperationOwner();
+  const operations = useOperations();
+  const editPending = operations.some((operation) => operation.scope === `todo:${todo.id}` && (operation.status === "pending" || operation.status === "unknown"));
+  const editActive = useRef(false);
   const [mode, setMode] = useState<"view" | "edit" | "delete" | "leave" | "kind">("view");
   const [people, setPeople] = useSheet();
   const [boardChange, setBoardChange] = useState<{ board: Board; action: "add" | "remove" }>();
@@ -154,7 +159,12 @@ function OpenTodo({
     setHome(boardHref(viewingBoard ?? boardId));
     return () => setHome("/");
   }, [boardId, viewingBoard, setHome]);
-  const close = useCallback(() => setMode("view"), [setMode]);
+  const close = useCallback(() => { editActive.current = false; setMode("view"); }, [setMode]);
+  useLayoutEffect(() => {
+    const deactivate = () => { editActive.current = false; };
+    window.addEventListener(RESET_TODO, deactivate);
+    return () => { deactivate(); window.removeEventListener(RESET_TODO, deactivate); };
+  }, []);
   const personalBoards = boards.filter((b) => !b.isShared);
   const sharedBoards = boards.filter((b) => b.isShared && b.id);
   const movable = !parent && (personalBoards.length > 1 || sharedBoards.length > 0);
@@ -216,7 +226,7 @@ function OpenTodo({
           <span dir="auto" className="min-w-0 truncate"><Rich text={parent.title} /></span>
         </Link>
       ) : parent && (
-        <Link href={todoHref(parent.id, viewingBoard)} scroll={false} onNavigate={(e) => { if (hasUnsaved()) { e.preventDefault(); closeTodo(); } }} data-testid="parent" className="-mb-7 flex min-h-9 max-w-full items-center gap-1.5 self-start pt-2 text-sm note-muted hover:underline">
+        <Link href={todoHref(parent.id, viewingBoard)} scroll={false} onNavigate={(e) => { if (hasUnsaved() || operationOwner.getSnapshot().some((operation) => operation.scope === `todo:${todo.id}` && (operation.status === "pending" || operation.status === "unknown"))) { e.preventDefault(); closeTodo(); } }} data-testid="parent" className="-mb-7 flex min-h-9 max-w-full items-center gap-1.5 self-start pt-2 text-sm note-muted hover:underline">
           <span className="shrink-0">{t("in")}</span>
           <span dir="auto" className="min-w-0 truncate"><Rich text={parent.title} /></span>
         </Link>
@@ -241,7 +251,7 @@ function OpenTodo({
         <Fit as="h2" text={todo.title} dir="auto" hidden={mode === "edit"} className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${struck && mode !== "edit" ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></Fit>
         {mode === "edit" && <span className="flex-1" />}
         {mode !== "edit" && (
-          <button type="button" className={iconButton} disabled={pending} aria-label={t("edit")} data-tooltip={t("edit")} onClick={() => setMode("edit")}>
+          <button type="button" className={iconButton} disabled={pending || editPending} aria-label={t("edit")} data-tooltip={t("edit")} onClick={() => { editActive.current = true; setMode("edit"); }}>
             <Icon e="✏️" />
           </button>
         )}
@@ -278,6 +288,7 @@ function OpenTodo({
             version={todo.descriptionVersion}
             pickers={false}
             submitLabel={t("save")}
+            tracked={{ type: "edit", id: todo.id, scope: `todo:${todo.id}`, active: editActive }}
             onSaved={close}
             onCancel={close}
           />

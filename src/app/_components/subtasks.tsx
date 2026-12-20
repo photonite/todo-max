@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
-import { deleteSubtask } from "../actions";
+import { useEffect, useState } from "react";
 import { PeopleList, type Lookup } from "./assign";
 import { useTranslations } from "next-intl";
 import { canAssign, hasStatus } from "@/lib/todos/kinds";
@@ -16,6 +15,7 @@ import { DueDate } from "./due-date";
 import { Rich } from "./rich";
 import { seedOf, type Seed } from "./seed";
 import { Icon } from "./icon";
+import { useTrackedAction } from "./use-tracked-action";
 
 /** How many of a todo's direct subtasks are done. Nothing for a todo without any. */
 export function Count({ subtasks }: { subtasks: Todo["subtasks"] }) {
@@ -57,16 +57,15 @@ function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo:
   const struck = done || crossing.has(todo.id);
   const [assigning, setAssigning] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const action = useTrackedAction(`todo:${todo.id}:subtask`);
+  const pending = action.pending("delete");
   function remove() {
-    setFailed(false);
-    startTransition(async () => {
-      try {
-        await deleteSubtask(todo.id);
-      } catch {
-        setFailed(true);
-      }
+    action.run({
+      key: "delete",
+      label: t("deleteTitle", { title: todo.title }),
+      path: `/api/form-saves/subtasks/${todo.id}/delete`,
+      rejected: c("tryAgain"),
+      onSuccess: () => setDeleting(false),
     });
   }
   useEffect(() => {
@@ -131,7 +130,7 @@ function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo:
           <span className="min-w-0">{todo.subtasks.total ? t("deleteWithSubs") : t("deleteIt")}</span>
           <button type="button" className={smallIconButton} disabled={pending} aria-label={c("confirm")} data-tooltip={t("yesDelete")} onClick={remove}><Icon e="✅" /></button>
           <button type="button" className={smallIconButton} disabled={pending} aria-label={c("cancel")} data-tooltip={c("cancel")} onClick={() => setDeleting(false)}><Icon e="✖️" /></button>
-          {failed && <span role="alert" className="text-danger">{c("somethingWrong")}</span>}
+          {action.error && <span role="alert" className="text-danger">{action.error}</span>}
         </div>
       )}
       {assigning && (

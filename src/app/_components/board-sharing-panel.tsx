@@ -1,12 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
-import {
-  inviteBoardMember, leaveBoard, removeBoardMember, replaceBoardLink, setBoardMemberRole,
-  setBoardSharing, shareBoard, turnOffBoardLink, withdrawBoardInvite,
-} from "../(app)/board-sharing-actions";
+import { useLocale, useTranslations } from "next-intl";
+import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { primary, secondary, smallIconButton } from "./buttons";
 import { CheckGlyph, CloseGlyph, CopyGlyph, CrownGlyph, LeaveGlyph, LinkGlyph, LinkOffGlyph, MailGlyph, PeopleGlyph, RefreshGlyph, SendGlyph, ShieldGlyph, ShieldOffGlyph, UserMinusGlyph } from "./glyphs";
 import { Avatar } from "./avatar";
@@ -15,6 +12,11 @@ import { EmailCombobox } from "./email-combobox";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
+import { useBoardInvitation } from "./use-board-invitation";
+import { useBoardLink } from "./use-board-link";
+import { useBoardSharingChoice } from "./use-board-sharing-choice";
+import { useBoardSharingAction } from "./use-board-sharing-action";
+import { useOperationOwner, useOperations } from "./operation-provider";
 
 export type BoardSharingInfo = {
   members: { id: string; name: string; avatar: string | null; role: "owner" | "admin" | "member" }[];
@@ -32,54 +34,104 @@ function SectionHead({ label, children }: { label: string; children: React.React
   return <div role="img" aria-label={label} data-tooltip={label} className="mb-1.5 flex border-b border-current/15 pb-1"><span className="flex w-[26px] justify-center">{children}</span></div>;
 }
 
-type InviteResult = Awaited<ReturnType<typeof inviteBoardMember>>;
-
 /** Leaving a shared board, asked once before it happens: shown on both tabs of the board panel for a person who is not its owner. */
-export function LeaveBoard({ boardId, onLeft }: { boardId: string; onLeft?: () => void }) {
+export function LeaveBoard({ boardId, onLeft, active = () => true }: { boardId: string; onLeft?: () => void; active?: () => boolean }) {
   const t = useTranslations("boards");
   const c = useTranslations("common");
+  const operationsText = useTranslations("formOperations");
+  const locale = useLocale();
   const router = useRouter();
+  const owner = useOperationOwner();
+  const operations = useOperations();
+  const mounted = useRef(true);
+  const busy = useRef(false);
   const [confirm, setConfirm] = useState(false);
-  const [pending, start] = useTransition();
+  const [error, setError] = useState<string>();
+  const scope = `board-sharing:${boardId}:leave`;
+  const pending = operations.some((operation) => operation.scope === scope
+    && (operation.status === "pending" || operation.status === "unknown"));
+  useEffect(() => () => { mounted.current = false; }, []);
+
+  function leave() {
+    if (busy.current || pending) return;
+    busy.current = true;
+    setError(undefined);
+    const operation = owner.start({
+      scope,
+      label: t("leaveBoard"),
+      authenticationError: operationsText("authenticationError"),
+      send: async (token) => {
+        const response = await postTrackedSave(`/api/form-saves/boards/${boardId}/leave`, token, locale, new FormData());
+        if (response.status === 401) return { status: "failed", error: operationsText("authenticationError") };
+        if (response.status >= 400 && response.status < 500) return { status: "failed", error: t("error") };
+        if (!response.ok) return { status: "unknown" };
+        const result: unknown = await response.json();
+        if (!result || typeof result !== "object" || Array.isArray(result)) return { status: "unknown" };
+        return { status: "succeeded", value: undefined };
+      },
+    });
+    void operation.settled.then((outcome) => {
+      busy.current = false;
+      if (outcome.status === "account-changed") return;
+      if (outcome.status === "succeeded") {
+        if (mounted.current && active()) {
+          onLeft?.();
+          router.refresh();
+        }
+      } else if (mounted.current && active()) {
+        setError(outcome.status === "failed" ? outcome.error : operationsText("unknown"));
+      }
+    });
+  }
+
   if (!confirm) {
     return <button type="button" data-testid="leave-board" className={`${secondary} inline-flex items-center gap-2 text-danger`} onClick={() => setConfirm(true)}><LeaveGlyph className="size-5" />{t("leaveBoard")}</button>;
   }
   return (
-    <div data-color="orange" className="note flex flex-wrap items-center gap-2">
-      <span>{t("leaveBoardAsk")}</span>
-      <Tool label={c("cancel")} onClick={() => setConfirm(false)}><CloseGlyph /></Tool>
-      <Tool label={c("confirm")} disabled={pending} onClick={() => start(async () => { await leaveBoard(boardId); onLeft?.(); router.push("/"); })}><CheckGlyph /></Tool>
-    </div>
+    <span className="flex flex-col gap-1">
+      <span data-color="orange" className="note flex flex-wrap items-center gap-2">
+        <span>{t("leaveBoardAsk")}</span>
+        <Tool label={c("cancel")} disabled={pending} onClick={() => setConfirm(false)}><CloseGlyph /></Tool>
+        <Tool label={c("confirm")} disabled={pending} onClick={leave}><CheckGlyph /></Tool>
+      </span>
+      {pending && <span role="status" className="text-sm">{operationsText("pending")}</span>}
+      {error && <span role="alert" className="text-sm text-danger">{error}</span>}
+    </span>
   );
 }
 
-export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, userEmail = "", suggestions = [], info, shareOrder = false, shareStyling = false, onDone }: {
+export function BoardSharingPanel({ boardId, active, onDirtyChange, shared, owner, canManage, userId, userEmail = "", suggestions = [], info, shareOrder = false, shareStyling = false, onDone }: {
   onDone?: () => void;
+  active: () => boolean;
+  onDirtyChange: (dirty: boolean) => void;
   shareOrder?: boolean; shareStyling?: boolean;
   boardId: string; shared: boolean; owner: boolean; canManage: boolean; userId: string; userEmail?: string; suggestions?: Suggestion[]; info: BoardSharingInfo;
 }) {
   const t = useTranslations("boards");
   const c = useTranslations("common");
+  const operationsText = useTranslations("formOperations");
   const [confirmShare, setConfirmShare] = useState<{ kind: "invite"; email: string } | { kind: "link" }>();
   const [published, setPublished] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<string>();
   const [email, setEmail] = useState("");
-  const [result, setResult] = useState<InviteResult>();
-  const [link, setLink] = useState<string>();
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
+  const invitation = useBoardInvitation({
+    boardId, scope: `board-sharing:${boardId}:invite`, active,
+    onShared: () => { setPublished(true); setConfirmShare(undefined); },
+    onSaved: () => { if (active()) { setEmail(""); onDirtyChange(false); } },
+    onFailure: () => onDirtyChange(true),
+  });
+  const boardLink = useBoardLink({
+    boardId, active, onShared: () => { setPublished(true); setConfirmShare(undefined); },
+  });
+  const sharingChoice = useBoardSharingChoice(boardId, active);
+  const action = useBoardSharingAction(boardId, active);
   const [together, setTogether] = useState({ order: shareOrder, styling: shareStyling });
   const toggle = (key: "order" | "styling", on: boolean) => {
     setTogether((was) => ({ ...was, [key]: on }));
-    run(async () => {
-      try {
-        await setBoardSharing(boardId, { [key]: on });
-      } catch (e) {
-        setTogether((was) => ({ ...was, [key]: !on }));
-        throw e;
-      }
-    });
+    sharingChoice.save(key, on);
   };
 
   function run(action: () => Promise<void>) {
@@ -101,27 +153,11 @@ export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, u
     });
   }
 
-  async function sendInvite(address: string) {
-    const next = await inviteBoardMember(boardId, address);
-    setResult(next);
-    if (next.status === "created") setEmail("");
-  }
-
-  async function createLink() {
-    setLink(await replaceBoardLink(boardId));
-    setCopied(false);
-  }
-
   const isShared = shared || published;
   if (!isShared && !owner) return null;
 
-  const resultText = result?.status === "created"
-    ? result.outcome === "sent" ? t("inviteSent") : t("inviteUnsent")
-    : result?.status === "invalid" ? t("inviteInvalid")
-    : result?.status === "exists" ? t("inviteExists")
-    : result?.status === "member" ? t("inviteMemberExists")
-    : result?.status === "error" ? t("error")
-    : undefined;
+  const inviteResult = invitation.result;
+  const resultText = inviteResult ? t(inviteResult.sent ? "inviteSent" : "inviteUnsent") : invitation.error;
 
   return (
     <section data-testid="board-sharing" className="flex flex-col gap-3 text-sm">
@@ -132,14 +168,13 @@ export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, u
           <p>{t("shareWarning")}</p>
           {confirmShare && (
             <div className="flex gap-2">
-              <Tool label={c("cancel")} disabled={pending} onClick={() => setConfirmShare(undefined)}><CloseGlyph /></Tool>
-              <Tool label={c("confirm")} disabled={pending} onClick={() => run(async () => {
-                await shareBoard(boardId);
-                setPublished(true);
-                setConfirmShare(undefined);
-                if (confirmShare.kind === "invite") await sendInvite(confirmShare.email);
-                else await createLink();
-              })}><CheckGlyph /></Tool>
+              <Tool label={c("cancel")} disabled={pending || invitation.pending || boardLink.pending} onClick={() => setConfirmShare(undefined)}><CloseGlyph /></Tool>
+              <Tool label={c("confirm")} disabled={pending || invitation.pending || boardLink.pending} onClick={() => {
+                if (confirmShare.kind === "invite") {
+                  if (invitation.send(confirmShare.email, true)) onDirtyChange(false);
+                }
+                else { setCopied(false); boardLink.create(true); }
+              }}><CheckGlyph /></Tool>
             </div>
           )}
         </div>
@@ -160,13 +195,13 @@ export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, u
                 confirmRemove === member.id ? (
                   <span className="flex flex-wrap items-center gap-1">
                     <span><Rich text={t("removeMemberAsk", { name: member.name || t("unknownMember") })} /></span>
-                    <Tool label={c("cancel")} onClick={() => setConfirmRemove(undefined)}><CloseGlyph /></Tool>
-                    <Tool label={c("confirm")} disabled={pending} onClick={() => run(async () => { await removeBoardMember(boardId, member.id); setConfirmRemove(undefined); })}><CheckGlyph /></Tool>
+                    <Tool label={c("cancel")} disabled={action.pending(`member:${member.id}`)} onClick={() => setConfirmRemove(undefined)}><CloseGlyph /></Tool>
+                    <Tool label={c("confirm")} disabled={action.pending(`member:${member.id}`)} onClick={() => action.run(`member:${member.id}`, `${t("removeMember")}: ${member.name}`, `/api/form-saves/boards/${boardId}/members/remove`, { user: member.id }, () => setConfirmRemove(undefined))}><CheckGlyph /></Tool>
                   </span>
                 ) : (
                   <span className="flex flex-wrap gap-1">
-                    <Tool label={t(member.role === "admin" ? "demote" : "promote")} disabled={pending} onClick={() => run(() => setBoardMemberRole(boardId, member.id, member.role === "admin" ? "member" : "admin"))}>{member.role === "admin" ? <ShieldOffGlyph /> : <ShieldGlyph />}</Tool>
-                    <Tool label={t("removeMember")} disabled={pending} onClick={() => setConfirmRemove(member.id)}><UserMinusGlyph /></Tool>
+                    <Tool label={t(member.role === "admin" ? "demote" : "promote")} disabled={action.pending(`member:${member.id}`)} onClick={() => action.run(`member:${member.id}`, `${t(member.role === "admin" ? "demote" : "promote")}: ${member.name}`, `/api/form-saves/boards/${boardId}/members/role`, { user: member.id, role: member.role === "admin" ? "member" : "admin" })}>{member.role === "admin" ? <ShieldOffGlyph /> : <ShieldGlyph />}</Tool>
+                    <Tool label={t("removeMember")} disabled={action.pending(`member:${member.id}`)} onClick={() => setConfirmRemove(member.id)}><UserMinusGlyph /></Tool>
                   </span>
                 )
               )}
@@ -184,7 +219,7 @@ export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, u
                 {info.invites.map((invite) => (
                   <li key={invite.id} className="flex items-center justify-between gap-2">
                     <span className="truncate">{invite.email}</span>
-                    <Tool label={t("withdrawInvite")} disabled={pending} onClick={() => run(() => withdrawBoardInvite(invite.id))}><CloseGlyph /></Tool>
+                    <Tool label={t("withdrawInvite")} disabled={action.pending(`invite:${invite.id}`)} onClick={() => action.run(`invite:${invite.id}`, `${t("withdrawInvite")}: ${invite.email}`, `/api/form-saves/invitations/board/${invite.id}/withdraw`, {})}><CloseGlyph /></Tool>
                   </li>
                 ))}
               </ul>
@@ -194,25 +229,28 @@ export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, u
             event.preventDefault();
             const address = email.trim();
             if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(address)) {
-              setResult({ status: "invalid" });
+              invitation.clearResult();
+              invitation.setError(t("inviteInvalid"));
             } else if (isShared) {
-              run(() => sendInvite(address));
+              if (invitation.send(address, false)) onDirtyChange(false);
             } else {
-              setResult(undefined);
+              invitation.clearResult();
+              invitation.setError(undefined);
               setConfirmShare({ kind: "invite", email: address });
             }
           }}>
             <p className="flex basis-full items-center gap-2 font-medium"><MailGlyph className="size-4 shrink-0" />{t("shareByEmail")}</p>
             <div className="min-w-0 flex-1">
-              <EmailCombobox value={email} onChange={setEmail} onPick={setEmail} suggestions={suggestions} user={userEmail} label={t("inviteEmail")} placeholder={t("inviteEmail")} readOnly={pending || !!confirmShare} className="w-full rounded-md border border-current/30 bg-transparent px-2 py-1.5" />
+              <EmailCombobox value={email} onChange={(value) => { setEmail(value); onDirtyChange(!!value.trim()); }} onPick={(value) => { setEmail(value); onDirtyChange(!!value.trim()); }} suggestions={suggestions} user={userEmail} label={t("inviteEmail")} placeholder={t("inviteEmail")} readOnly={invitation.pending || !!confirmShare} className="w-full rounded-md border border-current/30 bg-transparent px-2 py-1.5" />
             </div>
-            <Tool type="submit" label={t("inviteMember")} disabled={pending || !!confirmShare || !email.trim()}><SendGlyph /></Tool>
+            <Tool type="submit" label={t("inviteMember")} disabled={invitation.pending || !!confirmShare || !email.trim()}><SendGlyph /></Tool>
           </form>
+          {invitation.pending && <p role="status">{operationsText(invitation.uncertain ? "unknown" : "pending")}</p>}
           {resultText && <p role="status" data-color="blue" className="board-chip note">{resultText}</p>}
-          {result?.status === "created" && (
+          {inviteResult && (
             <div data-color="blue" className="board-chip note flex gap-2">
-              <input readOnly aria-label={t("inviteLink")} value={new URL(result.path, window.location.origin).href} onFocus={(event) => event.target.select()} className="min-w-0 flex-1 rounded-md border border-current/30 bg-transparent px-2 py-1.5" />
-              <Tool label={copied ? t("linkCopied") : t("copyLink")} onClick={() => copy(result.path)}>{copied ? <CheckGlyph /> : <CopyGlyph />}</Tool>
+              <input readOnly aria-label={t("inviteLink")} value={new URL(inviteResult.path, window.location.origin).href} onFocus={(event) => event.target.select()} className="min-w-0 flex-1 rounded-md border border-current/30 bg-transparent px-2 py-1.5" />
+              <Tool label={copied ? t("linkCopied") : t("copyLink")} onClick={() => copy(inviteResult.path)}>{copied ? <CheckGlyph /> : <CopyGlyph />}</Tool>
             </div>
           )}
           <div data-color="lilac" className="board-chip note flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -222,15 +260,17 @@ export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, u
             </div>
             <span className="flex gap-1">
               {info.linkOn
-                ? <Tool label={t("replaceLink")} disabled={pending || !!confirmShare} onClick={() => run(createLink)}><RefreshGlyph /></Tool>
-                : <button type="button" className={secondary} disabled={pending || !!confirmShare} onClick={() => isShared ? run(createLink) : setConfirmShare({ kind: "link" })}><LinkGlyph className="size-4" />{t("createLink")}</button>}
-              {info.linkOn && <Tool label={t("disableLink")} disabled={pending} onClick={() => run(async () => { await turnOffBoardLink(boardId); setLink(undefined); })}><LinkOffGlyph /></Tool>}
+                ? <Tool label={t("replaceLink")} disabled={pending || boardLink.pending || action.pending("link") || !!confirmShare} onClick={() => { setCopied(false); boardLink.create(false); }}><RefreshGlyph /></Tool>
+                : <button type="button" className={secondary} disabled={pending || boardLink.pending || action.pending("link") || !!confirmShare} onClick={() => { if (isShared) { setCopied(false); boardLink.create(false); } else setConfirmShare({ kind: "link" }); }}><LinkGlyph className="size-4" />{t("createLink")}</button>}
+              {info.linkOn && <Tool label={t("disableLink")} disabled={pending || boardLink.pending || action.pending("link")} onClick={() => action.run("link", t("disableLink"), `/api/form-saves/boards/${boardId}/link/disable`, {}, boardLink.clear)}><LinkOffGlyph /></Tool>}
             </span>
           </div>
-          {link && (
+          {boardLink.pending && <p role="status">{operationsText(boardLink.uncertain ? "unknown" : "pending")}</p>}
+          {boardLink.error && <p role="alert" className="text-danger">{boardLink.error}</p>}
+          {boardLink.link && (
             <div data-color="lilac" className="board-chip note flex gap-2">
-              <input readOnly aria-label={t("inviteLink")} value={new URL(link, window.location.origin).href} onFocus={(event) => event.target.select()} className="min-w-0 flex-1 rounded-md border border-current/30 bg-transparent px-2 py-1.5" />
-              <Tool label={copied ? t("linkCopied") : t("copyLink")} onClick={() => copy(link)}>{copied ? <CheckGlyph /> : <CopyGlyph />}</Tool>
+              <input readOnly aria-label={t("inviteLink")} value={new URL(boardLink.link, window.location.origin).href} onFocus={(event) => event.target.select()} className="min-w-0 flex-1 rounded-md border border-current/30 bg-transparent px-2 py-1.5" />
+              <Tool label={copied ? t("linkCopied") : t("copyLink")} onClick={() => { if (boardLink.link) copy(boardLink.link); }}>{copied ? <CheckGlyph /> : <CopyGlyph />}</Tool>
             </div>
           )}
         </>
@@ -239,17 +279,20 @@ export function BoardSharingPanel({ boardId, shared, owner, canManage, userId, u
         <div data-color="green" data-testid="board-together" className="board-chip note flex flex-col gap-1">
           {(["order", "styling"] as const).map((key) => (
             <label key={key} className="flex min-h-9 cursor-pointer items-center gap-2">
-              <Checkbox size={20} checked={together[key]} disabled={pending} onChange={(e) => toggle(key, e.target.checked)} data-testid={`board-together-${key}`} />
+              <Checkbox size={20} checked={together[key]} onChange={(e) => toggle(key, e.target.checked)} data-testid={`board-together-${key}`} />
               <span>{t(key === "order" ? "togetherOrder" : "togetherStyling")}</span>
             </label>
           ))}
+          {sharingChoice.pending && <p role="status">{operationsText(sharingChoice.uncertain ? "unknown" : "pending")}</p>}
         </div>
       )}
       <div className="board-chip flex flex-wrap items-center justify-between gap-2">
-        {!owner ? <LeaveBoard boardId={boardId} onLeft={onDone} /> : <span />}
+        {!owner ? <LeaveBoard boardId={boardId} active={active} onLeft={onDone} /> : <span />}
         <button type="button" onClick={onDone} className={`${primary} ms-auto`}>{t("done")}</button>
       </div>
       {error && <p role="alert" data-color="pink" className="board-chip note text-danger">{error}</p>}
+      {action.pendingAny && <p role="status">{operationsText(action.uncertain ? "unknown" : "pending")}</p>}
+      {action.error && <p role="alert" data-color="pink" className="board-chip note text-danger">{action.error}</p>}
     </section>
   );
 }

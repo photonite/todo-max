@@ -1,13 +1,13 @@
 "use client";
 
-import { Children, useEffect, useRef, useState, useTransition, type ReactElement } from "react";
+import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { IntlMessageFormat } from "intl-messageformat";
 import { useLocale, useTranslations } from "next-intl";
 import { dayTag } from "@/lib/todos/activity";
 import { intlTag } from "@/i18n/translate";
 import { directionOf } from "@/i18n/locales";
 import type { Kind } from "@/lib/todos/kinds";
-import { addComment, addSubtask, deleteComment, editComment, markCommentsRead } from "../actions";
+import { markCommentsRead } from "../actions";
 import { EmojiPicker } from "./emoji-picker";
 import { AttachBox } from "./attachments";
 import { useUnsaved } from "./unsaved";
@@ -18,6 +18,10 @@ import { Avatar } from "./avatar";
 import { iconButton, smallIconButton } from "./buttons";
 import { Rich } from "./rich";
 import { Icon, type IconName } from "./icon";
+import { RESET_TODO } from "./close-todo";
+import { useTodoComposerSave } from "./use-todo-composer-save";
+import { useTrackedAction } from "./use-tracked-action";
+import { useOperations } from "./operation-provider";
 
 const FIRST = 5;
 const PAGE = 10;
@@ -127,22 +131,23 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
   const mode = editing ? "edit" : deleting ? "delete" : "view";
   const input = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState("");
-  const [error, setError] = useState<string>();
-  const [pending, startTransition] = useTransition();
+  const action = useTrackedAction("comment");
+  const editPending = action.pending(`edit:${comment.id}`);
+  const deletePending = action.pending(`delete:${comment.id}`);
+  const pending = editPending || deletePending;
   const mine = comment.author_id === userId;
-  useUnsaved(() => editing && draft !== comment.body);
+  useUnsaved(() => editing && !editPending && draft !== comment.body);
 
-  function run(action: () => ReturnType<typeof editComment>) {
-    setError(undefined);
-    startTransition(async () => {
-      const result = await action();
-      if (result.error) return setError(result.error);
-      setDeleting(false);
-      onEditing(false);
-    });
-  }
   const save = () => {
-    if (!pending && !isBlank(draft)) run(() => editComment(comment.id, draft));
+    if (!pending && !isBlank(draft)) action.run({
+      key: `edit:${comment.id}`,
+      label: t("editComment"),
+      path: `/api/form-saves/comments/${comment.id}/edit`,
+      fields: { body: draft },
+      snapshot: { kind: "comment-edit", comment: String(comment.id), body: draft },
+      rejected: c("tryAgain"),
+      onSuccess: () => onEditing(false),
+    });
   };
 
   return (
@@ -160,6 +165,7 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
               aria-label={t("editYours")}
               className={field}
               value={draft}
+              readOnly={editPending}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Escape") onEditing(false);
@@ -192,11 +198,11 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
             // With a mouse they wait until you reach for the comment. A touch screen has no hover, so there they stay.
             <span data-testid="comment-actions" className="-my-1.5 flex -space-x-2 motion-safe:transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
               {mine && (
-                <button type="button" className={smallIconButton} aria-label={t("editComment")} data-tooltip={t("edit")} onClick={() => { setDraft(comment.body); setError(undefined); onEditing(true); }}>
+                <button type="button" className={smallIconButton} aria-label={t("editComment")} data-tooltip={t("edit")} onClick={() => { setDraft(comment.body); action.clearError(); onEditing(true); }}>
                   <Icon e="✏️" />
                 </button>
               )}
-              <button type="button" className={smallIconButton} aria-label={t("deleteComment")} data-tooltip={t("delete")} onClick={() => { setError(undefined); setDeleting(true); }}>
+              <button type="button" className={smallIconButton} aria-label={t("deleteComment")} data-tooltip={t("delete")} onClick={() => { action.clearError(); setDeleting(true); }}>
                 <Icon e="🗑️" />
               </button>
             </span>
@@ -204,7 +210,13 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
           {mode === "delete" && (
             <span className="-my-1.5 flex items-center -space-x-2">
               <span className="pe-3 text-xs">{t("deleteAsk")}</span>
-              <button type="button" className={smallIconButton} disabled={pending} aria-label={c("confirm")} data-tooltip={t("yesDelete")} onClick={() => run(() => deleteComment(comment.id))}>
+              <button type="button" className={smallIconButton} disabled={deletePending} aria-label={c("confirm")} data-tooltip={t("yesDelete")} onClick={() => action.run({
+                key: `delete:${comment.id}`,
+                label: t("deleteComment"),
+                path: `/api/form-saves/comments/${comment.id}/delete`,
+                rejected: c("tryAgain"),
+                onSuccess: () => setDeleting(false),
+              })}>
                 <Icon e="✅" />
               </button>
               <button type="button" className={smallIconButton} disabled={pending} aria-label={c("cancel")} data-tooltip={c("cancel")} onClick={() => setDeleting(false)}>
@@ -213,7 +225,7 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
             </span>
           )}
         </div>
-        {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
+        {action.error && <p role="alert" className="mt-1 text-xs text-danger">{action.error}</p>}
       </div>
     </li>
   );
@@ -221,45 +233,49 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
 
 function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolean; onPosted: () => void }) {
   const t = useTranslations("timeline");
+  const operationsText = useTranslations("formOperations");
+  const operations = useOperations();
   const [text, setText] = useState("");
   // What the composer writes: a comment, or a card inside this one, a todo or a note.
   const [adding, setAdding] = useState<Kind | null>(null);
   const subtask = adding !== null;
   const [attaching, setAttaching] = useState(false);
-  const [error, setError] = useState<string>();
-  const [pending, startTransition] = useTransition();
   const input = useRef<HTMLTextAreaElement>(null);
-  useUnsaved(() => !isBlank(text));
-
-  function send() {
-    if (pending || isBlank(text)) return;
-    setError(undefined);
-    startTransition(async () => {
-      try {
-        const result = await (adding ? addSubtask(todoId, text, adding) : addComment(todoId, text));
-        if (result.error) return setError(result.error);
-        setText("");
-        if (!subtask) onPosted();
-      } catch {
-        setError(adding === "note" ? t("subnoteFail") : adding ? t("subtaskFail") : t("commentFail"));
-      }
-    });
-  }
+  const lifetime = useRef(0);
+  useLayoutEffect(() => {
+    lifetime.current++;
+    const deactivate = () => { lifetime.current++; };
+    window.addEventListener(RESET_TODO, deactivate);
+    return () => { deactivate(); window.removeEventListener(RESET_TODO, deactivate); };
+  }, []);
+  const composer = useTodoComposerSave({
+    todoId,
+    captureActive: () => {
+      const current = lifetime.current;
+      return () => lifetime.current === current;
+    },
+    onSaved: (mode) => { setText(""); if (mode === "comment") onPosted(); },
+  });
+  const pending = composer.pending;
+  const attachmentPending = operations.some((operation) => operation.scope === `todo:${todoId}:attachment`
+    && (operation.status === "pending" || operation.status === "unknown"));
+  useUnsaved(() => !pending && !isBlank(text));
+  const send = () => { if (!pending && !isBlank(text)) composer.send(text, adding ?? "comment"); };
 
   const change = (value: string) => {
     setText(value);
-    setError(undefined);
+    composer.clearError();
   };
 
   const toggles = (
     <>
-        <button type="button" className={`${iconButton} ${adding === "todo" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subtask")} aria-pressed={adding === "todo"} data-tooltip={adding === "todo" ? t("writeInstead") : t("addSubtaskTip")} onClick={() => { setAdding(adding === "todo" ? null : "todo"); setAttaching(false); setError(undefined); input.current?.focus(); }}>
+        <button type="button" disabled={pending || attachmentPending} className={`${iconButton} ${adding === "todo" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subtask")} aria-pressed={adding === "todo"} data-tooltip={adding === "todo" ? t("writeInstead") : t("addSubtaskTip")} onClick={() => { setAdding(adding === "todo" ? null : "todo"); setAttaching(false); composer.clearError(); input.current?.focus(); }}>
           <Icon e="☑️" />
         </button>
-        <button type="button" className={`${iconButton} -ms-4 ${adding === "note" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subnote")} aria-pressed={adding === "note"} data-tooltip={adding === "note" ? t("writeInstead") : t("addSubnoteTip")} data-testid="add-subnote" onClick={() => { setAdding(adding === "note" ? null : "note"); setAttaching(false); setError(undefined); input.current?.focus(); }}>
+        <button type="button" disabled={pending || attachmentPending} className={`${iconButton} -ms-4 ${adding === "note" ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("subnote")} aria-pressed={adding === "note"} data-tooltip={adding === "note" ? t("writeInstead") : t("addSubnoteTip")} data-testid="add-subnote" onClick={() => { setAdding(adding === "note" ? null : "note"); setAttaching(false); composer.clearError(); input.current?.focus(); }}>
           <Icon e="📝" className="text-[15px]" />
         </button>
-        <button type="button" className={`${iconButton} -ms-4 ${attaching ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("attach")} aria-expanded={attaching} data-tooltip={t("attachTip")} onClick={() => { setAttaching(!attaching); setAdding(null); setError(undefined); }}>
+        <button type="button" disabled={pending || attachmentPending} className={`${iconButton} -ms-4 ${attaching ? "before:bg-foreground/10" : "opacity-80"}`} aria-label={t("attach")} aria-expanded={attaching} data-tooltip={t("attachTip")} onClick={() => { setAttaching(!attaching); setAdding(null); composer.clearError(); }}>
           <Icon e="📎" className="text-[15px]" />
         </button>
     </>
@@ -297,13 +313,14 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
             }
           }}
         />
-        <EmojiPicker input={input} onChange={change} />
+        <fieldset disabled={pending} className="contents"><EmojiPicker input={input} onChange={change} /></fieldset>
         <button type="button" className={`${iconButton} -ms-4`} aria-label={adding === "note" ? t("addSubnote") : subtask ? t("addSubtask") : t("send")} data-tooltip={adding === "note" ? t("addSubnote") : subtask ? t("addSubtask") : t("send")} disabled={pending || isBlank(text)} onClick={send}>
           {sendIcon}
         </button>
       </div>
       )}
-      {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
+      {pending && <p role="status" className="mt-1 text-xs">{operationsText(composer.uncertain ? "unknown" : "pending")}</p>}
+      {composer.error && <p role="alert" className="mt-1 text-xs text-danger">{composer.error}</p>}
     </div>
   );
 }

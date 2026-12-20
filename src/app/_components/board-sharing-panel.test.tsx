@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   action: Promise.resolve(),
   share: vi.fn(),
   invite: vi.fn(),
+  trackedInvite: vi.fn(),
+  trackedLink: vi.fn(),
   link: vi.fn(),
 }));
 
@@ -25,6 +27,18 @@ vi.mock("../(app)/board-sharing-actions", () => ({
   inviteBoardMember: mocks.invite,
   replaceBoardLink: mocks.link,
   shareBoard: mocks.share,
+}));
+vi.mock("./use-board-invitation", () => ({
+  useBoardInvitation: () => ({ send: mocks.trackedInvite, pending: false, uncertain: false, setError: vi.fn(), clearResult: vi.fn() }),
+}));
+vi.mock("./use-board-link", () => ({
+  useBoardLink: () => ({ create: mocks.trackedLink, pending: false, uncertain: false, clear: vi.fn() }),
+}));
+vi.mock("./use-board-sharing-choice", () => ({
+  useBoardSharingChoice: () => ({ save: vi.fn(), pending: false, uncertain: false }),
+}));
+vi.mock("./use-board-sharing-action", () => ({
+  useBoardSharingAction: () => ({ run: vi.fn(), pending: () => false }),
 }));
 
 import { BoardSharingPanel, Tool } from "./board-sharing-panel";
@@ -53,7 +67,7 @@ function elements(node: ReactNode): ReactElement<Props>[] {
 function render(shared = false) {
   mocks.cursor = 0;
   return elements(BoardSharingPanel({
-    boardId: "board", shared, owner: true, canManage: true, userId: "owner",
+    boardId: "board", active: () => true, onDirtyChange: vi.fn(), shared, owner: true, canManage: true, userId: "owner",
     info: {
       members: shared ? [
         { id: "owner", name: "Owner", avatar: "https://example.test/owner", role: "owner" },
@@ -75,6 +89,8 @@ beforeEach(() => {
   mocks.cursor = 0;
   mocks.share.mockReset().mockResolvedValue(undefined);
   mocks.invite.mockReset().mockResolvedValue({ status: "created", path: "/invite", outcome: "sent" });
+  mocks.trackedInvite.mockReset();
+  mocks.trackedLink.mockReset();
   mocks.link.mockReset().mockResolvedValue("/board-invite/token");
   vi.stubGlobal("window", { location: { origin: "http://localhost:3100" } });
 });
@@ -95,12 +111,8 @@ describe("private board sharing", () => {
     nodes = render();
     button(nodes, "createLink")();
     button(render(), "confirm")();
-    await mocks.action;
-    expect(mocks.share).toHaveBeenCalledWith("board");
-    expect(mocks.link).toHaveBeenCalledWith("board");
-    expect(mocks.share.mock.invocationCallOrder[0]).toBeLessThan(mocks.link.mock.invocationCallOrder[0]);
+    expect(mocks.trackedLink).toHaveBeenCalledWith(true);
     expect(mocks.invite).not.toHaveBeenCalled();
-    expect(render().some((node) => node.props.children === "shareWarning")).toBe(false);
   });
 
   test("confirms before sharing and sending the selected email invitation", async () => {
@@ -112,20 +124,8 @@ describe("private board sharing", () => {
     expect(mocks.share).not.toHaveBeenCalled();
     expect(mocks.invite).not.toHaveBeenCalled();
     button(render(), "confirm")();
-    await mocks.action;
-    expect(mocks.share).toHaveBeenCalledWith("board");
-    expect(mocks.invite).toHaveBeenCalledWith("board", "member@example.test");
-    expect(mocks.share.mock.invocationCallOrder[0]).toBeLessThan(mocks.invite.mock.invocationCallOrder[0]);
+    expect(mocks.trackedInvite).toHaveBeenCalledWith("member@example.test", true);
     expect(mocks.link).not.toHaveBeenCalled();
-  });
-
-  test("does not create an invitation when sharing fails", async () => {
-    mocks.share.mockRejectedValueOnce(new Error("not allowed"));
-    button(render(), "createLink")();
-    button(render(), "confirm")();
-    await mocks.action;
-    expect(mocks.link).not.toHaveBeenCalled();
-    expect(render().some((node) => node.props.children === "error")).toBe(true);
   });
 
   test("shows the owner and member profile images in the sharing form", () => {
