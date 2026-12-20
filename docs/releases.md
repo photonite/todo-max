@@ -1,19 +1,22 @@
 # Releases
 
-Merging to `main` starts the **Release** workflow (`.github/workflows/release.yml`): tests, then production database migrations, then the Vercel deploy. Each step runs only if the previous one succeeded, so the database is always ready before the code that needs it. `vercel.json` turns off Vercel's own deploy of `main`; other branches still get preview deploys. Pull requests never touch production.
+Merging to `main` starts the **Release** workflow (`.github/workflows/release.yml`): tests, then production database migrations, then the Vercel deploy. Each step runs only if the previous one succeeded, so the database is always ready before the code that needs it. `vercel.json` turns off Vercel's own deploy of `main`; other branches still get preview deploys.
 
-## Isolated databases for pull requests
+## Shared staging database for previews
 
-Vercel preview deployments must use Supabase Preview Branches, not the production project's API keys. The `papelito` Vercel project currently targets the same Supabase URL and keys at both Production and Preview, so those environments share a database until the setup below is complete. Finish it before using a PR preview with real data.
+On the Supabase Free plan, use a second Supabase project for staging. It isolates previews from production, but all PR previews share its data and schema: a migration from one PR can break another. Coordinate schema changes and use only test data. Free projects may pause after inactivity, and Supabase limits the number of active free projects.
 
-1. In the Supabase production project's **Integrations → GitHub Integration**, connect `photonite/todo-max` with working directory `.` and enable automatic preview branches for all pull requests (do not limit branch creation to changes under `supabase/`). Keep **Deploy to production** disabled: the Release workflow above owns production migrations.
-2. In the Supabase organization's **Integrations**, install the Vercel integration and connect the production Supabase project to the `papelito` Vercel project for the **Preview** environment. This lets Supabase create an isolated, data-less branch per PR and supply that branch's API URL and keys to its Vercel preview. Do not copy production data into preview branches.
-3. In Vercel's `papelito` project environment variables, remove the **Preview** target from manually managed `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` variables, keeping their Production targets. Let the Supabase integration provide the corresponding branch-specific Preview values. Then redeploy an existing preview or open a PR to verify it uses a non-production Supabase URL.
-4. The preview redirect allowlist is in `supabase/config.jsonc`. The GitHub integration applies it to preview branches. Keep the production project's Site URL set to the canonical production URL; the app sends OAuth users back to the preview's own callback URL.
+1. Create a separate staging project in the Supabase dashboard. Do not copy production data or use production credentials.
+2. Apply the repository's migrations to staging. From a checkout containing the desired migrations, replace `<staging-project-ref>` below with the staging project's ref. Check the dry-run output and target carefully before applying; never substitute the production ref. Repeat as needed when testing schema changes.
 
-Preview branches incur Supabase usage charges while they exist; branching compute is not covered by the spend cap. Review the organization's Supabase usage and remove stale branches.
+   ```sh
+   npx supabase db push --remote=<staging-project-ref> --dry-run
+   npx supabase db push --remote=<staging-project-ref> --yes
+   ```
 
-**Google sign-in needs extra setup.** Google OAuth requires the exact Supabase Auth callback URL for each branch, while PR branches are temporary. Add each branch's callback URL to the Google OAuth client's authorized redirect URIs if you need sign-in in previews. If that is not practical, use a persistent staging Supabase project with its own Google OAuth client for authenticated preview testing; do not point previews at production.
+3. In Vercel's `papelito` project, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for **Preview** using the staging project's URL and publishable key. Set `SUPABASE_SECRET_KEY` for **Preview** to the staging secret key if testing notification sending; keep it secret and server-side. Leave Production variables pointing only at production. Redeploy a preview after changing the variables.
+4. Configure Google sign-in in the staging Supabase project's Auth settings with a separate Google OAuth client. Add the staging project's exact Supabase Auth callback to the Google client and add `https://papelito-*-photonites-projects.vercel.app/auth/callback` to the staging Auth redirect allowlist. See [Google setup](google-setup.md).
+5. Disable production email credentials and notification secrets in Preview. If testing email, use separate test SMTP credentials, a preview-specific `APP_URL`, and a separate notification secret. Never send preview invitations or notifications using production settings.
 
 One-time setup, as repository secrets in GitHub (Settings, Secrets and variables, Actions):
 
