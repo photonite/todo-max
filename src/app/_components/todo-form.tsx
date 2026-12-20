@@ -1,6 +1,6 @@
 "use client";
 
-import { useTrackedRouter } from "./fetch-activity";
+import { useTrackedRouter, useTrackPending } from "./fetch-activity";
 import { useActionState, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -72,6 +72,7 @@ export function TodoForm({
   const busy = useRef(false);
   const submitted = useRef<number | null>(null);
   const state = tracked ? trackedState : actionState;
+  useTrackPending(actionPending);
   const pending = actionPending || trackedPending;
   // Frozen when the form opens: a live refresh must not move the version this draft is based on.
   const [opened] = useState({ ...initial, version });

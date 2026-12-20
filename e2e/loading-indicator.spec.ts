@@ -55,3 +55,89 @@ test("a slow refresh after a change shows the loading note and dims the activity
     await admin.auth.admin.deleteUser(userId);
   }
 });
+
+test("switching boards shows the loading note while the board is slow", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(180_000);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !publicKey || !secret || !["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+    throw new Error("A local Supabase URL and keys are required.");
+  }
+  if (!baseURL) throw new Error("Playwright's baseURL is required.");
+  const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
+  const email = `load-${randomUUID().slice(0, 8)}-lena@example.test`;
+  const password = "correct horse battery";
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: "Lena" } });
+  if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
+  const userId = created.data.user.id;
+  const context = await browser.newContext();
+  try {
+    let jar: { name: string; value: string }[] = [];
+    const client = createServerClient(url, publicKey, { cookies: { getAll: () => [], setAll: (next) => { jar = next; } } });
+    const signedIn = await client.auth.signInWithPassword({ email, password });
+    if (signedIn.error) throw new Error("Could not sign in the test user.");
+    await context.addCookies(jar.map(({ name, value }) => ({ name, value, url: baseURL })));
+    const todo = await admin.from("todos").insert({ owner_id: userId, title: "Pack the tent", kind: "todo", color: "yellow" }).select("id").single();
+    if (todo.error) throw new Error("Could not create a test note.");
+    const page = await context.newPage();
+    const other = await admin.from("boards").insert({ user_id: userId, name: "Camping", color: "blue", position: 5 }).select("id").single();
+    if (other.error) throw new Error("Could not create a second board.");
+    await page.goto("/");
+    await expect(page.getByTestId("board-flag").first()).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(2500);
+    await page.route("**/b/**", async (route) => {
+      if (route.request().headers()["rsc"] === "1") await new Promise((resolve) => setTimeout(resolve, 2500));
+      await route.continue();
+    });
+    // The number keys open the boards in order.
+    await page.keyboard.press("2");
+    await expect(page.getByTestId("load-chip")).toBeVisible({ timeout: 6000 });
+    await expect(page.getByTestId("load-chip")).toHaveCount(0, { timeout: 15_000 });
+  } finally {
+    await context.close();
+    await admin.auth.admin.deleteUser(userId);
+  }
+});
+
+test("pinning a note shows the loading note while the server action is slow", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(180_000);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !publicKey || !secret || !["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+    throw new Error("A local Supabase URL and keys are required.");
+  }
+  if (!baseURL) throw new Error("Playwright's baseURL is required.");
+  const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
+  const email = `load-${randomUUID().slice(0, 8)}-lena@example.test`;
+  const password = "correct horse battery";
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: "Lena" } });
+  if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
+  const userId = created.data.user.id;
+  const context = await browser.newContext();
+  try {
+    let jar: { name: string; value: string }[] = [];
+    const client = createServerClient(url, publicKey, { cookies: { getAll: () => [], setAll: (next) => { jar = next; } } });
+    const signedIn = await client.auth.signInWithPassword({ email, password });
+    if (signedIn.error) throw new Error("Could not sign in the test user.");
+    await context.addCookies(jar.map(({ name, value }) => ({ name, value, url: baseURL })));
+    const todo = await admin.from("todos").insert({ owner_id: userId, title: "Pack the tent", kind: "todo", color: "yellow" }).select("id").single();
+    if (todo.error) throw new Error("Could not create a test note.");
+    const page = await context.newPage();
+    await page.goto(`/t/${todo.data.id}`);
+    await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 30_000 });
+    // After hydration, which would otherwise close the style panel again.
+    await page.waitForTimeout(2500);
+    await page.route("**/t/**", async (route) => {
+      if (route.request().headers()["next-action"]) await new Promise((resolve) => setTimeout(resolve, 2500));
+      await route.continue();
+    });
+    await page.getByRole("button", { name: "Pin", exact: true }).click();
+    await expect(page.getByTestId("load-chip")).toBeVisible({ timeout: 6000 });
+    await expect(page.getByTestId("load-chip")).toHaveCount(0, { timeout: 15_000 });
+  } finally {
+    await context.close();
+    await admin.auth.admin.deleteUser(userId);
+  }
+});

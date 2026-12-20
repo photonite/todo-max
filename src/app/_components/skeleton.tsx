@@ -16,6 +16,7 @@ import { Rich } from "./rich";
 import type { Seed } from "./seed";
 import { APP_NAME } from "@/lib/brand";
 import { Mark } from "./wordmark";
+import { Fetching } from "./fetch-activity";
 
 /** The board's bar, which stays on top while scrolling on a wide screen and scrolls away on a phone, where it is transparent and notes would run under it. The loaded page and its loading fallback both draw it, so nothing moves when the data arrives. */
 /** `named` is for a page whose header carries the open board's name, which takes the place of the app's name on a phone. */
@@ -63,7 +64,7 @@ const circle = "skeleton-bar size-10 shrink-0 rounded-full bg-foreground/10";
 export function SearchSkeleton() {
   const t = useTranslations("loading");
   return (
-    <div role="status" aria-busy="true" aria-label={t("search")} data-testid="search-skeleton">
+    <div role="status" aria-busy="true" aria-label={t("search")} data-testid="search-skeleton"><Fetching />
       <BoardBar wrap>
         <span aria-hidden className="skeleton-late block size-10 shrink-0 rounded-full bg-foreground/10" />
         <span aria-hidden className="skeleton-late block h-12 min-w-[11rem] flex-1 rounded-sm bg-foreground/10 max-sm:order-2 max-sm:basis-full sm:max-w-md" />
@@ -82,7 +83,7 @@ export function SearchSkeleton() {
 export function BoardSkeleton() {
   const t = useTranslations("loading");
   return (
-    <div role="status" aria-busy="true" aria-label={t("board")} data-testid="board-skeleton">
+    <div role="status" aria-busy="true" aria-label={t("board")} data-testid="board-skeleton"><Fetching />
       <BoardBar named>
         <span aria-hidden className="skeleton-late block h-10 w-28 rounded-[3px] bg-foreground/10 sm:w-40" />
         <div aria-hidden className="skeleton-late ms-auto flex items-center gap-1">
@@ -125,7 +126,7 @@ export function TodoSkeleton() {
   const done = seen?.status === "done";
   const inert = "pointer-events-none flex size-11 shrink-0 items-center justify-center opacity-60";
   return (
-    <div role="status" aria-busy="true" aria-label={t("todo")} data-testid="todo-skeleton" className="contents">
+    <div role="status" aria-busy="true" aria-label={t("todo")} data-testid="todo-skeleton" className="contents"><Fetching />
       {/* The same rows as the loaded note, so what is already known stays put and only the rest arrives. */}
       {seen?.parent && (up ? (
         <Link href={`/t/${seen.parent.id}`} scroll={false} onClick={() => { document.documentElement.dataset.nav = "up"; }} aria-label={`Back to ${seen.parent.title}`} className="-mx-1 -mb-6 mt-2 flex min-h-10 max-w-full items-center gap-1.5 self-start rounded-full py-1 pe-3 ps-2 text-sm note-muted motion-safe:transition hover:bg-foreground/[0.08]">
@@ -233,7 +234,7 @@ export function TodoSkeleton() {
 export function InviteSkeleton() {
   const t = useTranslations("loading");
   return (
-    <div role="status" aria-busy="true" aria-label={t("invite")} data-testid="invite-skeleton" className="skeleton-late">
+    <div role="status" aria-busy="true" aria-label={t("invite")} data-testid="invite-skeleton" className="skeleton-late"><Fetching />
       <div aria-hidden data-color="yellow" className="note mx-auto flex w-full flex-col gap-3 p-6">
         <span className="skeleton-bar mx-auto block h-5 rounded-full bg-foreground/25" style={{ width: "60%" }} />
         <span className="skeleton-bar mx-auto block h-3 rounded-full bg-foreground/15" style={{ width: "85%" }} />

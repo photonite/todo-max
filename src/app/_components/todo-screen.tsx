@@ -1,9 +1,9 @@
 "use client";
 
-import { useTrackedRouter } from "./fetch-activity";
+import { useTrackedRouter, useTrackedTransition } from "./fetch-activity";
 import Link from "next/link";
 import { useCardLook } from "./todo-shell";
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CloseTo, CloseTodo, HomeTo, RESET_TODO, SETTLE_TODO } from "./close-todo";
 import { boardHref, todoHref, type Board } from "@/lib/todos/boards";
@@ -178,7 +178,7 @@ function OpenTodo({
   const [people, setPeople] = useSheet();
   const [boardChange, setBoardChange] = useState<{ board: Board; action: "add" | "remove" }>();
   const [error, setError] = useState<string>();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useTrackedTransition();
   const { crossing, toggle } = useCompletion();
   const closeTodo = useContext(CloseTodo);
   const setDestination = useContext(CloseTo);

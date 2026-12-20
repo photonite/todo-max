@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "./fetch-activity";
 import { useTranslations } from "next-intl";
 import { todoHref } from "@/lib/todos/boards";
 import { tilt, type Frame } from "@/lib/todos/notes";
@@ -65,6 +66,7 @@ export function SearchResult({ hit, boards, preferred, active, onOpen, id, role,
         style={{ "--tilt": `${tilt(hit.card.id)}deg` } as React.CSSProperties}
         className={`note tilt lifts relative flex min-h-16 flex-col ${hit.card.size === "large" ? "col-span-2" : ""} ${done ? "opacity-80" : ""}`}
       >
+        <LinkPending />
         <FrameMark frame={hit.card.frame as Frame | null} />
         {/* The board it is on, as a small strip of tape across the top corner. */}
         {showBoard && where && (
@@ -109,6 +111,7 @@ export function SearchResult({ hit, boards, preferred, active, onOpen, id, role,
       data-tint={where?.tint ?? "natural"}
       className={`surface-swatch relative my-1 flex items-center gap-4 rounded-lg border border-black/20 p-2 outline-offset-2 data-[active]:outline data-[active]:outline-2 data-[active]:outline-foreground hover:brightness-95 ${done ? "opacity-80" : ""}`}
     >
+      <LinkPending />
       <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#fffdf5] shadow-sm" role="img" aria-label={label} data-tooltip={label} data-testid="search-kind" data-kind={hit.card.kind} data-status={group}>
         <Icon e={STATUS_ICON[group]} className="size-5" />
       </span>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useTrackedRouter } from "./fetch-activity";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useTrackedRouter, useTrackedTransition } from "./fetch-activity";
+import { useEffect, useRef, useState } from "react";
 
 import { useLocale, useTranslations } from "next-intl";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
@@ -117,7 +117,7 @@ export function BoardSharingPanel({ boardId, active, onDirtyChange, shared, owne
   const [email, setEmail] = useState("");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string>();
-  const [pending, start] = useTransition();
+  const [pending, start] = useTrackedTransition();
   const invitation = useBoardInvitation({
     boardId, scope: `board-sharing:${boardId}:invite`, active,
     onShared: () => { setPublished(true); setConfirmShare(undefined); },

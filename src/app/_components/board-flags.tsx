@@ -1,10 +1,11 @@
 "use client";
 
+import { LinkPending, useTrackedTransition, useTrackNavigation } from "./fetch-activity";
 import { useTrackedRouter } from "./fetch-activity";
 import Link from "next/link";
 import { warmSurface } from "./surface-images";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
@@ -354,7 +355,7 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
   const [tint, setTint] = useState(board.tint);
   const [error, setError] = useState<string>();
   const [sure, setSure] = useState(false);
-  const [pending, start] = useTransition();
+  const [pending, start] = useTrackedTransition();
   const [editing, setEditing] = useState(false);
   const canEdit = !board.guest || !!board.canManage;
   const saving = operations.some((operation) => operation.scope === scope && operation.status === "pending");
@@ -618,6 +619,7 @@ function Tile({ board, look, members, open, sortable, peek, touch, onOpen, onEdi
         {...touch}
         {...(sortable ? { "aria-describedby": attributes["aria-describedby"], "aria-roledescription": attributes["aria-roledescription"], ...listeners } : {})}
       >
+        <LinkPending />
         <Mini look={look} surface={board.surface} tint={board.tint} people={board.isShared ? members : undefined} />
         <span dir="auto" className="flag-name"><Rich text={board.name} /></span>
       </Link>
@@ -637,6 +639,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
   const leaveText = useTranslations("leave");
   const owner = useOperationOwner();
   const router = useTrackedRouter();
+  const trackNavigation = useTrackNavigation();
   useLayoutEffect(() => { owner.initializeAccount(userId); }, [owner, userId]);
   // The open board is in the address. Under an open todo the address says nothing about it, so the last one stays.
   const path = usePathname();
@@ -801,7 +804,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
                 onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
               };
               return (
-                <Tile key={key} board={b} look={looks[key]} members={(b.id && sharing[b.id]?.members) || []} open={b.id === current} sortable={b.id !== null && !b.guest && own.length > 1} peek={peek === key} touch={touch} onOpen={() => { clearTimeout(away.current); setShown(false); }} onEdit={() => edit(b.id)} />
+                <Tile key={key} board={b} look={looks[key]} members={(b.id && sharing[b.id]?.members) || []} open={b.id === current} sortable={b.id !== null && !b.guest && own.length > 1} peek={peek === key} touch={touch} onOpen={() => { clearTimeout(away.current); setShown(false); if (b.id !== current) trackNavigation(); }} onEdit={() => edit(b.id)} />
               );
             })}
           </SortableContext>

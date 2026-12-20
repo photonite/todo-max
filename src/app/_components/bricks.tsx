@@ -1,7 +1,7 @@
 "use client";
 
-import { useTrackedRouter } from "./fetch-activity";
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useTrackedRouter, useTrackedTransition } from "./fetch-activity";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, DragOverlay, type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
@@ -44,7 +44,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   const locale = useLocale();
   const list = useRef<HTMLUListElement>(null);
   const router = useTrackedRouter();
-  const [, start] = useTransition();
+  const [, start] = useTrackedTransition();
   const filtering = useFiltering();
   // What is shown while a drag is being saved. It follows the server again as soon as that sends a new order.
   const [order, setOrder] = useState(active);

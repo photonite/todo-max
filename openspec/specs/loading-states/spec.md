@@ -76,6 +76,10 @@ When a person's own action makes the app fetch data (navigating or the refresh a
 - **WHEN** a save and a fetch are both in progress
 - **THEN** the saving note keeps showing the number of pending saves and the loading note appears beside it, neither hiding the other
 
+#### Scenario: Server actions
+- **WHEN** a person's own action such as pinning, ticking a todo, moving a note, switching boards or opening a note is slower than 400 milliseconds
+- **THEN** the loading note shows until it finishes, whether it is a navigation, a refresh or a server action
+
 #### Scenario: Other people's changes
 - **WHEN** the app refreshes because someone else changed something
 - **THEN** no loading indicator appears

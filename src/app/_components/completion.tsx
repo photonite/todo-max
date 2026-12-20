@@ -1,10 +1,11 @@
 "use client";
 
+import { useTrackedTransition } from "./fetch-activity";
 import { useTranslations } from "next-intl";
 import { quiet } from "./buttons";
 import { Rich } from "./rich";
 
-import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { setStatus, undoComplete } from "../actions";
 import { reopenTarget, type Todo } from "@/lib/todos/view";
 
@@ -30,6 +31,7 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
   const [crossing, setCrossing] = useState<ReadonlySet<string>>(new Set());
   const [toast, setToast] = useState<Toast | null>(null);
   const busy = useRef(new Set<string>());
+  const [, startTracked] = useTrackedTransition();
 
   useEffect(() => {
     if (!toast) return;
@@ -38,7 +40,7 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
   }, [toast]);
 
   const call = useCallback((fn: () => Promise<void>, settled: () => void) => {
-    startTransition(async () => {
+    startTracked(async () => {
       try {
         await fn();
       } catch (e) {

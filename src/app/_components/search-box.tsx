@@ -1,9 +1,9 @@
 "use client";
 
-import { useTrackedRouter } from "./fetch-activity";
+import { useTrackedRouter, useTrackedTransition } from "./fetch-activity";
 import Link from "next/link";
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { loadSearchCorpus } from "../(app)/search-actions";
 import { searchCards, type SearchBoard, type SearchCard } from "@/lib/todos/search";
@@ -33,7 +33,7 @@ export function SearchBox({ board, filters, view }: { board?: string | null; fil
   const [query, setQuery] = useState("");
   const [only, setOnly] = useState(false);
   const [active, setActive] = useState(0);
-  const [loading, startLoading] = useTransition();
+  const [loading, startLoading] = useTrackedTransition();
   const deferred = useDeferredValue(query);
   const narrowed = only && board !== undefined;
   const hits = useMemo(() => (corpus ? searchCards(corpus.cards, deferred, narrowed ? { board: board ?? null } : "all") : []), [corpus, deferred, narrowed, board]);

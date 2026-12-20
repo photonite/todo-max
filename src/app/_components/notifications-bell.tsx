@@ -1,10 +1,11 @@
 "use client";
 
+import { LinkPending, useTrackedTransition } from "./fetch-activity";
 import { iconButton, secondary, smallIconButton } from "./buttons";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { intlTag } from "@/i18n/translate";
 import { directionOf } from "@/i18n/locales";
@@ -101,7 +102,7 @@ export function NotificationsBell({
   const tracked = useTrackedAction("invitation-response", () => menuOpen.current);
   // What was unread when the menu was opened stays highlighted until it is closed.
   const [highlighted, setHighlighted] = useState<ReadonlySet<number>>(new Set());
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useTrackedTransition();
 
   // Opening the menu reads everything, including what arrives while it is open.
   useEffect(() => {
@@ -236,6 +237,7 @@ export function NotificationsBell({
                           <li key={n.id} data-testid="notification" className={`rounded-lg p-2 ${unread ? "bg-foreground/[0.06]" : ""}`}>
                             {(n.todo_id || n.board_id) && !n.invite_id && !n.todo_invite_id ? (
                               <Link href={n.todo_id ? `/t/${n.todo_id}` : `/b/${n.board_id}`} scroll={false} onClick={() => menu.current?.hidePopover()} className="-m-2 block min-h-11 rounded-lg p-2 hover:bg-foreground/[0.06]">
+                                <LinkPending />
                                 <Body notification={n} unread={unread} />
                               </Link>
                             ) : (

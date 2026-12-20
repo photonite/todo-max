@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkPending } from "./fetch-activity";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PeopleList, type Lookup } from "./assign";
@@ -99,6 +100,7 @@ function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo:
         <span aria-hidden data-testid="note-mark" className="flex size-11 shrink-0 items-center justify-center text-xl leading-none">•</span>
       )}
       <Link href={todoHref(todo.id, viewingBoard)} scroll={false} className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-1 py-1 motion-safe:transition-colors hover:bg-foreground/[0.06]">
+        <LinkPending />
         <span dir="auto" className={`min-w-0 flex-1 basis-24 font-hand text-lg leading-6 break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></span>
         {todo.status === "in_progress" && (
           <span className="shrink-0 text-base" data-tooltip={status("in_progress")}>

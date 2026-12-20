@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkPending } from "./fetch-activity";
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import { useSortable } from "@dnd-kit/sortable";
@@ -133,7 +134,7 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
               />
             </label>
           )}
-          <Link href={href} scroll={false} data-testid="note-link" className={`flex min-h-13 min-w-0 flex-1 flex-col justify-center gap-1 pb-2 pe-3 break-words ${hasStatus(todo.kind) ? "" : "ps-4"} ${todo.pinned && parentTitle ? "pt-4" : "pt-2"}`}>
+          <Link href={href} scroll={false} data-testid="note-link" className={`flex min-h-13 min-w-0 flex-1 flex-col justify-center gap-1 pb-2 pe-3 break-words ${hasStatus(todo.kind) ? "" : "ps-4"} ${todo.pinned && parentTitle ? "pt-4" : "pt-2"}`}><LinkPending />
             {parentTitle && <span dir="auto" data-testid="note-parent" className="note-muted truncate text-xs">{t("inParent")} <Rich text={parentTitle} /></span>}
             <Fit text={todo.title} dir="auto" data-testid="note-title" className={`min-w-0 font-hand ${large ? "text-2xl leading-8" : small ? "text-lg leading-6" : "text-xl leading-7"} break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></Fit>
             {todo.description && !small && <span dir="auto" data-testid="note-description" className={`note-muted ${large ? "line-clamp-6 text-sm" : "line-clamp-2 text-xs"}`}><Rich text={todo.description} /></span>}
