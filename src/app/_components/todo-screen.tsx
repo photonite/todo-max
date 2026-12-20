@@ -10,12 +10,14 @@ import { PeopleList } from "./assign";
 import { Attachments } from "./attachments";
 import { Subtasks } from "./subtasks";
 import { hasUnsaved } from "./unsaved";
-import { deleteTodo, leaveTodo, moveTodoToBoard, setFrame, setKind, setLook, setSize, setPinned, setStatus, updateTodo } from "../actions";
+import { deleteTodo, leaveTodo, moveTodoToBoard, setKind, setPinned, setStatus, updateTodo } from "../actions";
+import { noteLookOrder, saveNoteLook, type NoteLookSetting } from "@/lib/form-operations/note-look-client";
 import { addBoardCard, removeBoardCard } from "../(app)/board-sharing-actions";
 import { hasStatus } from "@/lib/todos/kinds";
-import type { Color, Paper } from "@/lib/todos/notes";
+import type { Color, Frame, Paper, Size } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
 import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { directionOf } from "@/i18n/locales";
 import { textDirection } from "@/lib/text-direction";
 import type { Profiles, Todo } from "@/lib/todos/view";
@@ -118,6 +120,59 @@ function OpenTodo({
   const operations = useOperations();
   const editPending = operations.some((operation) => operation.scope === `todo:${todo.id}` && (operation.status === "pending" || operation.status === "unknown"));
   const editActive = useRef(false);
+  // A style choice shows at once and saves in the background; a key leaves the draft when the server shows it or its save fails.
+  const locale = useLocale();
+  const router = useRouter();
+  const formText = useTranslations("formOperations");
+  const [styled, setStyled] = useState<{ color?: Color; paper?: Paper; size?: Size | null; frame?: Frame | null }>({});
+  const latest = useRef<Record<string, string | null>>({});
+  const lookScope = `todo-look:${todo.id}`;
+  const styleSaving = operations.some((operation) => operation.scope === lookScope && operation.status === "pending");
+  const shown = {
+    color: styled.color ?? todo.color,
+    paper: styled.paper ?? todo.paper,
+    size: "size" in styled ? styled.size! : todo.size,
+    frame: "frame" in styled ? styled.frame! : todo.frame,
+  };
+  // When the server shows a choice, the draft for it is done.
+  const [served, setServed] = useState({ color: todo.color, paper: todo.paper, size: todo.size, frame: todo.frame });
+  if (served.color !== todo.color || served.paper !== todo.paper || served.size !== todo.size || served.frame !== todo.frame) {
+    setServed({ color: todo.color, paper: todo.paper, size: todo.size, frame: todo.frame });
+    const next = { ...styled };
+    if (next.color === todo.color) delete next.color;
+    if (next.paper === todo.paper) delete next.paper;
+    if ("size" in next && next.size === todo.size) delete next.size;
+    if ("frame" in next && next.frame === todo.frame) delete next.frame;
+    setStyled(next);
+  }
+  function chooseLook(setting: NoteLookSetting, value: string | null) {
+    if (!operationOwner.getAccountId()) {
+      setError(formText("authenticationError"));
+      return;
+    }
+    setError(undefined);
+    latest.current[setting] = value;
+    setStyled((draft) => ({ ...draft, [setting]: value }));
+    const draft = { todo: todo.id, setting, value: value ?? "", board: viewingBoard ?? "" };
+    const operation = operationOwner.start({
+      scope: lookScope,
+      label: `${todo.title} · ${look("style")}`,
+      authenticationError: formText("authenticationError"),
+      order: noteLookOrder(draft),
+      send: (token) => saveNoteLook(draft, token, locale, { authentication: formText("authenticationError"), rejected: t("error") }),
+    });
+    void operation.settled.then((result) => {
+      if (result.status === "succeeded") {
+        // One refresh once the last style save of this note is done, not one per click.
+        if (!operationOwner.getSnapshot().some((o) => o.scope === lookScope && o.status === "pending")) router.refresh();
+        return;
+      }
+      if (result.status === "account-changed") return;
+      // Only the newest choice of a setting goes back; an older failure leaves the newer one showing.
+      if (latest.current[setting] === value) setStyled((d) => { const next = { ...d }; delete next[setting]; return next; });
+      setError(result.status === "failed" ? result.error : formText("unknown"));
+    });
+  }
   const [mode, setMode] = useState<"view" | "edit" | "delete" | "leave" | "kind">("view");
   const [people, setPeople] = useSheet();
   const [boardChange, setBoardChange] = useState<{ board: Board; action: "add" | "remove" }>();
@@ -213,7 +268,7 @@ function OpenTodo({
     : step === "done" && !done ? { question: t("askDone"), yes: () => toggle(todo) }
     : step === "start" && canStart ? { question: t("askStart"), yes: () => run(() => setStatus(todo.id, "in_progress")) }
     : null;
-  useCardLook(todo.color, todo.paper, todo.frame);
+  useCardLook(shown.color, shown.paper, shown.frame);
   const editing = mode === "edit";
   const writerName = writer.id === user.id ? t("you") : writer.name;
   const writerLabel = edit ? t("lastEdited", { name: writerName }) : t("writtenBy", { name: writerName });
@@ -397,21 +452,21 @@ function OpenTodo({
                   </button>
                 )}
                 {manages && <span aria-hidden className="mx-1.5 h-5 w-px bg-current/25" />}
-                <button type="button" popoverTarget={`style-${todo.id}`} className={`flex h-11 items-center gap-0.5 rounded-xl px-2 hover:bg-foreground/[0.07] ${movable || manages ? "" : "ms-auto"}`} aria-label={look("style")} data-tooltip={look("style")}>
-                  <LookNote color={todo.color} paper={todo.paper} size={todo.size} frame={todo.frame} />
+                <button type="button" popoverTarget={`style-${todo.id}`} className={`relative flex h-11 items-center gap-0.5 rounded-xl px-2 hover:bg-foreground/[0.07] ${movable || manages ? "" : "ms-auto"}`} aria-label={look("style")} data-tooltip={look("style")}>
+                  <LookNote color={shown.color} paper={shown.paper} size={shown.size} frame={shown.frame} />
                   <BrushGlyph className="relative -ms-3 size-7 shrink-0 translate-y-2" />
+                  {styleSaving && <span aria-hidden data-testid="style-saving" className="absolute end-1 top-1 size-2 rounded-full bg-foreground/60 motion-safe:animate-pulse" />}
                 </button>
                 <Picker id={`style-${todo.id}`} data-testid="style" className="style-menu min-w-[19rem] rounded-xl bg-white p-2 text-[#262420] shadow-xl ring-1 ring-black/10 [color-scheme:light]">
                   <div className="flex flex-col gap-1.5">
                     <LookPanel
-                      color={todo.color}
-                      paper={todo.paper}
-                      size={todo.size}
-                      frame={todo.frame}
-                      disabled={pending}
-                      {...(owner && !parent && { onColor: (col: Color) => run(() => setLook(todo.id, { color: col })), onPaper: (p: Paper) => run(() => setLook(todo.id, { paper: p })) })}
-                      onSize={(z) => run(() => setSize(todo.id, z, viewingBoard))}
-                      onFrame={(f) => run(() => setFrame(todo.id, f, viewingBoard))}
+                      color={shown.color}
+                      paper={shown.paper}
+                      size={shown.size}
+                      frame={shown.frame}
+                      {...(owner && !parent && { onColor: (col: Color) => chooseLook("color", col), onPaper: (p: Paper) => chooseLook("paper", p) })}
+                      onSize={(z) => chooseLook("size", z)}
+                      onFrame={(f) => chooseLook("frame", f)}
                     />
                   </div>
                 </Picker>
