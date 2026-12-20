@@ -24,10 +24,11 @@ export function LookNote({ color, paper, size, frame }: { color: Color; paper: P
 }
 
 // The frames, told apart by how they are made: drawn around the note, stuck on its corner, or taped to it.
-const groups: { name: "groupBorders" | "groupStickers" | "groupPlans" | "groupTapes"; frames: (Frame | null)[] }[] = [
+const groups: { name: "groupBorders" | "groupStickers" | "groupPlans" | "groupMeaning" | "groupTapes"; frames: (Frame | null)[] }[] = [
   { name: "groupBorders", frames: [null, "marker", "dashed", "double", "corners", "stitched", "stamp", "rainbow", "polaroid"] },
   { name: "groupStickers", frames: ["stars", "flowers", "glitter", "heart", "fire", "seal", "ribbon", "moon", "sun", "butterfly", "sunflower"] },
   { name: "groupPlans", frames: ["vacation", "flight", "trip", "wedding", "sport", "shopping", "gift", "birthday", "party", "school", "work"] },
+  { name: "groupMeaning", frames: ["urgent", "idea", "done", "deadline"] },
   { name: "groupTapes", frames: ["tape", "washi", "paperclip", "pushpin", "binder"] },
 ];
 

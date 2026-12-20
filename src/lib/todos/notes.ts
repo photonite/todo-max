@@ -2,10 +2,10 @@ export const COLORS = ["yellow", "pink", "blue", "green", "orange", "lilac"] as 
 export const PAPERS = ["plain", "kraft", "crumpled", "vstripes", "hstripes", "checks", "polka", "diagonal", "waves", "confetti", "grain", "starry", "hearts", "linen", "leaves", "clouds"] as const;
 
 /** A frame one person draws around a note, for themselves. */
-export const FRAMES = ["marker", "dashed", "tape", "double", "stars", "flowers", "glitter", "paperclip", "washi", "fire", "heart", "corners", "seal", "pushpin", "binder", "stitched", "stamp", "rainbow", "polaroid", "ribbon", "moon", "sun", "butterfly", "sunflower", "vacation", "flight", "trip", "wedding", "sport", "shopping", "gift", "birthday", "party", "school", "work"] as const;
+export const FRAMES = ["marker", "dashed", "tape", "double", "stars", "flowers", "glitter", "paperclip", "washi", "fire", "heart", "corners", "seal", "pushpin", "binder", "stitched", "stamp", "rainbow", "polaroid", "ribbon", "moon", "sun", "butterfly", "sunflower", "vacation", "flight", "trip", "wedding", "sport", "shopping", "gift", "birthday", "party", "school", "work", "urgent", "idea", "done", "deadline"] as const;
 export type Frame = (typeof FRAMES)[number];
 /** Frames that are one drawing stuck on a corner, and frames that are a bit of tape. Styled by kind, so a new one needs no new selector. */
-export const STICKER_FRAMES: readonly Frame[] = ["fire", "heart", "seal", "ribbon", "moon", "sun", "butterfly", "sunflower", "vacation", "flight", "trip", "wedding", "sport", "shopping", "gift", "birthday", "party", "school", "work"];
+export const STICKER_FRAMES: readonly Frame[] = ["fire", "heart", "seal", "ribbon", "moon", "sun", "butterfly", "sunflower", "vacation", "flight", "trip", "wedding", "sport", "shopping", "gift", "birthday", "party", "school", "work", "urgent", "idea", "done", "deadline"];
 export const TAPE_FRAMES: readonly Frame[] = ["paperclip", "pushpin", "binder", "washi", "corners"];
 export const frameKind = (frame: Frame): "sticker" | "tape" | undefined => (STICKER_FRAMES.includes(frame) ? "sticker" : TAPE_FRAMES.includes(frame) ? "tape" : undefined);
 export const isFrame = (value: string): value is Frame => (FRAMES as readonly string[]).includes(value);

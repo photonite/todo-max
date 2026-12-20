@@ -22,7 +22,7 @@ select lives_ok($$update public.todo_frames set frame = 'tape'$$, 'and changes t
 select lives_ok($$update public.todo_frames set frame = 'stars'$$, 'stars is a frame');
 select lives_ok($$update public.todo_frames set frame = 'flowers'$$, 'so is flowers');
 select lives_ok($$update public.todo_frames set frame = 'glitter'$$, 'and glitter');
-select lives_ok($q$do $x$ declare f text; begin foreach f in array array['paperclip','washi','fire','heart','corners','seal','pushpin','binder','stitched','stamp','rainbow','polaroid','ribbon','moon','sun','butterfly','sunflower','vacation','flight','trip','wedding','sport','shopping','gift','birthday','party','school','work'] loop update public.todo_frames set frame = f; end loop; end $x$$q$, 'and the rest of them');
+select lives_ok($q$do $x$ declare f text; begin foreach f in array array['paperclip','washi','fire','heart','corners','seal','pushpin','binder','stitched','stamp','rainbow','polaroid','ribbon','moon','sun','butterfly','sunflower','vacation','flight','trip','wedding','sport','shopping','gift','birthday','party','school','work','urgent','idea','done','deadline'] loop update public.todo_frames set frame = f; end loop; end $x$$q$, 'and the rest of them');
 select throws_ok($$update public.todo_frames set frame = 'gold'$$, '23514', null, 'an unknown frame is refused');
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);

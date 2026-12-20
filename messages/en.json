@@ -193,6 +193,7 @@
     "groupBorders": "Borders",
     "groupStickers": "Stickers",
     "groupPlans": "For your plans",
+    "groupMeaning": "What it means",
     "groupTapes": "Tapes",
     "colors": {
       "yellow": "yellow",
@@ -255,7 +256,11 @@
       "birthday": "birthday",
       "party": "party",
       "school": "school",
-      "work": "work"
+      "work": "work",
+      "urgent": "urgent",
+      "idea": "idea",
+      "done": "done",
+      "deadline": "deadline"
     }
   },
   "todo": {

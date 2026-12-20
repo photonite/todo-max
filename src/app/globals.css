@@ -1746,6 +1746,34 @@ body {
   border-radius: 3px;
   box-shadow: 0 0 0 3px rgb(107 79 58 / 0.14);
 }
+.frame[data-frame="urgent"] {
+  --top: url(/emoji/2757.svg);
+  inset: -7px;
+  border: 4px solid color-mix(in oklab, #d62f2f 80%, var(--line));
+  border-radius: 5px;
+  box-shadow: 0 0 0 3px rgb(214 47 47 / 0.18);
+}
+.frame[data-frame="idea"] {
+  --top: url(/emoji/1F4A1.svg);
+  inset: -7px;
+  border: 3px solid color-mix(in oklab, #e8b100 80%, var(--line));
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px rgb(255 214 64 / 0.3);
+}
+.frame[data-frame="done"] {
+  --top: url(/emoji/2705.svg);
+  inset: -7px;
+  border: 4px solid color-mix(in oklab, #2e9e4f 75%, var(--line));
+  border-radius: 5px;
+  box-shadow: 0 0 0 3px rgb(46 158 79 / 0.18);
+}
+.frame[data-frame="deadline"] {
+  --top: url(/emoji/23F0.svg);
+  inset: -7px;
+  border: 3px dashed color-mix(in oklab, #3a6fb5 75%, var(--line));
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px rgb(58 111 181 / 0.16);
+}
 /* The butterfly brings its own place: a meadow corner. */
 .frame:is([data-frame="butterfly"])::after {
   content: "";

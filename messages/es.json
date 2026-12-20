@@ -193,6 +193,7 @@
     "groupBorders": "Bordes",
     "groupStickers": "Pegatinas",
     "groupPlans": "Para tus planes",
+    "groupMeaning": "Qué significa",
     "groupTapes": "Cintas",
     "colors": {
       "yellow": "amarillo",
@@ -255,7 +256,11 @@
       "birthday": "cumpleaños",
       "party": "fiesta",
       "school": "escuela",
-      "work": "trabajo"
+      "work": "trabajo",
+      "urgent": "urgente",
+      "idea": "idea",
+      "done": "hecho",
+      "deadline": "fecha límite"
     }
   },
   "todo": {

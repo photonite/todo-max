@@ -193,6 +193,7 @@
     "groupBorders": "حدود",
     "groupStickers": "ملصقات",
     "groupPlans": "لخططك",
+    "groupMeaning": "ماذا تعني",
     "groupTapes": "أشرطة",
     "colors": {
       "yellow": "أصفر",
@@ -255,7 +256,11 @@
       "birthday": "عيد ميلاد",
       "party": "حفلة",
       "school": "مدرسة",
-      "work": "عمل"
+      "work": "عمل",
+      "urgent": "عاجل",
+      "idea": "فكرة",
+      "done": "تم",
+      "deadline": "موعد نهائي"
     }
   },
   "todo": {
