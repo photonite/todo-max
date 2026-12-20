@@ -1,0 +1,21 @@
+@media (prefers-reduced-motion: no-preference) {
+  .picker {
+    opacity: 0;
+    translate: 0 6px;
+    pointer-events: none;
+    transition:
+      opacity 140ms ease,
+      translate 180ms ease,
+      display 180ms allow-discrete,
+      overlay 180ms allow-discrete;
+  }
+  .picker:popover-open {
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto;
+    @starting-style {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+}

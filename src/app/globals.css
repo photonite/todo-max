@@ -1216,6 +1216,13 @@ body {
   border: 0;
   border-radius: 14px;
 }
+.emoji-picker-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: fit-content;
+  border-radius: 12px;
+}
 /* At night the menu is a dark slip with light writing, not a bright one. */
 :root[data-theme="dark"] .style-menu {
   --note-paper: #2b2926;
@@ -1239,12 +1246,19 @@ body {
   background: rgb(0 0 0 / 0.2);
 }
 @media (max-width: 639px) {
-  .style-menu {
+  .style-menu,
+  .emoji-picker-menu {
     inset: auto 0 0;
     width: 100%;
     max-width: none;
     border-radius: 16px 16px 0 0;
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  .emoji-picker-menu {
+    width: 100vw;
+  }
+  .emoji-picker-menu::backdrop {
+    background: rgb(0 0 0 / 0.2);
   }
   .style-menu > [role="group"] {
     justify-content: center;
@@ -2296,6 +2310,11 @@ html[lang="ar"] .font-hand:not(h1) {
 .board-title:focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: 2px;
+}
+@media (min-width: 640px) {
+  .board-title-wrap .board-title {
+    max-width: min(20rem, 100%);
+  }
 }
 /* On a phone the name needs all the room it can get, and a board is edited from its pencil in the panel. */
 @media (max-width: 639px) {

@@ -12,44 +12,17 @@ import { deleteSharedBoard, updateSharedBoard } from "../(app)/board-sharing-act
 import { boardHref, clipName, SURFACES, TINTS, type Board } from "@/lib/todos/boards";
 import { COLORS } from "@/lib/todos/notes";
 import { iconButton, primary, quiet, secondary } from "./buttons";
-import { Sheet, useSheet } from "./sheet";
+import { Sheet, SheetCloseButton, useSheet } from "./sheet";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { BoardSharingPanel, LeaveBoard, type BoardSharingInfo } from "./board-sharing-panel";
 import { Avatar } from "./avatar";
-import { ManageGlyph } from "./glyphs";
+import { BrushGlyph, ManageGlyph } from "./glyphs";
+import { inlineField } from "./form-field-styles";
 import { AddPeopleButton, PersonTag } from "./person-tag";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
 import { EmojiPicker } from "./emoji-picker";
-
-const field = "w-full rounded-md border border-current/30 bg-transparent px-2 py-1.5 outline-none focus:border-current/70";
-
-/** The pickers for a board's surface pattern and surface color. */
-function SurfaceFields({ surface, tint, onSurface, onTint }: { surface: Board["surface"]; tint: Board["tint"]; onSurface: (s: Board["surface"]) => void; onTint: (t: Board["tint"]) => void }) {
-  const t = useTranslations("boards");
-  const names = useTranslations("look");
-  return (
-    <div className="board-chip flex flex-col gap-1">
-      <span className="font-hand text-base">{t("surface")}</span>
-      <div role="group" aria-label={t("surface")} className="flex flex-wrap gap-2">
-        {SURFACES.map((sf) => (
-          <button key={sf} type="button" aria-label={t(`surfaces.${sf}`)} aria-pressed={sf === surface} data-tooltip={t(`surfaces.${sf}`)} data-testid={`surface-${sf}`} onClick={() => onSurface(sf)} className="rounded-md motion-safe:transition hover:scale-110">
-            {/* A pattern is shown as it is by itself, so the colors below are what changes. */}
-            <span aria-hidden data-surface={sf} data-tint="natural" className={`surface-swatch block size-9 rounded-md border border-black/30 ${sf === surface ? "ring-2 ring-[#262420]" : ""}`} />
-          </button>
-        ))}
-      </div>
-      <span className="font-hand text-base">{t("tint")}</span>
-      <div role="group" aria-label={t("tint")} className="flex flex-wrap gap-2">
-        {TINTS.map((ti) => (
-          <button key={ti} type="button" aria-label={t(`tints.${ti}`)} aria-pressed={ti === tint} data-tooltip={t(`tints.${ti}`)} data-testid={`tint-${ti}`} onClick={() => onTint(ti)} className="rounded-full motion-safe:transition hover:scale-110">
-            <span aria-hidden data-surface={surface} data-tint={ti} className={`surface-swatch block size-7 rounded-full border border-black/30 ${ti === tint ? "ring-2 ring-[#262420]" : ""}`} />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
+import { Picker } from "./picker";
 
 /** The pickers for a board's paper color, surface pattern and surface color, on labels, shared by adding and editing. */
 function StyleFields({ color, surface, tint, onColor, onSurface, onTint }: {
@@ -59,19 +32,82 @@ function StyleFields({ color, surface, tint, onColor, onSurface, onTint }: {
   const t = useTranslations("boards");
   const names = useTranslations("look");
   return (
-    <>
-      <div className="board-chip flex flex-col gap-1">
-        <span className="font-hand text-base">{t("color")}</span>
-        <div role="group" aria-label={t("color")} className="flex flex-wrap">
-          {COLORS.map((col) => (
-            <button key={col} type="button" aria-label={names(`colors.${col}`)} aria-pressed={col === color} data-tooltip={names(`colors.${col}`)} onClick={() => onColor(col)} className="flex size-9 items-center justify-center rounded-full motion-safe:transition hover:scale-110">
-              <span aria-hidden data-color={col} className={`block size-6 rounded-[50%_45%_55%_48%] border border-black/30 bg-[var(--note)] ${col === color ? "ring-2 ring-[#262420]" : ""}`} />
-            </button>
-          ))}
-        </div>
+    <div className="flex flex-col gap-1.5">
+      <div role="group" aria-label={t("color")} className="flex">
+        {COLORS.map((col) => (
+          <button key={col} type="button" aria-label={names(`colors.${col}`)} aria-pressed={col === color} data-tooltip={names(`colors.${col}`)} onClick={() => onColor(col)} className="group grid size-9 place-items-center rounded-full">
+            <span aria-hidden data-color={col} className={`block size-6 rounded-[50%_45%_55%_48%] border border-black/30 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${col === color ? "ring-2 ring-[#262420] ring-offset-1" : ""}`} />
+          </button>
+        ))}
       </div>
-      <SurfaceFields surface={surface} tint={tint} onSurface={onSurface} onTint={onTint} />
+      <div role="group" aria-label={t("surface")} className="grid grid-cols-7 border-t border-black/10 pt-1">
+        {SURFACES.map((sf) => (
+          <button key={sf} type="button" aria-label={t(`surfaces.${sf}`)} aria-pressed={sf === surface} data-tooltip={t(`surfaces.${sf}`)} data-testid={`surface-${sf}`} onClick={() => onSurface(sf)} className="group grid size-9 place-items-center rounded-md">
+            <span aria-hidden data-surface={sf} data-tint="natural" className={`surface-swatch block size-7 rounded-md border border-black/30 motion-safe:transition-transform group-hover:scale-110 ${sf === surface ? "ring-2 ring-[#262420] ring-offset-1" : ""}`} />
+          </button>
+        ))}
+      </div>
+      <div role="group" aria-label={t("tint")} className="grid grid-cols-8 border-t border-black/10 pt-1">
+        {TINTS.map((ti) => (
+          <button key={ti} type="button" aria-label={t(`tints.${ti}`)} aria-pressed={ti === tint} data-tooltip={t(`tints.${ti}`)} data-testid={`tint-${ti}`} onClick={() => onTint(ti)} className="group grid size-8 place-items-center rounded-full">
+            <span aria-hidden data-surface={surface} data-tint={ti} className={`surface-swatch block size-6 rounded-full border border-black/30 motion-safe:transition-transform group-hover:scale-110 ${ti === tint ? "ring-2 ring-[#262420] ring-offset-1" : ""}`} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A shared popover for the look of a board, keeping each form's style state and save behavior. */
+function BoardStyleControl({ color, surface, tint, onColor, onSurface, onTint }: {
+  color: Board["color"]; surface: Board["surface"]; tint: Board["tint"];
+  onColor: (c: Board["color"]) => void; onSurface: (s: Board["surface"]) => void; onTint: (t: Board["tint"]) => void;
+}) {
+  const t = useTranslations("look");
+  const id = useId();
+  return (
+    <>
+      <button type="button" aria-label={t("style")} popoverTarget={id} data-tooltip={t("style")} data-testid="board-style-toggle" className={`${iconButton} aria-expanded:bg-foreground/12 aria-expanded:ring-2 aria-expanded:ring-current/30`}>
+        <BrushGlyph />
+      </button>
+      <Picker id={id} data-testid="board-style-panel" className="style-menu max-h-[85dvh] min-w-[19rem] overflow-y-auto rounded-xl bg-white p-2 text-[#262420] shadow-xl ring-1 ring-black/10 [color-scheme:light]">
+        <div className="flex flex-col gap-1.5">
+          <StyleFields color={color} surface={surface} tint={tint} onColor={onColor} onSurface={onSurface} onTint={onTint} />
+        </div>
+      </Picker>
     </>
+  );
+}
+
+function BoardNameInput({ input, value, onChange, label, placeholder, onBlur, onKeyDown, autoFocus = false, dataAutofocus = false }: {
+  input: React.RefObject<HTMLInputElement | null>;
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  placeholder?: string;
+  onBlur?: () => void;
+  onKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
+  autoFocus?: boolean;
+  dataAutofocus?: boolean;
+}) {
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-1">
+      <input
+        ref={input}
+        value={value}
+        onChange={(e) => onChange(clipName(e.target.value))}
+        onBlur={onBlur}
+        onKeyDown={onKeyDown}
+        placeholder={placeholder}
+        aria-label={label}
+        data-testid="board-name-input"
+        data-autofocus={dataAutofocus ? true : undefined}
+        dir="auto"
+        className={`${inlineField} min-w-0 flex-1 font-hand text-2xl`}
+        autoFocus={autoFocus}
+      />
+      <EmojiPicker input={input} onChange={(value) => onChange(clipName(value))} />
+    </span>
   );
 }
 
@@ -88,7 +124,7 @@ function PreviewNotes({ colors = [] }: { colors?: string[] }) {
 }
 
 /** A new board, made like an edited one: a name and how it looks, with a preview. Adding takes the person to the new board. */
-export function AddBoard({ taken, onDone }: { taken: Board["color"][]; onDone?: () => void }) {
+export function AddBoard({ taken, onDone, onClose }: { taken: Board["color"][]; onDone?: () => void; onClose: () => void }) {
   const t = useTranslations("boards");
   const router = useRouter();
   const [name, setName] = useState("");
@@ -112,17 +148,20 @@ export function AddBoard({ taken, onDone }: { taken: Board["color"][]; onDone?: 
   }
   return (
     <form onSubmit={submit} data-surface={surface} data-tint={tint} className="board-card" data-testid="add-board">
-      <h2 className="self-start font-hand text-2xl">{t("newBoard")}</h2>
+      <div className="flex w-full items-center justify-between">
+        <h2 className="flex min-w-0 flex-1 items-center font-hand text-2xl" aria-label={t("newBoard")}>
+          <BoardNameInput input={nameField} value={name} onChange={setName} label={t("newBoard")} placeholder={t("namePlaceholder")} dataAutofocus />
+        </h2>
+        <div className="flex items-center gap-1">
+          <BoardStyleControl color={color} surface={surface} tint={tint} onColor={setColor} onSurface={setSurface} onTint={setTint} />
+          <SheetCloseButton onClose={onClose} />
+        </div>
+      </div>
       <div className="flex justify-center">
         <span aria-hidden data-surface={surface} data-tint={tint} className="mini mini-lg" data-testid="board-preview">
           <PreviewNotes />
         </span>
       </div>
-      <label className="board-chip flex flex-col gap-1 text-sm">
-        <span className="font-hand text-base">{t("rename")}</span>
-        <span className="flex items-center gap-1"><input ref={nameField} value={name} onChange={(e) => setName(clipName(e.target.value))} placeholder={t("namePlaceholder")} aria-label={t("newBoard")} data-autofocus dir="auto" className={`${field} min-w-0 flex-1`} /><EmojiPicker input={nameField} onChange={(v) => setName(clipName(v))} /></span>
-      </label>
-      <StyleFields color={color} surface={surface} tint={tint} onColor={setColor} onSurface={setSurface} onTint={setTint} />
       {error && <p role="alert" className="board-chip text-sm text-danger">{error}</p>}
       <div className="board-chip flex justify-end">
         <button type="submit" disabled={pending || !name.trim()} className={primary}>{t("add")}</button>
@@ -153,17 +192,19 @@ function BoardRail({ tab, sharing, color, onTab }: { tab: "info" | "sharing"; sh
 }
 
 /** The heading of the board's panel: its name, underlined in the board's color as in the header. `children` sit at its end. */
-function PanelTitle({ name, color, children }: { name: string; color: Board["color"]; children?: React.ReactNode }) {
-  const t = useTranslations("boards");
+function PanelTitle({ name, color, nameContent, children }: { name: string; color: Board["color"]; nameContent?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <h2 className="flex min-w-0 items-center gap-2 self-stretch pe-12 font-hand text-2xl" data-testid="board-panel-title" aria-label={t("manageNamed", { name })}>
-      <span aria-hidden>{t("manageTitle")}:</span>
-      <span aria-hidden data-color={color} className="board-title pointer-events-none">
-        <span className="board-title-tape" />
-        <span dir="auto" className="min-w-0 truncate"><Rich text={name} /></span>
-      </span>
+    <div className="flex min-w-0 items-center gap-2 self-stretch">
+      <h2 className="flex min-w-0 flex-1 items-center gap-2 font-hand text-2xl" data-testid="board-panel-title" aria-label={name}>
+        {nameContent ?? (
+          <span data-color={color} className="board-title pointer-events-none">
+            <span className="board-title-tape" />
+            <span dir="auto" className="min-w-0 truncate"><Rich text={name} /></span>
+          </span>
+        )}
+      </h2>
       {children}
-    </h2>
+    </div>
   );
 }
 
@@ -194,7 +235,11 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
     });
   };
   const saveName = () => {
-    if (!name.trim() || name.trim() === board.name) return;
+    if (!name.trim()) {
+      setName(board.name);
+      return;
+    }
+    if (name.trim() === board.name) return;
     act(async () => {
       if (board.isShared && board.id) return updateSharedBoard(board.id, { name });
       const result = await renameBoard(board.id, name);
@@ -204,8 +249,27 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
   };
   return (
     <div data-surface={surface} data-tint={tint} className="board-card min-w-0 flex-1" data-testid="manage-board" id="board-tabpanel">
-      <PanelTitle name={board.name} color={color}>
+      <PanelTitle
+        name={name}
+        color={color}
+        nameContent={editing && canEdit ? (
+          <BoardNameInput
+            input={nameField}
+            value={name}
+            onChange={setName}
+            label={t("rename")}
+            onBlur={saveName}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
+            autoFocus
+          />
+        ) : undefined}
+      >
         {canEdit && !editing && <button type="button" data-testid="board-edit-info" aria-label={t("edit", { name: board.name })} data-tooltip={t("edit", { name: board.name })} onClick={() => setEditing(true)} className={iconButton}><Icon e="✏️" /></button>}
+        {canEdit && <BoardStyleControl color={color} surface={surface} tint={tint}
+          onColor={(c) => { setColor(c); act(() => board.isShared && board.id ? updateSharedBoard(board.id, { color: c }) : recolorBoard(board.id, c)); }}
+          onSurface={(x) => { setSurface(x); act(() => board.isShared && board.id ? updateSharedBoard(board.id, { surface: x }) : setBoardSurface(board.id, x)); }}
+          onTint={(x) => { setTint(x); act(() => board.isShared && board.id ? updateSharedBoard(board.id, { tint: x }) : setBoardTint(board.id, x)); }} />}
+        <SheetCloseButton onClose={onClose} />
       </PanelTitle>
       <div className="flex justify-center">
         <span aria-hidden data-surface={surface} data-tint={tint} className="mini mini-lg" data-testid="board-preview">
@@ -232,16 +296,6 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
           <dd>{look?.total ?? 0}{look?.done ? <span className="text-foreground/60"> · {t("infoDone", { n: look.done })}</span> : null}</dd>
         </dl>
       )}
-      {canEdit && editing && <form onSubmit={(e) => { e.preventDefault(); saveName(); }} className="board-chip">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-hand text-base">{t("rename")}</span>
-          <span className="flex items-center gap-1"><input ref={nameField} value={name} onChange={(e) => setName(clipName(e.target.value))} onBlur={saveName} aria-label={t("rename")} dir="auto" className={`${field} min-w-0 flex-1`} autoFocus /><EmojiPicker input={nameField} onChange={(v) => setName(clipName(v))} /></span>
-        </label>
-      </form>}
-      {canEdit && editing && <StyleFields color={color} surface={surface} tint={tint}
-        onColor={(c) => { setColor(c); act(() => board.isShared && board.id ? updateSharedBoard(board.id, { color: c }) : recolorBoard(board.id, c)); }}
-        onSurface={(x) => { setSurface(x); act(() => board.isShared && board.id ? updateSharedBoard(board.id, { surface: x }) : setBoardSurface(board.id, x)); }}
-        onTint={(x) => { setTint(x); act(() => board.isShared && board.id ? updateSharedBoard(board.id, { tint: x }) : setBoardTint(board.id, x)); }} />}
       {error && <p role="alert" className="board-chip text-sm text-danger">{error}</p>}
       <div className="board-chip flex items-center justify-between gap-2">
         {board.id !== null && canEdit && editing ? (
@@ -582,14 +636,14 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
                 const rail = <BoardRail tab={tab} sharing={!!target.id} color={target.color} onTab={(next) => setManaging({ id: managing.id, tab: next })} />;
         const close = () => setManaging(undefined);
         return (
-          <Sheet title={t("manageTitle")} bare wide onClose={close}>
+          <Sheet title={t("manageTitle")} bare wide showCloseButton={false} onClose={close}>
             <div className="flex flex-col items-stretch sm:flex-row sm:items-start">
               {rail}
             {tab === "info" ? (
               <BoardEditor key={managing.id ?? "default"} board={target} look={looks[managing.id ?? "default"]} members={(managing.id && sharing[managing.id]?.members) || []} onClose={close} />
             ) : (
               <div data-surface={target.surface} data-tint={target.tint} className="board-card min-w-0 flex-1" id="board-tabpanel" role="tabpanel" aria-labelledby="board-tab-sharing">
-                <PanelTitle name={target.name} color={target.color} />
+                <PanelTitle name={target.name} color={target.color}><SheetCloseButton onClose={close} /></PanelTitle>
                 <BoardSharingPanel boardId={target.id!} shared={!!target.isShared} owner={!target.guest} canManage={!target.guest || !!target.canManage} userId={userId} userEmail={userEmail} suggestions={suggestions} shareOrder={!!target.shareOrder} shareStyling={!!target.shareStyling} onDone={close} info={sharing[target.id!] ?? { members: [], invites: [], linkOn: false }} />
               </div>
             )}
@@ -598,8 +652,8 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
         );
       })()}
       {adding && (
-        <Sheet title={t("newBoard")} bare onClose={() => setAdding(false)}>
-          <AddBoard taken={boards.map((b) => b.color)} onDone={() => setAdding(false)} />
+        <Sheet title={t("newBoard")} bare showCloseButton={false} onClose={() => setAdding(false)}>
+          <AddBoard taken={boards.map((b) => b.color)} onDone={() => setAdding(false)} onClose={() => setAdding(false)} />
         </Sheet>
       )}
     </>

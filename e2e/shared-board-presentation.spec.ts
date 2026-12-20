@@ -1,12 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { localSessionCookies } from "./local-session";
 
 // Runs against a local Supabase with throwaway users, never a hosted one. The app must be pointed at the same project.
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
-
-const password = "correct horse battery";
 
 test.use({ actionTimeout: 20_000 });
 
@@ -24,9 +22,10 @@ test("shared boards: options, new notes, pins, and the same cards for everyone",
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const secret = process.env.SUPABASE_SECRET_KEY;
-  if (!url || !publicKey || !secret || !["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+  if (!url || !publicKey || !secret || !["127.0.0.1", "localhost"].includes(new URL(url).hostname) || new URL(url).port !== "54321") {
     throw new Error("Local Supabase URL and keys are required.");
   }
+  if (!baseURL) throw new Error("Playwright's baseURL is required.");
   const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
   const ids: string[] = [];
   const contexts: BrowserContext[] = [];
@@ -34,16 +33,13 @@ test("shared boards: options, new notes, pins, and the same cards for everyone",
 
   async function person(name: string, instance: Browser): Promise<{ id: string; page: Page }> {
     const email = `shared-${run}-${name.toLowerCase()}@example.test`;
-    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: name } });
+    const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: name } });
     if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
     ids.push(created.data.user.id);
-    let jar: { name: string; value: string }[] = [];
-    const client = createServerClient(url!, publicKey!, { cookies: { getAll: () => [], setAll: (next) => { jar = next; } } });
-    const signed = await client.auth.signInWithPassword({ email, password });
-    if (signed.error) throw new Error(`Could not sign in: ${signed.error.message}`);
+    const cookies = await localSessionCookies(url!, publicKey!, created.data.user.id, email);
     const context = await instance.newContext();
     contexts.push(context);
-    await context.addCookies(jar.map(({ name: n, value }) => ({ name: n, value, url: baseURL! })));
+    await context.addCookies(cookies.map(({ name: n, value }) => ({ name: n, value, url: baseURL! })));
     return { id: created.data.user.id, page: await context.newPage() };
   }
   const ok = <T,>(result: { data: T; error: { message: string } | null }): NonNullable<T> => {
@@ -74,7 +70,11 @@ test("shared boards: options, new notes, pins, and the same cards for everyone",
 
     // A member's new note on the board keeps its frame and size for everyone.
     await sam.page.goto(`/b/${board}`);
-    await sam.page.getByRole("button", { name: "New todo" }).click();
+    await expect(async () => {
+      if (await sam.page.getByTestId("note-preview").isVisible()) return;
+      await sam.page.getByRole("button", { name: "New todo" }).click();
+      await expect(sam.page.getByTestId("note-preview")).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 30_000 });
     const title = `Framed ${run}`;
     await sam.page.getByPlaceholder("What needs doing?").fill(title);
     await sam.page.getByTestId("look-toggle").click();
@@ -130,8 +130,13 @@ test("shared boards: options, new notes, pins, and the same cards for everyone",
     const onBoard = async () => (await admin.from("board_cards").select("todo_id").eq("board_id", board).eq("todo_id", own)).data?.length;
     await lena.page.goto(`/t/${own}`);
     for (const [action, expected] of [["add", 1], ["remove", 0]] as const) {
-      await lena.page.getByTestId("board-button").click();
-      await lena.page.getByTestId("shared-board-choice").filter({ hasText: `Team ${run}` }).click();
+      await expect(async () => {
+        if (await lena.page.getByRole("dialog").isVisible()) return;
+        const choice = lena.page.getByTestId("shared-board-choice").filter({ hasText: `Team ${run}` });
+        if (!await choice.isVisible()) await lena.page.getByTestId("board-button").click({ timeout: 1500 });
+        await choice.click({ timeout: 1500 });
+        await expect(lena.page.getByRole("dialog")).toBeVisible({ timeout: 1500 });
+      }).toPass({ timeout: 30_000 });
       await expect(lena.page.getByRole("dialog")).toContainText(action === "add" ? "Everyone on" : "Remove");
       await lena.page.getByRole("button", { name: "Confirm" }).click();
       await expect.poll(onBoard).toBe(expected);
