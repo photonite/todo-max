@@ -54,8 +54,11 @@ test("styling an open note shows each choice at once and keeps the last one", as
     await expect(page.getByTestId("todo-screen")).toHaveAttribute("data-color", "green", { timeout: 1000 });
     await expect(panel.getByRole("button", { name: "pink", exact: true })).toBeEnabled();
     await expect(page.getByTestId("style-saving")).toBeVisible();
+    await expect(page.getByTestId("save-chip")).toBeVisible({ timeout: 3000 });
+    await expect(page.getByTestId("save-chip")).toHaveAttribute("data-state", "saving");
     await expect.poll(async () => (await admin.from("todos").select("color").eq("id", todo.data.id).single()).data?.color, { timeout: 30_000 }).toBe("green");
     await expect(page.getByTestId("style-saving")).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByTestId("save-chip")).toHaveCount(0, { timeout: 5000 });
     await expect(page.getByTestId("todo-screen")).toHaveAttribute("data-color", "green");
   } finally {
     await context.close();

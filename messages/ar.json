@@ -21,6 +21,8 @@
     "reload": "إعادة التحميل"
   },
   "formOperations": {
+    "savingCount": "جارٍ حفظ {count, plural, one {# تغيير} other {# تغييرات}}",
+    "needsAttention": "{count, plural, one {# حفظ يحتاج إلى انتباه} other {# عمليات حفظ تحتاج إلى انتباه}}",
     "label": "نشاط الحفظ",
     "attention": "يحتاج إلى انتباهك",
     "pending": "جارٍ الحفظ",

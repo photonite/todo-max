@@ -41,9 +41,15 @@ test("keeps an empty live region without displaying a status panel", () => {
   const html = renderToStaticMarkup(<OperationStatus />);
   expect(html).toContain('aria-live="polite"');
   expect(html).not.toContain("<aside");
+  expect(html).not.toContain("save-chip");
 });
 
-test("shows independent outcomes and only allows settled work to be dismissed", () => {
+test("shows nothing for a save that has not been pending for 400ms", () => {
+  mocks.operations = [{ id: 1, scope: "note", label: "Note", status: "pending" }];
+  expect(renderToStaticMarkup(<OperationStatus />)).not.toContain("save-chip");
+});
+
+test("lists failed and uncertain work under a warning chip, and drops settled work", () => {
   mocks.operations = [
     { id: 1, scope: "note", label: "Note", status: "pending" },
     { id: 2, scope: "board", label: "Board", status: "failed", error: "Not allowed", snapshot: { name: "Draft" } },
@@ -56,28 +62,22 @@ test("shows independent outcomes and only allows settled work to be dismissed", 
     return tree;
   }
   const html = renderToStaticMarkup(<Capture />);
-  expect(html).toContain("Note");
-  expect(html).toContain("Saving");
+  expect(html).toContain('data-state="attention"');
+  expect(html).toContain("2 saves need attention");
   expect(html).toContain("Board");
   expect(html).toContain("Not allowed");
-  expect(html).toContain("Needs attention");
-  expect(html).toContain("<details open=");
   expect(html).toContain("Outcome unknown. Check before trying again.");
-  expect(html).toContain("Comment");
-  expect(html).toContain("Saved");
+  expect(html).not.toContain("Comment");
   expect(html).toContain('aria-label="Discard draft for Board"');
-  expect(html).toContain('aria-label="Dismiss Comment"');
   const buttons = elements(tree).filter((node) => node.type === "button");
-  expect(buttons.map((button) => button.props.children)).toEqual(["Discard draft", "Dismiss"]);
-  buttons[0].props.onClick?.();
-  buttons[1].props.onClick?.();
-  expect(mocks.discard.mock.calls).toEqual([[2], [4]]);
+  buttons.find((button) => button.props.children === "Discard draft")?.props.onClick?.();
+  expect(mocks.discard.mock.calls).toEqual([[2]]);
 });
 
 test.each([
-  ["es", "Guardando", "Resultado desconocido"],
-  ["ar", "جارٍ الحفظ", "النتيجة غير معروفة"],
-] as const)("localizes pending and uncertain outcomes in %s", (locale, pending, unknown) => {
+  ["es", "necesita atención", "Resultado desconocido"],
+  ["ar", "يحتاج إلى انتباه", "النتيجة غير معروفة"],
+] as const)("localizes warnings and uncertain outcomes in %s and keeps the chip on the left", (locale, pending, unknown) => {
   mocks.locale = locale;
   mocks.operations = [
     { id: 1, scope: "one", label: "One", status: "pending" },
@@ -87,4 +87,6 @@ test.each([
   expect(html).toContain(pending);
   expect(html).toContain(unknown);
   expect(html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
+  expect(html).toContain("left-4");
+  expect(html).not.toContain("end-4");
 });

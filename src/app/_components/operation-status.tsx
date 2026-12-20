@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { directionOf } from "@/i18n/locales";
 import { boardSettingDraft, boardSettingOrder, saveBoardSetting } from "@/lib/form-operations/board-setting-client";
 import { attachmentDraft } from "@/lib/form-operations/attachment-client";
@@ -35,9 +35,34 @@ export function OperationStatus() {
   const composer = todoComposerDraft(source?.snapshot);
   const attachment = attachmentDraft(source?.snapshot);
   const commentEdit = commentEditDraft(source?.snapshot);
-  const summary = operations.some((operation) => operation.status === "failed" || operation.status === "unknown" || operation.notice)
-    ? "attention"
-    : operations.some((operation) => operation.status === "pending") ? "pending" : "succeeded";
+  const pending = operations.filter((operation) => operation.status === "pending").length;
+  const attention = operations.filter((operation) => operation.status === "failed" || operation.status === "unknown" || operation.notice).length;
+  // The chip stays out of sight for quick saves: it arms only after a save has been pending for 400ms.
+  const [armed, setArmed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [seenAttention, setSeenAttention] = useState(0);
+  if (operations.length === 0 && armed) setArmed(false);
+  if (attention !== seenAttention) {
+    setSeenAttention(attention);
+    if (attention > seenAttention) setOpen(true);
+    if (attention === 0) setOpen(false);
+  }
+  useEffect(() => {
+    if (pending === 0 || armed) return;
+    const timer = setTimeout(() => setArmed(true), 400);
+    return () => clearTimeout(timer);
+  }, [pending, armed]);
+  useEffect(() => {
+    if (pending > 0) return;
+    const finished = operations.filter((operation) => operation.status === "succeeded" && !operation.notice);
+    if (finished.length === 0) return;
+    // Show a brief tick after slow saves; drop quick ones at once.
+    const timer = setTimeout(() => finished.forEach((operation) => owner.discard(operation.id)), armed && attention === 0 ? 900 : 0);
+    return () => clearTimeout(timer);
+  }, [operations, pending, attention, armed, owner]);
+  const chip = attention > 0 ? "attention" : pending > 0 ? (armed ? "saving" : undefined) : armed && operations.length > 0 ? "saved" : undefined;
+  const listed = operations.filter((operation) => operation.status !== "succeeded" || operation.notice);
+  const chipLabel = chip === "attention" ? t("needsAttention", { count: attention }) : chip === "saving" ? t("savingCount", { count: pending }) : t("succeeded");
 
   function retry(id: number) {
     const operation = operations.find((entry) => entry.id === id && entry.status === "failed");
@@ -68,14 +93,27 @@ export function OperationStatus() {
 
   return (
     <div aria-live="polite" aria-relevant="additions text">
-      {operations.length > 0 && (
-        <aside dir={directionOf(locale)} aria-label={t("label")} className="fixed end-4 bottom-5 z-40 max-h-[50dvh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-foreground/15 bg-surface p-3 text-sm shadow-lg">
-          <details open>
-            <summary className="cursor-pointer font-semibold">
-              {t("label")} (<bdi>{operations.length}</bdi>) · {t(summary)}
-            </summary>
-            <ul className="mt-3 flex flex-col gap-3">
-              {operations.map((operation) => (
+      {chip && (
+        <button
+          type="button"
+          data-testid="save-chip"
+          data-state={chip}
+          aria-label={chipLabel}
+          title={chipLabel}
+          aria-expanded={chip === "attention" ? open : undefined}
+          onClick={() => chip === "attention" && setOpen((value) => !value)}
+          className="save-note fixed bottom-[4.5rem] left-4 z-40"
+        >
+          <span aria-hidden className="save-note-mark">{chip === "attention" ? "!" : chip === "saved" ? "✓" : <bdi>{pending}</bdi>}</span>
+          {chip === "attention" && <bdi aria-hidden className="save-note-count">{attention}</bdi>}
+        </button>
+      )}
+      <span className="sr-only">{chip ? chipLabel : ""}</span>
+      {chip === "attention" && open && listed.length > 0 && (
+        <aside dir={directionOf(locale)} aria-label={t("label")} className="fixed bottom-[8rem] left-4 z-40 max-h-[50dvh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-foreground/15 bg-surface p-3 text-sm shadow-lg">
+          <div>
+            <ul className="flex flex-col gap-3">
+              {listed.map((operation) => (
                 <li key={operation.id} className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p dir="auto" className="break-words font-medium">{operation.label}</p>
@@ -108,7 +146,7 @@ export function OperationStatus() {
                 </li>
               ))}
             </ul>
-          </details>
+          </div>
         </aside>
       )}
       {source && draft && <AddBoardDialog taken={[]} initial={draft} onClose={() => setRecovering(undefined)} onSaved={() => owner.discard(source.id)} />}
