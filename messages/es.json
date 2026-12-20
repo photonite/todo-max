@@ -159,6 +159,7 @@
     "more": "+{count} más"
   },
   "board": {
+    "arranging": "Ordenando papelitos",
     "pinned": "Fijaste “{title}”.",
     "unpinned": "Desfijaste “{title}”.",
     "leftBoard": "Salió del tablero.",

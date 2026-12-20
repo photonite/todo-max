@@ -19,6 +19,7 @@ import { deleteBoardMutation, deleteTodoMutation, leaveTodoMutation } from "@/li
 import { setFrameMutation, setLookMutation, setSizeMutation, sharedFor } from "@/lib/todos/look-mutations";
 import { removeMemberMutation, withdrawInviteMutation } from "@/lib/todos/member-mutations";
 import { removeSuggestionMutation, saveLocaleMutation } from "@/lib/todos/account-preference-mutations";
+import { arrangeNotesMutation } from "@/lib/todos/arrange-mutation";
 import { isBoardId } from "@/lib/todos/boards";
 import type { Status } from "@/lib/todos/view";
 
@@ -200,9 +201,6 @@ export async function setBoardSort(sort: string, board: string | null = null, gu
   return setBoardSortMutation(sort, board, guest, await requireUser());
 }
 
-const MOST_NOTES = 2000;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** What dropping a note across the pinned line does: nothing, or pin and unpin it. */
 export async function setDropPins(mode: string) {
   return setDropPinsMutation(mode, await requireUser());
@@ -213,38 +211,7 @@ export async function setDropPins(mode: string) {
  * `change` is a note that was dropped across the pinned line and is pinned or unpinned by it.
  */
 export async function arrangeNotes(ids: string[], change?: { id: string; pinned: boolean }, board: string | null = null, guest = false) {
-  const { supabase, user } = await requireUser();
-  if (!Array.isArray(ids) || !ids.length || ids.length > MOST_NOTES || new Set(ids).size !== ids.length || ids.some((id) => typeof id !== "string" || !UUID.test(id))) {
-    throw new Error("Couldn't save that order.");
-  }
-  if (await sharedFor(supabase, board, "order")) {
-    if (change && !ids.includes(change.id)) throw new Error("Couldn't save that order.");
-    const [saved, chosen] = await Promise.all([
-      supabase.rpc("arrange_shared_cards", { p_board_id: board!, p_ids: ids, p_change_id: change?.id as string, p_change_pinned: change?.pinned as boolean }),
-      saveSort(supabase, user.id, board, "custom", guest),
-    ]);
-    if (saved.error || chosen.error) throw new Error("Couldn't save that order.");
-    revalidatePath("/", "layout");
-    return;
-  }
-  if (change) {
-    if (!ids.includes(change.id)) throw new Error("Couldn't save that order.");
-    const { error } = change.pinned
-      ? await supabase.from("todo_pins").upsert({ user_id: user.id, todo_id: change.id }, { onConflict: "user_id,todo_id", ignoreDuplicates: true })
-      : await supabase.from("todo_pins").delete().eq("user_id", user.id).eq("todo_id", change.id);
-    if (error) throw new Error("Couldn't save that order.");
-  }
-  const pins = await supabase.from("todo_pins").select("todo_id").in("todo_id", ids);
-  if (pins.error) throw new Error("Couldn't save that order.");
-  const pinned = new Set((pins.data ?? []).map((p) => p.todo_id));
-  const ordered = [...ids.filter((id) => pinned.has(id)), ...ids.filter((id) => !pinned.has(id))];
-  const rows = ordered.map((todo_id, i) => ({ user_id: user.id, todo_id, position: i * 1024 }));
-  const [saved, chosen] = await Promise.all([
-    supabase.from("todo_positions").upsert(rows, { onConflict: "user_id,todo_id" }),
-    saveSort(supabase, user.id, board, "custom", guest),
-  ]);
-  if (saved.error || chosen.error) throw new Error("Couldn't save that order.");
-  revalidatePath("/", "layout");
+  return arrangeNotesMutation(ids, change, board, guest, await requireUser());
 }
 
 export async function markAllNotificationsRead() {

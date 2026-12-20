@@ -159,6 +159,7 @@
     "more": "+{count} أخرى"
   },
   "board": {
+    "arranging": "ترتيب الأوراق",
     "pinned": "ثُبّتت «{title}».",
     "unpinned": "أُلغي تثبيت «{title}».",
     "leftBoard": "غادرت اللوحة.",

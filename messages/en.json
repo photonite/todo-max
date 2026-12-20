@@ -159,6 +159,7 @@
     "more": "+{count} more"
   },
   "board": {
+    "arranging": "Arranging notes",
     "pinned": "Pinned “{title}”.",
     "unpinned": "Unpinned “{title}”.",
     "leftBoard": "It left the board.",
