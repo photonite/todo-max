@@ -64,6 +64,59 @@ test("reordering notes is sent in the background, so a note can be opened at onc
   }
 });
 
+test("ticking and pinning a note are sent in the background, so another note can be opened at once", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(120_000);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !publicKey || !secret || !["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+    throw new Error("A local Supabase URL and keys are required.");
+  }
+  if (!baseURL) throw new Error("Playwright's baseURL is required.");
+  const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
+  const email = `tick-${randomUUID().slice(0, 8)}-sam@example.test`;
+  const password = "correct horse battery";
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: "Sam" } });
+  if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
+  const userId = created.data.user.id;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  try {
+    let jar: { name: string; value: string }[] = [];
+    const client = createServerClient(url, publicKey, { cookies: { getAll: () => [], setAll: (next) => { jar = next; } } });
+    const signedIn = await client.auth.signInWithPassword({ email, password });
+    if (signedIn.error) throw new Error("Could not sign in the test user.");
+    await context.addCookies(jar.map(({ name, value }) => ({ name, value, url: baseURL })));
+    for (const title of ["First", "Second", "Third"]) {
+      const made = await admin.from("todos").insert({ owner_id: userId, title, kind: "todo", color: "yellow" });
+      if (made.error) throw new Error("Could not create a test note.");
+    }
+    const page = await context.newPage();
+    // The server is slow to take either save.
+    await page.route("**/*", async (route) => {
+      const request = route.request();
+      if (request.method() === "POST" && (request.headers()["next-action"] || /\/form-saves\/todos\/[^/]+\/(status|pin)$/.test(request.url()))) {
+        await new Promise((resolve) => setTimeout(resolve, 8000));
+      }
+      await route.continue();
+    });
+    await page.goto("/");
+    const tiles = page.getByTestId("todo");
+    await expect(tiles).toHaveCount(3, { timeout: 30_000 });
+    await page.waitForTimeout(2500);
+    await tiles.filter({ hasText: "First" }).getByTestId("complete").click();
+    const started = Date.now();
+    await tiles.filter({ hasText: "Second" }).getByTestId("note-link").click();
+    await expect(page).toHaveURL(/\/t\//, { timeout: 6000 });
+    expect(Date.now() - started).toBeLessThan(6000);
+    // The pin on the open note does not hold the note either.
+    await page.getByRole("button", { name: "Pin", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
+  } finally {
+    await context.close();
+    await admin.auth.admin.deleteUser(userId);
+  }
+});
+
 test("a new note and an edit are sent in the background while the board stays usable", async ({ browser, baseURL }, testInfo) => {
   testInfo.setTimeout(180_000);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

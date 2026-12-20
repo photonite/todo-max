@@ -5,13 +5,13 @@ import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, 
 
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, DragOverlay, type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { setPinned } from "../actions";
 import { arrangeOrder, sendArrangement } from "@/lib/form-operations/board-arrange-client";
-import { useOperationOwner } from "./operation-provider";
+import { setPinned } from "../actions";
+import { useBackgroundSave } from "./use-background-save";
+import { sendPin, pinScope } from "@/lib/form-operations/todo-pin-client";
 import { moveNote } from "@/lib/todos/order";
 import { quiet, smallIconButton } from "./buttons";
 import { useFiltering } from "./filters";
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "@/i18n/locales";
 import { Icon } from "./icon";
@@ -46,8 +46,7 @@ type Item = { id: string; title: string; node: React.ReactNode };
 export function Bricks({ items, active, custom, pinned, leaves, dropPins, board, guest = false }: { items: Item[]; active: string[]; custom: string[]; pinned: string[]; leaves: string[]; dropPins: boolean; board: string | null; guest?: boolean }) {
   const t = useTranslations("board");
   const operationsText = useTranslations("formOperations");
-  const owner = useOperationOwner();
-  const background = useRouter();
+  const save = useBackgroundSave();
   const locale = useLocale();
   const list = useRef<HTMLUListElement>(null);
   const router = useTrackedRouter();
@@ -132,30 +131,26 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   };
   // An arrangement goes as a tracked save, so the board stays usable, and a page that opens meanwhile does not wait for it.
   const send = (ids: string[], change?: { id: string; pinned: boolean }) => {
-    const scope = `board-arrange:${board ?? "default"}`;
     const errors = { authentication: operationsText("authenticationError"), rejected: operationsText("saveError") };
-    const operation = owner.start({
-      scope,
+    save({
+      scope: `board-arrange:${board ?? "default"}`,
       label: t("arranging"),
       authenticationError: errors.authentication,
       order: arrangeOrder(board),
       repeatable: true,
       send: (token) => sendArrangement({ ids, change, board, guest }, token, locale, errors),
     });
-    void operation.settled.then((result) => {
-      // The last arrangement to land brings the page up to date; the board is already showing it.
-      if (result.status === "succeeded" && !owner.getSnapshot().some((o) => o.scope === scope && o.status === "pending")) background.refresh();
-      else if (result.status === "failed" || result.status === "unknown") router.refresh();
-    });
   };
   const pin = (note: { id: string; title: string }, next: boolean) => {
     const was = custom;
-    start(async () => {
-      try {
-        await setPinned(note.id, next, board);
-      } catch {
-        router.refresh();
-      }
+    const errors = { authentication: operationsText("authenticationError"), rejected: operationsText("saveError") };
+    save({
+      scope: pinScope(note.id),
+      label: t(next ? "pinned" : "unpinned", { title: note.title }),
+      authenticationError: errors.authentication,
+      order: pinScope(note.id),
+      repeatable: true,
+      send: (token) => sendPin(note.id, next, board, token, locale, errors),
     });
     const text = `${next ? t("pinned", { title: note.title }) : t("unpinned", { title: note.title })}${!next && leaves.includes(note.id) ? ` ${t("leftBoard")}` : ""}`;
     setToast({

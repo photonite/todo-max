@@ -15,7 +15,7 @@ export type SaveOutcome<T> =
   | { status: "failed"; error: string }
   | { status: "unknown" };
 
-type StartOptions<T> = {
+export type StartOptions<T> = {
   scope: string;
   label: string;
   snapshot?: RecoverySnapshot;

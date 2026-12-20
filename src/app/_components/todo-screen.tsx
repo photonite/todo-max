@@ -11,7 +11,9 @@ import { PeopleList } from "./assign";
 import { Attachments } from "./attachments";
 import { Subtasks } from "./subtasks";
 import { hasUnsaved } from "./unsaved";
-import { deleteTodo, leaveTodo, moveTodoToBoard, setKind, setPinned, setStatus, updateTodo } from "../actions";
+import { deleteTodo, leaveTodo, moveTodoToBoard, setKind, setStatus, updateTodo } from "../actions";
+import { useBackgroundSave } from "./use-background-save";
+import { pinScope, sendPin } from "@/lib/form-operations/todo-pin-client";
 import { noteLookOrder, saveNoteLook, type NoteLookSetting } from "@/lib/form-operations/note-look-client";
 import { addBoardCard, removeBoardCard } from "../(app)/board-sharing-actions";
 import { hasStatus } from "@/lib/todos/kinds";
@@ -128,6 +130,7 @@ function OpenTodo({
   const activityT = useTranslations("activity");
   const operationOwner = useOperationOwner();
   const operations = useOperations();
+  const save = useBackgroundSave();
   const editPending = operations.some((operation) => operation.scope === `todo:${todo.id}` && (operation.status === "pending" || operation.status === "unknown"));
   const editActive = useRef(false);
   // A style choice shows at once and saves in the background; a key leaves the draft when the server shows it or its save fails.
@@ -247,6 +250,21 @@ function OpenTodo({
     return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [people, closePeople]);
 
+  // Pinning goes as a tracked save, so the rest of the note stays usable while it saves.
+  const pinning = operations.some((operation) => operation.scope === pinScope(todo.id) && operation.status === "pending");
+  function togglePin() {
+    const next = !todo.pinned;
+    const errors = { authentication: formText("authenticationError"), rejected: t("error") };
+    save({
+      scope: pinScope(todo.id),
+      label: `${todo.title} · ${t(next ? "pin" : "unpin")}`,
+      authenticationError: errors.authentication,
+      order: pinScope(todo.id),
+      repeatable: true,
+      send: (token) => sendPin(todo.id, next, viewingBoard, token, locale, errors),
+    });
+  }
+
   function run(action: () => Promise<void>) {
     setError(undefined);
     startTransition(async () => {
@@ -325,7 +343,7 @@ function OpenTodo({
             <Icon e="✍️" />
           </button>
         )}
-        <button type="button" className={`${iconButton} ${todo.pinned ? "before:bg-foreground/10" : ""}`} disabled={pending} aria-label={todo.pinned ? t("unpin") : t("pin")} data-tooltip={todo.pinned ? t("unpin") : t("pin")} onClick={() => run(() => setPinned(todo.id, !todo.pinned, viewingBoard))}>
+        <button type="button" className={`${iconButton} ${todo.pinned ? "before:bg-foreground/10" : ""}`} disabled={pending || pinning} aria-label={todo.pinned ? t("unpin") : t("pin")} data-tooltip={todo.pinned ? t("unpin") : t("pin")} onClick={togglePin}>
           <Icon e="📌" className={`text-xl motion-safe:transition ${todo.pinned ? "-rotate-45 drop-shadow" : "opacity-40 grayscale"}`} />
         </button>
       </div>

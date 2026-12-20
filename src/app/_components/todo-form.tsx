@@ -19,6 +19,7 @@ import { COLORS, PAPERS, SIZES, randomColor, type Color, type Frame, type Paper,
 import { inlineField } from "./form-field-styles";
 import { Picker } from "./picker";
 import { Sheet } from "./sheet";
+import { validateTodo } from "@/lib/todos/validation";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { useOperationOwner } from "./operation-provider";
 
@@ -69,6 +70,7 @@ export function TodoForm({
   const c = useTranslations("common");
   const look = useTranslations("look");
   const operationsText = useTranslations("formOperations");
+  const errorsText = useTranslations("errors");
   const locale = useLocale();
   const owner = useOperationOwner();
   const router = useTrackedRouter();
@@ -132,6 +134,12 @@ export function TodoForm({
       dueDate: String(data.get("dueDate") ?? ""),
       color, paper, frame: frame ?? "", size: size ?? "", kind: chosen,
     };
+    // A form that cannot be saved as it is stays open to be fixed; only one that can be saved is sent and closed.
+    const check = validateTodo({ title: descriptionOnly ? "x" : values.title, description: values.description, dueDate: values.dueDate }, errorsText);
+    if (!check.ok) {
+      setTrackedError(check.error);
+      return;
+    }
     const snapshot = tracked.type === "create"
       ? { ...values, _recovery: "note-create", board: tracked.board ?? "", sharedBoard: String(tracked.shared) }
       : { ...values, _recovery: "note-edit", id: tracked.id, baseVersion: String(data.get("baseVersion") ?? ""), baseDescription: String(data.get("baseDescription") ?? "") };

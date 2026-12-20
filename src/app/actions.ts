@@ -19,7 +19,7 @@ import { deleteBoardMutation, deleteTodoMutation, leaveTodoMutation } from "@/li
 import { setFrameMutation, setLookMutation, setSizeMutation, sharedFor } from "@/lib/todos/look-mutations";
 import { removeMemberMutation, withdrawInviteMutation } from "@/lib/todos/member-mutations";
 import { removeSuggestionMutation, saveLocaleMutation } from "@/lib/todos/account-preference-mutations";
-import { arrangeNotesMutation } from "@/lib/todos/arrange-mutation";
+import { arrangeNotesMutation, setPinnedMutation } from "@/lib/todos/arrange-mutation";
 import { isBoardId } from "@/lib/todos/boards";
 import type { Status } from "@/lib/todos/view";
 
@@ -158,28 +158,7 @@ export async function deleteSubtask(id: string) {
 }
 
 export async function setPinned(id: string, pinned: boolean, board: string | null = null) {
-  const { supabase, user } = await requireUser();
-  if (await sharedFor(supabase, board, "order")) {
-    const shared = await supabase.rpc("set_shared_pin", { p_board_id: board!, p_todo_id: id, p_pinned: pinned });
-    if (shared.error) throw new Error("Couldn't update the pin.");
-    revalidatePath("/", "layout");
-    return;
-  }
-  const { error } = pinned
-    ? await supabase
-        .from("todo_pins")
-        .upsert({ user_id: user.id, todo_id: id }, { onConflict: "user_id,todo_id", ignoreDuplicates: true })
-    : await supabase.from("todo_pins").delete().eq("user_id", user.id).eq("todo_id", id);
-  if (error) throw new Error("Couldn't update the pin.");
-  // In a custom order a note pinned joins the end of the pinned ones, and a note unpinned goes back to not being arranged.
-  if (pinned) {
-    // Past the last position there is, which is the end of the pinned notes that are arranged.
-    const last = await supabase.from("todo_positions").select("position").order("position", { ascending: false }).limit(1).maybeSingle();
-    await supabase.from("todo_positions").upsert({ user_id: user.id, todo_id: id, position: (last.data?.position ?? 0) + 1024 }, { onConflict: "user_id,todo_id" });
-  } else {
-    await supabase.from("todo_positions").delete().eq("user_id", user.id).eq("todo_id", id);
-  }
-  revalidatePath("/", "layout");
+  return setPinnedMutation(id, pinned, board, await requireUser());
 }
 
 /** The language a person chose. It is kept on their settings, so it follows them to every device, and in a cookie so the next page already knows it. */

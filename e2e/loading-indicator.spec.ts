@@ -100,7 +100,7 @@ test("switching boards shows the loading note while the board is slow", async ({
   }
 });
 
-test("pinning a note shows the loading note while the server action is slow", async ({ browser, baseURL }, testInfo) => {
+test("pinning a note shows the saving note while the save is slow, and the note stays usable", async ({ browser, baseURL }, testInfo) => {
   testInfo.setTimeout(180_000);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -129,13 +129,16 @@ test("pinning a note shows the loading note while the server action is slow", as
     await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 30_000 });
     // After hydration, which would otherwise close the style panel again.
     await page.waitForTimeout(2500);
-    await page.route("**/t/**", async (route) => {
-      if (route.request().headers()["next-action"]) await new Promise((resolve) => setTimeout(resolve, 2500));
+    // Pinning is a tracked save, not a server action, so nothing waits for it.
+    await page.route("**/api/form-saves/todos/*/pin", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
       await route.continue();
     });
     await page.getByRole("button", { name: "Pin", exact: true }).click();
-    await expect(page.getByTestId("load-chip")).toBeVisible({ timeout: 6000 });
-    await expect(page.getByTestId("load-chip")).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByTestId("save-chip")).toBeVisible({ timeout: 6000 });
+    await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
+    await expect(page.getByTestId("save-chip")).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "Unpin", exact: true })).toBeVisible({ timeout: 15_000 });
   } finally {
     await context.close();
     await admin.auth.admin.deleteUser(userId);

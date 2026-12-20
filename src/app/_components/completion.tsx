@@ -1,13 +1,14 @@
 "use client";
 
-import { useTrackedTransition } from "./fetch-activity";
+import { useLocale } from "next-intl";
+import { useBackgroundSave } from "./use-background-save";
+import { sendStatus, sendUndoComplete, statusScope } from "@/lib/form-operations/todo-status-client";
 import { useTranslations } from "next-intl";
 import { quiet } from "./buttons";
 import { Rich } from "./rich";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { setStatus, undoComplete } from "../actions";
-import { reopenTarget, type Todo } from "@/lib/todos/view";
+import { reopenTarget, type Status, type Todo } from "@/lib/todos/view";
 
 type Toast = { kind: "undo"; id: string; title: string } | { kind: "message"; key: string; count?: number };
 type Completion = {
@@ -19,7 +20,6 @@ type Completion = {
 const Context = createContext<Completion>({ crossing: new Set(), toggle: () => {} });
 export const useCompletion = () => useContext(Context);
 
-const isRedirect = (e: unknown) => !!e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT");
 const failure: Toast = { kind: "message", key: "common.tryAgain" };
 
 /**
@@ -31,7 +31,9 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
   const [crossing, setCrossing] = useState<ReadonlySet<string>>(new Set());
   const [toast, setToast] = useState<Toast | null>(null);
   const busy = useRef(new Set<string>());
-  const [, startTracked] = useTrackedTransition();
+  const locale = useLocale();
+  const operationsText = useTranslations("formOperations");
+  const save = useBackgroundSave();
 
   useEffect(() => {
     if (!toast) return;
@@ -39,18 +41,8 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const call = useCallback((fn: () => Promise<void>, settled: () => void) => {
-    startTracked(async () => {
-      try {
-        await fn();
-      } catch (e) {
-        if (isRedirect(e)) throw e;
-        setToast(failure);
-      } finally {
-        settled();
-      }
-    });
-  }, []);
+  // Ticking, reopening and Undo go as tracked saves, so the board and the open note stay usable while they save.
+  const errors = useMemo(() => ({ authentication: operationsText("authenticationError"), rejected: operationsText("saveError") }), [operationsText]);
 
   const toggle = useCallback((todo: Todo, delay = 0) => {
     const { id } = todo;
@@ -60,7 +52,16 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
       busy.current.delete(id);
       setCrossing((current) => new Set([...current].filter((x) => x !== id)));
     };
-    if (todo.status === "done") return call(() => setStatus(id, reopenTarget(todo)), settled);
+    const send = (status: Status, after: (ok: boolean) => void) => save({
+      scope: statusScope(id),
+      label: todo.title,
+      authenticationError: errors.authentication,
+      order: statusScope(id),
+      repeatable: true,
+      send: (token) => sendStatus(id, status, token, locale, errors),
+      after: (result) => { if (result.status !== "account-changed") after(result.status === "succeeded"); settled(); },
+    });
+    if (todo.status === "done") return void send(reopenTarget(todo), (ok) => { if (!ok) setToast(failure); });
 
     const left = todo.subtasks.total - todo.subtasks.done;
     if (left > 0) {
@@ -70,18 +71,24 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
 
     setCrossing((current) => new Set(current).add(id));
     setTimeout(() => {
-      call(async () => {
-        await setStatus(id, "done");
-        setToast({ kind: "undo", id, title: todo.title });
-      }, settled);
+      send("done", (ok) => setToast(ok ? { kind: "undo", id, title: todo.title } : failure));
     }, delay);
-  }, [call]);
+  }, [save, errors, locale]);
 
-  function undo(id: string) {
+  function undo(id: string, title: string) {
     setToast(null);
-    call(async () => {
-      if (!(await undoComplete(id))) setToast({ kind: "message", key: "completion.cantUndo" });
-    }, () => {});
+    save({
+      scope: statusScope(id),
+      label: title,
+      authenticationError: errors.authentication,
+      order: statusScope(id),
+      repeatable: true,
+      send: (token) => sendUndoComplete(id, token, locale, errors),
+      after: (result) => {
+        if (result.status === "succeeded" && !result.value) setToast({ kind: "message", key: "completion.cantUndo" });
+        else if (result.status !== "succeeded" && result.status !== "account-changed") setToast(failure);
+      },
+    });
   }
 
   const value = useMemo(() => ({ crossing, toggle }), [crossing, toggle]);
@@ -93,7 +100,7 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
           {toast.kind === "undo" ? (
             <>
               <span className="min-w-0 truncate"><Rich text={t("completion.finished", { title: toast.title })} /></span>
-              <button type="button" onClick={() => undo(toast.id)} className={`${quiet} !min-h-11 underline`}>{t("common.undo")}</button>
+              <button type="button" onClick={() => undo(toast.id, toast.title)} className={`${quiet} !min-h-11 underline`}>{t("common.undo")}</button>
             </>
           ) : (
             <span className="py-2 pe-3">{t(toast.key, { count: toast.count ?? 0 })}</span>
