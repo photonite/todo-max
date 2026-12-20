@@ -34,7 +34,7 @@ test("deleting from the board asks first, can be undone, and is final once the t
     const signedIn = await client.auth.signInWithPassword({ email, password });
     if (signedIn.error) throw new Error("Could not sign in the test user.");
     await context.addCookies(jar.map(({ name, value }) => ({ name, value, url: baseURL })));
-    const titles = ["Keep me", "Undo me", "Cancel me", "Time me", "Close me"];
+    const titles = ["Keep me", "Undo me", "Cancel me", "Time me", "Close me", "Retry me"];
     for (const title of titles) {
       const made = await admin.from("todos").insert({ owner_id: userId, title, kind: "todo", color: "yellow" });
       if (made.error) throw new Error("Could not create a test note.");
@@ -78,6 +78,27 @@ test("deleting from the board asks first, can be undone, and is final once the t
     await page.goto("about:blank");
     await expect.poll(() => exists("Close me"), { timeout: 20_000 }).toBe(false);
     expect(await exists("Keep me")).toBe(true);
+
+    // No answer to the delete: the entry says so and offers Try again, which finishes it.
+    const page2 = await context.newPage();
+    let first = true;
+    await page2.route("**/api/form-saves/todos/*/delete", async (route) => {
+      if (first) { first = false; await route.abort(); } else await route.continue();
+    });
+    await page2.goto("/");
+    await expect(page2.getByRole("listitem").filter({ hasText: "Retry me" }).first()).toBeVisible({ timeout: 30_000 });
+    await page2.waitForTimeout(2500);
+    const tile = page2.getByRole("listitem").filter({ hasText: "Retry me" }).first();
+    await tile.hover();
+    await tile.getByTestId("delete").click();
+    await page2.getByRole("button", { name: /yes, delete/i }).click();
+    const entry = page2.getByTestId("save-entry");
+    await expect(entry).toBeVisible({ timeout: 20_000 });
+    await expect(entry).toContainText("No answer came");
+    expect(await exists("Retry me")).toBe(true);
+    await page2.getByTestId("save-again").click();
+    await expect.poll(() => exists("Retry me"), { timeout: 20_000 }).toBe(false);
+    await expect(page2.getByTestId("save-entry")).toHaveCount(0);
   } finally {
     await context.close();
     await admin.auth.admin.deleteUser(userId);

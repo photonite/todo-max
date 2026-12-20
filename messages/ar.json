@@ -29,7 +29,7 @@
     "pending": "جارٍ الحفظ",
     "succeeded": "تم الحفظ",
     "failed": "لم يُحفظ",
-    "unknown": "النتيجة غير معروفة. تحقّق قبل المحاولة مجددًا.",
+    "unknown": "لم يصل رد. قد يكون قد تم.",
     "authenticationError": "سجّل الدخول مجددًا قبل الحفظ.",
     "saveError": "تعذّر الحفظ.",
     "alreadySaving": "لا تزال هذه الملاحظة قيد الحفظ. انتظر النتيجة قبل حفظ تعديل آخر.",
@@ -50,7 +50,11 @@
     "dismiss": "إغلاق التنبيه",
     "dismissFor": "إغلاق تنبيه {label}",
     "discardDraft": "حذف المسودة",
-    "discardDraftFor": "حذف مسودة {label}"
+    "discardDraftFor": "حذف مسودة {label}",
+    "tryAgain": "حاول مجددًا",
+    "tryAgainFor": "حاول مجددًا: {label}",
+    "check": "تحقّق",
+    "checkFor": "تحقّق: {label}"
   },
   "sort": {
     "label": "الترتيب",

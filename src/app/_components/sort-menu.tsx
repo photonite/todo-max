@@ -41,6 +41,7 @@ function useSort(sort: Sort, board: string | null, guest: boolean, menu?: string
       fields: { sort: next, board: board ?? "", guest: guest ? "true" : "false" },
       order: `board:${board ?? "default"}:sort`,
       snapshot: { kind: "board-sort", board: board ?? "", sort: next },
+      repeatable: true,
       rejected: "The sort was not saved.",
     });
     if (menu) document.getElementById(menu)?.hidePopover();
@@ -128,6 +129,7 @@ function useDropPins(dropPins: boolean, menu?: string) {
       fields: { mode: next ? "pin" : "block" },
       order: "account:drop-pins",
       snapshot: { kind: "drop-pins", mode: next ? "pin" : "block" },
+      repeatable: true,
       rejected: "The pin choice was not saved.",
     });
     if (menu) document.getElementById(menu)?.hidePopover();

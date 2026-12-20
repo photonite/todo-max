@@ -13,6 +13,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "@/i18n/locales";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
+import { PendingNoteTiles } from "./pending-notes";
 
 // Rows this fine let a note take just the height it needs.
 const ROW = 4;
@@ -245,6 +246,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
       <DndContext id={dndId} sensors={sensors} collisionDetection={detect} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={() => { swallowClick(); setOrder(startOrder.current); done(); }}>
         <SortableContext items={order} strategy={() => null} disabled={filtering}>
           <ul ref={list} data-dim-on-fetch className="bricks grid grid-cols-2 items-start gap-x-6 gap-y-8 pt-8 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-9 lg:grid-cols-4">
+            <PendingNoteTiles board={board} />
             {shown.map((id) => byId.get(id))}
           </ul>
         </SortableContext>

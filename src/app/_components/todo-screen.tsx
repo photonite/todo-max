@@ -76,7 +76,7 @@ export function TodoScreen(props: React.ComponentProps<typeof OpenTodo>) {
 }
 
 function OpenTodo({
-  todo,
+  todo: baseTodo,
   parent,
   subtasks,
   below,
@@ -113,6 +113,15 @@ function OpenTodo({
 }) {
   const t = useTranslations("todo");
   const dir = directionOf(useLocale());
+  // An edit that has been sent shows at once, and goes when the page brings the saved text or the save does not succeed.
+  const [edited, setEdited] = useState<{ title: string; description: string; due_date: string | null } | null>(null);
+  const [seen, setSeen] = useState(`${baseTodo.title}\n${baseTodo.description}\n${baseTodo.due_date}\n${baseTodo.descriptionVersion}`);
+  const now = `${baseTodo.title}\n${baseTodo.description}\n${baseTodo.due_date}\n${baseTodo.descriptionVersion}`;
+  if (seen !== now) {
+    setSeen(now);
+    if (edited) setEdited(null);
+  }
+  const todo = edited ? { ...baseTodo, ...edited } : baseTodo;
   const c = useTranslations("common");
   const look = useTranslations("look");
   const statusT = useTranslations("status");
@@ -344,7 +353,15 @@ function OpenTodo({
             version={todo.descriptionVersion}
             pickers={false}
             submitLabel={t("save")}
-            tracked={{ type: "edit", id: todo.id, scope: `todo:${todo.id}`, active: editActive }}
+            tracked={{
+              type: "edit", id: todo.id, scope: `todo:${todo.id}`, active: editActive,
+              // The editor is done once it is sent: the note shows the edit while it saves.
+              onSubmitted: ({ values }) => {
+                setEdited({ title: values.title.trim(), description: values.description, due_date: values.dueDate || null });
+                close();
+              },
+              onFailed: () => setEdited(null),
+            }}
             onSaved={close}
             onCancel={close}
           />

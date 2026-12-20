@@ -41,7 +41,7 @@ export function EditNoteRecovery({ draft, onClose, onSaved }: { draft: EditNoteD
           kind={draft.kind}
           pickers={false}
           submitLabel={t("save")}
-          tracked={{ type: "edit", id: draft.id, scope, active, onOperationSaved: onSaved }}
+          tracked={{ type: "edit", id: draft.id, scope, active, onSubmitted: () => { onSaved(); close(); } }}
           onSaved={close}
           onCancel={close}
         />

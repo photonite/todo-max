@@ -72,10 +72,14 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
   const labelIcon = label === sharing("waiting") ? ("⏳" as const) : label === sharing("declined") ? ("🚫" as const) : undefined;
   // A small note is its title and nothing else.
   const small = todo.size === "small";
+  const hasFooter = !small && !!(statusIcon || labelIcon || theirOwner || others.length > 0 || todo.due_date);
   const large = todo.size === "large";
   const href = todoHref(todo.id, sharedBoard, !!todo.parentId);
   // The owner deletes; anyone else on the note leaves it.
   const departure = todo.role === "owner" ? "delete" : "leave";
+  const departureButton = (inFooter: boolean) => (
+    <button type="button" data-testid="delete" aria-label={t(departure === "delete" ? "delete" : "leave", { title: todo.title })} data-tooltip={t(departure === "delete" ? "deleteTip" : "leaveTip")} onClick={() => setAsking(true)} {...stopDrag} className={`${inFooter ? `relative -mx-1 shrink-0 ${todo.due_date ? "" : "ms-auto"}` : "absolute bottom-0 right-0 z-10"} grid size-8 place-items-center rounded-full opacity-0 motion-safe:transition hover:scale-110 focus-visible:opacity-100 group-hover/note:opacity-80 [@media(hover:none)]:opacity-70`}><Icon e={departure === "delete" ? "🗑️" : "👋"} className="text-base drop-shadow-sm" /></button>
+  );
   // A note taken off the board (waiting for its Undo, or on its way out) is not drawn.
   if (deletion.hidden.has(todo.id)) return null;
 
@@ -136,9 +140,7 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
             <button type="button" autoFocus data-testid="delete-yes" aria-label={t(departure === "delete" ? "deleteYes" : "leaveYes")} data-tooltip={t(departure === "delete" ? "deleteYes" : "leaveYes")} onClick={() => { setAsking(false); deletion.remove({ id: todo.id, title: todo.title }, departure); }} className="grid size-11 place-items-center rounded-full bg-[#f6a6a1] shadow-md ring-2 ring-white/80 motion-safe:transition hover:scale-110 hover:bg-[#f2918b] active:scale-95"><Icon e={departure === "delete" ? "🗑️" : "👋"} className="text-2xl" /></button>
             <button type="button" data-testid="delete-no" aria-label={t("deleteNo")} data-tooltip={t("deleteNo")} onClick={() => setAsking(false)} className="grid size-11 place-items-center rounded-full bg-white shadow-md ring-2 ring-white/80 motion-safe:transition hover:scale-110 active:scale-95"><svg aria-hidden viewBox="0 0 24 24" className="size-6 text-[#2b2b2b]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg></button>
           </span>
-        ) : (
-          <button type="button" data-testid="delete" aria-label={t(departure === "delete" ? "delete" : "leave", { title: todo.title })} data-tooltip={t(departure === "delete" ? "deleteTip" : "leaveTip")} onClick={() => setAsking(true)} {...stopDrag} className={`absolute bottom-0 right-0 z-10 grid size-8 place-items-center rounded-full opacity-0 motion-safe:transition hover:scale-110 focus-visible:opacity-100 group-hover/note:opacity-80 [@media(hover:none)]:opacity-70`}><Icon e={departure === "delete" ? "🗑️" : "👋"} className="text-base drop-shadow-sm" /></button>
-        ))}
+        ) : null)}
         <div className="flex items-start">
           {hasStatus(todo.kind) && (
             <label data-testid="complete" className="mt-1 flex size-11 shrink-0 cursor-pointer items-center justify-center">
@@ -197,7 +199,9 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
         )}
         {/* Who it's from or shared with is said by the faces. A label without an icon is for screen readers only. */}
         {label && !labelIcon && <span className="sr-only">{label}</span>}
-        {!small && (statusIcon || labelIcon || theirOwner || others.length > 0 || todo.due_date) && (
+        {/* The bin sits in the footer row, after the due date, so it lines up with the faces and icons. Without a footer it sits at the corner. */}
+        {!isDragging && !isCrossing && !asking && !hasFooter && departureButton(false)}
+        {hasFooter && (
           <div data-testid="note-footer" className="flex min-h-9 flex-wrap items-center gap-1 pe-3 pb-2 ps-3">
             {theirOwner && (
               <span data-testid="note-owner" className="flex shrink-0" data-tooltip={t("ownerTip", { name: todo.owner.name })}>
@@ -217,6 +221,7 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
                 <DueDate date={todo.due_date} status={todo.status} compact />
               </span>
             )}
+            {!isDragging && !isCrossing && !asking && departureButton(true)}
           </div>
         )}
       </div>

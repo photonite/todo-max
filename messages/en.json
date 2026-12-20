@@ -29,7 +29,7 @@
     "pending": "Saving",
     "succeeded": "Saved",
     "failed": "Not saved",
-    "unknown": "Outcome unknown. Check before trying again.",
+    "unknown": "No answer came. It may have gone through.",
     "authenticationError": "Please sign in again before saving.",
     "saveError": "The save was rejected.",
     "alreadySaving": "This note is still saving. Wait for its result before saving another edit.",
@@ -50,7 +50,11 @@
     "dismiss": "Dismiss",
     "dismissFor": "Dismiss {label}",
     "discardDraft": "Discard draft",
-    "discardDraftFor": "Discard draft for {label}"
+    "discardDraftFor": "Discard draft for {label}",
+    "tryAgain": "Try again",
+    "tryAgainFor": "Try again: {label}",
+    "check": "Check",
+    "checkFor": "Check: {label}"
   },
   "sort": {
     "label": "Sort",

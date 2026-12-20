@@ -65,6 +65,7 @@ function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo:
       key: "delete",
       label: t("deleteTitle", { title: todo.title }),
       path: `/api/form-saves/subtasks/${todo.id}/delete`,
+      repeatable: true,
       rejected: c("tryAgain"),
       onSuccess: () => setDeleting(false),
     });

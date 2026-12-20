@@ -97,8 +97,51 @@ describe("operation owner", () => {
     expect(await operation.settled).toEqual({ status: "unknown" });
     expect(owner.getSnapshot()[0].status).toBe("unknown");
     expect(send).toHaveBeenCalledTimes(1);
+    // An unsure entry can be dismissed, which only removes it.
     owner.discard(operation.id);
-    expect(owner.getSnapshot()).toHaveLength(1);
+    expect(owner.getSnapshot()).toEqual([]);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  test("runs a repeatable operation again in place of its unsure entry", async () => {
+    const { owner } = setup();
+    const send = vi.fn()
+      .mockRejectedValueOnce(new Error("Connection lost"))
+      .mockResolvedValueOnce({ status: "succeeded", value: "saved" });
+    const first = owner.start({ scope: "delete:1", label: "Delete", authenticationError: "Sign in", repeatable: true, send });
+    expect(await first.settled).toEqual({ status: "unknown" });
+    expect(owner.canRepeat(first.id)).toBe(true);
+    const again = owner.repeat(first.id)!;
+    expect(owner.getSnapshot().map((operation) => operation.id)).toEqual([again.id]);
+    expect(await again.settled).toEqual({ status: "succeeded", value: "saved" });
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  test("does not offer to repeat what is not safe to repeat, or still running", async () => {
+    const { owner } = setup();
+    const lost = owner.start({ scope: "comment", label: "Comment", authenticationError: "Sign in", send: async () => { throw new Error("lost"); } });
+    await lost.settled;
+    expect(owner.canRepeat(lost.id)).toBe(false);
+    expect(owner.repeat(lost.id)).toBeUndefined();
+    const slow = deferred<SaveOutcome<string>>();
+    const running = owner.start({ scope: "delete:2", label: "Delete", authenticationError: "Sign in", repeatable: true, send: () => slow.promise });
+    expect(owner.canRepeat(running.id)).toBe(false);
+    slow.resolve({ status: "failed", error: "No" });
+    await running.settled;
+    expect(owner.canRepeat(running.id)).toBe(true);
+  });
+
+  test("does not repeat a choice that a newer one has replaced, and dismissing an unsure one lets later ones go", async () => {
+    const { owner } = setup();
+    const order = "board:color";
+    const send = vi.fn(async () => ({ status: "succeeded" as const, value: "ok" }));
+    const lost = owner.start({ scope: "board", label: "Color", authenticationError: "Sign in", order, repeatable: true, send: async () => { throw new Error("lost"); } });
+    const newer = owner.start({ scope: "board", label: "Color", authenticationError: "Sign in", order, repeatable: true, send });
+    await lost.settled;
+    expect(owner.canRepeat(lost.id)).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    owner.discard(lost.id);
+    expect(await newer.settled).toEqual({ status: "succeeded", value: "ok" });
   });
 
   test("never sends queued work after an account change, even if the first account returns", async () => {

@@ -376,6 +376,7 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
       snapshot,
       authenticationError: operationsText("authenticationError"),
       order: boardSettingOrder(snapshot),
+      repeatable: true,
       send: (token) => saveBoardSetting(snapshot, token, locale, {
         authentication: operationsText("authenticationError"), rejected: t("error"),
       }),

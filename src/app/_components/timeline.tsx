@@ -214,6 +214,7 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
                 key: `delete:${comment.id}`,
                 label: t("deleteComment"),
                 path: `/api/form-saves/comments/${comment.id}/delete`,
+                repeatable: true,
                 rejected: c("tryAgain"),
                 onSuccess: () => setDeleting(false),
               })}>

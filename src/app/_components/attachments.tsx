@@ -40,6 +40,7 @@ function Item({ attachment, removable }: { attachment: Todo["attachments"][numbe
       key: "delete",
       label: t("removeTitle", { name: attachment.name }),
       path: `/api/form-saves/attachments/${attachment.id}/delete`,
+      repeatable: true,
       rejected: t("tryAgain"),
       onSuccess: () => setAsking(false),
     });

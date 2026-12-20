@@ -5,6 +5,7 @@ import { Kalam, Lemonada } from "next/font/google";
 import { IntlProvider } from "./_components/intl-provider";
 import { OperationProvider } from "./_components/operation-provider";
 import { OperationStatus } from "./_components/operation-status";
+import { PendingNotesProvider } from "./_components/pending-notes";
 import { Tooltips } from "./_components/tooltips";
 import "./globals.css";
 import { APP_NAME } from "@/lib/brand";
@@ -35,8 +36,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <IntlProvider>
             <OperationProvider>
               <FetchActivityProvider>
-                {children}
-                <OperationStatus />
+                <PendingNotesProvider>
+                  {children}
+                  <OperationStatus />
+                </PendingNotesProvider>
                 <Tooltips />
               </FetchActivityProvider>
             </OperationProvider>

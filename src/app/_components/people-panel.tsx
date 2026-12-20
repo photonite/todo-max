@@ -114,6 +114,7 @@ export function PeoplePanel({
                 key: `withdraw:${i.id}`,
                 label: t("cancelInvite"),
                 path: `/api/form-saves/invitations/todo/${i.id}/withdraw`,
+                repeatable: true,
                 rejected: c("tryAgain"),
               })}><CloseGlyph /></button>
             </span>
@@ -232,6 +233,7 @@ export function PeoplePanel({
                 label: t("turnOff"),
                 path: `/api/form-saves/todos/${todo.id}/link/disable`,
                 fields: { confirm: "yes" },
+                repeatable: true,
                 rejected: c("tryAgain"),
                 onSuccess: () => setLink(undefined),
               })}><LinkOffGlyph /></button>

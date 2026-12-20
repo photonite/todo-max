@@ -22,6 +22,7 @@ export function useTrackedAction(scopePrefix: string, active: () => boolean = ()
     snapshot,
     order,
     rejected,
+    repeatable,
     onSuccess,
   }: {
     key: string;
@@ -30,6 +31,8 @@ export function useTrackedAction(scopePrefix: string, active: () => boolean = ()
     fields?: Record<string, string>;
     snapshot?: RecoverySnapshot;
     order?: string;
+    /** Safe to run again: the same request ends in the same state. */
+    repeatable?: boolean;
     rejected: string;
     onSuccess?: (value: unknown) => void;
   }) {
@@ -45,6 +48,7 @@ export function useTrackedAction(scopePrefix: string, active: () => boolean = ()
       label,
       snapshot,
       order,
+      repeatable,
       authenticationError: operationsText("authenticationError"),
       send: async (token) => {
         const response = await postTrackedSave(path, token, locale, body);

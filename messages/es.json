@@ -29,7 +29,7 @@
     "pending": "Guardando",
     "succeeded": "Guardado",
     "failed": "No se guardó",
-    "unknown": "Resultado desconocido. Comprobalo antes de volver a intentar.",
+    "unknown": "No hubo respuesta. Puede que se haya guardado.",
     "authenticationError": "Volvé a iniciar sesión antes de guardar.",
     "saveError": "No se pudo guardar.",
     "alreadySaving": "Esta nota todavía se está guardando. Esperá el resultado antes de guardar otra edición.",
@@ -50,7 +50,11 @@
     "dismiss": "Descartar aviso",
     "dismissFor": "Descartar aviso de {label}",
     "discardDraft": "Descartar borrador",
-    "discardDraftFor": "Descartar borrador de {label}"
+    "discardDraftFor": "Descartar borrador de {label}",
+    "tryAgain": "Reintentar",
+    "tryAgainFor": "Reintentar: {label}",
+    "check": "Revisar",
+    "checkFor": "Revisar: {label}"
   },
   "sort": {
     "label": "Ordenar",

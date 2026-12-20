@@ -7,11 +7,19 @@ Keeps form operations understandable and protects a person's work while changes 
 ## Requirements
 
 ### Requirement: Explicitly submitted forms wait safely
-While an explicit form submission is pending, the system SHALL prevent edits and repeat submissions to that form and show that the operation is in progress. Unrelated parts of the app SHALL remain usable.
+When a note form is submitted, the system SHALL close it at once and carry on saving in the background, show that the save is in progress, and keep the rest of the app usable. What was submitted MUST stay visible while it saves: a new note as a placeholder tile on the board, an edit as the edited text on the note. A repeat submission of the same form MUST NOT be possible while its save runs. Other forms keep their own rules and stay independent.
 
 #### Scenario: A note is being saved
-- **WHEN** a person submits a note and its save has not finished
-- **THEN** its fields and style choices cannot be changed, it cannot be submitted again, and a saving indication is shown
+- **WHEN** Lena submits a new note and its save has not finished
+- **THEN** the form closes, a placeholder tile with her note appears on the board marked as saving, and the board can be used while it saves
+
+#### Scenario: The save finishes
+- **WHEN** the new note's save succeeds
+- **THEN** the placeholder becomes the saved note without a visible jump
+
+#### Scenario: An edit is being saved
+- **WHEN** Sam submits an edit of a note's text and the save has not finished
+- **THEN** the editor closes and the note shows the edited text while the save runs
 
 #### Scenario: Another form is independent
 - **WHEN** an invitation form is saving
@@ -22,8 +30,8 @@ While an explicit form submission is pending, the system SHALL prevent edits and
 - **THEN** the second save can complete without waiting for the first
 
 #### Scenario: The submission fails
-- **WHEN** a pending submission fails while its form remains open
-- **THEN** the error is shown, the submitted values are kept, and the form becomes editable again
+- **WHEN** a note's save fails after its form has closed
+- **THEN** the placeholder goes away or the note returns to what it was, the save activity note shows the failure, and Recover draft reopens the form with the submitted values
 
 #### Scenario: Authentication is unavailable before sending
 - **WHEN** a form is submitted without a valid access token available to send the save
@@ -131,3 +139,30 @@ Before signing out or switching accounts with work pending, the app SHALL warn t
 #### Scenario: An earlier response arrives after switching accounts
 - **WHEN** a save started under one account finishes after the person signs out or switches accounts
 - **THEN** its response cannot restore the earlier session or change the current account
+
+### Requirement: Unsure and failed saves always offer a way forward
+Every entry in the Save activity panel that is failed or of unknown outcome SHALL offer a way forward and a way to dismiss it. An operation that is safe to repeat SHALL offer Try again, which runs it again as the same operation. Any other operation SHALL offer Check, which refreshes what is shown without repeating it. The actions MUST be icons with accessible names and tooltips, MUST be reachable by keyboard and touch, and the panel MUST be drawn in the app's own paper-note style.
+
+#### Scenario: Safe to repeat
+- **WHEN** Lena's delete of "old receipts" gets no answer
+- **THEN** its entry says it may have gone through and offers Try again and Dismiss
+
+#### Scenario: Trying again succeeds
+- **WHEN** Lena selects Try again and it is saved
+- **THEN** the entry goes away and the board shows the result
+
+#### Scenario: Not safe to repeat
+- **WHEN** Sam's new comment gets no answer
+- **THEN** its entry offers Check and Dismiss and does not offer Try again
+
+#### Scenario: Check
+- **WHEN** Sam selects Check
+- **THEN** the data on the screen is refreshed so Sam can see whether the comment is there, and the entry stays until Sam dismisses it
+
+#### Scenario: Always dismissible
+- **WHEN** an entry is failed or of unknown outcome
+- **THEN** Dismiss is available on it
+
+#### Scenario: Plain words
+- **WHEN** an entry is of unknown outcome
+- **THEN** it says in one plain sentence that no answer came and the change may have gone through

@@ -7,6 +7,7 @@ import { randomColor, type Color } from "@/lib/todos/notes";
 import { Sheet, useSheet } from "./sheet";
 import { clearFilters } from "./filters";
 import { TodoForm } from "./todo-form";
+import { usePendingNotes } from "./pending-notes";
 import { Mark } from "./wordmark";
 import { useOperationOwner } from "./operation-provider";
 import { primary, secondary } from "./buttons";
@@ -35,6 +36,7 @@ export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved,
   const operationsText = useTranslations("formOperations");
   const owner = useOperationOwner();
   const scope = `note-create:${useId()}`;
+  const pending = usePendingNotes();
   const active = useRef(true);
   const [asking, setAsking] = useState(false);
   useLayoutEffect(() => {
@@ -64,7 +66,15 @@ export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved,
           initial={initial ?? { title: "", description: "", dueDate: "", color }}
           chooseKind
           submitLabel={t("submit")}
-          tracked={{ type: "create", scope, board, shared, active, onOperationSaved }}
+          tracked={{
+            type: "create", scope, board, shared, active, onOperationSaved,
+            // The form is done once it is sent: the note shows on the board while it saves.
+            onSubmitted: ({ operation, values }) => {
+              pending.add({ id: operation, board, ...values });
+              saved();
+            },
+            onSucceeded: pending.land,
+          }}
           onSaved={saved}
           onCancel={requestClose}
         />

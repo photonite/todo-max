@@ -27,6 +27,14 @@ type Tracked = {
   scope: string;
   active: React.RefObject<boolean>;
   onOperationSaved?: () => void;
+  /**
+   * The form is done once it is submitted: the save carries on without it. The parent closes it and shows what was
+   * submitted until the save finishes. A save that does not succeed is left to the save activity note and its Recover draft.
+   */
+  onSubmitted: (submitted: { operation: number; values: { title: string; description: string; dueDate: string; color: Color; paper: Paper; frame: Frame | null; size: Size | null; kind: Kind } }) => void;
+  /** The save succeeded. Without this the form refreshes the page itself. */
+  onSucceeded?: (operation: number) => void;
+  onFailed?: (operation: number) => void;
 } & ({ type: "create"; board: string | null; shared: boolean } | { type: "edit"; id: string });
 
 export function TodoForm({
@@ -162,21 +170,19 @@ export function TodoForm({
       },
     });
     submitted.current = operation.id;
+    // The save goes on without the form, so what it does next does not depend on the form being there.
     void operation.settled.then((result) => {
       if (result.status === "succeeded") {
         tracked.onOperationSaved?.();
-        if (tracked.active.current) onSaved?.();
-        router.refresh();
-      } else if (tracked.active.current && result.status === "account-changed") {
-        onCancel?.();
-      } else if (tracked.active.current && result.status === "failed") {
-        busy.current = false;
-        setTrackedPending(false);
-        setTrackedState(conflict ? { conflict } : {});
-        setTrackedError(result.error);
-      } else if (tracked.active.current && result.status === "unknown") {
-        setTrackedError(operationsText("unknown"));
+        if (tracked.onSucceeded) tracked.onSucceeded(operation.id);
+        else router.refresh();
+      } else {
+        tracked.onFailed?.(operation.id);
       }
+    });
+    tracked.onSubmitted({
+      operation: operation.id,
+      values: { title: values.title, description: values.description, dueDate: values.dueDate, color, paper, frame, size, kind: chosen },
     });
   }
 

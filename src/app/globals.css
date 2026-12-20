@@ -2655,3 +2655,13 @@ html[data-fetching] [data-dim-on-fetch]::after {
 
 /* Switching boards: the header stays real, and the notes of the board being left give way to blank ones. */
 main[data-switching] [data-bricks] { display: none; }
+
+/* A new note whose save has not finished: it already sits on the board, faded and breathing, until the saved one replaces it. */
+.saving-tile {
+  opacity: 0.75;
+  animation: save-pulse 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .saving-tile { animation: none; }
+}
