@@ -3,16 +3,22 @@
 import { useTrackedRouter } from "./fetch-activity";
 import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { primary, secondary } from "./buttons";
-import { CloseTo, CloseTodo, HomeTo, RESET_TODO, SETTLE_TODO } from "./close-todo";
+import { CloseTo, CloseTodo, HomeTo, RESET_TODO, SETTLE_TODO, SWITCH_BOARD } from "./close-todo";
 import { CompletionProvider } from "./completion";
 import { Sheet, useSheet } from "./sheet";
 import { hasUnsaved } from "./unsaved";
+import { TodoShell } from "./todo-shell";
+import type { Frame } from "@/lib/todos/notes";
+import { NotesSkeleton, TodoSkeleton } from "./skeleton";
 import { useTranslations } from "next-intl";
 import { useOperationOwner } from "./operation-provider";
 
 /** As long as the closing animation in globals.css. */
 const CLOSING_MS = 200;
+/** How long a page may take before its placeholder is drawn. */
+const GRACE_MS = 150;
 
 /**
  * The board, and the open todo if there is one: its note lifted over the board when
@@ -29,6 +35,69 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
   const [reason, setReason] = useState<"draft" | "pending" | "both">("draft");
   const [closing, setClosing] = useState(false);
   if (closing && !open) setClosing(false);
+  // A note pressed on the board or in search: its card is up at once, wearing what is already known, while the page is fetched.
+  const [opening, setOpening] = useState<{ id: string; look?: { color?: string; paper?: string | null; frame?: Frame | null } }>();
+  if (open && opening) setOpening(undefined);
+  // The placeholders wait a moment, so a page that arrives at once is not preceded by a flash of them.
+  const [lateOpening, setLateOpening] = useState<typeof opening>();
+  const showOpening = !!opening && lateOpening === opening;
+  useEffect(() => {
+    if (!opening) return;
+    const timer = setTimeout(() => setLateOpening(opening), GRACE_MS);
+    return () => clearTimeout(timer);
+  }, [opening]);
+  const shown = open || showOpening;
+  // Another board pressed: a placeholder stands in until the address changes, and the board that was there keeps its place underneath.
+  const [switching, setSwitching] = useState<{ from: string; name?: string }>();
+  if (switching && switching.from !== path) setSwitching(undefined);
+  useEffect(() => {
+    const onSwitch = (e: Event) => setSwitching({ from: path, name: (e as CustomEvent<string | undefined>).detail });
+    window.addEventListener(SWITCH_BOARD, onSwitch);
+    return () => window.removeEventListener(SWITCH_BOARD, onSwitch);
+  }, [path]);
+  // Where the placeholders go: in the board's own grid, which is found when they are due.
+  const [lateSwitching, setLateSwitching] = useState<{ of: typeof switching; host: HTMLElement | null }>();
+  const showSwitching = !!switching && lateSwitching?.of === switching;
+  useEffect(() => {
+    if (!switching) return;
+    const grace = setTimeout(() => {
+      // Right in front of the board's own grid, so the footer and everything else keep their places.
+      const grid = document.querySelector<HTMLElement>("main [data-bricks]");
+      const host = grid ? document.createElement("div") : null;
+      if (grid && host) { host.className = "contents"; grid.before(host); }
+      setLateSwitching({ of: switching, host });
+    }, GRACE_MS);
+    return () => clearTimeout(grace);
+  }, [switching]);
+  const placeholderHost = lateSwitching?.host;
+  useEffect(() => () => placeholderHost?.remove(), [placeholderHost]);
+  useEffect(() => {
+    if (!switching) return;
+    const timer = setTimeout(() => setSwitching(undefined), 15_000);
+    return () => clearTimeout(timer);
+  }, [switching]);
+  useEffect(() => {
+    function press(e: MouseEvent) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!link || link.closest('[data-testid="detail"]') || (link.target && link.target !== "_self")) return;
+      const url = new URL(link.href, location.href);
+      const id = url.origin === location.origin ? /^\/t\/([0-9a-f-]{36})\/?$/i.exec(url.pathname)?.[1] : undefined;
+      if (!id) return;
+      document.documentElement.dataset.nav = "opened";
+      // A result that is not on the board still says how its note looks.
+      const raw = link.closest<HTMLElement>("[data-look]")?.dataset.look;
+      setOpening({ id, look: raw ? JSON.parse(raw) : undefined });
+    }
+    document.addEventListener("click", press);
+    return () => document.removeEventListener("click", press);
+  }, []);
+  useEffect(() => {
+    if (!opening) return;
+    // If the page never comes, the card goes away again.
+    const timer = setTimeout(() => { delete document.documentElement.dataset.nav; setOpening(undefined); }, 15_000);
+    return () => clearTimeout(timer);
+  }, [opening]);
   const destination = useRef("/");
   const setDestination = useCallback((href: string) => {
     destination.current = href;
@@ -43,6 +112,7 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
   const toBoard = useRef(false);
   const leave = useCallback(() => {
     setAsking(false);
+    setOpening(undefined);
     window.dispatchEvent(new Event(RESET_TODO));
     const toHome = toBoard.current || destination.current === "/";
     const href = toHome ? home.current : destination.current;
@@ -97,19 +167,22 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
 
   return (
     <CompletionProvider>
-      <main inert={open} className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 pt-6">
+      <main inert={shown} data-switching={showSwitching || undefined} className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 pt-6">
         {list}
+        {showSwitching && (lateSwitching?.host ? createPortal(<NotesSkeleton />, lateSwitching.host) : <NotesSkeleton />)}
       </main>
       <aside
         data-testid="detail"
         onClick={(e) => {
           if (e.target === e.currentTarget) request(true);
         }}
-        className={open ? `${closing ? "detail-closing " : ""}fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-background lg:flex lg:items-start lg:justify-center lg:bg-black/45 lg:px-4 lg:py-16` : "hidden"}
+        className={shown ? `${closing ? "detail-closing " : ""}fixed inset-0 z-30 overflow-y-auto overscroll-contain bg-background lg:flex lg:items-start lg:justify-center lg:bg-black/45 lg:px-4 lg:py-16` : "hidden"}
       >
         <CloseTo value={setDestination}>
           <HomeTo value={setHome}>
-            <CloseTodo value={close}>{children}</CloseTodo>
+            <CloseTodo value={close}>
+              {showOpening && !open ? <TodoShell id={opening.id} initial={opening.look}><TodoSkeleton id={opening.id} /></TodoShell> : children}
+            </CloseTodo>
           </HomeTo>
         </CloseTo>
       </aside>

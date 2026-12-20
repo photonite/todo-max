@@ -1,6 +1,7 @@
 "use client";
 
 import { LinkPending, useTrackedTransition, useTrackNavigation } from "./fetch-activity";
+import { SWITCH_BOARD } from "./close-todo";
 import { useTrackedRouter } from "./fetch-activity";
 import Link from "next/link";
 import { warmSurface } from "./surface-images";
@@ -742,6 +743,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
       if (!board || board.id === current) return;
       e.preventDefault();
       warmSurface(board.surface);
+      window.dispatchEvent(new CustomEvent(SWITCH_BOARD, { detail: board.name }));
       router.push(boardHref(board.id), { scroll: false });
     }
     document.addEventListener("keydown", onKeyDown);
@@ -804,7 +806,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
                 onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
               };
               return (
-                <Tile key={key} board={b} look={looks[key]} members={(b.id && sharing[b.id]?.members) || []} open={b.id === current} sortable={b.id !== null && !b.guest && own.length > 1} peek={peek === key} touch={touch} onOpen={() => { clearTimeout(away.current); setShown(false); if (b.id !== current) trackNavigation(); }} onEdit={() => edit(b.id)} />
+                <Tile key={key} board={b} look={looks[key]} members={(b.id && sharing[b.id]?.members) || []} open={b.id === current} sortable={b.id !== null && !b.guest && own.length > 1} peek={peek === key} touch={touch} onOpen={() => { clearTimeout(away.current); setShown(false); if (b.id !== current) { trackNavigation(); window.dispatchEvent(new CustomEvent(SWITCH_BOARD, { detail: b.name })); } }} onEdit={() => edit(b.id)} />
               );
             })}
           </SortableContext>

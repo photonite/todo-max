@@ -2599,3 +2599,6 @@ html[data-fetching] [data-dim-on-fetch]::after {
   html[data-fetching] [data-dim-on-fetch]::after { animation: none; }
   .load-glass { animation: none; }
 }
+
+/* Switching boards: the header stays real, and the notes of the board being left give way to blank ones. */
+main[data-switching] [data-bricks] { display: none; }

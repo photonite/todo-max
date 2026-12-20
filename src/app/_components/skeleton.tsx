@@ -79,22 +79,33 @@ export function SearchSkeleton() {
   );
 }
 
+/** Blank notes in the board's grid, for when the header is already real and only the notes are on their way. */
+export function NotesSkeleton() {
+  return (
+    <div aria-hidden data-testid="notes-skeleton" className="skeleton-late grid grid-cols-2 items-start gap-x-5 gap-y-8 pt-3 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-9 lg:grid-cols-4">
+      {NOTES.map((n, i) => <Placeholder key={i} note={n} />)}
+    </div>
+  );
+}
+
 /** Shown while the board loads: the real bar with its controls dimmed, and a few blank notes. */
-export function BoardSkeleton() {
+export function BoardSkeleton({ name }: { name?: string } = {}) {
   const t = useTranslations("loading");
   return (
     <div role="status" aria-busy="true" aria-label={t("board")} data-testid="board-skeleton"><Fetching />
       <BoardBar named>
-        <span aria-hidden className="skeleton-late block h-10 w-28 rounded-[3px] bg-foreground/10 sm:w-40" />
+        {name ? (
+          <span dir="auto" data-testid="board-skeleton-name" className="min-w-0 truncate font-hand text-xl sm:text-2xl">{name}</span>
+        ) : (
+          <span aria-hidden className="skeleton-late block h-10 w-28 rounded-[3px] bg-foreground/10 sm:w-40" />
+        )}
         <div aria-hidden className="skeleton-late ms-auto flex items-center gap-1">
           <span className={circle} />
           <span className={circle} />
           <span className={circle} />
         </div>
       </BoardBar>
-      <div aria-hidden className="skeleton-late grid grid-cols-2 items-start gap-x-5 gap-y-8 pt-3 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-9 lg:grid-cols-4">
-        {NOTES.map((n, i) => <Placeholder key={i} note={n} />)}
-      </div>
+      <NotesSkeleton />
     </div>
   );
 }
@@ -108,11 +119,11 @@ export function known(path: string): Seed | null {
 }
 
 /** Shown while an open todo loads. The way back works straight away. */
-export function TodoSkeleton() {
+export function TodoSkeleton({ id }: { id?: string } = {}) {
   const t = useTranslations("loading");
   const todo = useTranslations("todo");
   const path = usePathname();
-  const [seen] = useState(() => known(path));
+  const [seen] = useState(() => known(id ? `/t/${id}` : path));
   const fromBoard = useSearchParams().get("from") === "board";
   // Opened from its parent's note, the way back is up, and says where to.
   const up = !!seen?.parent && !fromBoard;

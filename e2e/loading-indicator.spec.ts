@@ -141,3 +141,47 @@ test("pinning a note shows the loading note while the server action is slow", as
     await admin.auth.admin.deleteUser(userId);
   }
 });
+
+test("an opened note shows its card with the right colour before the page arrives", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(180_000);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !publicKey || !secret || !["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+    throw new Error("A local Supabase URL and keys are required.");
+  }
+  if (!baseURL) throw new Error("Playwright's baseURL is required.");
+  const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
+  const email = `load-${randomUUID().slice(0, 8)}-lena@example.test`;
+  const password = "correct horse battery";
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: "Lena" } });
+  if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
+  const userId = created.data.user.id;
+  const context = await browser.newContext();
+  try {
+    let jar: { name: string; value: string }[] = [];
+    const client = createServerClient(url, publicKey, { cookies: { getAll: () => [], setAll: (next) => { jar = next; } } });
+    const signedIn = await client.auth.signInWithPassword({ email, password });
+    if (signedIn.error) throw new Error("Could not sign in the test user.");
+    await context.addCookies(jar.map(({ name, value }) => ({ name, value, url: baseURL })));
+    const todo = await admin.from("todos").insert({ owner_id: userId, title: "Pack the tent", kind: "todo", color: "yellow" }).select("id").single();
+    if (todo.error) throw new Error("Could not create a test note.");
+    const page = await context.newPage();
+    await admin.from("todos").update({ color: "pink" }).eq("id", todo.data.id);
+    await page.goto("/");
+    await expect(page.getByTestId("note-link").first()).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(2500);
+    await page.route("**/t/**", async (route) => {
+      if (route.request().headers()["rsc"] === "1") await new Promise((resolve) => setTimeout(resolve, 3000));
+      await route.continue();
+    });
+    await page.getByTestId("note-link").first().click();
+    // At once, in the note's own colour, with the title it already knows; the rest is a placeholder.
+    await expect(page.getByTestId("todo-card")).toHaveAttribute("data-color", "pink", { timeout: 1000 });
+    await expect(page.getByTestId("todo-skeleton-title")).toHaveText("Pack the tent");
+    await expect(page.getByTestId("todo-screen")).toHaveAttribute("data-color", "pink", { timeout: 30_000 });
+  } finally {
+    await context.close();
+    await admin.auth.admin.deleteUser(userId);
+  }
+});

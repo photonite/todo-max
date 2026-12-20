@@ -60,6 +60,7 @@ export function SearchResult({ hit, boards, preferred, active, onOpen, id, role,
         href={resultHref(hit, target)}
         onClick={onOpen}
         data-testid="search-result"
+        data-look={JSON.stringify({ color: hit.card.color, paper: hit.card.paper, frame: hit.card.frame })}
         data-color={hit.card.color}
         data-paper={hit.card.paper}
         data-size={hit.card.size ?? undefined}
@@ -106,6 +107,7 @@ export function SearchResult({ hit, boards, preferred, active, onOpen, id, role,
       href={resultHref(hit, target)}
       onClick={onOpen}
       data-testid="search-result"
+      data-look={JSON.stringify({ color: hit.card.color, paper: hit.card.paper, frame: hit.card.frame })}
       data-active={active || undefined}
       data-surface={where?.surface ?? "dots"}
       data-tint={where?.tint ?? "natural"}
