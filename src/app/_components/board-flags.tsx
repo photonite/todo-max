@@ -2,6 +2,7 @@
 
 import { LinkPending, useTrackedTransition, useTrackNavigation } from "./fetch-activity";
 import { SWITCH_BOARD } from "./close-todo";
+import { useSwitchTarget } from "./board-switch";
 import { useTrackedRouter } from "./fetch-activity";
 import Link from "next/link";
 import { warmSurface } from "./surface-images";
@@ -526,8 +527,12 @@ function Pencil({ name, onClick, className = "" }: { name: string; onClick: () =
 }
 
 /** The name of the open board, in the header. Hovering or touching it brings out the boards, and the pencil beside it edits it. */
-export function BoardName({ id, name, color, shared = false, editable = true }: { id: string | null; name: string; color: Board["color"]; shared?: boolean; editable?: boolean }) {
+export function BoardName({ id, name: pageName, color: pageColor, shared = false, editable = true }: { id: string | null; name: string; color: Board["color"]; shared?: boolean; editable?: boolean }) {
   const t = useTranslations("boards");
+  // While another board is being fetched, its name and colour are already here.
+  const switching = useSwitchTarget();
+  const name = switching?.name ?? pageName;
+  const color = (switching?.color as Board["color"] | undefined) ?? pageColor;
   // On a wide screen the boards come down as a panel under the name, so they are told where it is.
   const show = (e: React.SyntheticEvent<HTMLElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -743,7 +748,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
       if (!board || board.id === current) return;
       e.preventDefault();
       warmSurface(board.surface);
-      window.dispatchEvent(new CustomEvent(SWITCH_BOARD, { detail: board.name }));
+      window.dispatchEvent(new CustomEvent(SWITCH_BOARD, { detail: { name: board.name, color: board.color, surface: board.surface, tint: board.tint } }));
       router.push(boardHref(board.id), { scroll: false });
     }
     document.addEventListener("keydown", onKeyDown);
@@ -806,7 +811,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
                 onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
               };
               return (
-                <Tile key={key} board={b} look={looks[key]} members={(b.id && sharing[b.id]?.members) || []} open={b.id === current} sortable={b.id !== null && !b.guest && own.length > 1} peek={peek === key} touch={touch} onOpen={() => { clearTimeout(away.current); setShown(false); if (b.id !== current) { trackNavigation(); window.dispatchEvent(new CustomEvent(SWITCH_BOARD, { detail: b.name })); } }} onEdit={() => edit(b.id)} />
+                <Tile key={key} board={b} look={looks[key]} members={(b.id && sharing[b.id]?.members) || []} open={b.id === current} sortable={b.id !== null && !b.guest && own.length > 1} peek={peek === key} touch={touch} onOpen={() => { clearTimeout(away.current); setShown(false); if (b.id !== current) { trackNavigation(); window.dispatchEvent(new CustomEvent(SWITCH_BOARD, { detail: { name: b.name, color: b.color, surface: b.surface, tint: b.tint } })); } }} onEdit={() => edit(b.id)} />
               );
             })}
           </SortableContext>

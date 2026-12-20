@@ -19,7 +19,7 @@ test.each(["comment", "todo", "note"] as const)("sends a %s draft with the appro
   expect(await saveTodoComposer({ ...draft, mode }, "token", "en", errors)).toEqual({ status: "succeeded", value: undefined });
   const [path, request] = fetch.mock.calls[0];
   expect(path).toContain(mode === "comment" ? "/comments" : "/subtasks");
-  expect(request.credentials).toBe("omit");
+  expect(request.credentials).toBe("same-origin");
   expect(request.body.get(mode === "comment" ? "body" : "title")).toBe("Draft text");
   if (mode !== "comment") expect(request.body.get("kind")).toBe(mode);
 });

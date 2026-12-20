@@ -12,6 +12,7 @@ import { hasUnsaved } from "./unsaved";
 import { TodoShell } from "./todo-shell";
 import type { Frame } from "@/lib/todos/notes";
 import { NotesSkeleton, TodoSkeleton } from "./skeleton";
+import { setSwitchTarget, type SwitchTarget } from "./board-switch";
 import { useTranslations } from "next-intl";
 import { useOperationOwner } from "./operation-provider";
 
@@ -48,10 +49,18 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
   }, [opening]);
   const shown = open || showOpening;
   // Another board pressed: a placeholder stands in until the address changes, and the board that was there keeps its place underneath.
-  const [switching, setSwitching] = useState<{ from: string; name?: string }>();
+  const [switching, setSwitching] = useState<{ from: string }>();
   if (switching && switching.from !== path) setSwitching(undefined);
   useEffect(() => {
-    const onSwitch = (e: Event) => setSwitching({ from: path, name: (e as CustomEvent<string | undefined>).detail });
+    const onSwitch = (e: Event) => {
+      const target = (e as CustomEvent<SwitchTarget | undefined>).detail;
+      setSwitching({ from: path });
+      if (!target) return;
+      // The name and the look of the board pressed are shown at once; the new page takes over when it arrives.
+      setSwitchTarget(target);
+      const layer = document.querySelector<HTMLElement>('[data-testid="surface"]');
+      if (layer) { layer.dataset.surface = target.surface; layer.dataset.tint = target.tint; }
+    };
     window.addEventListener(SWITCH_BOARD, onSwitch);
     return () => window.removeEventListener(SWITCH_BOARD, onSwitch);
   }, [path]);
@@ -69,6 +78,12 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
     }, GRACE_MS);
     return () => clearTimeout(grace);
   }, [switching]);
+  // Whatever ends the switch (the page arriving, or giving up) puts the name back in the page's hands.
+  const switchingNow = !!switching;
+  useEffect(() => {
+    if (switchingNow) return;
+    setSwitchTarget(null);
+  }, [switchingNow]);
   const placeholderHost = lateSwitching?.host;
   useEffect(() => () => placeholderHost?.remove(), [placeholderHost]);
   useEffect(() => {

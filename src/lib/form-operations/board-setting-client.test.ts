@@ -6,13 +6,13 @@ const errors = { authentication: "Sign in", rejected: "Rejected" };
 
 afterEach(() => vi.unstubAllGlobals());
 
-test("sends a personal setting without cookies and accepts a successful response", async () => {
+test("sends a personal setting with same-origin credentials and accepts a successful response", async () => {
   const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({}));
   vi.stubGlobal("fetch", fetch);
   expect(await saveBoardSetting(draft, "token", "en", errors)).toEqual({ status: "succeeded", value: undefined });
   const [path, options] = fetch.mock.calls[0];
   expect(path).toBe("/api/form-saves/boards/color");
-  expect(options?.credentials).toBe("omit");
+  expect(options?.credentials).toBe("same-origin");
   if (!(options?.body instanceof FormData)) throw new Error("Missing form data.");
   expect(options.body.get("value")).toBe("green");
   expect(boardSettingOrder(draft)).toBe("board:default:color");

@@ -236,7 +236,11 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
         </section>
       )}
       {/* Room for the activity, so the note does not jump when it arrives. */}
-      <span aria-hidden className="block h-28 rounded-xl bg-foreground/[0.04]" />
+      <div aria-hidden data-testid="activity-skeleton" className="skeleton-panel flex h-28 flex-col justify-center gap-3 rounded-xl bg-foreground/[0.05] p-4">
+        <span className={`${bar} h-3`} style={{ width: "70%" }} />
+        <span className={`${bar} h-3`} style={{ width: "90%" }} />
+        <span className={`${bar} h-3`} style={{ width: "45%" }} />
+      </div>
     </div>
   );
 }

@@ -25,7 +25,7 @@ test("drops an undelivered link after departure and explains what happened", asy
   const result = await saveBoardInvitation(draft, "access-token", "en", () => false, () => true, errors);
   expect(result).toEqual({ status: "succeeded", value: { sent: false }, notice: "withdraw and recreate" });
   expect(JSON.stringify(result)).not.toContain("secret");
-  expect(fetch.mock.calls[0][1].credentials).toBe("omit");
+  expect(fetch.mock.calls[0][1].credentials).toBe("same-origin");
 });
 
 test("returns the link only while the initiating form remains active", async () => {

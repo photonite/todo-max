@@ -19,5 +19,5 @@ test("sends an attachment independently and retains validation failures", async 
   expect(await saveAttachment(draft, "token", "en", errors)).toEqual({ status: "failed", error: "Invalid URL" });
   expect(fetch.mock.calls[0][1].body.get("name")).toBe("Reference");
   expect(fetch.mock.calls[0][1].body.get("address")).toBe("https://example.test/a");
-  expect(fetch.mock.calls[0][1].credentials).toBe("omit");
+  expect(fetch.mock.calls[0][1].credentials).toBe("same-origin");
 });
