@@ -1267,6 +1267,13 @@ body {
     color-scheme: dark;
   }
 }
+/* Where there is room, the look panel of a note being written sits beside the note instead of over it. */
+@media (min-width: 1200px) {
+  .style-menu[data-testid="look-panel"] {
+    inset: auto auto 15dvh calc(50% + 216px);
+    margin: 0;
+  }
+}
 .style-menu::backdrop {
   background: rgb(0 0 0 / 0.2);
 }
