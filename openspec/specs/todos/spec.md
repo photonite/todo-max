@@ -148,7 +148,7 @@ The system SHALL let the owner move a todo between the statuses `open` and `done
 
 #### Scenario: Reopen
 - **WHEN** the owner reopens a `done` todo that has no recipient
-- **THEN** its status becomes `open`
+- **THEN** its checkbox unchecks immediately, stays unchecked until the refreshed board or note commits (reverting if the save fails), and its status becomes `open`
 
 ### Requirement: Delete a todo
 The system SHALL let the owner permanently delete a todo after confirming the action.
@@ -357,7 +357,7 @@ After a user marks a todo done, the system SHALL offer Undo for a few seconds. U
 
 #### Scenario: Visible feedback
 - **WHEN** a user marks a note done on the board
-- **THEN** the note is shown crossed out before it leaves the board, and Undo stays reachable after it has gone
+- **THEN** the note is shown crossed out and Undo appears immediately before the save is confirmed; selecting Undo cancels an unsent save, queues an undo if the save is in flight, or undoes a confirmed save
 
 ### Requirement: Edit in place
 The system SHALL let a user edit a todo's text on its note, in place of the text being edited, without opening another screen or dialog. Anyone on the todo can edit the title, description and due date together.

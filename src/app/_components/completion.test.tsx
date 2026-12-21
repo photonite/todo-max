@@ -4,13 +4,14 @@ import type { SaveOutcome } from "@/lib/form-operations/operation-owner";
 import type { Todo } from "@/lib/todos/view";
 
 type After = (result: SaveOutcome<unknown> | { status: "account-changed" }) => void;
+type SavedCall = { refresh?: boolean; after?: After };
 
 const mocks = vi.hoisted(() => ({
   values: [] as unknown[],
   cursor: 0,
   refreshing: false,
   refresh: vi.fn(),
-  lastSave: undefined as undefined | { refresh?: boolean; after?: After },
+  saves: [] as SavedCall[],
 }));
 
 vi.mock("react", async (importOriginal) => ({
@@ -45,15 +46,15 @@ vi.mock("react", async (importOriginal) => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string) => key }));
 vi.mock("./use-background-save", () => ({
-  useBackgroundSave: () => (options: { refresh?: boolean; after?: After }) => {
-    mocks.lastSave = options;
-    return { id: 1, settled: new Promise(() => {}) };
+  useBackgroundSave: () => (options: SavedCall) => {
+    mocks.saves.push(options);
+    return { id: mocks.saves.length, settled: new Promise(() => {}) };
   },
 }));
 
 import { CompletionProvider } from "./completion";
 
-type ProviderValue = { crossing: ReadonlySet<string>; toggle: (todo: Todo, delay?: number) => void };
+type ProviderValue = { crossing: ReadonlySet<string>; reopening: ReadonlySet<string>; toggle: (todo: Todo, delay?: number) => void };
 type Element = ReactElement<{ value?: ProviderValue; children?: ReactNode; onClick?: () => void }>;
 
 function render() {
@@ -83,20 +84,32 @@ beforeEach(() => {
   mocks.cursor = 0;
   mocks.refreshing = false;
   mocks.refresh.mockClear();
-  mocks.lastSave = undefined;
+  mocks.saves = [];
 });
 
 afterEach(() => vi.useRealTimers());
 
-test("keeps a completed todo crossed out until the quiet refresh finishes", () => {
-  const first = render();
-  first.value.toggle(todo);
+test("shows the undo toast immediately and cancels the save if undone before delay", () => {
+  render().value.toggle(todo, 600);
+  const view = render();
+  expect(view.value.crossing.has(todo.id)).toBe(true);
+  const undo = findUndo(view.children);
+  expect(undo).toBeDefined();
+  expect(mocks.saves).toHaveLength(0);
+
+  undo!();
   vi.runAllTimers();
-  expect(render().value.crossing.has(todo.id)).toBe(true);
-  expect(mocks.lastSave?.refresh).toBe(false);
+  expect(mocks.saves).toHaveLength(0);
+  expect(render().value.crossing.has(todo.id)).toBe(false);
+});
+
+test("keeps a completed todo crossed out until the quiet refresh finishes", () => {
+  render().value.toggle(todo);
+  vi.runAllTimers();
+  expect(mocks.saves[0]?.refresh).toBe(false);
 
   // Save finishes while the board refresh is still running: stays crossed out.
-  mocks.lastSave!.after!({ status: "succeeded", value: undefined });
+  mocks.saves[0].after!({ status: "succeeded", value: undefined });
   expect(mocks.refresh).toHaveBeenCalledOnce();
   expect(mocks.refreshing).toBe(true);
   expect(render().value.crossing.has(todo.id)).toBe(true);
@@ -107,17 +120,52 @@ test("keeps a completed todo crossed out until the quiet refresh finishes", () =
   expect(render().value.crossing.has(todo.id)).toBe(false);
 });
 
-test("releases a todo immediately when saving fails or undo is clicked", () => {
+test("queues undo when clicked while the done save is still in flight", () => {
   render().value.toggle(todo);
   vi.runAllTimers();
-  mocks.lastSave!.after!({ status: "failed", error: "boom" });
-  expect(render().value.crossing.has(todo.id)).toBe(false);
+  expect(mocks.saves).toHaveLength(1);
 
-  render().value.toggle(todo);
-  vi.runAllTimers();
-  mocks.lastSave!.after!({ status: "succeeded", value: undefined });
   const undo = findUndo(render().children);
   expect(undo).toBeDefined();
   undo!();
   expect(render().value.crossing.has(todo.id)).toBe(false);
+  expect(mocks.saves).toHaveLength(1);
+
+  // Once the done save lands, undo is sent immediately instead of refreshing as done.
+  mocks.saves[0].after!({ status: "succeeded", value: undefined });
+  expect(mocks.refresh).not.toHaveBeenCalled();
+  expect(mocks.saves).toHaveLength(2);
+});
+
+test("releases a todo and replaces the undo toast when saving fails", () => {
+  render().value.toggle(todo);
+  vi.runAllTimers();
+  mocks.saves[0].after!({ status: "failed", error: "boom" });
+  const view = render();
+  expect(view.value.crossing.has(todo.id)).toBe(false);
+  expect(findUndo(view.children)).toBeUndefined();
+});
+
+test("marks a done todo as reopening until refresh finishes, and reverts on failure", () => {
+  const doneTodo = { ...todo, status: "done", members: [] } as unknown as Todo;
+  render().value.toggle(doneTodo);
+  expect(render().value.reopening.has(todo.id)).toBe(true);
+  expect(mocks.saves).toHaveLength(1);
+  expect(mocks.saves[0].refresh).toBe(false);
+
+  // Save finishes while refresh is running: stays unchecked in reopening.
+  mocks.saves[0].after!({ status: "succeeded", value: undefined });
+  expect(mocks.refresh).toHaveBeenCalledOnce();
+  expect(render().value.reopening.has(todo.id)).toBe(true);
+
+  // Refresh completes: released.
+  mocks.refreshing = false;
+  render();
+  expect(render().value.reopening.has(todo.id)).toBe(false);
+
+  // Reopen failure reverts immediately.
+  render().value.toggle(doneTodo);
+  expect(render().value.reopening.has(todo.id)).toBe(true);
+  mocks.saves[1].after!({ status: "failed", error: "boom" });
+  expect(render().value.reopening.has(todo.id)).toBe(false);
 });

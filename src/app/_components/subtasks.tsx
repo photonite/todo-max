@@ -53,9 +53,9 @@ function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo:
   const t = useTranslations("subtasks");
   const c = useTranslations("common");
   const status = useTranslations("status");
-  const { crossing, toggle } = useCompletion();
+  const { crossing, reopening, toggle } = useCompletion();
   const done = todo.status === "done";
-  const struck = done || crossing.has(todo.id);
+  const struck = (done && !reopening.has(todo.id)) || crossing.has(todo.id);
   const [assigning, setAssigning] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const action = useTrackedAction(`todo:${todo.id}:subtask`);
@@ -92,7 +92,7 @@ function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo:
             size={24}
             aria-label={done ? t("reopen", { title: todo.title }) : t("mark", { title: todo.title })}
             checked={struck}
-            disabled={crossing.has(todo.id)}
+            disabled={crossing.has(todo.id) || reopening.has(todo.id)}
             onChange={() => toggle(todo)}
           />
         </label>

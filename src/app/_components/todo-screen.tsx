@@ -198,7 +198,7 @@ function OpenTodo({
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  const { crossing, toggle } = useCompletion();
+  const { crossing, reopening, toggle } = useCompletion();
   const closeTodo = useContext(CloseTodo);
   const setDestination = useContext(CloseTo);
   const setHome = useContext(HomeTo);
@@ -352,7 +352,7 @@ function OpenTodo({
   }
 
   const done = todo.status === "done";
-  const struck = done || crossing.has(todo.id);
+  const struck = (done && !reopening.has(todo.id)) || crossing.has(todo.id);
   const owner = todo.role === "owner";
   const { manages } = todo;
   const member = todo.members.some((m) => m.id === user.id);
@@ -399,7 +399,7 @@ function OpenTodo({
               size={30}
               aria-label={done ? t("reopen", { title: todo.title }) : t("mark", { title: todo.title })}
               checked={struck}
-              disabled={crossing.has(todo.id)}
+              disabled={crossing.has(todo.id) || reopening.has(todo.id)}
               onChange={() => toggle(todo)}
             />
           </label>

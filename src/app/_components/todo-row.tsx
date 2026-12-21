@@ -43,7 +43,7 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
   const t = useTranslations("note");
   const sharing = useTranslations("sharing");
   const status = useTranslations("status");
-  const { crossing, toggle } = useCompletion();
+  const { crossing, reopening, toggle } = useCompletion();
   const item = useRef<HTMLLIElement>(null);
   // Dragging: by mouse or a press and hold on the note, and by keyboard from a handle that shows when it is focused.
   const arranging = useArranging() && todo.status !== "done";
@@ -55,8 +55,9 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: todo.id, disabled: !arranging });
   const { onKeyDown, ...pointer } = listeners ?? {};
   const isCrossing = crossing.has(todo.id);
+  const isReopening = reopening.has(todo.id);
   const done = todo.status === "done";
-  const struck = done || isCrossing;
+  const struck = (done && !isReopening) || isCrossing;
 
   useLayoutEffect(() => {
     // Only a note that was just written drops on. The rest are already on the board.
@@ -147,7 +148,7 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
               <Checkbox
                 aria-label={done ? t("reopen", { title: todo.title }) : t("markDone", { title: todo.title })}
                 checked={struck}
-                disabled={isCrossing}
+                disabled={isCrossing || isReopening}
                 onChange={() => toggle(todo, 600)}
               />
             </label>
@@ -179,13 +180,13 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
         {!small && subtasks.length > 0 && (
           <ul data-testid="note-subtasks" className="flex flex-col pe-1 pb-1 ps-5">
             {subtasks.slice(0, 4).map((sub) => {
-              const ticked = sub.status === "done" || crossing.has(sub.id);
+              const ticked = (sub.status === "done" && !reopening.has(sub.id)) || crossing.has(sub.id);
               const theirs = sub.assignees.length > 0 && !sub.assignees.some((p) => p.id === userId);
               return (
                 <li key={sub.id} className="flex items-center">
                   {hasStatus(sub.kind) ? (
                     <label className={`flex size-8 shrink-0 items-center justify-center ${theirs ? "opacity-40" : "cursor-pointer"}`} data-tooltip={theirs ? t("forWho", { names: sub.assignees.map((p) => p.name).join(", ") }) : undefined}>
-                      <Checkbox size={17} aria-label={sub.status === "done" ? t("reopen", { title: sub.title }) : t("markDone", { title: sub.title })} checked={ticked} disabled={theirs || crossing.has(sub.id)} onChange={() => toggle(sub)} />
+                      <Checkbox size={17} aria-label={sub.status === "done" ? t("reopen", { title: sub.title }) : t("markDone", { title: sub.title })} checked={ticked} disabled={theirs || crossing.has(sub.id) || reopening.has(sub.id)} onChange={() => toggle(sub)} />
                     </label>
                   ) : (
                     <span aria-hidden className="flex size-8 shrink-0 items-center justify-center leading-none">•</span>
