@@ -18,7 +18,6 @@ import { hasDue, type Kind } from "@/lib/todos/kinds";
 import { COLORS, PAPERS, SIZES, randomColor, type Color, type Frame, type Paper, type Size } from "@/lib/todos/notes";
 import { inlineField } from "./form-field-styles";
 import { Picker } from "./picker";
-import { ConfirmNote } from "./confirm-note";
 import { validateTodo } from "@/lib/todos/validation";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { useOperationOwner } from "./operation-provider";
@@ -78,7 +77,6 @@ export function TodoForm({
   const [trackedError, setTrackedError] = useState<string>();
   const [trackedState, setTrackedState] = useState<FormState>({});
   const [trackedPending, setTrackedPending] = useState(false);
-  const [asking, setAsking] = useState(false);
   const busy = useRef(false);
   const submitted = useRef<number | null>(null);
   const state = tracked ? trackedState : actionState;
@@ -195,12 +193,10 @@ export function TodoForm({
   }
 
   function cancel() {
-    if (tracked?.type === "edit" && owner.getSnapshot().some((operation) => operation.scope === tracked.scope && (operation.status === "pending" || operation.status === "unknown"))) setAsking(true);
-    else onCancel?.();
+    onCancel?.();
   }
 
   return (
-    <>
     <form
       ref={form}
       action={formAction}
@@ -310,16 +306,5 @@ export function TodoForm({
         )}
       </div>
     </form>
-    {asking && (
-      <ConfirmNote
-        title={operationsText("leaveTitle")}
-        body={operationsText("leaveBody")}
-        confirmLabel={operationsText("leave")}
-        stayLabel={operationsText("stay")}
-        onConfirm={() => { setAsking(false); onCancel?.(); }}
-        onStay={() => setAsking(false)}
-      />
-    )}
-    </>
   );
 }

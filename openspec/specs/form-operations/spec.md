@@ -48,23 +48,23 @@ While an automatic save is pending, the system SHALL show a saving indication an
 - **WHEN** a later automatic-save choice fails
 - **THEN** the person is told the choice was not saved and can recover or retry that choice
 
-### Requirement: Confirm leaving pending work
-When a person attempts to leave an in-app form or editor while its operation is pending, the system SHALL offer to stay or confirm leaving without waiting. The confirmation SHALL explain that the operation continues, and SHALL be drawn as a paper sticky note with the app's handwritten title and buttons (yellow for leaving an in-flight save, pink when discarding a draft).
+### Requirement: Confirm leaving unsaved drafts
+When a person attempts to leave an in-app form or editor with unsaved changes, the system SHALL offer to keep editing or discard the draft, drawn as a pink paper sticky note with the app's handwritten title and buttons. Closing a form whose save is already in progress without unsaved changes SHALL proceed immediately without asking, while the save continues in the background.
 
-#### Scenario: Stay with a pending save
-- **WHEN** a person tries to close a saving form and chooses to stay
-- **THEN** the form remains open and its operation continues
+#### Scenario: Stay with an unsaved draft
+- **WHEN** a person tries to close a form with unsaved changes and chooses to keep editing
+- **THEN** the form remains open with their changes
 
-#### Scenario: Leave with a pending save
-- **WHEN** a person tries to leave a saving form and confirms leaving
-- **THEN** the form closes or navigation continues without canceling the operation
+#### Scenario: Leave while a save is pending
+- **WHEN** a person closes a form, presses Escape, clicks a backdrop, or navigates away while a save is pending and there are no unsaved changes
+- **THEN** the form closes immediately without a confirmation dialog and the save continues in the background
 
-#### Scenario: Alternate dismissal
-- **WHEN** a person presses Escape, clicks a backdrop, or uses an in-app navigation control to leave a pending form
-- **THEN** the same choice to stay or confirm leaving is offered
+#### Scenario: Discard an unsaved draft
+- **WHEN** a person confirms discarding an unsaved draft
+- **THEN** the form closes and the unsubmitted draft is discarded
 
 ### Requirement: Pending work stays visible after leaving
-After a person confirms leaving, the app SHALL continue to indicate each pending operation until its outcome is known. Its result SHALL remain understandable without returning to the form. Pending operations SHALL be summarised as a compact indicator showing a loader and the number of pending saves, placed on the left of the screen in every language, and shown only once a save has been pending for more than 400 milliseconds. When every operation has succeeded and none needs attention, the indicator SHALL disappear and finished operations SHALL be dropped.
+After a person leaves a pending operation, the app SHALL continue to indicate each pending operation until its outcome is known. Its result SHALL remain understandable without returning to the form. Pending operations SHALL be summarised as a compact indicator showing a loader and the number of pending saves, placed on the left of the screen in every language, and shown only once a save has been pending for more than 400 milliseconds. When every operation has succeeded and none needs attention, the indicator SHALL disappear and finished operations SHALL be dropped.
 
 #### Scenario: Save succeeds after leaving
 - **WHEN** a person leaves a pending save and it later succeeds

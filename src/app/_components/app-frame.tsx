@@ -14,7 +14,6 @@ import type { Frame } from "@/lib/todos/notes";
 import { TodoSkeleton } from "./skeleton";
 import { setSwitchShown, setSwitchTarget, type SwitchTarget } from "./board-switch";
 import { useTranslations } from "next-intl";
-import { useOperationOwner } from "./operation-provider";
 
 /** As long as the closing animation in globals.css. */
 const CLOSING_MS = 200;
@@ -27,13 +26,10 @@ const GRACE_MS = 150;
  */
 export function AppFrame({ list, children }: { list: React.ReactNode; children: React.ReactNode }) {
   const t = useTranslations("leave");
-  const operationsText = useTranslations("formOperations");
-  const owner = useOperationOwner();
   const router = useTrackedRouter();
   const path = usePathname();
   const open = useSelectedLayoutSegment() === "t";
   const [asking, setAsking] = useSheet();
-  const [reason, setReason] = useState<"draft" | "pending" | "both">("draft");
   const [closing, setClosing] = useState(false);
   if (closing && !open) setClosing(false);
   // A note pressed on the board or in search: its card is up at once, wearing what is already known, while the page is fetched.
@@ -131,14 +127,9 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
   }, [router, setAsking]);
   const request = useCallback((board: boolean) => {
     toBoard.current = board;
-    const id = /^\/t\/([0-9a-f-]{36})(?:\/|$)/i.exec(path)?.[1];
-    const pending = !!id && owner.getSnapshot().some((operation) => (operation.scope === `todo:${id}` || operation.scope.startsWith(`todo:${id}:`)) && (operation.status === "pending" || operation.status === "unknown"));
-    const draft = hasUnsaved();
-    if (pending || draft) {
-      setReason(pending ? draft ? "both" : "pending" : "draft");
-      setAsking(true);
-    } else leave();
-  }, [leave, owner, path, setAsking]);
+    if (hasUnsaved()) setAsking(true);
+    else leave();
+  }, [leave, setAsking]);
   const close = useCallback(() => request(false), [request]);
 
   useEffect(() => {
@@ -187,11 +178,11 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
       </aside>
       {asking && (
         <ConfirmNote
-          title={reason === "draft" ? t("title") : operationsText("leaveTitle")}
-          body={reason === "draft" ? t("body") : operationsText(reason === "both" ? "leaveMixedBody" : "leaveBody")}
-          confirmLabel={reason === "draft" ? t("discard") : operationsText(reason === "both" ? "leaveDiscard" : "leave")}
-          stayLabel={reason === "draft" ? t("keep") : operationsText("stay")}
-          danger={reason !== "pending"}
+          title={t("title")}
+          body={t("body")}
+          confirmLabel={t("discard")}
+          stayLabel={t("keep")}
+          danger
           onConfirm={leave}
           onStay={() => setAsking(false)}
         />

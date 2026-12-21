@@ -256,11 +256,8 @@ export function AddBoardDialog({ taken, initial, onClose, onSaved = () => {} }: 
   taken: Board["color"][]; initial?: BoardDraft; onClose: () => void; onSaved?: () => void;
 }) {
   const t = useTranslations("boards");
-  const operationsText = useTranslations("formOperations");
-  const owner = useOperationOwner();
   const scope = `board-create:${useId()}`;
   const active = useRef(true);
-  const [asking, setAsking] = useState(false);
   useLayoutEffect(() => {
     active.current = true;
     return () => { active.current = false; };
@@ -268,31 +265,13 @@ export function AddBoardDialog({ taken, initial, onClose, onSaved = () => {} }: 
 
   function close() {
     active.current = false;
-    setAsking(false);
     onClose();
-  }
-  function requestClose() {
-    if (owner.getSnapshot().some((operation) => operation.scope === scope && (operation.status === "pending" || operation.status === "unknown"))) {
-      setAsking(true);
-    } else close();
   }
 
   return (
-    <>
-      <Sheet title={t("newBoard")} bare showCloseButton={false} onClose={requestClose}>
-        <AddBoard taken={taken} initial={initial} scope={scope} active={active} onSaved={onSaved} onClose={requestClose} onSuccess={close} />
-      </Sheet>
-      {asking && (
-        <ConfirmNote
-          title={operationsText("leaveTitle")}
-          body={operationsText("leaveBody")}
-          confirmLabel={operationsText("leave")}
-          stayLabel={operationsText("stay")}
-          onConfirm={close}
-          onStay={() => setAsking(false)}
-        />
-      )}
-    </>
+    <Sheet title={t("newBoard")} bare showCloseButton={false} onClose={close}>
+      <AddBoard taken={taken} initial={initial} scope={scope} active={active} onSaved={onSaved} onClose={close} onSuccess={close} />
+    </Sheet>
   );
 }
 
@@ -694,7 +673,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
   const peekTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The board being edited: its id, `null` for the default one, `undefined` when none is.
   const [managing, setManaging] = useState<{ id: string | null; tab: "info" | "sharing"; generation: number }>();
-  const [manageExit, setManageExit] = useState<{ next: "close" | "sharing" | "info"; reason: "pending" | "draft" | "both" }>();
+  const [manageExit, setManageExit] = useState<"close" | "sharing" | "info">();
   const sharingGeneration = useRef(0);
   const sharingDirty = useRef(false);
   useLayoutEffect(() => () => { sharingGeneration.current++; }, []);
@@ -891,10 +870,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
         };
         const requestLeave = (next: "close" | "sharing" | "info") => {
           if (next === tab) return;
-          const scope = tab === "info" ? `board-editor:${managing.id ?? "default"}` : `board-sharing:${managing.id}`;
-          const pending = owner.getSnapshot().some((operation) => (operation.scope === scope || operation.scope.startsWith(`${scope}:`)) && (operation.status === "pending" || operation.status === "unknown"));
-          const dirty = tab === "sharing" && sharingDirty.current;
-          if (pending || dirty) setManageExit({ next, reason: pending ? dirty ? "both" : "pending" : "draft" });
+          if (tab === "sharing" && sharingDirty.current) setManageExit(next);
           else leave(next);
         };
         const rail = <BoardRail tab={tab} sharing={!!target.id} color={target.color} onTab={requestLeave} />;
@@ -916,12 +892,12 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
           </Sheet>
           {manageExit && (
             <ConfirmNote
-              title={manageExit.reason === "draft" ? leaveText("title") : operationsText("leaveTitle")}
-              body={manageExit.reason === "draft" ? leaveText("body") : operationsText(manageExit.reason === "both" ? "leaveMixedBody" : "leaveBody")}
-              confirmLabel={manageExit.reason === "draft" ? leaveText("discard") : operationsText(manageExit.reason === "both" ? "leaveDiscard" : "leave")}
-              stayLabel={manageExit.reason === "draft" ? leaveText("keep") : operationsText("stay")}
-              danger={manageExit.reason !== "pending"}
-              onConfirm={() => leave(manageExit.next)}
+              title={leaveText("title")}
+              body={leaveText("body")}
+              confirmLabel={leaveText("discard")}
+              stayLabel={leaveText("keep")}
+              danger
+              onConfirm={() => leave(manageExit)}
               onStay={() => setManageExit(undefined)}
             />
           )}

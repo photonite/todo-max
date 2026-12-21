@@ -469,8 +469,8 @@ Closing a todo's screen with its back control, Escape or a click outside the not
 - **THEN** the comment is still there
 
 #### Scenario: Leave during a submitted save
-- **WHEN** a user confirms leaving a todo while a submitted edit is still saving
-- **THEN** the save continues, its status remains visible, and the draft can be recovered if it fails
+- **WHEN** a user closes a todo while a submitted edit is still saving and there are no unsaved changes
+- **THEN** the todo closes without asking, the save continues, its status remains visible, and the draft can be recovered if it fails
 
 ### Requirement: Subtasks in the list
 The system SHALL leave a subtask out of the user's list when the user can see its parent and has not pinned the subtask.
