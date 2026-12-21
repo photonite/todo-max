@@ -1,13 +1,13 @@
 "use client";
 
-import { useLocale } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useBackgroundSave } from "./use-background-save";
 import { sendStatus, sendUndoComplete, statusScope } from "@/lib/form-operations/todo-status-client";
-import { useTranslations } from "next-intl";
 import { quiet } from "./buttons";
 import { Rich } from "./rich";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { reopenTarget, type Status, type Todo } from "@/lib/todos/view";
 
 type Toast = { kind: "undo"; id: string; title: string } | { kind: "message"; key: string; count?: number };
@@ -21,6 +21,12 @@ const Context = createContext<Completion>({ crossing: new Set(), toggle: () => {
 export const useCompletion = () => useContext(Context);
 
 const failure: Toast = { kind: "message", key: "common.tryAgain" };
+const without = (set: ReadonlySet<string>, id: string) => {
+  if (!set.has(id)) return set;
+  const next = new Set(set);
+  next.delete(id);
+  return next;
+};
 
 /**
  * Completing lives above the board and the open note, because the note that was
@@ -28,12 +34,25 @@ const failure: Toast = { kind: "message", key: "common.tryAgain" };
  */
 export function CompletionProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations();
-  const [crossing, setCrossing] = useState<ReadonlySet<string>>(new Set());
+  const router = useRouter();
+  const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(new Set());
+  // Ids whose "done" save already succeeded: kept crossed out until the quiet refresh commits the new board.
+  const [landedIds, setLandedIds] = useState<ReadonlySet<string>>(new Set());
+  const [refreshing, startRefresh] = useTransition();
   const [toast, setToast] = useState<Toast | null>(null);
   const busy = useRef(new Set<string>());
   const locale = useLocale();
   const operationsText = useTranslations("formOperations");
   const save = useBackgroundSave();
+
+  // Drop landed ids once the refresh carrying them has finished.
+  if (!refreshing && landedIds.size > 0) setLandedIds(new Set());
+
+  const crossing = useMemo(() => {
+    if (landedIds.size === 0) return savingIds;
+    if (savingIds.size === 0) return landedIds;
+    return new Set([...savingIds, ...landedIds]);
+  }, [savingIds, landedIds]);
 
   useEffect(() => {
     if (!toast) return;
@@ -48,18 +67,27 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
     const { id } = todo;
     if (busy.current.has(id)) return;
     busy.current.add(id);
-    const settled = () => {
-      busy.current.delete(id);
-      setCrossing((current) => new Set([...current].filter((x) => x !== id)));
-    };
     const send = (status: Status, after: (ok: boolean) => void) => save({
       scope: statusScope(id),
       label: todo.title,
       authenticationError: errors.authentication,
       order: statusScope(id),
       repeatable: true,
+      refresh: status !== "done",
       send: (token) => sendStatus(id, status, token, locale, errors),
-      after: (result) => { if (result.status !== "account-changed") after(result.status === "succeeded"); settled(); },
+      after: (result) => {
+        busy.current.delete(id);
+        if (result.status === "succeeded" && status === "done") {
+          setSavingIds((current) => without(current, id));
+          setLandedIds((current) => new Set(current).add(id));
+          startRefresh(() => router.refresh());
+          after(true);
+        } else {
+          setSavingIds((current) => without(current, id));
+          if (result.status === "account-changed") setLandedIds((current) => without(current, id));
+          else after(result.status === "succeeded");
+        }
+      },
     });
     if (todo.status === "done") return void send(reopenTarget(todo), (ok) => { if (!ok) setToast(failure); });
 
@@ -69,14 +97,16 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
       return setToast({ kind: "message", key: "completion.finishLast", count: left });
     }
 
-    setCrossing((current) => new Set(current).add(id));
+    setSavingIds((current) => new Set(current).add(id));
     setTimeout(() => {
       send("done", (ok) => setToast(ok ? { kind: "undo", id, title: todo.title } : failure));
     }, delay);
-  }, [save, errors, locale]);
+  }, [save, errors, locale, router]);
 
   function undo(id: string, title: string) {
     setToast(null);
+    setSavingIds((current) => without(current, id));
+    setLandedIds((current) => without(current, id));
     save({
       scope: statusScope(id),
       label: title,

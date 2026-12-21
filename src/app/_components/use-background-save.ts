@@ -14,11 +14,11 @@ export function useBackgroundSave() {
   const owner = useOperationOwner();
   const quiet = useRouter();
   const router = useTrackedRouter();
-  return useCallback(<T,>({ after, ...options }: StartOptions<T> & { after?: (result: SaveOutcome<T> | { status: "account-changed" }) => void }) => {
+  return useCallback(<T,>({ after, refresh = true, ...options }: StartOptions<T> & { refresh?: boolean; after?: (result: SaveOutcome<T> | { status: "account-changed" }) => void }) => {
     const operation = owner.start(options);
     void operation.settled.then((result) => {
       if (result.status === "succeeded") {
-        if (!owner.getSnapshot().some((o) => o.scope === options.scope && o.status === "pending")) quiet.refresh();
+        if (refresh && !owner.getSnapshot().some((o) => o.scope === options.scope && o.status === "pending")) quiet.refresh();
       } else if (result.status === "failed" || result.status === "unknown") {
         router.refresh();
       }
