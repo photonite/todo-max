@@ -97,3 +97,23 @@ export async function setBoardTintMutation(board: string | null, tint: string, {
   if (error || (board !== null && !data?.length)) throw new Error("Couldn't change the color.");
   revalidatePath("/", "layout");
 }
+
+export async function arrangeBoardsMutation(ids: string[], { supabase, user }: Actor) {
+  if (!Array.isArray(ids) || ids.length > 64 || !ids.every(isBoardId) || new Set(ids).size !== ids.length) throw new Error("That isn't a board.");
+  const { data, error } = await supabase.from("boards").select("id");
+  // Only boards that are the person's own can be put in order, and all of them must be named.
+  if (error || data.length !== ids.length || !data.every((b) => ids.includes(b.id))) throw new Error("Couldn't move the board.");
+  const results = await Promise.all(ids.map((id, i) => supabase.from("boards").update({ position: i + 1 }).eq("id", id).eq("user_id", user.id)));
+  if (results.some((r) => r.error)) throw new Error("Couldn't move the board.");
+  revalidatePath("/", "layout");
+}
+
+export async function moveTodoToBoardMutation(todoId: string, board: string | null, { supabase, user }: Actor) {
+  if (!isBoardId(todoId) || (board !== null && !isBoardId(board))) throw new Error("That isn't a board.");
+  const { error } =
+    board === null
+      ? await supabase.from("todo_boards").delete().eq("user_id", user.id).eq("todo_id", todoId)
+      : await supabase.from("todo_boards").upsert({ user_id: user.id, todo_id: todoId, board_id: board }, { onConflict: "user_id,todo_id" });
+  if (error) throw new Error("Couldn't move the todo.");
+  revalidatePath("/", "layout");
+}

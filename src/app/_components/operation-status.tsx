@@ -24,6 +24,13 @@ export function OperationStatus() {
   const locale = useLocale();
   const owner = useOperationOwner();
   const { loading } = useTracked();
+  const [showLoad, setShowLoad] = useState(loading);
+  if (loading && !showLoad) setShowLoad(true);
+  useEffect(() => {
+    if (loading || !showLoad) return;
+    const timer = setTimeout(() => setShowLoad(false), 140);
+    return () => clearTimeout(timer);
+  }, [loading, showLoad]);
   const operations = useOperations();
   const router = useTrackedRouter();
   const [recovering, setRecovering] = useState<number>();
@@ -88,10 +95,11 @@ export function OperationStatus() {
           {chip === "attention" && <bdi aria-hidden className="save-note-count">{attention}</bdi>}
         </button>
       )}
-      {loading && (
+      {showLoad && (
         <div
           role="img"
           data-testid="load-chip"
+          data-leaving={!loading || undefined}
           aria-label={t("loadingLabel")}
           title={t("loadingLabel")}
           className={`save-note load-note fixed bottom-[4.5rem] z-40 ${chip ? "left-[5.25rem]" : "left-4"}`}

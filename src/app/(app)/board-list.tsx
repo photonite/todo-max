@@ -13,6 +13,7 @@ import { Bricks } from "../_components/bricks";
 import { SearchBox } from "../_components/search-box";
 import { Filters, NoMatch } from "../_components/filters";
 import { BoardName, BoardPeople } from "../_components/board-flags";
+import { BoardBody, BoardSurface } from "../_components/board-switch-view";
 import { Footer } from "../_components/footer";
 import { PinMode, SortMenu, ViewOptions } from "../_components/sort-menu";
 import { factsOf } from "@/lib/todos/filters";
@@ -135,7 +136,7 @@ export async function BoardList({ board }: { board: string | null }) {
       <LocaleSync saved={settings.data?.locale ?? null} />
       {/* Opening another board crossfades the old one into the new one, surface and notes. The surface is named in the styles, as one
           layer that changes in place: a layer only the new page has would be stacked over the header and footer. */}
-      <div aria-hidden data-testid="surface" data-surface={current!.surface} data-tint={current!.tint} data-shared={current!.isShared || undefined} className="surface-layer" />
+      <BoardSurface surface={current!.surface} tint={current!.tint} shared={current!.isShared} />
       <BoardBar named>
         <NewTodo board={board} shared={current!.isShared} logo />
         <div dir="ltr" className="flex min-w-0 items-center gap-1">
@@ -152,6 +153,7 @@ export async function BoardList({ board }: { board: string | null }) {
           <AccountMenu name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />
         </div>
       </BoardBar>
+      <BoardBody>
       <ViewTransition key={board ?? "default"} default="none" enter="board-swap" exit="board-swap">
         <>
         {current!.isShared && current!.id && <BoardPeople boardId={current!.id} people={boardPeople} />}
@@ -186,6 +188,7 @@ export async function BoardList({ board }: { board: string | null }) {
         </>
       </ViewTransition>
       <NoMatch {...filters} />
+      </BoardBody>
       <Footer />
     </>
   );

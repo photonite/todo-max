@@ -755,6 +755,7 @@
   },
   "boards": {
     "label": "Boards",
+    "arranging": "Arranging boards",
     "defaultName": "Focus",
     "current": "{name}, the open board",
     "newBoard": "New board",

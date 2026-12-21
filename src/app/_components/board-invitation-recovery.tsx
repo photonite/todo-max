@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { BoardInvitationDraft } from "@/lib/form-operations/board-invitation-client";
 import { primary, secondary } from "./buttons";
+import { ConfirmNote } from "./confirm-note";
 import { Sheet } from "./sheet";
 import { useBoardInvitation } from "./use-board-invitation";
 
@@ -62,13 +63,14 @@ export function BoardInvitationRecovery({ draft, onClose, onSaved }: {
         </form>
       </Sheet>
       {asking && (
-        <Sheet title={operationsText("leaveTitle")} onClose={() => setAsking(false)}>
-          <p className="mb-4 text-sm">{operationsText("leaveBody")}</p>
-          <div className="flex justify-end gap-2">
-            <button type="button" className={secondary} onClick={close}>{operationsText("leave")}</button>
-            <button type="button" className={primary} data-autofocus onClick={() => setAsking(false)}>{operationsText("stay")}</button>
-          </div>
-        </Sheet>
+        <ConfirmNote
+          title={operationsText("leaveTitle")}
+          body={operationsText("leaveBody")}
+          confirmLabel={operationsText("leave")}
+          stayLabel={operationsText("stay")}
+          onConfirm={close}
+          onStay={() => setAsking(false)}
+        />
       )}
     </>
   );

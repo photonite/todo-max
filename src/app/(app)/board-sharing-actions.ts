@@ -1,10 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { isBoardId } from "@/lib/todos/boards";
-import { inviteBoardMemberMutation, setBoardSharingMutation, shareBoardMutation, updateSharedBoardMutation, validateSharedBoardChange } from "@/lib/todos/shared-board-mutations";
+import { addBoardCardMutation, inviteBoardMemberMutation, removeBoardCardMutation, setBoardSharingMutation, shareBoardMutation, updateSharedBoardMutation, validateSharedBoardChange } from "@/lib/todos/shared-board-mutations";
 import { acceptBoardInvitationMutation, acceptTodoInvitationMutation, declineInvitationMutation } from "@/lib/todos/invitation-response-mutations";
 import { replaceBoardLinkMutation, turnOffBoardLinkMutation } from "@/lib/todos/share-link-mutations";
 import { deleteSharedBoardMutation } from "@/lib/todos/departure-mutations";
@@ -16,19 +15,11 @@ export async function shareBoard(boardId: string) {
 }
 
 export async function addBoardCard(boardId: string, todoId: string) {
-  if (!isBoardId(boardId) || !isBoardId(todoId)) throw new Error("Invalid board or card.");
-  const { supabase } = await requireUser();
-  const { error } = await supabase.rpc("add_board_card", { p_board_id: boardId, p_todo_id: todoId });
-  if (error) throw new Error("Couldn't add the card to the board.");
-  revalidatePath("/", "layout");
+  return addBoardCardMutation(boardId, todoId, await requireUser());
 }
 
 export async function removeBoardCard(boardId: string, todoId: string) {
-  if (!isBoardId(boardId) || !isBoardId(todoId)) throw new Error("Invalid board or card.");
-  const { supabase } = await requireUser();
-  const { error } = await supabase.rpc("remove_board_card", { p_board_id: boardId, p_todo_id: todoId });
-  if (error) throw new Error("Couldn't remove the card from the board.");
-  revalidatePath("/", "layout");
+  return removeBoardCardMutation(boardId, todoId, await requireUser());
 }
 
 /** Whether the members of a shared board keep its note order, and its frames and sizes, together. Owners and admins only. */

@@ -755,6 +755,7 @@
   },
   "boards": {
     "label": "اللوحات",
+    "arranging": "ترتيب اللوحات",
     "defaultName": "الرئيسية",
     "current": "{name}، اللوحة المفتوحة",
     "newBoard": "لوحة جديدة",

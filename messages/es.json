@@ -755,6 +755,7 @@
   },
   "boards": {
     "label": "Tableros",
+    "arranging": "Ordenando tableros",
     "defaultName": "Foco",
     "current": "{name}, el tablero abierto",
     "newBoard": "Nuevo tablero",

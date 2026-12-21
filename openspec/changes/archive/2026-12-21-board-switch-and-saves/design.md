@@ -1,0 +1,6 @@
+# Design
+
+- **Tracked saves:** Reuse `useBackgroundSave` and `postTrackedSave` with repeatable mutations shared between existing server action wrappers and the `/api/form-saves/*` route handlers (`boards/order`, `todos/[id]/board`, `boards/[id]/cards/{add,remove}`).
+- **Declarative board switching:** Expand `SwitchTarget` (`id`, `href`, `shared`, `editable`, `colors`, `count`, `people`). `BoardSurface` keeps the current board's surface underneath and crossfades the target surface above with `view-transition-name: none` (including back to `dots` + `natural`). `BoardBody` wraps `<ViewTransition>` and `<NoMatch>` so old people tags, empty/all-done notes, and bricks hide together while matching placeholders (and shared `BoardPeople`) render in place without the extra 180ms `.skeleton-late` delay.
+- **Anti-flicker loader:** Hold `slow` in `FetchActivityProvider` for at least `FETCH_MIN_MS = 500ms` once shown, and fade `load-chip` in (`160ms`) and out (`140ms`) via `data-leaving`. Keep `::after` placeholder lines scoped to `[data-dim-on-fetch]:not(.bricks)`.
+- **Sticky-note confirmations:** Introduce `ConfirmNote` over `<Sheet bare showCloseButton={false}>` with paper styling (`pink` for discarding a draft, `yellow` for leaving an in-flight save), masking tape, `font-hand` title, and hand-drawn `secondary`/`primary` buttons.

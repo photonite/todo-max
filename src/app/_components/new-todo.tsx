@@ -4,13 +4,13 @@ import { useCallback, useId, useLayoutEffect, useRef, useState, useSyncExternalS
 import { createTodo } from "../actions";
 import { useTranslations } from "next-intl";
 import { randomColor, type Color } from "@/lib/todos/notes";
+import { ConfirmNote } from "./confirm-note";
 import { Sheet, useSheet } from "./sheet";
 import { clearFilters } from "./filters";
 import { TodoForm } from "./todo-form";
 import { usePendingNotes } from "./pending-notes";
 import { Mark } from "./wordmark";
 import { useOperationOwner } from "./operation-provider";
-import { primary, secondary } from "./buttons";
 import type { NewNoteDraft } from "@/lib/form-operations/note-draft";
 
 // The color of the sheet on top of the pad, which is the color of the next todo.
@@ -80,13 +80,14 @@ export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved,
         />
       </Sheet>
       {asking && (
-        <Sheet title={operationsText("leaveTitle")} onClose={() => setAsking(false)}>
-          <p className="mb-4 text-sm">{operationsText("leaveBody")}</p>
-          <div className="flex justify-end gap-2">
-            <button type="button" className={secondary} onClick={close}>{operationsText("leave")}</button>
-            <button type="button" className={primary} data-autofocus onClick={() => setAsking(false)}>{operationsText("stay")}</button>
-          </div>
-        </Sheet>
+        <ConfirmNote
+          title={operationsText("leaveTitle")}
+          body={operationsText("leaveBody")}
+          confirmLabel={operationsText("leave")}
+          stayLabel={operationsText("stay")}
+          onConfirm={close}
+          onStay={() => setAsking(false)}
+        />
       )}
     </>
   );

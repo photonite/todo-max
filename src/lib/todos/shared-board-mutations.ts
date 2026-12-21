@@ -14,6 +14,20 @@ export async function shareBoardMutation(boardId: string, { supabase }: Actor) {
   revalidatePath("/", "layout");
 }
 
+export async function addBoardCardMutation(boardId: string, todoId: string, { supabase }: Actor) {
+  if (!isBoardId(boardId) || !isBoardId(todoId)) throw new Error("Invalid board or card.");
+  const { error } = await supabase.rpc("add_board_card", { p_board_id: boardId, p_todo_id: todoId });
+  if (error) throw new Error("Couldn't add the card to the board.");
+  revalidatePath("/", "layout");
+}
+
+export async function removeBoardCardMutation(boardId: string, todoId: string, { supabase }: Actor) {
+  if (!isBoardId(boardId) || !isBoardId(todoId)) throw new Error("Invalid board or card.");
+  const { error } = await supabase.rpc("remove_board_card", { p_board_id: boardId, p_todo_id: todoId });
+  if (error) throw new Error("Couldn't remove the card from the board.");
+  revalidatePath("/", "layout");
+}
+
 export async function setBoardSharingMutation(boardId: string, change: { order?: boolean; styling?: boolean }, { supabase }: Actor) {
   if (!isBoardId(boardId) || (change.order !== undefined && typeof change.order !== "boolean") || (change.styling !== undefined && typeof change.styling !== "boolean")) throw new Error("Invalid board settings.");
   const { error } = await supabase.rpc("set_board_sharing", { p_board_id: boardId, p_share_order: change.order as boolean, p_share_styling: change.styling as boolean });

@@ -19,3 +19,16 @@ export async function sendDeparture(
   if (!response.ok) return { status: "unknown" };
   return { status: "succeeded", value: undefined };
 }
+
+/** Deletes or leaves a todo and reads the destination URL to navigate to once saved. */
+export async function sendDepartureDestination(
+  kind: Departure, id: string, token: string, locale: string, errors: { authentication: string; rejected: string },
+): Promise<SaveOutcome<string>> {
+  const response = await postTrackedSave(`/api/form-saves/todos/${id}/${kind}`, token, locale, new FormData());
+  if (response.status === 401) return { status: "failed", error: errors.authentication };
+  if (response.status >= 400 && response.status < 500) return { status: "failed", error: errors.rejected };
+  if (!response.ok) return { status: "unknown" };
+  const result: unknown = await response.json().catch(() => null);
+  if (!result || typeof result !== "object" || !("destination" in result) || typeof result.destination !== "string") return { status: "unknown" };
+  return { status: "succeeded", value: result.destination };
+}

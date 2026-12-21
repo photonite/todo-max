@@ -4,8 +4,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { updateTodo } from "../actions";
 import type { EditNoteDraft } from "@/lib/form-operations/note-draft";
-import { primary, secondary } from "./buttons";
 import { useOperationOwner } from "./operation-provider";
+import { ConfirmNote } from "./confirm-note";
 import { Sheet } from "./sheet";
 import { TodoForm } from "./todo-form";
 
@@ -47,13 +47,14 @@ export function EditNoteRecovery({ draft, onClose, onSaved }: { draft: EditNoteD
         />
       </Sheet>
       {asking && (
-        <Sheet title={operationsText("leaveTitle")} onClose={() => setAsking(false)}>
-          <p className="mb-4 text-sm">{operationsText("leaveBody")}</p>
-          <div className="flex justify-end gap-2">
-            <button type="button" className={secondary} onClick={close}>{operationsText("leave")}</button>
-            <button type="button" className={primary} data-autofocus onClick={() => setAsking(false)}>{operationsText("stay")}</button>
-          </div>
-        </Sheet>
+        <ConfirmNote
+          title={operationsText("leaveTitle")}
+          body={operationsText("leaveBody")}
+          confirmLabel={operationsText("leave")}
+          stayLabel={operationsText("stay")}
+          onConfirm={close}
+          onStay={() => setAsking(false)}
+        />
       )}
     </>
   );

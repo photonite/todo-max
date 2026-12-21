@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { departureScope, sendDeparture } from "./todo-departure-client";
+import { departureScope, sendDeparture, sendDepartureDestination } from "./todo-departure-client";
 
 const errors = { authentication: "sign in", rejected: "no" };
 afterEach(() => vi.unstubAllGlobals());
@@ -30,4 +30,14 @@ test("reports a rejected or unreachable request", async () => {
   expect(await sendDeparture("delete", "a", "t", "en", errors)).toEqual({ status: "failed", error: "no" });
   expect(await sendDeparture("delete", "a", "t", "en", errors)).toEqual({ status: "unknown" });
   expect(await sendDeparture("delete", "a", "t", "en", errors)).toEqual({ status: "failed", error: "sign in" });
+});
+
+test("reads the destination returned by delete or leave", async () => {
+  vi.stubGlobal("fetch", vi.fn()
+    .mockResolvedValueOnce(Response.json({ destination: "/" }))
+    .mockResolvedValueOnce(Response.json({}))
+    .mockResolvedValueOnce(new Response("{}", { status: 403 })));
+  expect(await sendDepartureDestination("delete", "a", "t", "en", errors)).toEqual({ status: "succeeded", value: "/" });
+  expect(await sendDepartureDestination("leave", "a", "t", "en", errors)).toEqual({ status: "unknown" });
+  expect(await sendDepartureDestination("leave", "a", "t", "en", errors)).toEqual({ status: "failed", error: "no" });
 });

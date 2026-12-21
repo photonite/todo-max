@@ -10,7 +10,7 @@ import { isLocale, LOCALE_COOKIE } from "@/i18n/locales";
 import type { InviteEmailOutcome } from "@/lib/sharing/invite-email";
 import { createTodoMutation } from "@/lib/todos/create-mutation";
 import { updateDescriptionMutation, updateTodoMutation } from "@/lib/todos/edit-mutations";
-import { addBoardMutation, recolorBoardMutation, renameBoardMutation, saveSort, setBoardSortMutation, setBoardSurfaceMutation, setBoardTintMutation, setDropPinsMutation } from "@/lib/todos/board-mutations";
+import { addBoardMutation, arrangeBoardsMutation, moveTodoToBoardMutation, recolorBoardMutation, renameBoardMutation, saveSort, setBoardSortMutation, setBoardSurfaceMutation, setBoardTintMutation, setDropPinsMutation } from "@/lib/todos/board-mutations";
 import { addAttachmentMutation, addCommentMutation, addSubtaskMutation, deleteCommentMutation, deleteSubtaskMutation, editCommentMutation, removeAttachmentMutation, setKindMutation, setStatusMutation, undoCompleteMutation } from "@/lib/todos/activity-mutations";
 import { inviteAndAssignMutation, invitePeopleMutation, setAssignedMutation, setInviteAssignedMutation } from "@/lib/todos/invite-mutations";
 import { acceptShareMutation, rejectShareMutation } from "@/lib/todos/invitation-response-mutations";
@@ -20,7 +20,6 @@ import { setFrameMutation, setLookMutation, setSizeMutation, sharedFor } from "@
 import { removeMemberMutation, withdrawInviteMutation } from "@/lib/todos/member-mutations";
 import { removeSuggestionMutation, saveLocaleMutation } from "@/lib/todos/account-preference-mutations";
 import { arrangeNotesMutation, setPinnedMutation } from "@/lib/todos/arrange-mutation";
-import { isBoardId } from "@/lib/todos/boards";
 import type { Status } from "@/lib/todos/view";
 
 export type FormState = {
@@ -257,14 +256,7 @@ export async function setBoardTint(board: string | null, tint: string) {
 
 /** Saves the order of the person's own boards, given as their ids from first to last. The default board is always first. */
 export async function arrangeBoards(ids: string[]) {
-  const { supabase, user } = await requireUser();
-  if (!Array.isArray(ids) || ids.length > 64 || !ids.every(isBoardId) || new Set(ids).size !== ids.length) throw new Error("That isn't a board.");
-  const { data, error } = await supabase.from("boards").select("id");
-  // Only boards that are the person's own can be put in order, and all of them must be named.
-  if (error || data.length !== ids.length || !data.every((b) => ids.includes(b.id))) throw new Error("Couldn't move the board.");
-  const results = await Promise.all(ids.map((id, i) => supabase.from("boards").update({ position: i + 1 }).eq("id", id).eq("user_id", user.id)));
-  if (results.some((r) => r.error)) throw new Error("Couldn't move the board.");
-  revalidatePath("/", "layout");
+  return arrangeBoardsMutation(ids, await requireUser());
 }
 
 /** Deletes a board. Its todos go back to the default board, because they lose their place on it. */
@@ -274,12 +266,5 @@ export async function deleteBoard(board: string) {
 
 /** Puts a todo on one of the person's boards, or back on the default one (`null`). Nobody else's boards change. */
 export async function moveTodoToBoard(todoId: string, board: string | null) {
-  const { supabase, user } = await requireUser();
-  if (!isBoardId(todoId) || (board !== null && !isBoardId(board))) throw new Error("That isn't a board.");
-  const { error } =
-    board === null
-      ? await supabase.from("todo_boards").delete().eq("user_id", user.id).eq("todo_id", todoId)
-      : await supabase.from("todo_boards").upsert({ user_id: user.id, todo_id: todoId, board_id: board }, { onConflict: "user_id,todo_id" });
-  if (error) throw new Error("Couldn't move the todo.");
-  revalidatePath("/", "layout");
+  return moveTodoToBoardMutation(todoId, board, await requireUser());
 }

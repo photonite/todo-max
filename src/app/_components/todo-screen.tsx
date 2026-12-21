@@ -1,6 +1,6 @@
 "use client";
 
-import { useTrackedRouter, useTrackedTransition } from "./fetch-activity";
+import { useTrackedRouter } from "./fetch-activity";
 import Link from "next/link";
 import { useCardLook } from "./todo-shell";
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -11,11 +11,14 @@ import { PeopleList } from "./assign";
 import { Attachments } from "./attachments";
 import { Subtasks } from "./subtasks";
 import { hasUnsaved } from "./unsaved";
-import { deleteTodo, leaveTodo, moveTodoToBoard, setKind, setStatus, updateTodo } from "../actions";
+import { updateTodo } from "../actions";
 import { useBackgroundSave } from "./use-background-save";
 import { pinScope, sendPin } from "@/lib/form-operations/todo-pin-client";
+import { sendStatus, statusScope } from "@/lib/form-operations/todo-status-client";
+import { departureScope, sendDepartureDestination, type Departure } from "@/lib/form-operations/todo-departure-client";
+import { boardCardScope, kindScope, moveBoardScope, sendBoardCard, sendKind, sendMoveToBoard } from "@/lib/form-operations/todo-screen-client";
 import { noteLookOrder, saveNoteLook, type NoteLookSetting } from "@/lib/form-operations/note-look-client";
-import { addBoardCard, removeBoardCard } from "../(app)/board-sharing-actions";
+import type { Kind } from "@/lib/todos/kinds";
 import { hasStatus } from "@/lib/todos/kinds";
 import type { Color, Frame, Paper, Size } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
@@ -190,7 +193,11 @@ function OpenTodo({
   const [people, setPeople] = useSheet();
   const [boardChange, setBoardChange] = useState<{ board: Board; action: "add" | "remove" }>();
   const [error, setError] = useState<string>();
-  const [pending, startTransition] = useTrackedTransition();
+  const mounted = useRef(true);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const { crossing, toggle } = useCompletion();
   const closeTodo = useContext(CloseTodo);
   const setDestination = useContext(CloseTo);
@@ -250,11 +257,18 @@ function OpenTodo({
     return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [people, closePeople]);
 
-  // Pinning goes as a tracked save, so the rest of the note stays usable while it saves.
+  // All note actions go as tracked saves, so the screen and navigation never wait for one.
   const pinning = operations.some((operation) => operation.scope === pinScope(todo.id) && operation.status === "pending");
+  const departing = operations.some((operation) => (operation.scope === departureScope("delete", todo.id) || operation.scope === departureScope("leave", todo.id)) && operation.status === "pending");
+  const saveErrors = () => ({ authentication: formText("authenticationError"), rejected: t("error") });
+  function failNotice(result: { status: string; error?: string }) {
+    if (!mounted.current) return;
+    if (result.status === "failed") setError(result.error);
+    else if (result.status === "unknown") setError(formText("unknown"));
+  }
   function togglePin() {
     const next = !todo.pinned;
-    const errors = { authentication: formText("authenticationError"), rejected: t("error") };
+    const errors = saveErrors();
     save({
       scope: pinScope(todo.id),
       label: `${todo.title} · ${t(next ? "pin" : "unpin")}`,
@@ -264,17 +278,76 @@ function OpenTodo({
       send: (token) => sendPin(todo.id, next, viewingBoard, token, locale, errors),
     });
   }
-
-  function run(action: () => Promise<void>) {
+  function startTodo() {
     setError(undefined);
-    startTransition(async () => {
-      try {
-        await action();
-        setMode("view");
-      } catch (e) {
-        if (e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT")) throw e;
-        setError(t("error"));
-      }
+    const errors = saveErrors();
+    save({
+      scope: statusScope(todo.id),
+      label: `${todo.title} · ${t("start")}`,
+      authenticationError: errors.authentication,
+      order: statusScope(todo.id),
+      repeatable: true,
+      send: (token) => sendStatus(todo.id, "in_progress", token, locale, errors),
+      after: failNotice,
+    });
+  }
+  function changeKind(kind: Kind) {
+    setError(undefined);
+    setMode("view");
+    const errors = saveErrors();
+    save({
+      scope: kindScope(todo.id),
+      label: `${todo.title} · ${t(kind === "note" ? "makeNote" : "makeTodo")}`,
+      authenticationError: errors.authentication,
+      order: kindScope(todo.id),
+      repeatable: true,
+      send: (token) => sendKind(todo.id, kind, token, locale, errors),
+      after: failNotice,
+    });
+  }
+  function moveToBoard(board: string | null) {
+    setError(undefined);
+    const errors = saveErrors();
+    save({
+      scope: moveBoardScope(todo.id),
+      label: `${todo.title} · ${boardT("move")}`,
+      authenticationError: errors.authentication,
+      order: moveBoardScope(todo.id),
+      repeatable: true,
+      send: (token) => sendMoveToBoard(todo.id, board, token, locale, errors),
+      after: failNotice,
+    });
+  }
+  function changeBoardCard(board: Board, action: "add" | "remove") {
+    if (!board.id) { setError(t("error")); return; }
+    const id = board.id;
+    setError(undefined);
+    setBoardChange(undefined);
+    const errors = saveErrors();
+    save({
+      scope: boardCardScope(id, todo.id),
+      label: `${todo.title} · ${boardT(action === "add" ? "addCard" : "removeCard")}`,
+      authenticationError: errors.authentication,
+      order: boardCardScope(id, todo.id),
+      repeatable: true,
+      send: (token) => sendBoardCard(id, todo.id, action, token, locale, errors),
+      after: failNotice,
+    });
+  }
+  function departTodo(kind: Departure) {
+    setError(undefined);
+    setMode("view");
+    const errors = saveErrors();
+    save({
+      scope: departureScope(kind, todo.id),
+      label: `${todo.title} · ${t(kind === "delete" ? "deleteTodo" : "leaveTodo")}`,
+      authenticationError: errors.authentication,
+      repeatable: true,
+      send: (token) => sendDepartureDestination(kind, todo.id, token, locale, errors),
+      after: (result) => {
+        if (result.status === "succeeded" && mounted.current) router.push(result.value);
+        else failNotice(result);
+      },
     });
   }
 
@@ -294,7 +367,7 @@ function OpenTodo({
   const asking =
     step === "reopen" && done ? { question: t("askReopen"), yes: () => toggle(todo) }
     : step === "done" && !done ? { question: t("askDone"), yes: () => toggle(todo) }
-    : step === "start" && canStart ? { question: t("askStart"), yes: () => run(() => setStatus(todo.id, "in_progress")) }
+    : step === "start" && canStart ? { question: t("askStart"), yes: startTodo }
     : null;
   useCardLook(shown.color, shown.paper, shown.frame);
   const editing = mode === "edit";
@@ -326,7 +399,7 @@ function OpenTodo({
               size={30}
               aria-label={done ? t("reopen", { title: todo.title }) : t("mark", { title: todo.title })}
               checked={struck}
-              disabled={pending || crossing.has(todo.id)}
+              disabled={crossing.has(todo.id)}
               onChange={() => toggle(todo)}
             />
           </label>
@@ -334,16 +407,16 @@ function OpenTodo({
         <Fit as="h2" text={todo.title} dir="auto" hidden={mode === "edit"} className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${struck && mode !== "edit" ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></Fit>
         {mode === "edit" && <span className="flex-1" />}
         {mode !== "edit" && (
-          <button type="button" className={iconButton} disabled={pending || editPending} aria-label={t("edit")} data-tooltip={t("edit")} onClick={() => { editActive.current = true; setMode("edit"); }}>
+          <button type="button" className={iconButton} disabled={editPending} aria-label={t("edit")} data-tooltip={t("edit")} onClick={() => { editActive.current = true; setMode("edit"); }}>
             <Icon e="✏️" />
           </button>
         )}
         {canStart && (
-          <button type="button" className={iconButton} disabled={pending} aria-label={t("start")} data-tooltip={t("start")} onClick={() => run(() => setStatus(todo.id, "in_progress"))}>
+          <button type="button" className={iconButton} aria-label={t("start")} data-tooltip={t("start")} onClick={startTodo}>
             <Icon e="✍️" />
           </button>
         )}
-        <button type="button" className={`${iconButton} ${todo.pinned ? "before:bg-foreground/10" : ""}`} disabled={pending || pinning} aria-label={todo.pinned ? t("unpin") : t("pin")} data-tooltip={todo.pinned ? t("unpin") : t("pin")} onClick={togglePin}>
+        <button type="button" className={`${iconButton} ${todo.pinned ? "before:bg-foreground/10" : ""}`} disabled={pinning} aria-label={todo.pinned ? t("unpin") : t("pin")} data-tooltip={todo.pinned ? t("unpin") : t("pin")} onClick={togglePin}>
           <Icon e="📌" className={`text-xl motion-safe:transition ${todo.pinned ? "-rotate-45 drop-shadow" : "opacity-40 grayscale"}`} />
         </button>
       </div>
@@ -352,10 +425,10 @@ function OpenTodo({
         <div data-testid="email-step" className="note-drop -mt-2 flex items-center justify-between gap-2 rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] py-1 pe-1 ps-4">
           <span>{asking.question}</span>
           <span className="flex">
-            <button type="button" className={iconButton} disabled={pending} aria-label={t("yes")} data-tooltip={t("yes")} onClick={() => { clearStep(); asking.yes(); }}>
+            <button type="button" className={iconButton} aria-label={t("yes")} data-tooltip={t("yes")} onClick={() => { clearStep(); asking.yes(); }}>
               <Icon e="✅" />
             </button>
-            <button type="button" className={iconButton} disabled={pending} aria-label={t("notNow")} data-tooltip={t("notNow")} onClick={clearStep}>
+            <button type="button" className={iconButton} aria-label={t("notNow")} data-tooltip={t("notNow")} onClick={clearStep}>
               <Icon e="✖️" />
             </button>
           </span>
@@ -462,7 +535,7 @@ function OpenTodo({
                     <Picker id={`board-${todo.id}`} data-testid="board-menu" className="style-menu note paper min-w-[15rem] p-2">
                       <p className="px-2 pb-1 font-hand text-base note-muted">{sharedBoards.length ? boardT("personalBoards") : boardT("moveTo")}</p>
                       {personalBoards.map((b) => (
-                        <button key={b.id ?? "default"} type="button" disabled={pending} aria-pressed={b.id === boardId} data-testid="board-choice" className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${b.id === boardId ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); if (b.id !== boardId) run(() => moveTodoToBoard(todo.id, b.id)); }}>
+                        <button key={b.id ?? "default"} type="button" aria-pressed={b.id === boardId} data-testid="board-choice" className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${b.id === boardId ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); if (b.id !== boardId) moveToBoard(b.id); }}>
                           <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
                           <span dir="auto" className="min-w-0 truncate"><Rich text={b.name} /></span>
                         </button>
@@ -472,7 +545,7 @@ function OpenTodo({
                         const onBoard = b.id !== null && sharedIds.includes(b.id);
                         const canRemove = owner || !b.guest || b.canManage;
                         return (
-                          <button key={b.id} type="button" disabled={pending || (onBoard && !canRemove)} aria-pressed={onBoard} data-testid="shared-board-choice" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] disabled:opacity-60" onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); setError(undefined); setBoardChange({ board: b, action: onBoard ? "remove" : "add" }); }}>
+                          <button key={b.id} type="button" disabled={onBoard && !canRemove} aria-pressed={onBoard} data-testid="shared-board-choice" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] disabled:opacity-60" onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); setError(undefined); setBoardChange({ board: b, action: onBoard ? "remove" : "add" }); }}>
                             <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
                             <span dir="auto" className="min-w-0 flex-1 truncate"><Rich text={b.name} /></span>
                             <span className="text-xs note-muted">{onBoard ? (canRemove ? boardT("removeCard") : boardT("onBoard")) : boardT("add")}</span>
@@ -483,7 +556,7 @@ function OpenTodo({
                   </>
                 )}
                 {manages && (
-                  <button type="button" className={`${iconButton} ${movable ? "" : "ms-auto"}`} disabled={pending} aria-label={hasStatus(todo.kind) ? t("makeNote") : t("makeTodo")} data-tooltip={hasStatus(todo.kind) ? t("makeNote") : t("makeTodo")} data-testid="kind-button" onClick={() => (hasStatus(todo.kind) ? setMode("kind") : run(() => setKind(todo.id, "todo")))}>
+                  <button type="button" className={`${iconButton} ${movable ? "" : "ms-auto"}`} aria-label={hasStatus(todo.kind) ? t("makeNote") : t("makeTodo")} data-tooltip={hasStatus(todo.kind) ? t("makeNote") : t("makeTodo")} data-testid="kind-button" onClick={() => (hasStatus(todo.kind) ? setMode("kind") : changeKind("todo"))}>
                     <Icon e={hasStatus(todo.kind) ? "📝" : "☑️"} />
                   </button>
                 )}
@@ -512,15 +585,15 @@ function OpenTodo({
             {mode === "delete" || mode === "leave" || mode === "kind" ? (
               <div className="flex flex-wrap items-center justify-end gap-3">
                 <span className="text-sm">{mode === "kind" ? t("kindWarn") : mode === "leave" ? t("leaveAsk") : below ? t("deleteSubs", { count: below }) : t("deletePerm")}</span>
-                <button type="button" className={iconButton} disabled={pending} aria-label={c("confirm")} data-tooltip={mode === "kind" ? t("yesNote") : mode === "delete" ? t("yesDelete") : t("yesLeave")} onClick={() => run(() => (mode === "kind" ? setKind(todo.id, "note") : (mode === "delete" ? deleteTodo : leaveTodo)(todo.id)))}>
+                <button type="button" className={iconButton} disabled={mode !== "kind" && departing} aria-label={c("confirm")} data-tooltip={mode === "kind" ? t("yesNote") : mode === "delete" ? t("yesDelete") : t("yesLeave")} onClick={() => (mode === "kind" ? changeKind("note") : departTodo(mode))}>
                   <Icon e="✅" />
                 </button>
-                <button type="button" className={iconButton} disabled={pending} aria-label={c("cancel")} data-tooltip={c("cancel")} onClick={close}>
+                <button type="button" className={iconButton} aria-label={c("cancel")} data-tooltip={c("cancel")} onClick={close}>
                   <Icon e="✖️" />
                 </button>
               </div>
             ) : deletableIds.includes(todo.id) || member ? (
-              <button type="button" className={iconButton} disabled={pending} aria-label={deletableIds.includes(todo.id) ? t("deleteTodo") : t("leaveTodo")} data-tooltip={deletableIds.includes(todo.id) ? t("deleteTodo") : t("leaveTodo")} onClick={() => setMode(deletableIds.includes(todo.id) ? "delete" : "leave")}>
+              <button type="button" className={iconButton} disabled={departing} aria-label={deletableIds.includes(todo.id) ? t("deleteTodo") : t("leaveTodo")} data-tooltip={deletableIds.includes(todo.id) ? t("deleteTodo") : t("leaveTodo")} onClick={() => setMode(deletableIds.includes(todo.id) ? "delete" : "leave")}>
                 <Icon e={deletableIds.includes(todo.id) ? "🗑️" : "👋"} />
               </button>
             ) : null}
@@ -535,11 +608,7 @@ function OpenTodo({
           {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" className={secondary} onClick={() => setBoardChange(undefined)}>{c("cancel")}</button>
-            <button type="button" className={primary} disabled={pending} onClick={() => run(async () => {
-              if (!boardChange.board.id) throw new Error("Invalid board.");
-              await (boardChange.action === "add" ? addBoardCard : removeBoardCard)(boardChange.board.id, todo.id);
-              setBoardChange(undefined);
-            })}>{c("confirm")}</button>
+            <button type="button" className={primary} onClick={() => changeBoardCard(boardChange.board, boardChange.action)}>{c("confirm")}</button>
           </div>
         </Sheet>
       )}

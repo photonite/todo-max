@@ -18,7 +18,7 @@ import { hasDue, type Kind } from "@/lib/todos/kinds";
 import { COLORS, PAPERS, SIZES, randomColor, type Color, type Frame, type Paper, type Size } from "@/lib/todos/notes";
 import { inlineField } from "./form-field-styles";
 import { Picker } from "./picker";
-import { Sheet } from "./sheet";
+import { ConfirmNote } from "./confirm-note";
 import { validateTodo } from "@/lib/todos/validation";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { useOperationOwner } from "./operation-provider";
@@ -311,13 +311,14 @@ export function TodoForm({
       </div>
     </form>
     {asking && (
-      <Sheet title={operationsText("leaveTitle")} onClose={() => setAsking(false)}>
-        <p className="mb-4 text-sm">{operationsText("leaveBody")}</p>
-        <div className="flex justify-end gap-2">
-          <button type="button" className={secondary} onClick={() => { setAsking(false); onCancel?.(); }}>{operationsText("leave")}</button>
-          <button type="button" className={primary} data-autofocus onClick={() => setAsking(false)}>{operationsText("stay")}</button>
-        </div>
-      </Sheet>
+      <ConfirmNote
+        title={operationsText("leaveTitle")}
+        body={operationsText("leaveBody")}
+        confirmLabel={operationsText("leave")}
+        stayLabel={operationsText("stay")}
+        onConfirm={() => { setAsking(false); onCancel?.(); }}
+        onStay={() => setAsking(false)}
+      />
     )}
     </>
   );
