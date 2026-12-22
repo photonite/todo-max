@@ -775,8 +775,6 @@
     "addCard": "Agregar al tablero compartido",
     "removeCard": "Quitar del tablero compartido",
     "onBoard": "En este tablero",
-    "addCardWarning": "Todas las personas de {name} podrán ver este papelito y su contenido disponible.",
-    "removeCardWarning": "¿Quitar este papelito de {name}? No se eliminará.",
     "sharing": "Compartir tablero",
     "shareBoard": "Compartir tablero",
     "shareWarning": "Los miembros pueden ver todos los papelitos actuales de este tablero y su contenido disponible.",
@@ -854,7 +852,8 @@
       "indigo": "Índigo",
       "rose": "Rosa",
       "slate": "Pizarra"
-    }
+    },
+    "takeOff": "Quitar"
   },
   "search": {
     "open": "Buscar y filtrar",

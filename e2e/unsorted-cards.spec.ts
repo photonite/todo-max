@@ -87,6 +87,16 @@ test("cards with no board are in Unsorted, and leaving or deleting a shared boar
     await expect(async () => {
       expect(ok(await admin.from("todo_focus").select("todo_id").eq("user_id", sam.id).eq("todo_id", tickets)).length).toBe(1);
     }).toPass({ timeout: 15_000 });
+    // The menu stays open, so the same card can go on another board too, and a press on a board it is on takes it off.
+    await expect(sam.page.getByTestId("board-menu")).toBeVisible();
+    await sam.page.getByTestId("board-choice").nth(1).click();
+    await expect(async () => {
+      expect(ok(await admin.from("todo_boards").select("todo_id").eq("user_id", sam.id).eq("board_id", home).eq("todo_id", tickets)).length).toBe(1);
+    }).toPass({ timeout: 15_000 });
+    await sam.page.getByTestId("board-choice").nth(1).click();
+    await expect(async () => {
+      expect(ok(await admin.from("todo_boards").select("todo_id").eq("user_id", sam.id).eq("board_id", home).eq("todo_id", tickets)).length).toBe(0);
+    }).toPass({ timeout: 15_000 });
     await sam.page.goto("/");
     await expect(tiles(sam.page, `Tickets ${run}`)).toHaveCount(1, { timeout: 30_000 });
     await sam.page.goto("/b/unsorted");

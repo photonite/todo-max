@@ -29,17 +29,17 @@ import { textDirection } from "@/lib/text-direction";
 import type { Profiles, Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { LookNote } from "./frame";
-import { BrushGlyph } from "./glyphs";
+import { BrushGlyph, CheckGlyph, MinusGlyph, PlusGlyph } from "./glyphs";
 import { LookPanel } from "./look-panel";
 import { Rich } from "./rich";
 import { Timeline } from "./timeline";
 import type { CommentRow } from "@/lib/todos/timeline";
 import { Avatar } from "./avatar";
-import { iconButton, primary, secondary } from "./buttons";
+import { iconButton } from "./buttons";
 import { Checkbox } from "./checkbox";
 import { useCompletion } from "./completion";
 import { PeoplePanel } from "./people-panel";
-import { Sheet, useSheet } from "./sheet";
+import { useSheet } from "./sheet";
 import { InlineText } from "./inline-field";
 import { freshSeeds } from "./seed";
 import { DateField } from "./date-field";
@@ -311,7 +311,6 @@ function OpenTodo({
   useUnsaved(() => typing.current > 0);
   const typingIn = useCallback((on: boolean) => { typing.current = Math.max(0, typing.current + (on ? 1 : -1)); }, []);
   const [people, setPeople] = useSheet();
-  const [boardChange, setBoardChange] = useState<{ board: Board; action: "add" | "remove" }>();
   const [error, setError] = useState<string>();
   const mounted = useRef(true);
   useLayoutEffect(() => {
@@ -552,7 +551,6 @@ function OpenTodo({
     const on = action === "add";
     const key = `shared:${id}`;
     setError(undefined);
-    setBoardChange(undefined);
     const attempt = ++attemptSeq.current;
     latestAction.current[key] = attempt;
     setOptimistic((cur) => ({ ...cur, shared: { ...cur.shared, [id]: on } }));
@@ -794,21 +792,26 @@ function OpenTodo({
                     </button>
                     <Picker id={`board-${todo.id}`} data-testid="board-menu" className="style-menu note paper min-w-[15rem] p-2">
                       <p className="px-2 pb-1 font-hand text-base note-muted">{sharedBoards.length ? boardT("personalBoards") : boardT("moveTo")}</p>
-                      {personalBoards.map((b) => (
-                        <button key={b.id ?? "default"} type="button" aria-pressed={shownPlaceIds.includes(b.id ?? "focus")} data-testid="board-choice" className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${shownPlaceIds.includes(b.id ?? "focus") ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); placeOn(b.id ?? "focus", !shownPlaceIds.includes(b.id ?? "focus")); }}>
-                          <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
-                          <span dir="auto" className="min-w-0 truncate"><Rich text={b.name} /></span>
-                        </button>
-                      ))}
+                      {personalBoards.map((b) => {
+                        const here = shownPlaceIds.includes(b.id ?? "focus");
+                        // The menu stays open, so a card can be put on several boards in one go.
+                        return (
+                          <button key={b.id ?? "default"} type="button" aria-pressed={here} data-testid="board-choice" className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${here ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => placeOn(b.id ?? "focus", !here)}>
+                            <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
+                            <span dir="auto" className="min-w-0 flex-1 truncate"><Rich text={b.name} /></span>
+                            <span role="img" aria-label={boardT(here ? "takeOff" : "add")} data-tooltip={boardT(here ? "takeOff" : "add")} className="grid size-6 shrink-0 place-items-center">{here ? <MinusGlyph className="size-4" /> : <PlusGlyph className="size-4" />}</span>
+                          </button>
+                        );
+                      })}
                       {sharedBoards.length > 0 && <p className="px-2 pt-2 pb-1 font-hand text-base note-muted">{boardT("sharedBoards")}</p>}
                       {sharedBoards.map((b) => {
                         const onBoard = b.id !== null && shownSharedIds.includes(b.id);
                         const canRemove = owner || !b.guest || b.canManage;
                         return (
-                          <button key={b.id} type="button" disabled={onBoard && !canRemove} aria-pressed={onBoard} data-testid="shared-board-choice" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] disabled:opacity-60" onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); setError(undefined); setBoardChange({ board: b, action: onBoard ? "remove" : "add" }); }}>
+                          <button key={b.id} type="button" disabled={onBoard && !canRemove} aria-pressed={onBoard} data-testid="shared-board-choice" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] disabled:opacity-60" onClick={() => changeBoardCard(b, onBoard ? "remove" : "add")}>
                             <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
                             <span dir="auto" className="min-w-0 flex-1 truncate"><Rich text={b.name} /></span>
-                            <span className="text-xs note-muted">{onBoard ? (canRemove ? boardT("removeCard") : boardT("onBoard")) : boardT("add")}</span>
+                            <span role="img" aria-label={onBoard ? (canRemove ? boardT("removeCard") : boardT("onBoard")) : boardT("add")} data-tooltip={onBoard ? (canRemove ? boardT("removeCard") : boardT("onBoard")) : boardT("add")} className="grid size-6 shrink-0 place-items-center">{onBoard ? (canRemove ? <MinusGlyph className="size-4" /> : <CheckGlyph className="size-4" />) : <PlusGlyph className="size-4" />}</span>
                           </button>
                         );
                       })}
@@ -861,17 +864,6 @@ function OpenTodo({
           </div>
 
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-
-      {boardChange && (
-        <Sheet title={boardT(boardChange.action === "add" ? "addCard" : "removeCard")} onClose={() => setBoardChange(undefined)}>
-          <p>{boardT(boardChange.action === "add" ? "addCardWarning" : "removeCardWarning", { name: boardChange.board.name })}</p>
-          {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
-          <div className="mt-4 flex justify-end gap-2">
-            <button type="button" className={secondary} onClick={() => setBoardChange(undefined)}>{c("cancel")}</button>
-            <button type="button" className={primary} onClick={() => changeBoardCard(boardChange.board, boardChange.action)}>{c("confirm")}</button>
-          </div>
-        </Sheet>
-      )}
     </div>
   );
 }

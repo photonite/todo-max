@@ -34,6 +34,8 @@ export const LinkGlyph = (p: Props) => <Glyph {...p}><path d="M10 14a4 4 0 0 0 5
 export const LinkOffGlyph = (p: Props) => <Glyph {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1M4 4l16 16" /></Glyph>;
 export const RefreshGlyph = (p: Props) => <Glyph {...p}><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5" /></Glyph>;
 export const CopyGlyph = (p: Props) => <Glyph {...p}><rect x="8.5" y="8.5" width="11" height="11" rx="2" /><path d="M15.5 8.5V6A2 2 0 0 0 13.5 4H6A2 2 0 0 0 4 6v7.5A2 2 0 0 0 6 15.5h2.5" /></Glyph>;
+export const PlusGlyph = (p: Props) => <Glyph {...p}><path d="M12 5v14M5 12h14" /></Glyph>;
+export const MinusGlyph = (p: Props) => <Glyph {...p}><path d="M5 12h14" /></Glyph>;
 export const CheckGlyph = (p: Props) => <Glyph {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></Glyph>;
 export const CloseGlyph = (p: Props) => <Glyph {...p}><path d="M6 6l12 12M18 6L6 18" /></Glyph>;
 export const LeaveGlyph = (p: Props) => <Glyph {...p}><path d="M14 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H14M10 12h10M17 8.5l3.5 3.5-3.5 3.5" /></Glyph>;

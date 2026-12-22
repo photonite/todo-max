@@ -775,8 +775,6 @@
     "addCard": "Add to shared board",
     "removeCard": "Remove from shared board",
     "onBoard": "On this board",
-    "addCardWarning": "Everyone on {name} will be able to see this card and its available content.",
-    "removeCardWarning": "Remove this card from {name}? It will not be deleted.",
     "sharing": "Board sharing",
     "shareBoard": "Share board",
     "shareWarning": "Members can see all cards currently on this board and their available content.",
@@ -854,7 +852,8 @@
       "indigo": "Indigo",
       "rose": "Rose",
       "slate": "Slate"
-    }
+    },
+    "takeOff": "Remove"
   },
   "search": {
     "open": "Search and filter",
