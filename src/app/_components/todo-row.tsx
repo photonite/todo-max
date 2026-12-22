@@ -14,6 +14,7 @@ import { seedOf } from "./seed";
 import { Checkbox } from "./checkbox";
 import { useCompletion } from "./completion";
 import { useBoardDeletion } from "./board-deletion";
+import { SyncCue, usePendingNotes } from "./pending-notes";
 import { DueDate } from "./due-date";
 import { FrameMark } from "./frame";
 import { Rich } from "./rich";
@@ -39,7 +40,10 @@ function Mark({ icon, label }: { icon: IconName; label: string }) {
 const stopDrag = { onMouseDown: (e: React.SyntheticEvent) => e.stopPropagation(), onPointerDown: (e: React.SyntheticEvent) => e.stopPropagation(), onTouchStart: (e: React.SyntheticEvent) => e.stopPropagation(), onKeyDown: (e: React.KeyboardEvent) => e.stopPropagation() };
 
 /** One sticky note on the board. */
-export function TodoNote({ todo, subtasks, comments, parentTitle, userId, sharedBoard = null }: { todo: Todo; subtasks: Todo[]; comments: number; parentTitle?: string; userId: string; sharedBoard?: string | null }) {
+export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userId, sharedBoard = null }: { todo: Todo; subtasks: Todo[]; comments: number; parentTitle?: string; userId: string; sharedBoard?: string | null }) {
+  const { dirty } = usePendingNotes();
+  const patch = dirty.get(rawTodo.id);
+  const todo = patch ? { ...rawTodo, ...patch } : rawTodo;
   const t = useTranslations("note");
   const sharing = useTranslations("sharing");
   const status = useTranslations("status");
@@ -90,11 +94,13 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
         data-color={todo.color}
         data-paper={todo.paper}
         data-status={todo.status}
+        data-dirty={patch ? "true" : undefined}
         data-testid="note"
         className={`note tilt lifts relative flex min-h-16 flex-col ${isDragging ? "brightness-0 opacity-40 dark:opacity-30 dark:invert" : ""}`}
         style={{ "--tilt": `${tilt(todo.id)}deg` } as React.CSSProperties}
       >
         <FrameMark frame={todo.frame} />
+        {patch && <SyncCue />}
         {dropKind && (
           <span aria-hidden data-testid={dropKind === "blocked" ? "blocked" : "crossing"} data-kind={dropKind} className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-0.5 rounded-[inherit] text-center text-xs font-semibold outline-2 [outline-offset:3px] ${dropKind === "blocked" ? "bg-red-500/15 outline-red-500/60" : dropKind === "leave" ? "bg-amber-500/15 outline-amber-500/60" : "bg-emerald-500/15 outline-emerald-500/60"}`}>
             <span className="flex flex-col items-center gap-0.5 rounded-lg bg-background/90 px-2 py-1 text-foreground shadow">

@@ -8,7 +8,7 @@ test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled 
 
 test.use({ actionTimeout: 20_000 });
 
-test("a slow refresh after a change shows the loading note and dims the activity", async ({ browser, baseURL }, testInfo) => {
+test("a slow refresh after a change shows the loading note without dimming activity", async ({ browser, baseURL }, testInfo) => {
   testInfo.setTimeout(180_000);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -40,10 +40,11 @@ test("a slow refresh after a change shows the loading note and dims the activity
     await page.getByRole("button", { name: "Style", exact: true }).click();
     await page.waitForTimeout(600);
     await page.getByTestId("style").getByRole("button", { name: "pink", exact: true }).click();
-    // The refresh after the save is slow: the note shows it, and the activity dims in place.
+    // The refresh after the save is slow: the note shows it, and the activity stays crisp.
     await expect(page.getByTestId("load-chip")).toBeVisible({ timeout: 6000 });
     await expect(page.locator("html")).toHaveAttribute("data-fetching", "");
     await expect(page.getByTestId("activity")).toBeVisible();
+    await expect(page.getByTestId("activity")).toHaveCSS("opacity", "1");
     await expect(page.getByTestId("load-chip")).toHaveCount(0, { timeout: 15_000 });
     await expect(page.locator("html")).not.toHaveAttribute("data-fetching", "");
   } finally {

@@ -159,6 +159,8 @@ test("a new note and an edit are sent in the background while the board stays us
     await page.getByRole("button", { name: "Stick it" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByTestId("note-saving")).toContainText("Book the venue");
+    await expect(page.getByTestId("note-saving").locator(".saving-tile")).toHaveCSS("opacity", "1");
+    await expect(page.getByTestId("note-saving").getByTestId("sync-cue")).toBeVisible();
     expect(await count("Book the venue")).toBe(0);
     await page.getByTestId("pad").click();
     await expect(page.getByRole("textbox", { name: "Title" })).toBeVisible();
@@ -179,19 +181,31 @@ test("a new note and an edit are sent in the background while the board stays us
     await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Doomed note");
     expect(await count("Doomed note")).toBe(0);
 
-    // An edit: the editor closes and the note shows the new text while it saves.
+    // An edit: the editor closes and the note shows the new text while it saves, and closing back to the board shows the dirty card immediately at full opacity.
     await page.keyboard.press("Escape");
-    await page.goto(`/t/${made.data.id}`);
+    await page.getByTestId("todo").filter({ hasText: "Old plan" }).getByTestId("note-link").click();
     await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 30_000 });
-    await page.waitForTimeout(2500);
     await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await page.getByRole("textbox", { name: "Title" }).fill("New plan");
     await page.getByRole("textbox", { name: "Description" }).fill("second");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByTestId("description")).toHaveText("second");
     const { data: before } = await admin.from("todos").select("description").eq("id", made.data.id).single();
     expect(before?.description).toBe("first");
-    await expect.poll(async () => (await admin.from("todos").select("description").eq("id", made.data.id).single()).data?.description, { timeout: 20_000 }).toBe("second");
+    await page.keyboard.press("Escape");
+    const updatedCard = page.getByTestId("todo").filter({ hasText: "New plan" }).getByTestId("note");
+    await expect(updatedCard).toBeVisible();
+    await expect(updatedCard).toHaveAttribute("data-dirty", "true");
+    await expect(updatedCard.getByTestId("sync-cue")).toBeVisible();
+    await expect(updatedCard).toHaveCSS("opacity", "1");
+    await expect(page.locator(".bricks")).toHaveCSS("opacity", "1");
+    // Reopening a dirty card before its save lands still shows the pending values.
+    await page.getByTestId("todo").filter({ hasText: "New plan" }).getByTestId("note-link").click();
+    await expect(page.getByTestId("todo-screen")).toContainText("New plan");
     await expect(page.getByTestId("description")).toHaveText("second");
+    await page.keyboard.press("Escape");
+    await expect.poll(async () => (await admin.from("todos").select("title, description").eq("id", made.data.id).single()).data, { timeout: 20_000 }).toEqual({ title: "New plan", description: "second" });
+    await expect(updatedCard).not.toHaveAttribute("data-dirty", "true", { timeout: 20_000 });
   } finally {
     await context.close();
     await admin.auth.admin.deleteUser(userId);

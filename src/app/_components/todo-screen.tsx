@@ -41,6 +41,7 @@ import { DueDate } from "./due-date";
 import { PeoplePanel } from "./people-panel";
 import { Sheet, useSheet } from "./sheet";
 import { TodoForm, type EditConflict } from "./todo-form";
+import { usePendingNotes } from "./pending-notes";
 import { Fit } from "./fit-title";
 import { Icon } from "./icon";
 import { Picker } from "./picker";
@@ -144,8 +145,11 @@ function OpenTodo({
     }
     setOptimistic(next);
   }
+  const pendingNotes = usePendingNotes();
+  const dirty = pendingNotes.dirty.get(baseTodo.id);
   const todo = {
     ...baseTodo,
+    ...(dirty ?? {}),
     ...(edited ?? {}),
     ...(optimistic.pinned !== undefined && { pinned: optimistic.pinned }),
     ...(optimistic.status !== undefined && { status: optimistic.status }),
@@ -205,12 +209,15 @@ function OpenTodo({
       order: noteLookOrder(draft),
       send: (token) => saveNoteLook(draft, token, locale, { authentication: formText("authenticationError"), rejected: t("error") }),
     });
+    pendingNotes.patch(todo.id, operation.id, { [setting]: value });
     void operation.settled.then((result) => {
       if (result.status === "succeeded") {
         // One refresh once the last style save of this note is done, not one per click.
-        if (!operationOwner.getSnapshot().some((o) => o.scope === lookScope && o.status === "pending")) router.refresh();
+        const last = !operationOwner.getSnapshot().some((o) => o.scope === lookScope && o.status === "pending");
+        pendingNotes.landDirty(operation.id, last);
         return;
       }
+      pendingNotes.dropDirty(operation.id);
       if (result.status === "account-changed") return;
       // Only the newest choice of a setting goes back; an older failure leaves the newer one showing.
       if (latest.current[setting] === value) setStyled((d) => { const next = { ...d }; delete next[setting]; return next; });
@@ -301,17 +308,24 @@ function OpenTodo({
     latestAction.current.pinned = next;
     setOptimistic((cur) => ({ ...cur, pinned: next }));
     const errors = saveErrors();
-    save({
-      scope: pinScope(todo.id),
+    const scope = pinScope(todo.id);
+    const op = save({
+      scope,
       label: `${todo.title} · ${t(next ? "pin" : "unpin")}`,
       authenticationError: errors.authentication,
-      order: pinScope(todo.id),
+      order: scope,
       repeatable: true,
+      refresh: false,
       send: (token) => sendPin(todo.id, next, viewingBoard, token, locale, errors),
-      after: (result) => failNotice(result, () => {
-        if (latestAction.current.pinned === next) setOptimistic((cur) => { const copy = { ...cur }; delete copy.pinned; return copy; });
-      }),
+      after: (result) => {
+        if (result.status === "succeeded") pendingNotes.landDirty(op.id, !operationOwner.getSnapshot().some((o) => o.scope === scope && o.status === "pending"));
+        else pendingNotes.dropDirty(op.id);
+        failNotice(result, () => {
+          if (latestAction.current.pinned === next) setOptimistic((cur) => { const copy = { ...cur }; delete copy.pinned; return copy; });
+        });
+      },
     });
+    pendingNotes.patch(todo.id, op.id, { pinned: next });
   }
   function startTodo() {
     setError(undefined);
@@ -336,17 +350,24 @@ function OpenTodo({
     latestAction.current.kind = kind;
     setOptimistic((cur) => ({ ...cur, kind }));
     const errors = saveErrors();
-    save({
-      scope: kindScope(todo.id),
+    const scope = kindScope(todo.id);
+    const op = save({
+      scope,
       label: `${todo.title} · ${t(kind === "note" ? "makeNote" : "makeTodo")}`,
       authenticationError: errors.authentication,
-      order: kindScope(todo.id),
+      order: scope,
       repeatable: true,
+      refresh: false,
       send: (token) => sendKind(todo.id, kind, token, locale, errors),
-      after: (result) => failNotice(result, () => {
-        if (latestAction.current.kind === kind) setOptimistic((cur) => { const copy = { ...cur }; delete copy.kind; return copy; });
-      }),
+      after: (result) => {
+        if (result.status === "succeeded") pendingNotes.landDirty(op.id, !operationOwner.getSnapshot().some((o) => o.scope === scope && o.status === "pending"));
+        else pendingNotes.dropDirty(op.id);
+        failNotice(result, () => {
+          if (latestAction.current.kind === kind) setOptimistic((cur) => { const copy = { ...cur }; delete copy.kind; return copy; });
+        });
+      },
     });
+    pendingNotes.patch(todo.id, op.id, { kind });
   }
   function moveToBoard(board: string | null) {
     setError(undefined);
@@ -508,13 +529,17 @@ function OpenTodo({
             submitLabel={t("save")}
             tracked={{
               type: "edit", id: todo.id, scope: `todo:${todo.id}`, active: editActive,
-              // The editor is done once it is sent: the note shows the edit while it saves.
-              onSubmitted: ({ values }) => {
-                setEdited({ title: values.title.trim(), description: values.description, due_date: values.dueDate || null });
+              // The editor is done once it is sent: the note and board show the edit while it saves.
+              onSubmitted: ({ operation, values }) => {
+                const patch = { title: values.title.trim(), description: values.description, due_date: values.dueDate || null };
+                setEdited(patch);
+                pendingNotes.patch(todo.id, operation, patch);
                 close();
               },
+              onSucceeded: (operation) => pendingNotes.landDirty(operation),
               onFailed: (operationId, conflict) => {
                 setEdited(null);
+                pendingNotes.dropDirty(operationId);
                 if (conflict && mounted.current) {
                   operationOwner.discard(operationId);
                   setEditConflict(conflict);

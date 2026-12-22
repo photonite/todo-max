@@ -52,13 +52,14 @@ test("creates and changes notes, and filters notes", async ({ browser, baseURL }
     await expect(note.getByTestId("complete")).toHaveCount(0);
     await note.getByTestId("note-link").click();
 
+    const screen = page.getByTestId("todo-screen");
     await page.getByTestId("kind-button").click();
-    await expect(page.getByRole("checkbox", { name: /Mark.*Browser note/i })).toBeVisible();
+    await expect(screen.getByRole("checkbox", { name: /Mark.*Browser note/i })).toBeVisible();
 
     await page.getByTestId("kind-button").click();
     await expect(page.getByText(/status|due|assign/i)).toBeVisible();
     await page.getByRole("button", { name: "Confirm" }).click();
-    await expect(page.getByRole("checkbox", { name: /Mark.*Browser note/i })).toHaveCount(0);
+    await expect(screen.getByRole("checkbox", { name: /Mark.*Browser note/i })).toHaveCount(0);
 
     await page.goto("/");
     await page.getByTestId("search-open").click();

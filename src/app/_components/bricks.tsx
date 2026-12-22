@@ -246,7 +246,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
       <Over.Provider value={crossing}>
       <DndContext id={dndId} sensors={sensors} collisionDetection={detect} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={() => { swallowClick(); setOrder(startOrder.current); done(); }}>
         <SortableContext items={order} strategy={() => null} disabled={filtering}>
-          <ul ref={list} data-dim-on-fetch className="bricks grid grid-cols-2 items-start gap-x-6 gap-y-8 pt-8 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-9 lg:grid-cols-4">
+          <ul ref={list} className="bricks grid grid-cols-2 items-start gap-x-6 gap-y-8 pt-8 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-9 lg:grid-cols-4">
             <PendingNoteTiles board={board} />
             {shown.map((id) => byId.get(id))}
           </ul>

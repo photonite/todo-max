@@ -2661,24 +2661,6 @@ dialog:has(.board-card) .close-chip:active {
   .save-note[data-state="saving"] .save-note-mark { animation: save-pulse 1.2s ease-in-out infinite; }
 }
 
-/* Loading feedback: while a slow fetch the person started is running, what will be replaced dims in place.
-   Activity also shows soft trailing lines where new rows will appear; the board grid does not. */
-[data-dim-on-fetch] { position: relative; transition: opacity 0.2s; }
-html[data-fetching] [data-dim-on-fetch] { opacity: 0.55; }
-html[data-fetching] [data-dim-on-fetch]:not(.bricks)::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0.5rem;
-  bottom: -1.4rem;
-  height: 0.7rem;
-  pointer-events: none;
-  border-radius: 999px;
-  background:
-    linear-gradient(currentColor, currentColor) 0 0 / 70% 0.25rem no-repeat,
-    linear-gradient(currentColor, currentColor) 0 0.45rem / 45% 0.25rem no-repeat;
-  color: rgb(128 128 128 / 0.35);
-  animation: save-pulse 1.4s ease-in-out infinite;
-}
 /* Loading: the sticky note holds an hourglass that turns over, over and over. */
 .load-note { background: #ffe9a0; width: 2.75rem; height: 2.75rem; transform: rotate(2deg); animation: load-fade-in 160ms ease-out both; }
 .load-note[data-leaving] { animation: load-fade-out 140ms ease-in both; pointer-events: none; }
@@ -2688,17 +2670,77 @@ html[data-fetching] [data-dim-on-fetch]:not(.bricks)::after {
 @keyframes load-turn { 0%, 35% { transform: rotate(0); } 65%, 100% { transform: rotate(180deg); } }
 @keyframes save-pulse { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) {
-  html[data-fetching] [data-dim-on-fetch]::after { animation: none; }
   .load-note, .load-note[data-leaving] { animation: none; }
   .load-glass { animation: none; }
 }
 
-/* A new note whose save has not finished: it already sits on the board, faded and breathing, until the saved one replaces it. */
+/* A new note whose save has not finished sits on the board crisp and readable, with a syncing hourglass. */
 .saving-tile {
-  opacity: 0.75;
-  animation: save-pulse 1.4s ease-in-out infinite;
   pointer-events: none;
 }
+/* Glitter sheen + twinkling 4-point star sparkles across a card while it is syncing. */
+.sync-glitter {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+.sync-glitter::before {
+  content: "";
+  position: absolute;
+  inset: -25% -100%;
+  background: linear-gradient(
+    115deg,
+    transparent 40%,
+    rgb(255 255 255 / 0.45) 48%,
+    rgb(255 255 255 / 0.72) 50%,
+    rgb(255 255 255 / 0.45) 52%,
+    transparent 60%
+  );
+  animation: sync-shimmer 1.8s ease-in-out infinite;
+}
+.sync-star {
+  position: absolute;
+  color: #fffef5;
+  filter: drop-shadow(0 0 2px rgb(180 125 20 / 0.75)) drop-shadow(0 0 4px rgb(255 255 255 / 0.9));
+  animation: sync-sparkle 1.1s ease-in-out infinite alternate;
+}
+@keyframes sync-shimmer {
+  from { transform: translateX(-35%); }
+  to { transform: translateX(35%); }
+}
+@keyframes sync-sparkle {
+  from { opacity: 0.15; transform: scale(0.55) rotate(-12deg); }
+  to { opacity: 1; transform: scale(1.15) rotate(12deg); }
+}
+/* Bare hand-drawn turning hourglass in the note's own ink at bottom-center, clear of stickers and pins. */
+.sync-cue {
+  position: absolute;
+  bottom: 0.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  color: currentColor;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.sync-cue-glass {
+  width: 1.05rem;
+  height: 1.05rem;
+  animation: sync-turn 1.5s ease-in-out infinite;
+}
+.sync-cue-sand {
+  animation: save-pulse 0.75s ease-in-out infinite;
+}
+@keyframes sync-turn {
+  0%, 20% { transform: rotate(0deg); }
+  50%, 70% { transform: rotate(180deg); }
+  100% { transform: rotate(360deg); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .saving-tile { animation: none; }
+  .sync-glitter::before, .sync-star, .sync-cue-glass, .sync-cue-sand { animation: none; }
 }
