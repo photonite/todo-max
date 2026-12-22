@@ -28,8 +28,10 @@ test("reordering notes is sent in the background, so a note can be opened at onc
     const cookies = await localSessionCookies(url, publicKey, userId, email);
     await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
     for (const title of ["First", "Second", "Third"]) {
-      const made = await admin.from("todos").insert({ owner_id: userId, title, kind: "todo", color: "yellow" });
+      const made = await admin.from("todos").insert({ owner_id: userId, title, kind: "todo", color: "yellow" }).select("id").single();
       if (made.error) throw new Error("Could not create a test note.");
+      // A card with no placement is in Unsorted, so these are put on Focus.
+      await admin.from("todo_focus").insert({ user_id: userId, todo_id: made.data.id });
     }
     const page = await context.newPage();
     // The server is slow to take the new order.
@@ -81,8 +83,10 @@ test("ticking and pinning a note are sent in the background, so another note can
     const cookies = await localSessionCookies(url, publicKey, userId, email);
     await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
     for (const title of ["First", "Second", "Third"]) {
-      const made = await admin.from("todos").insert({ owner_id: userId, title, kind: "todo", color: "yellow" });
+      const made = await admin.from("todos").insert({ owner_id: userId, title, kind: "todo", color: "yellow" }).select("id").single();
       if (made.error) throw new Error("Could not create a test note.");
+      // A card with no placement is in Unsorted, so these are put on Focus.
+      await admin.from("todo_focus").insert({ user_id: userId, todo_id: made.data.id });
     }
     const page = await context.newPage();
     // The server is slow to take either save.
@@ -136,6 +140,7 @@ test("a new note and an edit are sent in the background while the board stays us
     await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
     const made = await admin.from("todos").insert({ owner_id: userId, title: "Old plan", kind: "todo", color: "yellow", description: "first" }).select("id").single();
     if (made.error) throw new Error("Could not create a test note.");
+    await admin.from("todo_focus").insert({ user_id: userId, todo_id: made.data.id });
     const page = await context.newPage();
     // Every save is slow, so what is shown must not wait for it.
     let failNext = false;

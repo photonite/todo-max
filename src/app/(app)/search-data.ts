@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import type { createClient } from "@/lib/supabase/server";
-import { buildBoards, buildSharedBoards } from "@/lib/todos/boards";
+import { buildBoards, buildPlacements, buildSharedBoards, placesOf, UNSORTED, unsortedBoard } from "@/lib/todos/boards";
 import { factsOf } from "@/lib/todos/filters";
 import { TODO_COLUMNS } from "@/lib/todos/query";
 import type { SearchBoard, SearchCard } from "@/lib/todos/search";
@@ -11,7 +11,7 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 /** What can be searched for this person, read as them: every card they can see, and the boards they are on. */
 export async function loadSearchData(supabase: Supabase, userId: string) {
   const tb = await getTranslations("boards");
-  const [todoRows, overview, profiles, preference, boardRows, placedRows, sharedBoards, sharedCards, sharedSorts] = await Promise.all([
+  const [todoRows, overview, profiles, preference, boardRows, placedRows, sharedBoards, sharedCards, sharedSorts, focusRows] = await Promise.all([
     supabase.from("todos").select(TODO_COLUMNS),
     supabase.rpc("todo_overview"),
     supabase.from("profiles").select("id, display_name, avatar_url"),
@@ -21,8 +21,9 @@ export async function loadSearchData(supabase: Supabase, userId: string) {
     supabase.rpc("get_shared_boards"),
     supabase.from("board_cards").select("todo_id, board_id"),
     supabase.from("board_member_sorts").select("board_id, sort"),
+    supabase.from("todo_focus").select("todo_id"),
   ]);
-  if (todoRows.error || overview.error || profiles.error || preference.error || boardRows.error || placedRows.error || sharedBoards.error || sharedCards.error || sharedSorts.error) {
+  if (todoRows.error || overview.error || profiles.error || preference.error || boardRows.error || placedRows.error || sharedBoards.error || sharedCards.error || sharedSorts.error || focusRows.error) {
     throw new Error("Couldn't load the search.");
   }
 
@@ -31,13 +32,14 @@ export async function loadSearchData(supabase: Supabase, userId: string) {
   const boards: SearchBoard[] = [
     ...buildBoards(preference.data, boardRows.data ?? [], tb("defaultName")),
     ...buildSharedBoards(sharedBoards.data ?? [], sharedSorts.data ?? []),
+    unsortedBoard(tb("unsorted")),
   ].map((b) => ({ id: b.id, name: b.name, color: b.color, shared: !!b.isShared, surface: b.surface, tint: b.tint }));
   const known = new Set(boards.map((b) => b.id));
 
-  // A card is on the board the person put it on, and on every shared board it has been added to. A card they can only see
-  // through a shared board is not on their own boards.
+  // A card is on the boards the person put it on, and on every shared board it has been added to. A card they have not put on
+  // a board is in Unsorted, a card they can only see through a shared board included.
   const byId = new Map(todos.map((t) => [t.id, t]));
-  const placed = new Map((placedRows.data ?? []).map((p) => [p.todo_id as string, p.board_id as string]));
+  const placed = buildPlacements(placedRows.data ?? [], focusRows.data ?? [], sharedCards.data ?? []);
   const onShared = new Map<string, string[]>();
   for (const c of sharedCards.data ?? []) onShared.set(c.todo_id, [...(onShared.get(c.todo_id) ?? []), c.board_id]);
   const rootOf = (todo: (typeof todos)[number]) => {
@@ -53,9 +55,8 @@ export async function loadSearchData(supabase: Supabase, userId: string) {
 
   const cards: SearchCard[] = todos.map((todo) => {
     const root = rootOf(todo);
-    // On a personal board only through owning it or being a direct member: someone shown on it just through a shared board has it there alone.
-    const direct = root.owner.id === userId || root.members.some((m) => m.id === userId);
-    const found: (string | null)[] = direct ? [placed.get(root.id) ?? null] : [];
+    const places = placesOf(root, byId, placed);
+    const found: (string | null)[] = places.length ? [...places] : [UNSORTED];
     for (const id of onShared.get(root.id) ?? []) if (known.has(id) && !found.includes(id)) found.push(id);
     return {
       id: todo.id,
@@ -80,7 +81,8 @@ export async function loadSearchData(supabase: Supabase, userId: string) {
   const assigneeIds = new Set(cards.flatMap((c) => c.facts.assignees));
   return {
     cards,
-    boards,
+    // Unsorted is a place to search only while a card is in it.
+    boards: boards.filter((b) => b.id !== UNSORTED || cards.some((c) => c.boards.includes(UNSORTED))),
     owners: present(todos.map((t) => t.owner)),
     assignees: present(todos.flatMap((t) => t.assignees).filter((p) => assigneeIds.has(p.id))),
     profiles: profiles.data ?? [],

@@ -28,6 +28,8 @@ test("styling an open note shows each choice at once and keeps the last one", as
     await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
     const todo = await admin.from("todos").insert({ owner_id: userId, title: "Pack the tent", kind: "todo", color: "yellow" }).select("id").single();
     if (todo.error) throw new Error("Could not create a test note.");
+    // A card with no placement is in Unsorted, so this is put on Focus.
+    await admin.from("todo_focus").insert({ user_id: userId, todo_id: todo.data.id });
     const page = await context.newPage();
     // Saves are slow, so what is shown must not wait for them.
     await page.route("**/api/form-saves/todos/*/look", async (route) => {

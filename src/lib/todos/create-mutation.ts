@@ -3,7 +3,7 @@ import type { FormState } from "@/app/actions";
 import type { requireUser } from "@/lib/auth";
 import type { Translate } from "@/i18n/translate";
 import { isUncertainMutationStatus } from "@/lib/form-operations/mutation-outcome";
-import { isBoardId } from "./boards";
+import { isBoardId, UNSORTED } from "./boards";
 import { readTodoForm } from "./form-values";
 import { hasDue, isKind, type Kind } from "./kinds";
 import { isFrame, isSize, randomColor } from "./notes";
@@ -19,7 +19,9 @@ export async function createTodoMutation(
   if (!result.ok) return { error: result.error, values };
 
   const frame = String(form.get("frame") ?? "");
-  const board = String(form.get("board") ?? "");
+  // A card made while Unsorted is open is made on Focus: Unsorted is only where cards with no board are shown.
+  const openBoard = String(form.get("board") ?? "");
+  const board = openBoard === UNSORTED ? "" : openBoard;
   const size = String(form.get("size") ?? "");
   const asked = form.get("kind");
   // The client may name the card, so it can open before the save is done.

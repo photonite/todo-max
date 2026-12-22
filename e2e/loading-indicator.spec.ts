@@ -28,6 +28,8 @@ test("a slow refresh after a change shows the loading note without dimming activ
     await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
     const todo = await admin.from("todos").insert({ owner_id: userId, title: "Pack the tent", kind: "todo", color: "yellow" }).select("id").single();
     if (todo.error) throw new Error("Could not create a test note.");
+    // A card with no placement is in Unsorted, so this is put on Focus.
+    await admin.from("todo_focus").insert({ user_id: userId, todo_id: todo.data.id });
     const page = await context.newPage();
     await page.goto(`/t/${todo.data.id}`);
     await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 30_000 });
@@ -73,6 +75,8 @@ test("switching boards shows the loading note while the board is slow", async ({
     await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
     const todo = await admin.from("todos").insert({ owner_id: userId, title: "Pack the tent", kind: "todo", color: "yellow" }).select("id").single();
     if (todo.error) throw new Error("Could not create a test note.");
+    // A card with no placement is in Unsorted, so this is put on Focus.
+    await admin.from("todo_focus").insert({ user_id: userId, todo_id: todo.data.id });
     const page = await context.newPage();
     const other = await admin.from("boards").insert({ user_id: userId, name: "Camping", color: "blue", position: 5 }).select("id").single();
     if (other.error) throw new Error("Could not create a second board.");
@@ -113,6 +117,8 @@ test("pinning a note shows the saving note while the save is slow, and the note 
     await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
     const todo = await admin.from("todos").insert({ owner_id: userId, title: "Pack the tent", kind: "todo", color: "yellow" }).select("id").single();
     if (todo.error) throw new Error("Could not create a test note.");
+    // A card with no placement is in Unsorted, so this is put on Focus.
+    await admin.from("todo_focus").insert({ user_id: userId, todo_id: todo.data.id });
     const page = await context.newPage();
     await page.goto(`/t/${todo.data.id}`);
     await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 30_000 });
@@ -154,6 +160,8 @@ test("an opened note shows its card with the right colour before the page arrive
     await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
     const todo = await admin.from("todos").insert({ owner_id: userId, title: "Pack the tent", kind: "todo", color: "yellow" }).select("id").single();
     if (todo.error) throw new Error("Could not create a test note.");
+    // A card with no placement is in Unsorted, so this is put on Focus.
+    await admin.from("todo_focus").insert({ user_id: userId, todo_id: todo.data.id });
     const page = await context.newPage();
     await admin.from("todos").update({ color: "pink" }).eq("id", todo.data.id);
     await page.goto("/");

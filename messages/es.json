@@ -754,6 +754,7 @@
     "label": "Tableros",
     "arranging": "Ordenando tableros",
     "defaultName": "Foco",
+    "unsorted": "Sin ordenar",
     "current": "{name}, el tablero abierto",
     "newBoard": "Nuevo tablero",
     "namePlaceholder": "Nombre",
@@ -774,8 +775,6 @@
     "addCard": "Agregar al tablero compartido",
     "removeCard": "Quitar del tablero compartido",
     "onBoard": "En este tablero",
-    "addCardWarning": "Todas las personas de {name} podrán ver este papelito y su contenido disponible.",
-    "removeCardWarning": "¿Quitar este papelito de {name}? No se eliminará.",
     "sharing": "Compartir tablero",
     "shareBoard": "Compartir tablero",
     "shareWarning": "Los miembros pueden ver todos los papelitos actuales de este tablero y su contenido disponible.",
@@ -853,7 +852,8 @@
       "indigo": "Índigo",
       "rose": "Rosa",
       "slate": "Pizarra"
-    }
+    },
+    "takeOff": "Quitar"
   },
   "search": {
     "open": "Buscar y filtrar",
@@ -884,5 +884,18 @@
     "nobody": "Nadie",
     "sharedBoard": "Tablero compartido",
     "thisBoard": "este tablero"
+  },
+  "cardChoice": {
+    "ask": "¿Qué querés hacer con {count, plural, one {tu # papelito} other {tus # papelitos}} de este tablero?",
+    "keep": "Dejarlos en el tablero",
+    "unsorted": "Dejarlos sin ordenar",
+    "focus": "Pasarlos a mi tablero principal",
+    "board": "Pasarlos a otro tablero mío",
+    "pickBoard": "Tablero",
+    "delete": "Eliminarlos",
+    "deleteWarning": "También se eliminan sus subtareas y comentarios, incluidos los de otras personas. No se puede deshacer.",
+    "deleteConfirm": "Eliminar los papelitos",
+    "newBoard": "Tablero nuevo…",
+    "newBoardName": "Nombre del tablero nuevo"
   }
 }

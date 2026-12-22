@@ -13,7 +13,8 @@ async function post(path: string, body: FormData, token: string, locale: string,
 }
 
 export const kindScope = (id: string) => `todo-kind:${id}`;
-export const moveBoardScope = (id: string) => `todo-board:${id}`;
+/** Each board a card is put on or taken off has its own order, so one unsure answer does not hold up the others. */
+export const moveBoardScope = (id: string, place: string) => `todo-board:${id}:${place}`;
 export const boardCardScope = (boardId: string, todoId: string) => `board-card:${boardId}:${todoId}`;
 
 /** Changes a card between todo and note as a tracked save, so the screen stays usable while it saves. */
@@ -23,10 +24,11 @@ export async function sendKind(id: string, kind: Kind, token: string, locale: st
   return post(`/api/form-saves/todos/${id}/kind`, body, token, locale, errors);
 }
 
-/** Moves a card to one of the viewer's personal boards (or the default board when `null`) as a tracked save. */
-export async function sendMoveToBoard(id: string, board: string | null, token: string, locale: string, errors: Errors): Promise<SaveOutcome<void>> {
+/** Takes a card off one of the viewer's places and puts it on another ("focus", a board id, or null for none) as a tracked save. */
+export async function sendPlace(id: string, from: string | null, to: string | null, token: string, locale: string, errors: Errors): Promise<SaveOutcome<void>> {
   const body = new FormData();
-  body.set("board", board ?? "");
+  body.set("from", from ?? "");
+  body.set("to", to ?? "");
   return post(`/api/form-saves/todos/${id}/board`, body, token, locale, errors);
 }
 

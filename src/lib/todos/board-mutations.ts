@@ -2,13 +2,14 @@ import { revalidatePath } from "next/cache";
 import type { Translate } from "@/i18n/translate";
 import type { requireUser } from "@/lib/auth";
 import { isUncertainMutationStatus } from "@/lib/form-operations/mutation-outcome";
-import { isBoardId, isSurface, isTint, nextColor, validateBoardName } from "./boards";
+import { isBoardId, isSurface, isTint, nextColor, UNSORTED, validateBoardName } from "./boards";
 import { isColor } from "./notes";
 import { isSort } from "./order";
 
 type Actor = Awaited<ReturnType<typeof requireUser>>;
 
 export async function saveSort(supabase: Actor["supabase"], userId: string, board: string | null, sort: string, guest = false) {
+  if (board === UNSORTED) return sort === "custom" ? { data: null, error: new Error("Unsorted has no order of its own.") } : supabase.from("board_preferences").upsert({ user_id: userId, unsorted_sort: sort }, { onConflict: "user_id" });
   if (board === null) return supabase.from("board_preferences").upsert({ user_id: userId, sort }, { onConflict: "user_id" });
   if (!isBoardId(board)) return { data: null, error: new Error("That isn't a board.") };
   if (guest) return supabase.from("board_member_sorts").upsert({ user_id: userId, board_id: board, sort }, { onConflict: "board_id,user_id" });
@@ -18,7 +19,7 @@ export async function saveSort(supabase: Actor["supabase"], userId: string, boar
 export async function setBoardSortMutation(sort: string, board: string | null, guest: boolean, { supabase, user }: Actor) {
   if (!isSort(sort)) throw new Error("That isn't a way to sort.");
   const { data, error } = await saveSort(supabase, user.id, board, sort, guest);
-  if (error || (board !== null && !guest && !data?.length)) throw new Error("Couldn't change the sort.");
+  if (error || (board !== null && board !== UNSORTED && !guest && !data?.length)) throw new Error("Couldn't change the sort.");
   revalidatePath("/", "layout");
 }
 
@@ -41,7 +42,12 @@ async function boardNames(supabase: Actor["supabase"], exceptId: string | null, 
   return { others, boards: boards.data ?? [] };
 }
 
-export async function addBoardMutation(name: string, style: { color?: string; surface?: string; tint?: string } | undefined, { supabase, user }: Actor, t: Translate, boardsText: Translate): Promise<{ error?: string; id?: string; uncertain?: boolean }> {
+export async function addBoardMutation(name: string, style: { color?: string; surface?: string; tint?: string } | undefined, { supabase, user }: Actor, t: Translate, boardsText: Translate, id?: string): Promise<{ error?: string; id?: string; uncertain?: boolean }> {
+  // A repeat of a save whose answer was lost: the board is already there, so it is the answer.
+  if (id && isBoardId(id)) {
+    const existing = await supabase.from("boards").select("id").eq("id", id).eq("user_id", user.id).maybeSingle();
+    if (existing.data) return { id: existing.data.id };
+  }
   const { others, boards } = await boardNames(supabase, "", boardsText);
   const checked = validateBoardName(String(name ?? ""), others, t);
   if (!checked.ok) return { error: checked.error };
@@ -50,7 +56,7 @@ export async function addBoardMutation(name: string, style: { color?: string; su
   const used = [...boards.map((b) => b.color), preference.data?.default_color ?? "yellow"] as Parameters<typeof nextColor>[0];
   const position = boards.length ? Math.max(...boards.map((b) => b.position)) + 1024 : 1024;
   const { data, error, status } = await supabase.from("boards")
-    .insert({ user_id: user.id, name: checked.value, color: style?.color && isColor(style.color) ? style.color : nextColor(used), surface: isSurface(style?.surface) ? style.surface : "dots", surface_tint: isTint(style?.tint) ? style.tint : "natural", position })
+    .insert({ ...(id && isBoardId(id) && { id }), user_id: user.id, name: checked.value, color: style?.color && isColor(style.color) ? style.color : nextColor(used), surface: isSurface(style?.surface) ? style.surface : "dots", surface_tint: isTint(style?.tint) ? style.tint : "natural", position })
     .select("id").single();
   if (error) return { error: error.code === "23505" ? t("boardNameTaken") : error.code === "23514" ? t("boardLimit") : t("couldnTSaveTheBoardPleaseTry"), ...(isUncertainMutationStatus(status) && { uncertain: true }) };
   if (!data) return { error: t("couldnTSaveTheBoardPleaseTry"), uncertain: true };
@@ -108,12 +114,17 @@ export async function arrangeBoardsMutation(ids: string[], { supabase, user }: A
   revalidatePath("/", "layout");
 }
 
-export async function moveTodoToBoardMutation(todoId: string, board: string | null, { supabase, user }: Actor) {
-  if (!isBoardId(todoId) || (board !== null && !isBoardId(board))) throw new Error("That isn't a board.");
-  const { error } =
-    board === null
-      ? await supabase.from("todo_boards").delete().eq("user_id", user.id).eq("todo_id", todoId)
-      : await supabase.from("todo_boards").upsert({ user_id: user.id, todo_id: todoId, board_id: board }, { onConflict: "user_id,todo_id" });
+/** A place a todo can be on for a person: a board id, "focus", or null for none. Unsorted is only the absence of places. */
+export type Place = string | null;
+const isPlace = (value: unknown): value is Place => value === null || value === "focus" || isBoardId(value);
+
+/**
+ * Takes a todo off one place and puts it on another, in one step: taking off alone is `to = null`, putting on alone `from = null`,
+ * and moving both. A todo on several boards keeps the others.
+ */
+export async function placeTodoMutation(todoId: string, from: Place, to: Place, { supabase }: Actor) {
+  if (!isBoardId(todoId) || !isPlace(from) || !isPlace(to)) throw new Error("That isn't a board.");
+  const { error } = await supabase.rpc("place_todo", { p_todo_id: todoId, p_from: from, p_to: to });
   if (error) throw new Error("Couldn't move the todo.");
   revalidatePath("/", "layout");
 }

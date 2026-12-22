@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardHref, boardOf, buildBoards, buildSharedBoards, clipName, isBoardId, isSurface, nameLength, nextColor, SURFACES, todoHref, validateBoardName } from "./boards";
+import { afterDeparture, boardHref, boardOf, buildBoards, buildPlacements, onBoard, UNSORTED, type Placements, buildSharedBoards, clipName, isBoardId, isSurface, nameLength, nextColor, SURFACES, todoHref, validateBoardName } from "./boards";
 import { COLORS } from "./notes";
 
 const t = (key: string) => key;
@@ -29,6 +29,35 @@ describe("boardOf", () => {
   it("does not hang on a loop", () => {
     const loop = new Map([["p", { id: "p", parentId: "q" }], ["q", { id: "q", parentId: "p" }]]);
     expect(boardOf(loop.get("p")!, loop, new Map())).toBeNull();
+  });
+});
+
+describe("onBoard", () => {
+  const on = (id: string, placed: Placements, board: string | null) => onBoard(todos.get(id)!, todos, placed, board);
+  it("is in Unsorted when a todo has no placement", () => {
+    expect(on("a", new Map(), UNSORTED)).toBe(true);
+    expect(on("a", new Map(), null)).toBe(false);
+  });
+  it("is on Focus only when it was put there", () => {
+    const placed = buildPlacements([], [{ todo_id: "a" }]);
+    expect(on("a", placed, null)).toBe(true);
+    expect(on("a", placed, UNSORTED)).toBe(false);
+    expect(on("a", placed, "home")).toBe(false);
+  });
+  it("can be on several boards at once", () => {
+    const placed = buildPlacements([{ todo_id: "a", board_id: "home" }, { todo_id: "a", board_id: "work" }], [{ todo_id: "a" }]);
+    expect([null, "home", "work"].every((b) => on("a", placed, b))).toBe(true);
+    expect(on("a", placed, UNSORTED)).toBe(false);
+  });
+  it("puts a subtask, however deep, where its parent is", () => {
+    const placed = buildPlacements([{ todo_id: "a", board_id: "home" }, { todo_id: "c", board_id: "work" }], []);
+    expect(on("c", placed, "home")).toBe(true);
+    expect(on("c", placed, "work")).toBe(false);
+    expect(on("c", new Map(), UNSORTED)).toBe(true);
+  });
+  it("places a todo whose parent is not visible on its own", () => {
+    expect(on("x", buildPlacements([{ todo_id: "x", board_id: "work" }], []), "work")).toBe(true);
+    expect(on("x", new Map(), UNSORTED)).toBe(true);
   });
 });
 
@@ -97,5 +126,16 @@ describe("names with emoji", () => {
   it("cuts a name without splitting an emoji", () => {
     expect(clipName("😀".repeat(45))).toBe("😀".repeat(40));
     expect(clipName("Trip 🏕️")).toBe("Trip 🏕️");
+  });
+});
+
+describe("afterDeparture", () => {
+  it("goes to where the cards went", () => {
+    expect(afterDeparture("keep", null)).toBe("/b/unsorted");
+    expect(afterDeparture("unsorted", null)).toBe("/b/unsorted");
+    expect(afterDeparture("board", "b1")).toBe("/b/b1");
+    expect(afterDeparture("focus", null)).toBe("/");
+    expect(afterDeparture("delete", null)).toBe("/");
+    expect(afterDeparture(null, null)).toBe("/");
   });
 });

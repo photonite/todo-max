@@ -32,8 +32,10 @@ test("deleting from the board asks first, can be undone, and is final once the t
     await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
     const titles = ["Keep me", "Undo me", "Cancel me", "Time me", "Close me", "Retry me"];
     for (const title of titles) {
-      const made = await admin.from("todos").insert({ owner_id: userId, title, kind: "todo", color: "yellow" });
+      const made = await admin.from("todos").insert({ owner_id: userId, title, kind: "todo", color: "yellow" }).select("id").single();
       if (made.error) throw new Error("Could not create a test note.");
+      // A card with no placement is in Unsorted, so these are put on Focus.
+      await admin.from("todo_focus").insert({ user_id: userId, todo_id: made.data.id });
     }
     const page = await context.newPage();
     await page.goto("/");

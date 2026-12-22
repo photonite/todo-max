@@ -23,17 +23,21 @@ export async function deleteTodoMutation(id: string, { supabase }: Actor) {
   return "/";
 }
 
-export async function deleteBoardMutation(id: string, { supabase, user }: Actor) {
+export async function deleteBoardMutation(id: string, { supabase }: Actor) {
   if (!isBoardId(id)) throw new Error("That isn't a board.");
-  const { data, error } = await supabase.from("boards").delete().eq("id", id).eq("user_id", user.id).select("id");
-  if (error || !data?.length) throw new Error("Couldn't delete the board.");
+  const { error } = await supabase.rpc("delete_board", { p_board_id: id });
+  if (error) throw new Error("Couldn't delete the board.");
   revalidatePath("/", "layout");
   return "/";
 }
 
-export async function deleteSharedBoardMutation(id: string, { supabase }: Actor) {
-  if (!isBoardId(id)) throw new Error("Invalid board.");
-  const { error } = await supabase.rpc("delete_shared_board", { p_board_id: id });
+/** What happens to the deleter's own cards on the shared board: left with no board, or put on Focus or a board of theirs, or deleted. */
+export const DELETE_CHOICES = ["unsorted", "focus", "board", "delete"] as const;
+export type DeleteChoice = (typeof DELETE_CHOICES)[number];
+
+export async function deleteSharedBoardMutation(id: string, choice: DeleteChoice, toBoard: string | null, { supabase }: Actor) {
+  if (!isBoardId(id) || !DELETE_CHOICES.includes(choice) || (choice === "board" ? !isBoardId(toBoard) : toBoard !== null)) throw new Error("Invalid board.");
+  const { error } = await supabase.rpc("delete_shared_board", { p_board_id: id, p_choice: choice, p_to_board: toBoard });
   if (error) throw new Error("Couldn't delete the board.");
   revalidatePath("/", "layout");
   return "/";

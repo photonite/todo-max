@@ -7,6 +7,7 @@ import { useTrackedRouter } from "./fetch-activity";
 import Link from "next/link";
 import { warmSurface } from "./surface-images";
 import { usePathname } from "next/navigation";
+import type { MadeBoard } from "@/lib/form-operations/card-choice-client";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
@@ -24,6 +25,7 @@ import { ConfirmNote } from "./confirm-note";
 import { Sheet, SheetCloseButton, useSheet } from "./sheet";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { BoardSharingPanel, LeaveBoard, type BoardSharingInfo } from "./board-sharing-panel";
+import { CardChoicePicker, choiceReady, startingChoice, type ChoiceValue } from "./card-choice";
 import { Avatar } from "./avatar";
 import { BrushGlyph, ManageGlyph } from "./glyphs";
 import { inlineField } from "./form-field-styles";
@@ -316,7 +318,7 @@ function PanelTitle({ name, color, nameContent, children }: { name: string; colo
 }
 
 /** Name, color, surface and deletion of a board, on a note with a preview of the board that changes as it is edited. */
-function BoardEditor({ board, look, members, onClose }: { board: Board; look?: { colors: string[]; count: number; total?: number; done?: number }; members: BoardSharingInfo["members"]; onClose: () => void }) {
+function BoardEditor({ board, look, members, ownCards = 0, choices = [], canCreate = false, onClose }: { board: Board; look?: { colors: string[]; count: number; total?: number; done?: number }; members: BoardSharingInfo["members"]; ownCards?: number; choices?: { id: string; name: string }[]; canCreate?: boolean; onClose: () => void }) {
   const t = useTranslations("boards");
   const operationsText = useTranslations("formOperations");
   const locale = useLocale();
@@ -342,6 +344,12 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
   const [tint, setTint] = useState(board.tint);
   const [error, setError] = useState<string>();
   const [sure, setSure] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  // For a shared board: what to do with the person's own cards, which are left with no board unless they say otherwise.
+  const [value, setValue] = useState<ChoiceValue>(() => startingChoice("unsorted", choices, canCreate));
+  const made = useRef<MadeBoard>({ current: null });
+  const [armed, setArmed] = useState(false);
+  const cardChoice = useTranslations("cardChoice");
   const save = useBackgroundSave();
   const [editing, setEditing] = useState(false);
   const canEdit = !board.guest || !!board.canManage;
@@ -385,15 +393,17 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
     const id = board.id;
     const errors = { authentication: operationsText("authenticationError"), rejected: t("error") };
     setError(undefined);
+    const startedAt = window.location.pathname;
     save({
       scope: deleteScope,
       label: `${board.name} · ${t("delete")}`,
       authenticationError: errors.authentication,
-      send: (token) => sendBoardDelete(id, !!board.isShared, token, locale, errors),
+      send: (token) => sendBoardDelete(id, !!board.isShared, board.isShared && ownCards > 0 ? value : null, token, locale, errors, made.current),
       after: (result) => {
-        if (result.status === "succeeded" && active.current) {
-          onClose();
-          router.push(result.value);
+        if (result.status === "succeeded") {
+          // The board may already have left the list, which closes this; the move still happens unless the person went elsewhere.
+          if (active.current) onClose();
+          if (window.location.pathname === startedAt) router.push(result.value);
         } else if (active.current && result.status === "failed") {
           setError(result.error);
         } else if (active.current && result.status === "unknown") {
@@ -464,19 +474,22 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
         {board.id !== null && canEdit && editing ? (
           sure ? (
             <div className="board-chip flex flex-col gap-1 text-sm">
-              <p>{t("deleteHint")}</p>
+              {board.isShared ? (
+                // A shared board's cards are other people's too, so only the person's own are asked about; the rest are left with their owners.
+                ownCards > 0 && <CardChoicePicker value={value} onChange={(next) => { setArmed(false); setValue(next); }} count={ownCards} boards={choices} canCreate={canCreate} options={["unsorted", "focus", "board", "delete"]} />
+              ) : <p>{t("deleteHint")}</p>}
               <div className="flex gap-1">
-                <button type="button" className={quiet} onClick={() => setSure(false)}>{t("keep")}</button>
-                <button type="button" disabled={deleting} data-testid="confirm-delete-board" className={`${secondary} text-danger`} onClick={removeBoard}>{t("confirmDelete")}</button>
+                <button type="button" className={quiet} onClick={() => { setArmed(false); setSure(false); }}>{t("keep")}</button>
+                <button type="button" disabled={deleting || (board.isShared && ownCards > 0 && !choiceReady(value))} data-testid="confirm-delete-board" className={`${secondary} text-danger`} onClick={() => { if (board.isShared && ownCards > 0 && value.choice === "delete" && !armed) setArmed(true); else removeBoard(); }}>{board.isShared && ownCards > 0 && value.choice === "delete" && armed ? cardChoice("deleteConfirm") : t("confirmDelete")}</button>
               </div>
             </div>
           ) : (
             <button type="button" data-testid="delete-board" className={`${secondary} text-danger`} onClick={() => setSure(true)}>{t("delete")}</button>
           )
-        ) : board.id !== null && board.guest ? <LeaveBoard boardId={board.id} onLeft={onClose} /> : <span />}
+        ) : board.id !== null && board.guest ? <LeaveBoard boardId={board.id} onLeft={onClose} onConfirming={setLeaving} ownCards={ownCards} boards={choices} canCreate={canCreate} /> : <span />}
         <div className="flex items-center gap-2">
           {saving && <span role="status" className="text-sm">{operationsText("pending")}</span>}
-          {!sure && <button type="button" data-testid="board-done" onClick={editing ? () => setEditing(false) : onClose} className={primary}>{t("done")}</button>}
+          {!sure && !leaving && <button type="button" data-testid="board-done" onClick={editing ? () => setEditing(false) : onClose} className={primary}>{t("done")}</button>}
         </div>
       </div>
     </div>
@@ -625,7 +638,7 @@ function Tile({ board, look, members, open, sortable, peek, touch, onOpen, onEdi
         <span dir="auto" className="flag-name"><Rich text={board.name} /></span>
       </Link>
       {/* One button, whatever the person can do: it opens the board's panel, to look at it, edit it or share it. */}
-      <Pencil name={board.name} onClick={onEdit} />
+      {!board.unsorted && <Pencil name={board.name} onClick={onEdit} />}
     </div>
   );
 }
@@ -646,7 +659,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
   useLayoutEffect(() => { owner.initializeAccount(userId); }, [owner, userId]);
   // The open board is in the address. Under an open todo the address says nothing about it, so the last one stays.
   const path = usePathname();
-  const target = /^\/b\/([0-9a-f-]{36})/i.exec(path)?.[1] ?? (path === "/" ? null : undefined);
+  const target = /^\/b\/(unsorted|[0-9a-f-]{36})/i.exec(path)?.[1] ?? (path === "/" ? null : undefined);
   const [current, setCurrent] = useState<string | null>(target ?? null);
   if (target !== undefined && target !== current) setCurrent(target);
   // Where the name in the header is: on a wide screen the boards come down from there.
@@ -689,7 +702,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates, keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space"] } }),
   );
   // The default board stays first: only the others are put in order.
-  const own = boards.filter((b) => b.id !== null && !b.guest).map((b) => b.id!);
+  const own = boards.filter((b) => b.id !== null && !b.guest && !b.unsorted).map((b) => b.id!);
   function onDragEnd(e: DragEndEvent) {
     // What is let go of is not also pressed.
     dropped.current = Date.now();
@@ -758,7 +771,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
       const href = boardHref(board.id);
       const look = looks[board.id ?? "default"];
       const people = board.isShared && board.id ? (sharing[board.id]?.members ?? []).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, owner: m.role === "owner", admin: m.role === "admin", you: m.id === userId })) : undefined;
-      window.dispatchEvent(new CustomEvent(SWITCH_BOARD, { detail: { id: board.id, href, name: board.name, color: board.color, surface: board.surface, tint: board.tint, shared: !!board.isShared, editable: !board.guest || !!board.canManage, colors: look?.colors, count: look?.count, people } }));
+      window.dispatchEvent(new CustomEvent(SWITCH_BOARD, { detail: { id: board.id, href, name: board.name, color: board.color, surface: board.surface, tint: board.tint, shared: !!board.isShared, editable: !board.unsorted && (!board.guest || !!board.canManage), colors: look?.colors, count: look?.count, people } }));
       router.push(href, { scroll: false });
     }
     document.addEventListener("keydown", onKeyDown);
@@ -827,7 +840,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
                   look={looks[key]}
                   members={(b.id && sharing[b.id]?.members) || []}
                   open={(switching ? switching.id : current) === b.id}
-                  sortable={b.id !== null && !b.guest && own.length > 1}
+                  sortable={b.id !== null && !b.guest && !b.unsorted && own.length > 1}
                   peek={peek === key}
                   touch={touch}
                   onOpen={(e) => {
@@ -839,7 +852,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
                       warmSurface(b.surface);
                       const look = looks[key];
                       const people = b.isShared && b.id ? (sharing[b.id]?.members ?? []).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, owner: m.role === "owner", admin: m.role === "admin", you: m.id === userId })) : undefined;
-                      window.dispatchEvent(new CustomEvent(SWITCH_BOARD, { detail: { id: b.id, href: boardHref(b.id), name: b.name, color: b.color, surface: b.surface, tint: b.tint, shared: !!b.isShared, editable: !b.guest || !!b.canManage, colors: look?.colors, count: look?.count, people } }));
+                      window.dispatchEvent(new CustomEvent(SWITCH_BOARD, { detail: { id: b.id, href: boardHref(b.id), name: b.name, color: b.color, surface: b.surface, tint: b.tint, shared: !!b.isShared, editable: !b.unsorted && (!b.guest || !!b.canManage), colors: look?.colors, count: look?.count, people } }));
                     }
                   }}
                   onEdit={() => edit(b.id)}
@@ -853,7 +866,9 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
         </button>
       </nav>
       {managing && (() => {
-        const target = boards.find((b) => b.id === managing.id) ?? boards[0];
+        const target = boards.find((b) => b.id === managing.id);
+        // A board that has gone (left or deleted) is no longer edited, rather than showing the default board in its place.
+        if (!target) return null;
         const tab = managing.tab === "sharing" && target.id ? "sharing" : "info";
         const leave = (next: "close" | "sharing" | "info") => {
           setManageExit(undefined);
@@ -878,7 +893,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
             <div className="flex flex-col items-stretch sm:flex-row sm:items-start">
               {rail}
             {tab === "info" ? (
-              <BoardEditor key={managing.id ?? "default"} board={target} look={looks[managing.id ?? "default"]} members={(managing.id && sharing[managing.id]?.members) || []} onClose={close} />
+              <BoardEditor key={managing.id ?? "default"} board={target} look={looks[managing.id ?? "default"]} members={(managing.id && sharing[managing.id]?.members) || []} ownCards={(managing.id && sharing[managing.id]?.ownCards) || 0} choices={(managing.id && sharing[managing.id]?.boards) || []} canCreate={!!(managing.id && sharing[managing.id]?.canCreateBoard)} onClose={close} />
             ) : (
               <div data-surface={target.surface} data-tint={target.tint} className="board-card min-w-0 flex-1" id="board-tabpanel" role="tabpanel" aria-labelledby="board-tab-sharing">
                 <PanelTitle name={target.name} color={target.color}><SheetCloseButton onClose={close} /></PanelTitle>

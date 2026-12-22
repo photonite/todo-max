@@ -127,18 +127,15 @@ test("shared boards: options, new notes, pins, and the same cards for everyone",
 
     // The owner adds a note of their own to the board, with the warning, and takes it off again.
     const own = ok(await admin.from("todos").insert({ owner_id: lena.id, title: `Personal ${run}` }).select("id").single()).id;
+    ok(await admin.from("todo_focus").insert({ user_id: lena.id, todo_id: own }));
     const onBoard = async () => (await admin.from("board_cards").select("todo_id").eq("board_id", board).eq("todo_id", own)).data?.length;
     await lena.page.goto(`/t/${own}`);
-    for (const [action, expected] of [["add", 1], ["remove", 0]] as const) {
+    for (const expected of [1, 0]) {
       await expect(async () => {
-        if (await lena.page.getByRole("dialog").isVisible()) return;
         const choice = lena.page.getByTestId("shared-board-choice").filter({ hasText: `Team ${run}` });
         if (!await choice.isVisible()) await lena.page.getByTestId("board-button").click({ timeout: 1500 });
         await choice.click({ timeout: 1500 });
-        await expect(lena.page.getByRole("dialog")).toBeVisible({ timeout: 1500 });
       }).toPass({ timeout: 30_000 });
-      await expect(lena.page.getByRole("dialog")).toContainText(action === "add" ? "Everyone on" : "Remove");
-      await lena.page.getByRole("button", { name: "Confirm" }).click();
       await expect.poll(onBoard).toBe(expected);
     }
 

@@ -7,7 +7,7 @@ import { Sheet, useSheet } from "./sheet";
 import { clearFilters } from "./filters";
 import { TodoForm } from "./todo-form";
 import { useTrackedRouter } from "./fetch-activity";
-import { todoHref } from "@/lib/todos/boards";
+import { boardHref, todoHref } from "@/lib/todos/boards";
 import { usePendingNotes } from "./pending-notes";
 import { freshSeeds, OPEN_FRESH, type Seed } from "./seed";
 import { useOperationOwner } from "./operation-provider";
@@ -79,7 +79,7 @@ export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved,
             // Asks the card's page to give the save a moment to land instead of saying the card is not there.
             document.cookie = `fresh-card=${id}; path=/; max-age=30; samesite=lax`;
             // The card takes the form's place in the same render; the page replaces it when it arrives.
-            window.dispatchEvent(new CustomEvent(OPEN_FRESH, { detail: id }));
+            window.dispatchEvent(new CustomEvent(OPEN_FRESH, { detail: { id, home: boardHref(board) } }));
             router.push(todoHref(id, board));
           },
           onSucceeded: pending.land,
