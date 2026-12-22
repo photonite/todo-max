@@ -17,11 +17,11 @@
 
 ## Decisions
 
-**A second function, `people_shown_on`, not a change to `people_on`.** `people_on` is read by every notification path, so adding board members to it would notify them, which was ruled out. The new function is `people_on` plus the owner and active members of every board whose `board_cards` hold the todo or one above it (the same lineage walk as `has_board_access`). It is used by `todo_overview()` for `people`, and by `assign_todo`'s "is this person on it" check. Alternative: a flag on `people_on`, rejected because every existing caller would have to be audited to pass it.
+**A second function, `people_shown_on`, not a change to `people_on`.** `people_on` is read by every notification path, so adding board members to it would notify them, which was ruled out. The new function is `people_on` plus the owner and active members of every board whose `board_cards` hold the todo or one above it (the same lineage walk as `has_board_access`). It is used by `todo_overview()` for `people`, and by `assign_todo`'s "is this person on it" check. The board half is its own function, `board_people_on`, so the overview can report it separately. Alternative: a flag on `people_on`, rejected because every existing caller would have to be audited to pass it.
 
 **Derived, not copied into `todo_members`.** Copying would make "recovers its own collaborators" a restore problem and let direct and board people become indistinguishable. Derived, the list is right the moment the board changes, and a person who is also a direct member is one row in the union.
 
-**No new data for the client.** `view.ts` already shows people beyond the owner and direct members without a remove control, so board people go through that path. Only the two new scenarios on the note need checking.
+**The overview also says who is there through a board.** `todo_overview()` gains `board_people`, the board part of `people`. `view.ts` already shows people beyond the owner and direct members without a remove control, but the people panel labels all of them "from the todo above", which would be wrong for a board member; the panel reads `board_people` to say "from the board" instead. Alternative: one neutral label for both, which says less than either.
 
 **Assignments are cleared by the database when the list shrinks.** Today `settle_departure` deletes assignees who are no longer in `people_on`; it moves to `people_shown_on`. Two more places shrink the list and get the same cleanup: a `board_cards` row is deleted (or its board changes), and a `board_members` row ends. Each clears assignees of the affected todos and their subtasks who are no longer in `people_shown_on`. A later return does not restore them. Alternative: filter stale assignee rows at read time, which keeps rows nobody sees and brings back old assignments when a card returns to a board.
 
@@ -36,7 +36,7 @@
 
 ## Migration Plan
 
-One migration: `people_shown_on`, `todo_overview()` and `assign_todo` switched to it, the cleanup in `settle_departure` and the two triggers. No backfill: nothing is stored, and existing assignees are all still people on their todos. Rollback re-creates the old definitions; assignments cleared in the meantime are not restored.
+One migration: `board_people_on` and `people_shown_on`, `todo_overview()` (with its new column) and `assign_todo` switched to them, the cleanup in `settle_departure` and the two triggers. No backfill: nothing is stored, and existing assignees are all still people on their todos. Rollback re-creates the old definitions; assignments cleared in the meantime are not restored.
 
 ## Open Questions
 

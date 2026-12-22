@@ -27,7 +27,7 @@ None.
 ## Impact
 
 - Database: a function for the people shown on a todo (people on it plus board members through its lineage) used by the overview that feeds the people list and by `assign_todo`; the assignment cleanup in `settle_departure` and new cleanup when a board card is removed or a board member ends. `people_on` is left alone, because notifications, emails, attachments and deletion use it.
-- `src/lib/todos/view.ts` and the people panel: board members arrive in the overview's `people` and are shown like people inherited from a parent todo, with no remove control; only a check is expected there.
+- `todo_overview()` returns a new `board_people` column beside `people`. `src/lib/todos/view.ts` keeps it as `boardPeople`, and the people panel shows board members like people inherited from a parent todo (no remove control) but labelled "from the board".
 - Realtime: card people already refresh on board membership signals (`board_access_events`).
-- pgTAP tests for the list, assignment and cleanup; unit tests for the view; e2e for the people list and assigning on a shared board; no new text is expected.
+- pgTAP tests for the list, assignment and cleanup; unit tests for the view; e2e for the people list and assigning on a shared board; one new label, "from the board", in each language.
 - No new dependencies.

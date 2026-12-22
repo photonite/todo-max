@@ -2,20 +2,20 @@
 
 ## 1. People shown on a todo
 
-- [ ] 1.1 Add a migration with `private.people_shown_on(todo)` (`people_on` plus the owner and active members of every board holding the todo or one above it), and switch `todo_overview()` and `assign_todo` to it, leaving `people_on` and every notification path alone; verify with a pgTAP test that a board member is in the overview and assignable, a non-member is not, and a direct member who is also on the board appears once
-- [ ] 1.2 Cover the list's edges in the same test file: moved off the board or to a personal board, on two shared boards, a subtask of a card on the board, and that `people_on` and notification recipients are unchanged; verify the file passes with `npm run test:db`
+- [x] 1.1 Add a migration with `private.people_shown_on(todo)` (`people_on` plus the owner and active members of every board holding the todo or one above it), and switch `todo_overview()` and `assign_todo` to it, leaving `people_on` and every notification path alone; verify with a pgTAP test that a board member is in the overview and assignable, a non-member is not, and a direct member who is also on the board appears once
+- [x] 1.2 Cover the list's edges in the same test file: moved off the board or to a personal board, on two shared boards, a subtask of a card on the board, and that `people_on` and notification recipients are unchanged; verify the file passes with `npm run test:db`
 
 ## 2. Assignments follow the list
 
-- [ ] 2.1 Make `settle_departure` compare against `people_shown_on`, and add cleanup when a `board_cards` row is deleted or changes board and when a `board_members` row ends, for the todo and its subtasks; verify with pgTAP that Ana's assignment is cleared on leaving, on removal and on moving off, and kept when she is also a direct member or on another shared board
-- [ ] 2.2 Check that moving a card between two shared boards in one statement does not clear an assignee who is on both, and that moving it back does not restore a cleared one; verify with pgTAP
+- [x] 2.1 Make `settle_departure` compare against `people_shown_on`, and add cleanup when a `board_cards` row is deleted or changes board and when a `board_members` row ends, for the todo and its subtasks; verify with pgTAP that Ana's assignment is cleared on leaving, on removal and on moving off, and kept when she is also a direct member or on another shared board
+- [x] 2.2 Check that moving a card between two shared boards in one statement does not clear an assignee who is on both, and that moving it back does not restore a cleared one; verify with pgTAP
 
 ## 3. The people list on the card
 
-- [ ] 3.1 Check that `toTodo` and the people panel show board people with no remove control and the owner's controls unchanged, adding a case to `view.test.ts` for board people beside direct and inherited ones; verify the test passes
-- [ ] 3.2 Add an e2e on a shared board: a member sees every board member among a card's people, the owner has no remove control for them, moving the card off the board leaves its direct members, and assigning a board member works and is cleared when they leave; verify the spec passes, and that notes show people but offer no assigning
+- [x] 3.1 Return `board_people` from `todo_overview()`, keep it as `boardPeople` in `view.ts`, and label those people "from the board" in the people panel (en, es, ar) with no remove control and the owner's controls unchanged; verify with a `view.test.ts` case and a pgTAP assertion
+- [x] 3.2 Add an e2e on a shared board: a member sees every board member among a card's people, the owner has no remove control for them, moving the card off the board leaves its direct members, and assigning a board member works and is cleared when they leave; verify the spec passes, and that notes show people but offer no assigning
 
 ## 4. Docs and specs
 
-- [ ] 4.1 Update `docs/features.md` where it describes who is on a card or board access; verify the text matches the delta specs
+- [x] 4.1 Update `docs/features.md` where it describes who is on a card or board access; verify the text matches the delta specs
 - [ ] 4.2 Run `openspec validate board-members-on-card --strict` and `npm run lint`, `npx tsc --noEmit` and `npm test`; verify all pass

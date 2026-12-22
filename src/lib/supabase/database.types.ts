@@ -607,7 +607,7 @@ isOneToOne: false
                            },
 "todo_overview":
 { Args: Record<PropertyKey, never>; Returns: {
-              "manages": boolean,"parent_id": string,"people": (string)[],"todo_id": string
+              "board_people": (string)[],"manages": boolean,"parent_id": string,"people": (string)[],"todo_id": string
             }[]
                            },
 "turn_off_todo_link":
