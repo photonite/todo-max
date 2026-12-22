@@ -50,7 +50,7 @@ export function InlineText({ value, editable, multiline = false, label, placehol
   // Whether the screen has been told this field is being typed in: it is for a field that opens by itself too, and ends with the field.
   const counted = useRef(false);
   const tell = useRef(onEditing);
-  useEffect(() => { tell.current = onEditing; });
+  useLayoutEffect(() => { tell.current = onEditing; });
   const count = useCallback((on: boolean) => {
     if (counted.current === on) return;
     counted.current = on;

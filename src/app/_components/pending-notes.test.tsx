@@ -30,7 +30,7 @@ vi.mock("react", async (importOriginal) => ({
   },
   useMemo: <T,>(fn: () => T) => fn(),
   useCallback: <T,>(fn: T) => fn,
-  useEffect: (fn: () => void) => { fn(); },
+  useLayoutEffect: (fn: () => void) => { fn(); },
   createContext: <T,>(initial: T) => ({ Provider: ({ value, children }: { value: T; children: ReactNode }) => ({ value, children }), _default: initial }),
 }));
 

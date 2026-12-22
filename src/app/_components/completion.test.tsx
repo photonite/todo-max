@@ -34,6 +34,7 @@ vi.mock("react", async (importOriginal) => ({
   useMemo: <T,>(fn: () => T) => fn(),
   useCallback: <T,>(fn: T) => fn,
   useEffect: (fn: () => void) => { fn(); },
+  useLayoutEffect: (fn: () => void) => { fn(); },
   useTransition: () => [
     mocks.refreshing,
     (fn: () => void) => {
