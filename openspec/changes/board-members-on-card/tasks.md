@@ -18,4 +18,4 @@
 ## 4. Docs and specs
 
 - [x] 4.1 Update `docs/features.md` where it describes who is on a card or board access; verify the text matches the delta specs
-- [ ] 4.2 Run `openspec validate board-members-on-card --strict` and `npm run lint`, `npx tsc --noEmit` and `npm test`; verify all pass
+- [x] 4.2 Run `openspec validate board-members-on-card --strict`, `npx tsc --noEmit` and `npm test`, and lint the files this change touches; verify all pass (the repo-wide lint errors on `main` are fixed separately in PR #12)
