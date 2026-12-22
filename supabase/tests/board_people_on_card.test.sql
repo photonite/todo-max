@@ -27,7 +27,8 @@ insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) value
   ('bc060000-0000-0000-0000-000000000002', 'bp-ana@example.test', now(), '{"full_name":"Ana"}'),
   ('bc060000-0000-0000-0000-000000000003', 'bp-bob@example.test', now(), '{"full_name":"Bob"}'),
   ('bc060000-0000-0000-0000-000000000004', 'bp-mia@example.test', now(), '{"full_name":"Mia"}'),
-  ('bc060000-0000-0000-0000-000000000005', 'bp-xan@example.test', now(), '{"full_name":"Xan"}');
+  ('bc060000-0000-0000-0000-000000000005', 'bp-xan@example.test', now(), '{"full_name":"Xan"}'),
+  ('bc060000-0000-0000-0000-000000000006', 'bp-pia@example.test', now(), '{"full_name":"Pia"}');
 insert into public.boards (id, user_id, name, color, position, is_shared) values
   ('bc060000-0000-0000-0000-000000000011', 'bc060000-0000-0000-0000-000000000001', 'Trip', 'blue', 1, true),
   ('bc060000-0000-0000-0000-000000000012', 'bc060000-0000-0000-0000-000000000001', 'Home', 'green', 2, true);
@@ -39,14 +40,17 @@ insert into public.board_members (board_id, user_id) values
 insert into public.todos (id, owner_id, title) values
   ('bc060000-0000-0000-0000-000000000021', 'bc060000-0000-0000-0000-000000000001', 'Plan the trip'),
   ('bc060000-0000-0000-0000-000000000022', 'bc060000-0000-0000-0000-000000000001', 'Personal card'),
-  ('bc060000-0000-0000-0000-000000000023', 'bc060000-0000-0000-0000-000000000001', 'Moving card');
+  ('bc060000-0000-0000-0000-000000000023', 'bc060000-0000-0000-0000-000000000001', 'Moving card'),
+  ('bc060000-0000-0000-0000-000000000025', 'bc060000-0000-0000-0000-000000000001', 'Pia''s card');
 insert into public.todos (id, owner_id, title, parent_id) values
   ('bc060000-0000-0000-0000-000000000024', 'bc060000-0000-0000-0000-000000000001', 'Book flights', 'bc060000-0000-0000-0000-000000000021');
 insert into public.todo_members (todo_id, user_id) values
-  ('bc060000-0000-0000-0000-000000000021', 'bc060000-0000-0000-0000-000000000004');
+  ('bc060000-0000-0000-0000-000000000021', 'bc060000-0000-0000-0000-000000000004'),
+  ('bc060000-0000-0000-0000-000000000025', 'bc060000-0000-0000-0000-000000000006');
 insert into public.board_cards (board_id, todo_id) values
   ('bc060000-0000-0000-0000-000000000011', 'bc060000-0000-0000-0000-000000000021'),
-  ('bc060000-0000-0000-0000-000000000011', 'bc060000-0000-0000-0000-000000000023');
+  ('bc060000-0000-0000-0000-000000000011', 'bc060000-0000-0000-0000-000000000023'),
+  ('bc060000-0000-0000-0000-000000000011', 'bc060000-0000-0000-0000-000000000025');
 
 -- The list ------------------------------------------------------------------------------------
 select is(pg_temp.shown('bc060000-0000-0000-0000-000000000001', 'bc060000-0000-0000-0000-000000000021'), 4,
@@ -66,6 +70,17 @@ select is((select board_people from public.todo_overview() where todo_id = 'bc06
   true, 'the overview says who is there through a board, so the card can label them');
 select is((select cardinality(board_people) from public.todo_overview() where todo_id = 'bc060000-0000-0000-0000-000000000022'), 0,
   'a card on no shared board has none');
+reset role;
+
+-- Pia is only a direct member of a card on the board: she is named the people shown on it, but
+-- gets nothing of the board itself.
+select pg_temp.act('bc060000-0000-0000-0000-000000000006');
+select is((select count(*)::int from public.profiles where id in ('bc060000-0000-0000-0000-000000000002', 'bc060000-0000-0000-0000-000000000003', 'bc060000-0000-0000-0000-000000000001')),
+  3, 'a direct member outside the board can read the profiles of the people shown on her card');
+select is_empty($$select id from public.boards where id = 'bc060000-0000-0000-0000-000000000011'$$, 'and still cannot see the board');
+select pg_temp.act('bc060000-0000-0000-0000-000000000005');
+select is((select count(*)::int from public.profiles where id in ('bc060000-0000-0000-0000-000000000002', 'bc060000-0000-0000-0000-000000000003')),
+  0, 'someone on neither the card nor the board still cannot read them');
 reset role;
 
 -- Assigning -----------------------------------------------------------------------------------
@@ -133,6 +148,22 @@ insert into public.board_cards (board_id, todo_id) values ('bc060000-0000-0000-0
 set constraints all immediate;
 select is(pg_temp.assigned('bc060000-0000-0000-0000-000000000023', 'bc060000-0000-0000-0000-000000000003'), true,
   'moving a card between two boards a person is on keeps their assignment');
+set constraints all deferred;
+
+-- Refreshing ----------------------------------------------------------------------------------
+-- Pia is not on the board, yet when who is on her card changes, she is told so her list refreshes.
+delete from public.board_access_events where user_id = 'bc060000-0000-0000-0000-000000000006';
+set constraints all immediate;
+update public.board_members set ended_at = now(), end_reason = 'removed'
+  where board_id = 'bc060000-0000-0000-0000-000000000011' and user_id = 'bc060000-0000-0000-0000-000000000003';
+select is((select count(*)::int from public.board_access_events where user_id = 'bc060000-0000-0000-0000-000000000006'), 1,
+  'a person leaving the board refreshes a collaborator on a card there who is not on the board');
+delete from public.board_access_events where user_id = 'bc060000-0000-0000-0000-000000000006';
+delete from public.board_cards where board_id = 'bc060000-0000-0000-0000-000000000011' and todo_id = 'bc060000-0000-0000-0000-000000000025';
+select is((select count(*)::int from public.board_access_events where user_id = 'bc060000-0000-0000-0000-000000000006'), 1,
+  'and so does taking the card off the board');
+select is((select count(*)::int from public.notifications where user_id = 'bc060000-0000-0000-0000-000000000006'), 0,
+  'none of it notifies her');
 set constraints all deferred;
 
 select * from finish();

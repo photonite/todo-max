@@ -65,3 +65,20 @@ The system SHALL show everyone on a todo as a stack of their photos on its note,
 #### Scenario: Personal boards add no one
 - **WHEN** a todo is on a person's personal board
 - **THEN** that board adds no one to its people
+
+## ADDED Requirements
+
+### Requirement: People through a board are named and kept current
+Everyone shown among the people on a todo SHALL be named, with their photo, to everyone who can see that todo, including a direct member who is not on the todo's board, without giving that person any sight of the board. A change to who is on a todo through a board SHALL reach everyone who can see the todo, whether or not they are on the board, without notifying them.
+
+#### Scenario: Named outside the board
+- **WHEN** a direct member who is not on a shared board opens a todo that is on it
+- **THEN** the board's members are shown by name and photo, and the board itself is not visible to that person
+
+#### Scenario: Unrelated people
+- **WHEN** someone is on neither the todo nor its board
+- **THEN** they cannot read the board members' names or photos
+
+#### Scenario: A change reaches everyone on the todo
+- **WHEN** a member joins or leaves the board, or the todo is added to or taken off it
+- **THEN** the people shown on that todo, including direct members outside the board and people reaching it through another board, see the updated list without reloading, and none of them is sent a notification

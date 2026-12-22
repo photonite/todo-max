@@ -25,7 +25,11 @@
 
 **Assignments are cleared by the database when the list shrinks.** Today `settle_departure` deletes assignees who are no longer in `people_on`; it moves to `people_shown_on`. Two more places shrink the list and get the same cleanup: a `board_cards` row is deleted (or its board changes), and a `board_members` row ends. Each clears assignees of the affected todos and their subtasks who are no longer in `people_shown_on`. A later return does not restore them. Alternative: filter stale assignee rows at read time, which keeps rows nobody sees and brings back old assignments when a card returns to a board.
 
-**Live updates ride on `board_access_events`.** Board membership and board card changes already signal every person on the board, which makes the open todo and the board refresh. No new channel.
+**Live updates ride on `board_access_events`, and reach everyone shown on the card.** Board changes already signal the board's own people. A direct member outside the board, or someone reaching the card through another board, is not one of them, so deferred triggers on `board_cards` and `board_members` also signal every person shown on the affected cards and what is under them. It only refreshes their screen; nobody becomes a notification recipient.
+
+**Profiles are readable for anyone shown on a card the reader is shown on.** `is_connected` gains a branch: the person is on a board whose card, or something under it, shows the reader. Without it a direct member outside the board gets board members' ids and sees "Someone" with no photo. The board itself stays unreadable to them. Cost: that branch scans the cards of the other person's boards, and only runs when the earlier branches did not already connect them.
+
+**Cleanup takes the same lock as assigning.** `assign_todo` locks the todo row; the two deferred cleanups lock every todo they may clear (the card and what is under it, or all cards of the board), in id order so two cleanups cannot deadlock. An assignment still uncommitted either commits first and is cleared, or waits and finds the person no longer shown. Checked with two real sessions: with the lock the cleanup waits for the assignment and clears it; without it, the assignment survives.
 
 ## Risks / Trade-offs
 
@@ -33,6 +37,8 @@
 - [A person is on a todo through two boards and leaves one] → the cleanup compares against `people_shown_on`, so they stay assigned while still on the other board.
 - [Moving a card between two shared boards] → treated as a removal followed by an add, so an assignee who is on both boards would be cleared if the cleanup runs between the two; do the move in one statement and run the cleanup after it.
 - [Assign notifies the assignee] → existing behaviour for anyone assigned by someone else; board members are not special.
+- [Cleanup waits on a todo being assigned] → only the server's transaction waits, for as long as that one assignment takes; the app saves in the background, so the screen is not held.
+- [Signals touch every person on every card of a board when its membership changes] → membership changes are rare and the insert is one statement; card moves signal only that card.
 
 ## Migration Plan
 

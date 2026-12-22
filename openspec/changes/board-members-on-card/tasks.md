@@ -15,7 +15,13 @@
 - [x] 3.1 Return `board_people` from `todo_overview()`, keep it as `boardPeople` in `view.ts`, and label those people "from the board" in the people panel (en, es, ar) with no remove control and the owner's controls unchanged; verify with a `view.test.ts` case and a pgTAP assertion
 - [x] 3.2 Add an e2e on a shared board: a member sees every board member among a card's people, the owner has no remove control for them, moving the card off the board leaves its direct members, and assigning a board member works and is cleared when they leave; verify the spec passes, and that notes show people but offer no assigning
 
-## 4. Docs and specs
+## 4. Concurrency, refresh and names (from review)
 
-- [x] 4.1 Update `docs/features.md` where it describes who is on a card or board access; verify the text matches the delta specs
-- [x] 4.2 Run `openspec validate board-members-on-card --strict`, `npx tsc --noEmit` and `npm test`, and lint the files this change touches; verify all pass (the repo-wide lint errors on `main` are fixed separately in PR #12)
+- [x] 4.1 Take the todo lock in both cleanup triggers, in id order; verify with two real sessions that a still-uncommitted assignment is cleared and that without the lock it survives
+- [x] 4.2 Signal everyone shown on the affected cards when board membership or a card's placement changes; verify with pgTAP that a collaborator outside the board gets a signal and no notification
+- [x] 4.3 Let anyone shown on a card read the profiles of the others shown on it, without seeing the board; verify with pgTAP that fails with the old `is_connected` and passes now, and that an unrelated person still cannot
+
+## 5. Docs and specs
+
+- [x] 5.1 Update `docs/features.md` where it describes who is on a card or board access; verify the text matches the delta specs
+- [x] 5.2 Run `openspec validate board-members-on-card --strict`, `npx tsc --noEmit` and `npm test`, and lint the files this change touches; verify all pass (the repo-wide lint errors on `main` are fixed separately in PR #12)
