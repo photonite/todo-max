@@ -90,8 +90,11 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
   // Drop landed ids once the refresh carrying them has finished.
   if (!refreshing && landed.size > 0) {
     setLanded(new Map());
-    for (const id of landed.keys()) if (!saving.has(id)) latestDir.current.delete(id);
   }
+  useEffect(() => {
+    if (refreshing) return;
+    for (const id of landed.keys()) if (!saving.has(id)) latestDir.current.delete(id);
+  }, [refreshing, landed, saving]);
 
   // Once no save is waiting on a refresh, props carry the acknowledged statuses again.
   useEffect(() => {

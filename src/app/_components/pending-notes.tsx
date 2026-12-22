@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Kind } from "@/lib/todos/kinds";
 import type { Color, Frame, Paper, Size } from "@/lib/todos/notes";
 import { useTrackedTransition } from "./fetch-activity";
@@ -88,7 +88,8 @@ export function PendingNotesProvider({ children }: { children: React.ReactNode }
   const [all, setAll] = useState<readonly PendingNote[]>([]);
   const [dirtyEntries, setDirtyEntries] = useState<readonly DirtyEntry[]>([]);
   const entriesRef = useRef<readonly DirtyEntry[]>(dirtyEntries);
-  entriesRef.current = dirtyEntries;
+  // Handlers write the ref themselves for an instant read; this keeps it level with state after every render.
+  useEffect(() => { entriesRef.current = dirtyEntries; }, [dirtyEntries]);
   const [refreshing, start] = useTrackedTransition();
   const [wasRefreshing, setWasRefreshing] = useState(false);
   // Clear all pending/landed notes and dirty patches immediately on account switch so nothing crosses accounts.
@@ -96,7 +97,6 @@ export function PendingNotesProvider({ children }: { children: React.ReactNode }
     setSeenAccount(accountId);
     if (all.length > 0) setAll([]);
     if (dirtyEntries.length > 0) {
-      entriesRef.current = [];
       setDirtyEntries([]);
     }
   }
@@ -105,7 +105,6 @@ export function PendingNotesProvider({ children }: { children: React.ReactNode }
     if (!refreshing) {
       setAll((current) => current.filter((note) => !note.landed));
       const kept = dirtyEntries.filter((entry) => !entry.landed || entry.deferred);
-      entriesRef.current = kept;
       setDirtyEntries(kept);
     }
   }
