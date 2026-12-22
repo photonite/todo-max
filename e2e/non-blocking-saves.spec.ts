@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { localSessionCookies } from "./local-session";
 
 // Runs against a local Supabase with throwaway users, never a hosted one. The app must be pointed at the same project.
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
@@ -25,11 +25,8 @@ test("reordering notes is sent in the background, so a note can be opened at onc
   const userId = created.data.user.id;
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   try {
-    let jar: { name: string; value: string }[] = [];
-    const client = createServerClient(url, publicKey, { cookies: { getAll: () => [], setAll: (next) => { jar = next; } } });
-    const signedIn = await client.auth.signInWithPassword({ email, password });
-    if (signedIn.error) throw new Error("Could not sign in the test user.");
-    await context.addCookies(jar.map(({ name, value }) => ({ name, value, url: baseURL })));
+    const cookies = await localSessionCookies(url, publicKey, userId, email);
+    await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
     for (const title of ["First", "Second", "Third"]) {
       const made = await admin.from("todos").insert({ owner_id: userId, title, kind: "todo", color: "yellow" });
       if (made.error) throw new Error("Could not create a test note.");
@@ -81,11 +78,8 @@ test("ticking and pinning a note are sent in the background, so another note can
   const userId = created.data.user.id;
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   try {
-    let jar: { name: string; value: string }[] = [];
-    const client = createServerClient(url, publicKey, { cookies: { getAll: () => [], setAll: (next) => { jar = next; } } });
-    const signedIn = await client.auth.signInWithPassword({ email, password });
-    if (signedIn.error) throw new Error("Could not sign in the test user.");
-    await context.addCookies(jar.map(({ name, value }) => ({ name, value, url: baseURL })));
+    const cookies = await localSessionCookies(url, publicKey, userId, email);
+    await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
     for (const title of ["First", "Second", "Third"]) {
       const made = await admin.from("todos").insert({ owner_id: userId, title, kind: "todo", color: "yellow" });
       if (made.error) throw new Error("Could not create a test note.");
@@ -138,11 +132,8 @@ test("a new note and an edit are sent in the background while the board stays us
     return data?.length ?? 0;
   };
   try {
-    let jar: { name: string; value: string }[] = [];
-    const client = createServerClient(url, publicKey, { cookies: { getAll: () => [], setAll: (next) => { jar = next; } } });
-    const signedIn = await client.auth.signInWithPassword({ email, password });
-    if (signedIn.error) throw new Error("Could not sign in the test user.");
-    await context.addCookies(jar.map(({ name, value }) => ({ name, value, url: baseURL })));
+    const cookies = await localSessionCookies(url, publicKey, userId, email);
+    await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
     const made = await admin.from("todos").insert({ owner_id: userId, title: "Old plan", kind: "todo", color: "yellow", description: "first" }).select("id").single();
     if (made.error) throw new Error("Could not create a test note.");
     const page = await context.newPage();

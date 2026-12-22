@@ -11,6 +11,7 @@ import { FrameMark, LookNote } from "./frame";
 import { LookPanel } from "./look-panel";
 import { BrushGlyph } from "./glyphs";
 import { Icon } from "./icon";
+import { Rich } from "./rich";
 import { useUnsaved } from "./unsaved";
 import { hasDue, type Kind } from "@/lib/todos/kinds";
 import { randomColor, type Color, type Frame, type Paper, type Size } from "@/lib/todos/notes";
@@ -21,6 +22,7 @@ import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { useOperationOwner } from "./operation-provider";
 
 type Values = { title: string; description: string; dueDate: string; color?: Color; paper?: Paper; frame?: Frame | null; size?: Size | null; kind?: Kind; baseDescription?: string };
+export type EditConflict = { version: number; description: string; error: string; values: { title: string; description: string; dueDate: string; color: Color; paper: Paper; frame: Frame | null; size: Size | null; kind: Kind } };
 type Tracked = {
   scope: string;
   active: React.RefObject<boolean>;
@@ -32,12 +34,13 @@ type Tracked = {
   onSubmitted: (submitted: { operation: number; values: { title: string; description: string; dueDate: string; color: Color; paper: Paper; frame: Frame | null; size: Size | null; kind: Kind } }) => void;
   /** The save succeeded. Without this the form refreshes the page itself. */
   onSucceeded?: (operation: number) => void;
-  onFailed?: (operation: number) => void;
+  onFailed?: (operation: number, conflict?: EditConflict) => void;
 } & ({ type: "create"; board: string | null; shared: boolean } | { type: "edit"; id: string });
 
 export function TodoForm({
   initial = { title: "", description: "", dueDate: "" },
   version = 0,
+  conflict,
   descriptionOnly = false,
   pickers = true,
   kind: fixedKind,
@@ -48,6 +51,7 @@ export function TodoForm({
 }: {
   initial?: Values;
   version?: number;
+  conflict?: { version: number; description: string; error?: string };
   descriptionOnly?: boolean;
   /** Color and paper choices. An existing todo has them on its own screen instead. */
   pickers?: boolean;
@@ -79,7 +83,7 @@ export function TodoForm({
   const [size, setSize] = useState<Size | null>(initial.size ?? null);
   const [chosen, setChosen] = useState<Kind>(initial.kind ?? fixedKind ?? "todo");
   const values = opened;
-  const base = { version: opened.version, description: opened.baseDescription ?? opened.description };
+  const base = conflict ?? { version: opened.version, description: opened.baseDescription ?? opened.description };
 
   const form = useRef<HTMLFormElement>(null);
   const title = useRef<HTMLInputElement>(null);
@@ -127,6 +131,8 @@ export function TodoForm({
     busy.current = true;
     setPending(true);
     setTrackedError(undefined);
+    const submittedValues = { title: values.title, description: values.description, dueDate: values.dueDate, color, paper, frame, size, kind: chosen };
+    let editConflict: EditConflict | undefined;
     const operation = owner.start({
       scope: tracked.scope,
       label: `${submitLabel}: ${snapshot.title.trim()}`,
@@ -145,7 +151,14 @@ export function TodoForm({
         if (!response.ok) return { status: "unknown" };
         const result: unknown = await response.json();
         if (!result || typeof result !== "object") return { status: "unknown" };
-        if ("error" in result && typeof result.error === "string") return { status: "failed", error: result.error };
+        if ("error" in result && typeof result.error === "string") {
+          if ("conflict" in result && result.conflict && typeof result.conflict === "object"
+            && "version" in result.conflict && typeof result.conflict.version === "number"
+            && "description" in result.conflict && typeof result.conflict.description === "string") {
+            editConflict = { version: result.conflict.version, description: result.conflict.description, error: result.error, values: submittedValues };
+          }
+          return { status: "failed", error: result.error };
+        }
         if ("saved" in result && typeof result.saved === "number") return { status: "succeeded", value: undefined };
         return { status: "unknown" };
       },
@@ -158,13 +171,10 @@ export function TodoForm({
         if (tracked.onSucceeded) tracked.onSucceeded(operation.id);
         else router.refresh();
       } else {
-        tracked.onFailed?.(operation.id);
+        tracked.onFailed?.(operation.id, editConflict);
       }
     });
-    tracked.onSubmitted({
-      operation: operation.id,
-      values: { title: values.title, description: values.description, dueDate: values.dueDate, color, paper, frame, size, kind: chosen },
-    });
+    tracked.onSubmitted({ operation: operation.id, values: submittedValues });
   }
 
   function cancel() {
@@ -255,8 +265,14 @@ export function TodoForm({
           </div>
         </>
       )}
+      {conflict && (
+        <div data-testid="conflict" className="rounded-lg bg-foreground/5 p-3 text-sm">
+          <p className="mb-1 text-xs">{t("currentDescription")}</p>
+          <p className="whitespace-pre-wrap break-words"><Rich text={conflict.description || t("empty")} /></p>
+        </div>
+      )}
       </fieldset>
-      {trackedError && <p role="alert" className="text-sm text-danger">{trackedError}</p>}
+      {(trackedError ?? conflict?.error) && <p role="alert" className="text-sm text-danger">{trackedError ?? conflict?.error}</p>}
       {pending && !trackedError && <p role="status" className="text-sm">{operationsText("pending")}</p>}
       <div className={`flex gap-2 ${pickers && !descriptionOnly ? "flex-row-reverse" : ""}`}>
         <button disabled={pending} className={primary}>

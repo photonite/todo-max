@@ -236,4 +236,21 @@ describe("operation owner", () => {
     expect(send).not.toHaveBeenCalled();
     expect(owner.getSnapshot()).toEqual([]);
   });
+
+  test("surfaces a late notice on a quick succeeded operation even after auto-discard, unless account changed", async () => {
+    const { owner } = setup();
+    const first = owner.start({ scope: "invite", label: "Invite by email: a@b.test", authenticationError: "Sign in", send: async () => ({ status: "succeeded", value: "ok" }) });
+    await first.settled;
+    owner.discard(first.id);
+    expect(owner.getSnapshot()).toEqual([]);
+    owner.addNotice(first.id, "Email was not sent.");
+    expect(owner.getSnapshot()).toEqual([{ id: first.id, scope: "invite", label: "Invite by email: a@b.test", status: "succeeded", notice: "Email was not sent." }]);
+
+    const second = owner.start({ scope: "invite", label: "Invite by email: c@d.test", authenticationError: "Sign in", send: async () => ({ status: "succeeded", value: "ok" }) });
+    await second.settled;
+    owner.discard(second.id);
+    owner.setAccount("bob");
+    owner.addNotice(second.id, "Should not cross accounts.");
+    expect(owner.getSnapshot()).toEqual([]);
+  });
 });

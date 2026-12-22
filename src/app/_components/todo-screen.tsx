@@ -40,7 +40,7 @@ import { useCompletion } from "./completion";
 import { DueDate } from "./due-date";
 import { PeoplePanel } from "./people-panel";
 import { Sheet, useSheet } from "./sheet";
-import { TodoForm } from "./todo-form";
+import { TodoForm, type EditConflict } from "./todo-form";
 import { Fit } from "./fit-title";
 import { Icon } from "./icon";
 import { Picker } from "./picker";
@@ -218,6 +218,7 @@ function OpenTodo({
     });
   }
   const [mode, setMode] = useState<"view" | "edit" | "delete" | "leave" | "kind">("view");
+  const [editConflict, setEditConflict] = useState<EditConflict | null>(null);
   const [people, setPeople] = useSheet();
   const [boardChange, setBoardChange] = useState<{ board: Board; action: "add" | "remove" }>();
   const [error, setError] = useState<string>();
@@ -262,7 +263,7 @@ function OpenTodo({
     setHome(boardHref(viewingBoard ?? boardId));
     return () => setHome("/");
   }, [boardId, viewingBoard, setHome]);
-  const close = useCallback(() => { editActive.current = false; setMode("view"); }, [setMode]);
+  const close = useCallback(() => { editActive.current = false; setEditConflict(null); setMode("view"); }, [setMode]);
   useLayoutEffect(() => {
     const deactivate = () => { editActive.current = false; };
     window.addEventListener(RESET_TODO, deactivate);
@@ -498,9 +499,11 @@ function OpenTodo({
       {mode === "edit" ? (
         <div className="-mt-3">
           <TodoForm
-            initial={{ title: todo.title, description: todo.description ?? "", dueDate: todo.due_date ?? "", color: todo.color, paper: todo.paper }}
+            key={editConflict ? `conflict-${editConflict.version}` : "edit"}
+            initial={editConflict ? editConflict.values : { title: todo.title, description: todo.description ?? "", dueDate: todo.due_date ?? "", color: todo.color, paper: todo.paper }}
             kind={todo.kind}
-            version={todo.descriptionVersion}
+            version={editConflict ? editConflict.version : todo.descriptionVersion}
+            conflict={editConflict ?? undefined}
             pickers={false}
             submitLabel={t("save")}
             tracked={{
@@ -510,7 +513,14 @@ function OpenTodo({
                 setEdited({ title: values.title.trim(), description: values.description, due_date: values.dueDate || null });
                 close();
               },
-              onFailed: () => setEdited(null),
+              onFailed: (operationId, conflict) => {
+                setEdited(null);
+                if (conflict && mounted.current) {
+                  operationOwner.discard(operationId);
+                  setEditConflict(conflict);
+                  setMode("edit");
+                }
+              },
             }}
             onCancel={close}
           />

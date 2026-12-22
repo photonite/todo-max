@@ -41,6 +41,7 @@ export function Respond({
       path,
       fields: { token },
       rejected: c("tryAgain"),
+      refresh: false,
       onSuccess: (value) => {
         if (value && typeof value === "object" && "destination" in value && typeof value.destination === "string") {
           router.push(value.destination);

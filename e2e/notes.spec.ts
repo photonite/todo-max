@@ -1,68 +1,110 @@
-import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { localSessionCookies } from "./local-session";
 
-test.beforeEach(async ({ page }) => {
-  await page.goto("/");
-  await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
+// Runs against a local Supabase with throwaway users, never a hosted one. The app must be pointed at the same project.
+test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
+
+test.use({ actionTimeout: 20_000 });
+
+async function withLocalUser(browser: Browser, baseURL: string | undefined, run: (page: Page) => Promise<void>) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !publicKey || !secret || !["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+    throw new Error("A local Supabase URL and keys are required.");
+  }
+  if (!baseURL) throw new Error("Playwright's baseURL is required.");
+  const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
+  const email = `notes-${randomUUID().slice(0, 8)}@example.test`;
+  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Nora" } });
+  if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
+  const userId = created.data.user.id;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  try {
+    const cookies = await localSessionCookies(url, publicKey, userId, email);
+    await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.locator("main").getByTestId("pad")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
+    await run(page);
+  } finally {
+    await context.close();
+    await admin.auth.admin.deleteUser(userId);
+  }
+}
+
+test("creates and changes notes, and filters notes", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(120_000);
+  await withLocalUser(browser, baseURL, async (page) => {
+    await page.getByTestId("pad").click();
+    await page.getByTestId("kind-note").click();
+    await expect(page.locator('input[name="dueDate"]')).toHaveCount(0);
+
+    await page.getByRole("textbox", { name: "Title" }).fill("Browser note");
+    await page.getByRole("textbox", { name: "Description" }).fill("Browser note description");
+    await page.getByRole("button", { name: "Stick it" }).click();
+
+    const note = page.getByTestId("todo").filter({ hasText: "Browser note" });
+    await expect(note).toBeVisible();
+    await expect(note.getByTestId("complete")).toHaveCount(0);
+    await note.getByTestId("note-link").click();
+
+    await page.getByTestId("kind-button").click();
+    await expect(page.getByRole("checkbox", { name: /Mark.*Browser note/i })).toBeVisible();
+
+    await page.getByTestId("kind-button").click();
+    await expect(page.getByText(/status|due|assign/i)).toBeVisible();
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByRole("checkbox", { name: /Mark.*Browser note/i })).toHaveCount(0);
+
+    await page.goto("/");
+    await page.getByTestId("search-open").click();
+    await page.getByTestId("filter-tab-status").click();
+    await page.getByRole("button", { name: "Notes", exact: true }).click();
+    await expect(page.getByText("Browser note", { exact: true })).toBeVisible();
+  });
 });
 
-test("creates and changes notes, and filters notes", async ({ page }) => {
-  await page.getByTestId("pad").click();
-  await page.getByTestId("kind-note").click();
-  await expect(page.locator('input[name="dueDate"]')).toHaveCount(0);
+test("adds mixed subcards and comments on a note", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(120_000);
+  await withLocalUser(browser, baseURL, async (page) => {
+    await page.getByTestId("pad").click();
+    await page.getByTestId("kind-todo").click();
+    await page.getByRole("textbox", { name: "Title" }).fill("Mixed parent");
+    await page.getByRole("button", { name: "Stick it" }).click();
 
-  await page.getByRole("textbox", { name: "Title" }).fill("Browser note");
-  await page.getByRole("textbox", { name: "Description" }).fill("Browser note description");
-  await page.getByRole("button", { name: "Add" }).click();
+    const parent = page.getByTestId("todo").filter({ hasText: "Mixed parent" });
+    await expect(parent).toBeVisible();
+    await parent.getByTestId("note-link").click();
 
-  const note = page.getByTestId("todo").filter({ hasText: "Browser note" });
-  await expect(note).toBeVisible();
-  await expect(note.getByTestId("complete")).toHaveCount(0);
-  await note.getByTestId("note-link").click();
+    await page.getByTestId("add-subnote").click();
+    await page.getByRole("textbox", { name: "New note" }).fill("Hotel ideas");
+    await page.getByRole("button", { name: "Add note" }).click();
+    await expect(page.getByText("Hotel ideas")).toBeVisible();
 
-  await page.getByTestId("kind-button").click();
-  await expect(page.getByTestId("complete")).toBeVisible();
+    await page.getByRole("button", { name: "Subtask", exact: true }).click();
+    await page.getByRole("textbox", { name: "New subtask" }).fill("Book flights");
+    await page.getByRole("button", { name: "Add subtask" }).click();
+    await expect(page.getByText("Book flights")).toBeVisible();
 
-  await page.getByTestId("kind-button").click();
-  await expect(page.getByText(/status|due|assign/i)).toBeVisible();
-  await page.getByRole("button", { name: "Yes" }).click();
-  await expect(page.getByTestId("complete")).toHaveCount(0);
+    await page.getByTestId("kind-button").click();
+    await page.getByRole("button", { name: "Confirm" }).click();
 
-  await page.goto("/");
-  await page.getByTestId("search-open").click();
-  await page.getByTestId("filter-tab-status").click();
-  await page.getByRole("button", { name: "Notes" }).click();
-  await expect(page.getByText("Browser note")).toBeVisible();
+    await page.getByRole("button", { name: "Subtask", exact: true }).click();
+    await page.getByRole("textbox", { name: "Write a comment" }).fill("A browser comment");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByText("A browser comment")).toBeVisible();
+  });
 });
 
-test("adds mixed subcards and comments on a note", async ({ page }) => {
-  await page.getByTestId("pad").click();
-  await page.getByTestId("kind-todo").click();
-  await page.getByRole("textbox", { name: "Title" }).fill("Mixed parent");
-  await page.getByRole("button", { name: "Add" }).click();
-
-  const parent = page.getByTestId("todo").filter({ hasText: "Mixed parent" });
-  await parent.getByTestId("note-link").click();
-
-  await page.getByTestId("add-subnote").click();
-  await page.getByRole("textbox", { name: "New subnote" }).fill("Hotel ideas");
-  await page.getByRole("button", { name: "Add subnote" }).click();
-  await expect(page.getByText("Hotel ideas")).toBeVisible();
-
-  await page.getByRole("button", { name: "Subtask" }).click();
-  await page.getByRole("textbox", { name: "New subtask" }).fill("Book flights");
-  await page.getByRole("button", { name: "Add subtask" }).click();
-  await expect(page.getByText("Book flights")).toBeVisible();
-
-  await page.getByTestId("kind-button").click();
-  await page.getByRole("button", { name: "Yes" }).click();
-
-  await page.getByRole("textbox", { name: "Write comment" }).fill("A browser comment");
-  await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("A browser comment")).toBeVisible();
-});
-
-test("sorts cards by due date with notes last", async ({ page }) => {
-  await page.getByTestId("sort").click();
-  await page.getByRole("button", { name: "Due" }).click();
-  await expect(page.getByTestId("sort-menu")).toBeHidden();
+test("sorts cards by due date with notes last", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(120_000);
+  await withLocalUser(browser, baseURL, async (page) => {
+    await page.getByTestId("sort").click();
+    await page.getByRole("button", { name: "Due date" }).click();
+    await expect(page.getByTestId("sort-menu")).toBeHidden();
+  });
 });

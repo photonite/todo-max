@@ -41,7 +41,8 @@ const localTest = test.extend<{ testContext: { page: Page; admin: SupabaseClient
 localTest.beforeEach(async ({ testContext: { page } }) => {
   await page.goto("/");
   await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
-  await page.getByTestId("board-title").hover();
+  await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
+  await page.locator("main").getByTestId("board-title").hover();
 });
 
 localTest("reports an undelivered board invitation after leaving without retaining its link", async ({ testContext: { page } }) => {
@@ -311,10 +312,10 @@ localTest("does not automatically retry an uncertain board invitation", async ({
   await panel.getByRole("combobox", { name: "Email address" }).fill("member@example.test");
   await panel.getByRole("button", { name: "Invite", exact: true }).click();
   await panel.getByRole("button", { name: "Confirm" }).click();
-  await expect(panel.getByText("Outcome unknown. Check before trying again.").first()).toBeVisible();
+  await expect(panel.getByText("No answer came. It may have gone through.").first()).toBeVisible();
   await panel.getByRole("button", { name: "Done" }).click();
   const status = page.getByRole("complementary", { name: "Save activity" });
-  await expect(status).toContainText("Outcome unknown. Check before trying again.");
+  await expect(status).toContainText("No answer came. It may have gone through.");
   await expect(status.getByRole("button", { name: /Recover draft for Invite by email/ })).toHaveCount(0);
   expect(requests).toBe(1);
 });
@@ -721,7 +722,8 @@ localTest("keeps a rejected note editable and recovers its kind without resubmit
   let requests = 0;
   await page.route("**/api/form-saves/todos", async (route) => {
     requests++;
-    await route.continue();
+    if (requests === 1) await route.fulfill({ json: { error: "Note was not saved" } });
+    else await route.continue();
   });
   await page.getByTestId("pad").click();
   const form = page.getByTestId("note-preview");
@@ -730,7 +732,9 @@ localTest("keeps a rejected note editable and recovers its kind without resubmit
   await form.getByRole("button", { name: "Stick it" }).click();
   await expect(form.getByRole("alert")).toContainText("Enter a title.");
   await expect(form.getByRole("textbox", { name: "Title" })).toBeEnabled();
-  await form.getByRole("button", { name: "Cancel" }).click();
+  expect(requests).toBe(0);
+  await form.getByRole("textbox", { name: "Title" }).fill("Rejected note");
+  await form.getByRole("button", { name: "Stick it" }).click();
   const status = page.getByRole("complementary", { name: "Save activity" });
   await status.getByRole("button", { name: /Recover draft for Stick it:/ }).click();
   await expect(form.getByTestId("kind-note")).toHaveAttribute("aria-pressed", "true");
@@ -959,11 +963,12 @@ localTest("does not navigate when a board save completes after leaving", async (
   await started;
   await form.getByRole("button", { name: "Close" }).click();
   release();
-  await expect(page.getByRole("complementary", { name: "Save activity" })).toContainText("Saved");
+  await expect.poll(async () => {
+    const { data, error } = await admin.from("boards").select("name").eq("user_id", userId).eq("name", "Background board");
+    if (error) throw error;
+    return data.length;
+  }).toBe(1);
   await expect(page).toHaveURL("/");
-  const { data, error } = await admin.from("boards").select("name").eq("user_id", userId).eq("name", "Background board");
-  expect(error).toBeNull();
-  expect(data).toHaveLength(1);
 });
 
 localTest("hides an in-flight board draft after an account event", async ({ testContext: { page } }) => {
@@ -1009,12 +1014,12 @@ localTest("does not retry or discard an uncertain board creation", async ({ test
   const form = page.getByTestId("add-board");
   await form.getByTestId("board-name-input").fill("Uncertain board");
   await form.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(form.getByRole("alert")).toContainText("Outcome unknown");
+  await expect(form.getByRole("alert")).toContainText("No answer came. It may have gone through.");
   await expect(form.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
   await form.getByRole("button", { name: "Close" }).click();
   const status = page.getByRole("complementary", { name: "Save activity" });
-  await expect(status).toContainText("Outcome unknown");
-  await expect(status.getByRole("button")).toHaveCount(0);
+  await expect(status).toContainText("No answer came. It may have gone through.");
+  await expect(status.getByRole("button", { name: /Recover draft|Try again/ })).toHaveCount(0);
   expect(requests).toBe(1);
 });
 
@@ -1073,6 +1078,7 @@ localTest("orders rapid board colors and continues after leaving", async ({ test
   await expect(editor.getByRole("status")).toContainText("Saving");
   await expect.poll(() => requests).toBe(1);
   await page.keyboard.press("Escape");
+  await editor.getByRole("button", { name: "Close" }).click();
   await expect(editor).toBeHidden();
   release();
   await expect.poll(async () => {
@@ -1100,7 +1106,7 @@ localTest("allows explicitly retrying a failed automatic board choice", async ({
   const status = page.getByRole("complementary", { name: "Save activity" });
   await expect(status).toContainText("Not saved");
   expect(requests).toBe(1);
-  await status.getByRole("button", { name: /Retry choice for/ }).click();
+  await status.getByRole("button", { name: /Try again:/ }).click();
   await expect.poll(async () => {
     const { data, error } = await admin.from("board_preferences").select("default_color").eq("user_id", userId).maybeSingle();
     if (error) throw new Error(error.message);

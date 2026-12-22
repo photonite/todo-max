@@ -42,6 +42,8 @@ export class OperationOwner {
   private latestOrdered = new Map<string, number>();
   // Lets go of the line an unsure operation holds, when the person dismisses it or runs it again.
   private released = new Map<number, () => void>();
+  // Keeps recently auto-discarded successes so a late notice (e.g. closing an unsent invite link) can still surface.
+  private recent = new Map<number, { scope: string; label: string }>();
   private endEpoch!: () => void;
   private epochEnded = new Promise<void>((resolve) => { this.endEpoch = resolve; });
 
@@ -86,12 +88,17 @@ export class OperationOwner {
     this.repeaters.clear();
     this.latestOrdered.clear();
     this.released.clear();
+    this.recent.clear();
   }
 
   /** Removes an entry that is no longer running. An unsure one stops holding up the operations after it. */
   discard(id: number) {
     const operation = this.operations.find((entry) => entry.id === id);
     if (!operation || operation.status === "pending") return;
+    if (operation.status === "succeeded" && !operation.notice) {
+      this.recent.set(id, { scope: operation.scope, label: operation.label });
+      if (this.recent.size > 50) this.recent.delete(this.recent.keys().next().value!);
+    }
     this.released.get(id)?.();
     this.repeaters.delete(id);
     this.update(this.operations.filter((entry) => entry.id !== id));
@@ -114,8 +121,15 @@ export class OperationOwner {
   }
 
   addNotice(id: number, notice: string) {
-    this.update(this.operations.map((operation) => operation.id === id && operation.status === "succeeded"
-      ? { ...operation, notice } : operation));
+    if (this.operations.some((operation) => operation.id === id)) {
+      this.update(this.operations.map((operation) => operation.id === id && operation.status === "succeeded"
+        ? { ...operation, notice } : operation));
+      return;
+    }
+    const prev = this.recent.get(id);
+    if (!prev) return;
+    this.recent.delete(id);
+    this.update([...this.operations, { id, ...prev, status: "succeeded", notice }]);
   }
 
   start<T>({

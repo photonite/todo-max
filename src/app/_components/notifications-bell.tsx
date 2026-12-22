@@ -199,6 +199,7 @@ export function NotificationsBell({
       label: accept ? c("confirm") : c("cancel"),
       path: `/api/form-saves/invitations/${kind}/${inviteId}/${accept ? "accept" : "decline"}`,
       rejected: c("tryAgain"),
+      refresh: false,
       onSuccess: (value) => {
         if (value && typeof value === "object" && "destination" in value && typeof value.destination === "string") {
           router.push(value.destination);

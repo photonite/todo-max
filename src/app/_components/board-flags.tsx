@@ -161,8 +161,9 @@ function AddBoard({ taken, initial, scope, active, onSaved, onClose, onSuccess }
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   const submitted = useRef<number | null>(null);
+  const account = useRef(owner.getAccountId());
   useLayoutEffect(() => owner.subscribe(() => {
-    if (submitted.current !== null && !owner.getSnapshot().some((operation) => operation.id === submitted.current)) onSuccess();
+    if (submitted.current !== null && owner.getAccountId() !== account.current) onSuccess();
   }), [owner, onSuccess]);
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -199,6 +200,7 @@ function AddBoard({ taken, initial, scope, active, onSaved, onClose, onSuccess }
         return { status: "unknown" };
       },
     });
+    account.current = owner.getAccountId();
     submitted.current = operation.id;
     void operation.settled.then((result) => {
       if (result.status === "succeeded") {
@@ -324,12 +326,13 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
   const scope = `board-editor:${board.id ?? "default"}`;
   const active = useRef(true);
   const submitted = useRef<number | null>(null);
+  const account = useRef(owner.getAccountId());
   useLayoutEffect(() => {
     active.current = true;
     return () => { active.current = false; };
   }, []);
   useLayoutEffect(() => owner.subscribe(() => {
-    if (submitted.current !== null && !owner.getSnapshot().some((operation) => operation.id === submitted.current)) onClose();
+    if (submitted.current !== null && owner.getAccountId() !== account.current) onClose();
   }), [owner, onClose]);
   const [name, setName] = useState(board.name);
   const lastName = useRef(board.name);
@@ -365,6 +368,7 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
         authentication: operationsText("authenticationError"), rejected: t("error"),
       }),
     });
+    account.current = owner.getAccountId();
     submitted.current = operation.id;
     void operation.settled.then((result) => {
       if (result.status === "succeeded" && !active.current) router.refresh();
