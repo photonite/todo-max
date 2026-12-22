@@ -26,6 +26,8 @@ export type FormState = {
   error?: string;
   uncertain?: boolean;
   saved?: number;
+  /** The id of a card the save created. */
+  id?: string;
   values?: { title: string; description: string; dueDate: string; color?: string; paper?: string };
   /** Set when someone else changed the description first: what it says now. */
   conflict?: { version: number; description: string };

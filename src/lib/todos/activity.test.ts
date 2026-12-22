@@ -136,6 +136,6 @@ describe("attachments", () => {
 
 test("Spanish says what you did differently from what someone else did", () => {
   const es = translatorFor("es", "activity");
-  expect(say(row("created"), "lena", es)).toBe("Creaste esta tarea");
-  expect(say(row("created"), "sam", es)).toBe("Lena creó esta tarea");
+  expect(say(row("created"), "lena", es)).toBe("Creaste este papelito");
+  expect(say(row("created"), "sam", es)).toBe("Lena creó este papelito");
 });

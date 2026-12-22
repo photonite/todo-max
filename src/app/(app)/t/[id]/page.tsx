@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { TodoSkeleton } from "../../../_components/skeleton";
 import { NoCard, TodoShell } from "../../../_components/todo-shell";
@@ -35,6 +36,14 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const { board: requestedBoard } = await searchParams;
   const { supabase, user } = await requireUser();
   if (!UUID.test(id)) return <NotAvailable />;
+  // A card opened as it is being saved (the page that wrote it says so in a cookie): give its save a moment to land instead of saying it is not there.
+  if ((await cookies()).get("fresh-card")?.value === id.toLowerCase()) {
+    for (let tries = 0; tries < 20; tries++) {
+      const { data } = await supabase.from("todos").select("id").eq("id", id).maybeSingle();
+      if (data) break;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
 
   // All of them: the screen also shows the todo's subtasks, their counts and its parent's name.
   const [{ data, error }, overview, profiles, contacts, activity, invitees, comments, boardRows, placedRows, preference, sharedBoards, sharedCards, sharedSorts, memberships, deletable] = await Promise.all([

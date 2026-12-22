@@ -26,7 +26,7 @@ const addDays = (n: number) => {
 
 
 /** A due date written on the note: pick from a small calendar, or one of the usual answers. */
-export function DateField({ name, initial }: { name: string; initial: string }) {
+export function DateField({ name, initial, onChange }: { name: string; initial: string; onChange?: (value: string) => void }) {
   const t = useTranslations("date");
   const locale = useLocale();
   const tag = dayTag(locale);
@@ -51,6 +51,7 @@ export function DateField({ name, initial }: { name: string; initial: string }) 
 
   function pick(date: string) {
     setValue(date);
+    onChange?.(date);
     if (date) setMonth(parse(date));
     popup.current?.hidePopover();
   }

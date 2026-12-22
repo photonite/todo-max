@@ -31,9 +31,10 @@ type Tracked = {
    * The form is done once it is submitted: the save carries on without it. The parent closes it and shows what was
    * submitted until the save finishes. A save that does not succeed is left to the save activity note and its Recover draft.
    */
-  onSubmitted: (submitted: { operation: number; values: { title: string; description: string; dueDate: string; color: Color; paper: Paper; frame: Frame | null; size: Size | null; kind: Kind } }) => void;
+  onSubmitted: (submitted: { operation: number; /** The new card's id, chosen here so it can open before it is saved. */ id?: string; values: { title: string; description: string; dueDate: string; color: Color; paper: Paper; frame: Frame | null; size: Size | null; kind: Kind } }) => void;
   /** The save succeeded. Without this the form refreshes the page itself. */
-  onSucceeded?: (operation: number) => void;
+  /** `id` is the new card's id, when the save created one. */
+  onSucceeded?: (operation: number, id?: string) => void;
   onFailed?: (operation: number, conflict?: EditConflict) => void;
 } & ({ type: "create"; board: string | null; shared: boolean } | { type: "edit"; id: string });
 
@@ -125,8 +126,9 @@ export function TodoForm({
       setTrackedError(check.error);
       return;
     }
+    const todoId = tracked.type === "create" ? crypto.randomUUID() : undefined;
     const snapshot = tracked.type === "create"
-      ? { ...values, _recovery: "note-create", board: tracked.board ?? "", sharedBoard: String(tracked.shared) }
+      ? { ...values, id: todoId!, _recovery: "note-create", board: tracked.board ?? "", sharedBoard: String(tracked.shared) }
       : { ...values, _recovery: "note-edit", id: tracked.id, baseVersion: String(data.get("baseVersion") ?? ""), baseDescription: String(data.get("baseDescription") ?? "") };
     busy.current = true;
     setPending(true);
@@ -159,7 +161,7 @@ export function TodoForm({
           }
           return { status: "failed", error: result.error };
         }
-        if ("saved" in result && typeof result.saved === "number") return { status: "succeeded", value: undefined };
+        if ("saved" in result && typeof result.saved === "number") return { status: "succeeded", value: "id" in result && typeof result.id === "string" ? result.id : undefined };
         return { status: "unknown" };
       },
     });
@@ -168,13 +170,13 @@ export function TodoForm({
     void operation.settled.then((result) => {
       if (result.status === "succeeded") {
         tracked.onOperationSaved?.();
-        if (tracked.onSucceeded) tracked.onSucceeded(operation.id);
+        if (tracked.onSucceeded) tracked.onSucceeded(operation.id, result.value);
         else router.refresh();
       } else {
         tracked.onFailed?.(operation.id, editConflict);
       }
     });
-    tracked.onSubmitted({ operation: operation.id, values: submittedValues });
+    tracked.onSubmitted({ operation: operation.id, id: todoId, values: submittedValues });
   }
 
   function cancel() {
@@ -250,7 +252,7 @@ export function TodoForm({
         <>
           <div className="flex flex-col gap-2">
             <div className={`flex items-end gap-1 ${pickers ? "pe-10" : ""}`}>
-              <input ref={title} name="title" {...(pickers && { "data-autofocus": true })} dir="auto" aria-label={t("title")} placeholder={t("titlePlaceholder")} defaultValue={values.title} className={`${inlineField} min-w-0 font-hand text-2xl`} />
+              <input ref={title} name="title" {...(pickers && { "data-autofocus": true })} dir="auto" aria-label={t("title")} placeholder={t(chosen === "note" ? "titlePlaceholderNote" : "titlePlaceholder")} defaultValue={values.title} className={`${inlineField} min-w-0 font-hand text-2xl`} />
               <EmojiPicker input={title} />
             </div>
             <div className="flex items-end gap-1">
@@ -272,6 +274,7 @@ export function TodoForm({
         </div>
       )}
       </fieldset>
+      {tracked.type === "create" && !trackedError && <p data-testid="after-create-hint" className="note-muted text-sm">{t("afterCreateHint")}</p>}
       {(trackedError ?? conflict?.error) && <p role="alert" className="text-sm text-danger">{trackedError ?? conflict?.error}</p>}
       {pending && !trackedError && <p role="status" className="text-sm">{operationsText("pending")}</p>}
       <div className={`flex gap-2 ${pickers && !descriptionOnly ? "flex-row-reverse" : ""}`}>

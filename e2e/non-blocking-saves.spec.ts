@@ -104,7 +104,7 @@ test("ticking and pinning a note are sent in the background, so another note can
     expect(Date.now() - started).toBeLessThan(6000);
     // The pin on the open note does not hold the note either.
     await page.getByRole("button", { name: "Pin", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
+    await expect(page.getByTestId("todo-screen").getByRole("heading", { level: 2 })).toBeVisible();
   } finally {
     await context.close();
     await admin.auth.admin.deleteUser(userId);
@@ -157,6 +157,9 @@ test("a new note and an edit are sent in the background while the board stays us
     await page.getByTestId("pad").click();
     await page.getByRole("textbox", { name: "Title" }).fill("Book the venue");
     await page.getByRole("button", { name: "Stick it" }).click();
+    await expect(page).toHaveURL(/\/t\//);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/\/t\//);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByTestId("note-saving")).toContainText("Book the venue");
     await expect(page.getByTestId("note-saving").locator(".saving-tile")).toHaveCSS("opacity", "1");
@@ -174,6 +177,9 @@ test("a new note and an edit are sent in the background while the board stays us
     await page.getByTestId("pad").click();
     await page.getByRole("textbox", { name: "Title" }).fill("Doomed note");
     await page.getByRole("button", { name: "Stick it" }).click();
+    await expect(page).toHaveURL(/\/t\//);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/\/t\//);
     await expect(page.getByTestId("note-saving")).toBeVisible();
     await expect(page.getByTestId("note-saving")).toHaveCount(0, { timeout: 20_000 });
     await expect(page.getByTestId("save-entry")).toBeVisible();
@@ -183,13 +189,17 @@ test("a new note and an edit are sent in the background while the board stays us
 
     // An edit: the editor closes and the note shows the new text while it saves, and closing back to the board shows the dirty card immediately at full opacity.
     await page.keyboard.press("Escape");
+    // Cards opened before stay in the page, hidden.
+    const screen = page.locator('[data-testid="todo-screen"]:visible');
     await page.getByTestId("todo").filter({ hasText: "Old plan" }).getByTestId("note-link").click();
-    await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 30_000 });
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(screen).toBeVisible({ timeout: 30_000 });
+    await screen.getByRole("heading", { level: 2 }).click();
     await page.getByRole("textbox", { name: "Title" }).fill("New plan");
+    await page.getByRole("textbox", { name: "Title" }).press("Enter");
+    await screen.getByTestId("description").click();
     await page.getByRole("textbox", { name: "Description" }).fill("second");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByTestId("description")).toHaveText("second");
+    await page.getByRole("textbox", { name: "Description" }).blur();
+    await expect(screen.getByTestId("description")).toHaveText("second");
     const { data: before } = await admin.from("todos").select("description").eq("id", made.data.id).single();
     expect(before?.description).toBe("first");
     await page.keyboard.press("Escape");
@@ -201,8 +211,8 @@ test("a new note and an edit are sent in the background while the board stays us
     await expect(page.locator(".bricks")).toHaveCSS("opacity", "1");
     // Reopening a dirty card before its save lands still shows the pending values.
     await page.getByTestId("todo").filter({ hasText: "New plan" }).getByTestId("note-link").click();
-    await expect(page.getByTestId("todo-screen")).toContainText("New plan");
-    await expect(page.getByTestId("description")).toHaveText("second");
+    await expect(screen).toContainText("New plan");
+    await expect(screen.getByTestId("description")).toHaveText("second");
     await page.keyboard.press("Escape");
     await expect.poll(async () => (await admin.from("todos").select("title, description").eq("id", made.data.id).single()).data, { timeout: 20_000 }).toEqual({ title: "New plan", description: "second" });
     await expect(updatedCard).not.toHaveAttribute("data-dirty", "true", { timeout: 20_000 });

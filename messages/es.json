@@ -69,12 +69,12 @@
     "pinsChoice": "La fija o desfija"
   },
   "newTodo": {
-    "label": "Nueva tarea",
+    "label": "Nuevo papelito",
     "submit": "Pegarla"
   },
   "leave": {
     "title": "¿Salir sin guardar?",
-    "body": "Tenés cambios sin guardar. Si cerrás esta tarea, se descartarán.",
+    "body": "Tenés cambios sin guardar. Si cerrás este papelito, se descartarán.",
     "discard": "Descartar",
     "keep": "Seguir editando"
   },
@@ -163,7 +163,7 @@
     "dropLeave": "Soltá acá para desfijar esta subtarea. Saldrá del tablero.",
     "undo": "Deshacer",
     "dismiss": "Cerrar",
-    "empty": "Todavía no hay tareas",
+    "empty": "Todavía no hay papelitos",
     "emptyHint": "Arrancá la primera del bloc de arriba.",
     "allDone": "Todo hecho",
     "allDoneHint": "No queda nada en el tablero."
@@ -286,7 +286,7 @@
     "You": "Vos",
     "backTo": "Volver a {title}",
     "in": "en",
-    "backAll": "Volver a tus tareas",
+    "backAll": "Volver a tus papelitos",
     "back": "Volver",
     "edit": "Editar",
     "start": "Empezar",
@@ -300,13 +300,13 @@
     "people": "Personas",
     "share": "Compartir",
     "ownerTip": "{name} (propietario)",
-    "leaveAsk": "¿Salir de esta tarea?",
+    "leaveAsk": "¿Salir de este papelito?",
     "deleteSubs": "¿Eliminar esta tarea y {count, plural, one {su subtarea} other {sus # subtareas}} para siempre?",
     "deletePerm": "¿Eliminar para siempre?",
     "yesDelete": "Sí, eliminar",
     "yesLeave": "Sí, salir",
-    "deleteTodo": "Eliminar tarea",
-    "leaveTodo": "Salir de la tarea",
+    "deleteTodo": "Eliminar papelito",
+    "leaveTodo": "Salir del papelito",
     "reopen": "Reabrir {title}",
     "mark": "Marcar {title} como hecha",
     "makeNote": "Convertir en nota",
@@ -326,7 +326,7 @@
   "people": {
     "invalid": "{email} no es una dirección de mail válida.",
     "exists": "{email} ya tiene una invitación pendiente.",
-    "member": "{email} ya está en esta tarea.",
+    "member": "{email} ya está en este papelito.",
     "error": "No se pudo invitar a {email}. Intentalo de nuevo.",
     "sent": "Invitación enviada a {email}.",
     "limited": "{email} está invitado, pero llegaste al límite de 20 mails de invitación al día. Enviale este link.",
@@ -350,7 +350,7 @@
     "linkFor": "Link de invitación para {email}",
     "inviteLink": "Link de invitación",
     "linkOn": "Activado. Cualquiera que lo tenga puede unirse.",
-    "linkOff": "Cualquiera que lo tenga puede unirse y editar esta tarea.",
+    "linkOff": "Cualquiera que lo tenga puede unirse y editar este papelito.",
     "shareByEmail": "Invitar por mail",
     "shareByLink": "Invitar con un link",
     "createLink": "Crear link",
@@ -364,7 +364,7 @@
     "you": "vos",
     "someone": "alguien",
     "empty": "(vacío)",
-    "created": "{self, select, yes {Creaste esta tarea} other {{who} creó esta tarea}}",
+    "created": "{self, select, yes {Creaste este papelito} other {{who} creó este papelito}}",
     "renamed": "{self, select, yes {Cambiaste el nombre} other {{who} cambió el nombre}}",
     "dueRemoved": "{self, select, yes {Quitaste la fecha límite} other {{who} quitó la fecha límite}}",
     "dueSet": "{self, select, yes {Pusiste la fecha límite el {date}} other {{who} puso la fecha límite el {date}}}",
@@ -490,7 +490,7 @@
     "dismiss": "Cerrar"
   },
   "email": {
-    "openTodo": "Abrir tarea",
+    "openTodo": "Abrir papelito",
     "takeLook": "Echale un vistazo",
     "startIt": "Empezarla",
     "seeLeft": "Ver lo que queda",
@@ -502,9 +502,9 @@
     "partOf": "parte de: {title}",
     "due": "Para el {date}",
     "more": "y {count} más",
-    "footer": "Recibís esto porque estás en esta tarea en {app}.",
+    "footer": "Recibís esto porque estás en este papelito en {app}.",
     "someone": "Alguien",
-    "inviteSubject": "{sender} te invitó a una tarea en {app}",
+    "inviteSubject": "{sender} te invitó a un papelito en {app}",
     "boardInviteSubject": "{sender} te invitó a un tablero en {app}",
     "boardInviteHeading": "{name} te invitó a un tablero compartido",
     "boardInviteNote": "Invitación a un tablero compartido",
@@ -542,6 +542,8 @@
     "descriptionPlaceholder": "Descripción (opcional)",
     "title": "Título",
     "titlePlaceholder": "¿Qué hay que hacer?",
+    "titlePlaceholderNote": "¿Qué querés anotar?",
+    "afterCreateHint": "Cuando lo pegues, podés compartirlo, adjuntar archivos y agregar subtareas.",
     "styleToggle": "Colores, papel y marco",
     "currentDescription": "Descripción actual",
     "empty": "(vacío)",
@@ -590,7 +592,7 @@
     "attachLink": "Adjuntar link",
     "name": "Nombre",
     "nameIt": "Ponele nombre (opcional)",
-    "note": "Adjuntar no comparte el archivo. Todos en esta tarea verán su nombre."
+    "note": "Adjuntar no comparte el archivo. Todos en este papelito verán su nombre."
   },
   "assign": {
     "tick": "Marcá para quién es",
@@ -623,8 +625,8 @@
     "forget": "Olvidar esta dirección"
   },
   "loading": {
-    "board": "Cargando tus tareas",
-    "todo": "Cargando la tarea",
+    "board": "Cargando tus papelitos",
+    "todo": "Cargando el papelito",
     "invite": "Cargando la invitación",
     "search": "Cargando la búsqueda"
   },
@@ -650,7 +652,7 @@
     "googleFailed": "No se pudo conectar con el inicio de sesión de Google. Intentalo de nuevo."
   },
   "respond": {
-    "rejectAsk": "¿Rechazar esta tarea? No podrás aceptarla desde este link.",
+    "rejectAsk": "¿Rechazar este papelito? No podrás aceptarlo desde este link.",
     "yesReject": "Sí, rechazar",
     "accept": "Aceptar",
     "reject": "Rechazar"
@@ -658,20 +660,20 @@
   "share": {
     "loadFail": "No se pudo cargar este link.",
     "unavailable": "Este link ya no está disponible.",
-    "goTodos": "Ir a tus tareas",
-    "rejected": "Rechazaste esta tarea.",
-    "signedOut": "Te invitaron a una tarea. Iniciá sesión para verla.",
+    "goTodos": "Ir a tus papelitos",
+    "rejected": "Rechazaste este papelito.",
+    "signedOut": "Te invitaron a un papelito. Iniciá sesión para verlo.",
     "wrongAccount": "Esta invitación es para <b>{masked}</b>, pero iniciaste sesión como <b>{email}</b>.",
     "switch": "Cambiar de cuenta",
-    "yours": "Esta es tu tarea. Enviá este link a las personas que quieras en ella.",
-    "already": "Ya estás en esta tarea.",
-    "wants": "<b>{sender}</b> quiere compartir una tarea con vos",
+    "yours": "Este es tu papelito. Enviá este link a las personas que quieras en él.",
+    "already": "Ya estás en este papelito.",
+    "wants": "<b>{sender}</b> quiere compartir un papelito con vos",
     "due": "Para el {date}"
   },
   "notAvailable": {
-    "title": "Esta tarea no está disponible.",
+    "title": "Este papelito no está disponible.",
     "hint": "Puede que se haya eliminado o que no esté compartida con vos.",
-    "back": "Volver a tus tareas",
+    "back": "Volver a tus papelitos",
     "boardTitle": "Este tablero no está disponible.",
     "boardHint": "Puede que se haya eliminado o que no esté compartido con vos.",
     "boardBack": "Volver a tu tablero principal"
@@ -722,14 +724,14 @@
     "dueDate": "Escribí una fecha límite válida.",
     "pickColor": "Elegí uno de los colores.",
     "pickPaper": "Elegí uno de los papeles.",
-    "thisTodoIsNoLongerAvailableTo": "Esta tarea ya no está disponible para vos.",
-    "couldnTSaveTheTodoPleaseTry": "No se pudo guardar la tarea. Intentalo de nuevo.",
+    "thisTodoIsNoLongerAvailableTo": "Este papelito ya no está disponible para vos.",
+    "couldnTSaveTheTodoPleaseTry": "No se pudo guardar el papelito. Intentalo de nuevo.",
     "subtasksCanTGoAnyDeeperThan": "Las subtareas no pueden anidarse más.",
     "couldnTAddTheSubtaskPleaseTry": "No se pudo agregar la subtarea. Intentalo de nuevo.",
     "couldnTSaveTheDescriptionPleaseTry": "No se pudo guardar la descripción. Intentalo de nuevo.",
     "enterAnEmailAddress": "Escribí una dirección de mail.",
     "enterAWebAddressLikeHttpsExample": "Escribí una dirección web, como https://ejemplo.com",
-    "aTodoCanHaveAttachmentsRemoveOne": "Una tarea puede tener 20 adjuntos. Quitá uno primero.",
+    "aTodoCanHaveAttachmentsRemoveOne": "Un papelito puede tener 20 adjuntos. Quitá uno primero.",
     "couldnTAttachThatPleaseTryAgain": "No se pudo adjuntar. Intentalo de nuevo.",
     "couldnTInviteThemPleaseTryAgain": "No se pudo invitar. Intentalo de nuevo.",
     "theyReAlreadyOnThisTickThem": "Ya están en esto. Marcalos en la lista.",
@@ -758,8 +760,8 @@
     "rename": "Nombre",
     "color": "Color",
     "delete": "Eliminar tablero",
-    "deleteHint": "Sus tareas pasan al primer tablero. No se elimina nada.",
-    "confirmDelete": "Eliminar y mover las tareas",
+    "deleteHint": "Sus papelitos pasan al primer tablero. No se elimina nada.",
+    "confirmDelete": "Eliminar y mover los papelitos",
     "keep": "Conservar",
     "move": "Mover a un tablero",
     "moveTo": "Mover a",

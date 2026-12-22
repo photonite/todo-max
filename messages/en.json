@@ -69,12 +69,12 @@
     "pinsChoice": "Pins or unpins it"
   },
   "newTodo": {
-    "label": "New todo",
+    "label": "New card",
     "submit": "Stick it"
   },
   "leave": {
     "title": "Leave without saving?",
-    "body": "You have changes here that haven’t been saved. Closing this todo will discard them.",
+    "body": "You have changes here that haven’t been saved. Closing this card will discard them.",
     "discard": "Discard",
     "keep": "Keep editing"
   },
@@ -163,7 +163,7 @@
     "dropLeave": "Drop here to unpin this subtask. It will leave the board.",
     "undo": "Undo",
     "dismiss": "Dismiss",
-    "empty": "No todos yet",
+    "empty": "No cards yet",
     "emptyHint": "Tear your first one off the pad at the top.",
     "allDone": "All done",
     "allDoneHint": "Nothing left on the board."
@@ -286,7 +286,7 @@
     "You": "You",
     "backTo": "Back to {title}",
     "in": "in",
-    "backAll": "Back to your todos",
+    "backAll": "Back to your cards",
     "back": "Back",
     "edit": "Edit",
     "start": "Start",
@@ -300,13 +300,13 @@
     "people": "People",
     "share": "Share",
     "ownerTip": "{name} (owner)",
-    "leaveAsk": "Leave this todo?",
+    "leaveAsk": "Leave this card?",
     "deleteSubs": "Delete this and its {count, plural, one {subtask} other {# subtasks}} permanently?",
     "deletePerm": "Delete permanently?",
     "yesDelete": "Yes, delete",
     "yesLeave": "Yes, leave",
-    "deleteTodo": "Delete todo",
-    "leaveTodo": "Leave todo",
+    "deleteTodo": "Delete card",
+    "leaveTodo": "Leave card",
     "reopen": "Reopen {title}",
     "mark": "Mark {title} as done",
     "makeNote": "Make it a note",
@@ -326,7 +326,7 @@
   "people": {
     "invalid": "{email} isn't a valid email address.",
     "exists": "{email} already has a pending invite.",
-    "member": "{email} is already on this todo.",
+    "member": "{email} is already on this card.",
     "error": "Couldn't invite {email}. Please try again.",
     "sent": "Invite sent to {email}.",
     "limited": "{email} is invited, but you've reached the limit of 20 invite emails a day. Send them this link.",
@@ -350,7 +350,7 @@
     "linkFor": "Invite link for {email}",
     "inviteLink": "Invite link",
     "linkOn": "On. Anyone who has it can join.",
-    "linkOff": "Anyone who has it can join and edit this todo.",
+    "linkOff": "Anyone who has it can join and edit this card.",
     "shareByEmail": "Invite by email",
     "shareByLink": "Invite with a link",
     "createLink": "Create link",
@@ -490,7 +490,7 @@
     "dismiss": "Dismiss"
   },
   "email": {
-    "openTodo": "Open todo",
+    "openTodo": "Open card",
     "takeLook": "Take a look",
     "startIt": "Start it",
     "seeLeft": "See what’s left",
@@ -502,9 +502,9 @@
     "partOf": "part of: {title}",
     "due": "Due {date}",
     "more": "and {count} more",
-    "footer": "You're getting this because you're on this todo in {app}.",
+    "footer": "You're getting this because you're on this card in {app}.",
     "someone": "Someone",
-    "inviteSubject": "{sender} invited you to a todo on {app}",
+    "inviteSubject": "{sender} invited you to a card on {app}",
     "boardInviteSubject": "{sender} invited you to a board on {app}",
     "boardInviteHeading": "{name} invited you to a shared board",
     "boardInviteNote": "Shared board invitation",
@@ -542,6 +542,8 @@
     "descriptionPlaceholder": "Description (optional)",
     "title": "Title",
     "titlePlaceholder": "What needs doing?",
+    "titlePlaceholderNote": "What's on your mind?",
+    "afterCreateHint": "Once it's stuck you can share it, attach files and add subtasks.",
     "styleToggle": "Colors, paper and frame",
     "currentDescription": "Current description",
     "empty": "(empty)",
@@ -590,7 +592,7 @@
     "attachLink": "Attach link",
     "name": "Name",
     "nameIt": "Name it (optional)",
-    "note": "Attaching doesn't share the file. Everyone on this todo will see its name."
+    "note": "Attaching doesn't share the file. Everyone on this card will see its name."
   },
   "assign": {
     "tick": "Tick who this is for",
@@ -623,8 +625,8 @@
     "forget": "Forget this address"
   },
   "loading": {
-    "board": "Loading your todos",
-    "todo": "Loading the todo",
+    "board": "Loading your cards",
+    "todo": "Loading the card",
     "invite": "Loading the invitation",
     "search": "Loading the search"
   },
@@ -650,7 +652,7 @@
     "googleFailed": "Couldn't reach Google sign-in. Please try again."
   },
   "respond": {
-    "rejectAsk": "Reject this todo? You won't be able to accept it from this link.",
+    "rejectAsk": "Reject this card? You won't be able to accept it from this link.",
     "yesReject": "Yes, reject",
     "accept": "Accept",
     "reject": "Reject"
@@ -658,20 +660,20 @@
   "share": {
     "loadFail": "Couldn't load this link.",
     "unavailable": "This link is no longer available.",
-    "goTodos": "Go to your todos",
-    "rejected": "You rejected this todo.",
-    "signedOut": "You've been invited to a todo. Sign in to see it.",
+    "goTodos": "Go to your cards",
+    "rejected": "You rejected this card.",
+    "signedOut": "You've been invited to a card. Sign in to see it.",
     "wrongAccount": "This invite is for <b>{masked}</b>, but you're signed in as <b>{email}</b>.",
     "switch": "Switch account",
-    "yours": "This is your todo. Send this link to the people you want on it.",
-    "already": "You're already on this todo.",
-    "wants": "<b>{sender}</b> wants to share a todo with you",
+    "yours": "This is your card. Send this link to the people you want on it.",
+    "already": "You're already on this card.",
+    "wants": "<b>{sender}</b> wants to share a card with you",
     "due": "Due {date}"
   },
   "notAvailable": {
-    "title": "This todo isn't available.",
+    "title": "This card isn't available.",
     "hint": "It may have been deleted, or it isn't shared with you.",
-    "back": "Back to your todos",
+    "back": "Back to your cards",
     "boardTitle": "This board isn't available.",
     "boardHint": "It may have been deleted, or it isn't shared with you.",
     "boardBack": "Back to your default board"
@@ -722,14 +724,14 @@
     "dueDate": "Enter a valid due date.",
     "pickColor": "Pick one of the colors.",
     "pickPaper": "Pick one of the papers.",
-    "thisTodoIsNoLongerAvailableTo": "This todo is no longer available to you.",
-    "couldnTSaveTheTodoPleaseTry": "Couldn't save the todo. Please try again.",
+    "thisTodoIsNoLongerAvailableTo": "This card is no longer available to you.",
+    "couldnTSaveTheTodoPleaseTry": "Couldn't save the card. Please try again.",
     "subtasksCanTGoAnyDeeperThan": "Subtasks can’t go any deeper than this.",
     "couldnTAddTheSubtaskPleaseTry": "Couldn't add the subtask. Please try again.",
     "couldnTSaveTheDescriptionPleaseTry": "Couldn't save the description. Please try again.",
     "enterAnEmailAddress": "Enter an email address.",
     "enterAWebAddressLikeHttpsExample": "Enter a web address, like https://example.com",
-    "aTodoCanHaveAttachmentsRemoveOne": "A todo can have 20 attachments. Remove one first.",
+    "aTodoCanHaveAttachmentsRemoveOne": "A card can have 20 attachments. Remove one first.",
     "couldnTAttachThatPleaseTryAgain": "Couldn't attach that. Please try again.",
     "couldnTInviteThemPleaseTryAgain": "Couldn't invite them. Please try again.",
     "theyReAlreadyOnThisTickThem": "They're already on this. Tick them in the list.",
@@ -758,8 +760,8 @@
     "rename": "Name",
     "color": "Color",
     "delete": "Delete board",
-    "deleteHint": "Its todos move to the first board. Nothing is deleted.",
-    "confirmDelete": "Delete and move todos",
+    "deleteHint": "Its cards move to the first board. Nothing is deleted.",
+    "confirmDelete": "Delete and move cards",
     "keep": "Keep",
     "move": "Move to a board",
     "moveTo": "Move to",

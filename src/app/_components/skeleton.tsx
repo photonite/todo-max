@@ -13,7 +13,7 @@ import { Avatar } from "./avatar";
 import { DueDate } from "./due-date";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
-import type { Seed } from "./seed";
+import { freshSeeds, type Seed } from "./seed";
 import { APP_NAME } from "@/lib/brand";
 import { Mark } from "./wordmark";
 import { Fetching } from "./fetch-activity";
@@ -125,7 +125,7 @@ const noop = () => () => {};
 const seedOf = (path: string) => {
   if (typeof document === "undefined") return null;
   const id = path.split("/")[2];
-  return [...document.querySelectorAll<HTMLElement>("[data-seed]")].find((li) => li.dataset.id === id)?.dataset.seed ?? null;
+  return [...document.querySelectorAll<HTMLElement>("[data-seed]")].find((li) => li.dataset.id === id)?.dataset.seed ?? freshSeeds.get(id) ?? null;
 };
 
 /**
@@ -172,7 +172,7 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
       <div className="-mx-2 flex items-start gap-1 pt-2">
         {!up && (
           <Link href="/" scroll={false} className={iconButton} aria-label={todo("backAll")} data-tooltip={todo("back")}>
-            <svg aria-hidden viewBox="0 0 24 24" className="size-6 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
+            <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
           </Link>
         )}
         {seen?.kind !== "note" && (
@@ -194,7 +194,7 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
       {seen ? (
         seen.description && (
           <div className="-mt-3 flex items-start gap-3">
-            <span aria-hidden className="mt-2.5 flex shrink-0"><Avatar name={seen.owner.name} url={seen.owner.avatar} /></span>
+            <span aria-hidden className="mt-2.5 flex shrink-0">{seen.fresh ? <span className={circle} /> : <Avatar name={seen.owner.name} url={seen.owner.avatar} />}</span>
             <p dir="auto" data-testid="todo-skeleton-description" className="min-w-0 flex-1 pt-2 text-xl leading-8 break-words whitespace-pre-wrap"><Rich text={seen.description} /></p>
           </div>
         )

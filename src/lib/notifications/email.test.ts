@@ -60,7 +60,7 @@ describe("email content per kind", () => {
   test.each([
     ["assigned", ["Take a look: http://app/t/t1\n", "Start it: http://app/t/t1?do=start"], "pin"],
     ["done_by_recipient", ["Take a look: http://app/t/t1\n", "Reopen: http://app/t/t1?do=reopen"], "tick"],
-    ["reopened_by_owner", ["Open todo: http://app/t/t1\n", "Mark done: http://app/t/t1?do=done"], undefined],
+    ["reopened_by_owner", ["Open card: http://app/t/t1\n", "Mark done: http://app/t/t1?do=done"], undefined],
     ["commented", ["Reply: http://app/t/t1?do=reply"], undefined],
     ["invite_declined", ["Invite someone else: http://app/t/t1?do=share"], undefined],
   ] as const)("%s", (kind, links, picture) => {
