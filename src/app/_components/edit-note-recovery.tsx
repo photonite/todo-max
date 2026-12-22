@@ -20,6 +20,10 @@ export function EditNoteRecovery({ draft, onClose, onSaved }: { draft: EditNoteD
     return () => { active.current = false; };
   }, []);
 
+  // Discarding the failed operation makes the old form ask to close; that must not close the sheet while the conflict form replaces it.
+  const converting = useRef(false);
+  useLayoutEffect(() => { converting.current = false; }, [editConflict]);
+
   function close() {
     active.current = false;
     onClose();
@@ -48,15 +52,16 @@ export function EditNoteRecovery({ draft, onClose, onSaved }: { draft: EditNoteD
           onFailed: (operationId, conflict) => {
             pendingNotes.dropDirty(operationId);
             if (conflict && active.current) {
-              owner.discard(operationId);
+              converting.current = true;
               setEditConflict(conflict);
+              owner.discard(operationId);
             } else {
               onSaved();
               close();
             }
           },
         }}
-        onCancel={close}
+        onCancel={() => { if (!converting.current) close(); }}
       />
     </Sheet>
   );

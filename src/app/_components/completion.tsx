@@ -52,6 +52,8 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
   const latestDir = useRef(new Map<string, Direction>());
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const inFlight = useRef(new Set<string>());
+  // The last status the server acknowledged, which props still lack until the confirming refresh commits.
+  const acked = useRef(new Map<string, Direction>());
   const inFlightDone = useRef(new Set<string>());
   const undone = useRef(new Set<string>());
   const locale = useLocale();
@@ -70,6 +72,7 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
       accountRef.current = owner.getAccountId();
       clearTimers();
       latestDir.current.clear();
+      acked.current.clear();
       inFlight.current.clear();
       inFlightDone.current.clear();
       undone.current.clear();
@@ -89,6 +92,11 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
     setLanded(new Map());
     for (const id of landed.keys()) if (!saving.has(id)) latestDir.current.delete(id);
   }
+
+  // Once no save is waiting on a refresh, props carry the acknowledged statuses again.
+  useEffect(() => {
+    if (!refreshing && landed.size === 0) acked.current.clear();
+  }, [refreshing, landed]);
 
   const { crossing, reopening } = useMemo(() => {
     const cross = new Set<string>();
@@ -131,6 +139,7 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
         if (seq.current.get(id) !== mySeq) return;
         setSaving((current) => without(current, id));
         if (result.status === "succeeded" && result.value) {
+          acked.current.set(id, "reopen");
           setLanded((current) => withEntry(current, id, "reopen"));
           startRefresh(() => router.refresh());
         } else {
@@ -163,7 +172,8 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
     const mySeq = nextSeq(id);
 
     // Toggling back to the server's current state before the debounced save was sent needs no request or activity.
-    const matchesServer = (nextDir === "done") === (todo.status === "done");
+    const serverDone = acked.current.has(id) ? acked.current.get(id) === "done" : todo.status === "done";
+    const matchesServer = (nextDir === "done") === serverDone;
     if (pendingTimer && matchesServer && !inFlight.current.has(id)) {
       latestDir.current.delete(id);
       setSaving((current) => without(current, id));
@@ -193,6 +203,7 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
           if (seq.current.get(id) !== mySeq) return;
           setSaving((current) => without(current, id));
           if (result.status === "succeeded") {
+            acked.current.set(id, dir);
             setLanded((current) => withEntry(current, id, dir));
             startRefresh(() => router.refresh());
           } else {
@@ -234,6 +245,8 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
     if (timer) {
       clearTimeout(timer);
       timers.current.delete(id);
+      // An earlier completion may still be in flight: it must be compensated once it lands.
+      if (inFlightDone.current.has(id)) undone.current.add(id);
       latestDir.current.delete(id);
       setSaving((current) => without(current, id));
       setLanded((current) => without(current, id));

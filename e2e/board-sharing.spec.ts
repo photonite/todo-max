@@ -124,7 +124,11 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     await owner.setViewportSize({ width: 1280, height: 720 });
     await owner.goto(boardUrl);
 
-    await titleButton.getByTestId("board-title-edit").click();
+    // Right after a navigation the page may not be hydrated yet, and a click then does nothing: retry until the dialog opens.
+    await expect(async () => {
+      await titleButton.getByTestId("board-title-edit").click({ timeout: 2000 });
+      await expect(owner.getByTestId("manage-board")).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
     await expect(owner.getByTestId("manage-board").getByTestId("board-sharing")).toHaveCount(0);
     await owner.getByTestId("manage-board").getByRole("button", { name: "Done" }).click();
     await titleButton.click();

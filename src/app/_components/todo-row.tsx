@@ -40,9 +40,9 @@ function Mark({ icon, label }: { icon: IconName; label: string }) {
 const stopDrag = { onMouseDown: (e: React.SyntheticEvent) => e.stopPropagation(), onPointerDown: (e: React.SyntheticEvent) => e.stopPropagation(), onTouchStart: (e: React.SyntheticEvent) => e.stopPropagation(), onKeyDown: (e: React.KeyboardEvent) => e.stopPropagation() };
 
 /** One sticky note on the board. */
-export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userId, sharedBoard = null }: { todo: Todo; subtasks: Todo[]; comments: number; parentTitle?: string; userId: string; sharedBoard?: string | null }) {
+export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userId, sharedBoard = null, viewingBoard = sharedBoard }: { todo: Todo; subtasks: Todo[]; comments: number; parentTitle?: string; userId: string; sharedBoard?: string | null; viewingBoard?: string | null }) {
   const { dirtyOf } = usePendingNotes();
-  const patch = dirtyOf(rawTodo.id, sharedBoard);
+  const patch = dirtyOf(rawTodo.id, viewingBoard);
   const todo = patch ? { ...rawTodo, ...patch } : rawTodo;
   const t = useTranslations("note");
   const sharing = useTranslations("sharing");

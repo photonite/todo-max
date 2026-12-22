@@ -211,6 +211,7 @@ export function PeoplePanel({
               label: t("createLink"),
               path: `/api/form-saves/todos/${todo.id}/link/replace`,
               fields: { confirm: "yes" },
+              order: `todo:${todo.id}:link`,
               rejected: c("tryAgain"),
               onSuccess: (value) => {
                 if (value && typeof value === "object" && "path" in value && typeof value.path === "string") setLink(value.path);
@@ -223,6 +224,7 @@ export function PeoplePanel({
                 label: t("newLink"),
                 path: `/api/form-saves/todos/${todo.id}/link/replace`,
                 fields: { confirm: "yes" },
+              order: `todo:${todo.id}:link`,
                 rejected: c("tryAgain"),
                 onSuccess: (value) => {
                   if (value && typeof value === "object" && "path" in value && typeof value.path === "string") setLink(value.path);
@@ -233,6 +235,7 @@ export function PeoplePanel({
                 label: t("turnOff"),
                 path: `/api/form-saves/todos/${todo.id}/link/disable`,
                 fields: { confirm: "yes" },
+              order: `todo:${todo.id}:link`,
                 repeatable: true,
                 rejected: c("tryAgain"),
                 onSuccess: () => setLink(undefined),

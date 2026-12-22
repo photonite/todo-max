@@ -184,7 +184,7 @@ export async function BoardList({ board }: { board: string | null }) {
               // A subtask is on the board only while pinned, so unpinning it takes it off.
               leaves={active.filter((t) => t.pinned && t.parentId).map((t) => t.id)}
               dropPins={dropPins}
-              items={notes.map((todo) => ({ id: todo.id, title: todo.title, node: <TodoNote key={todo.id} todo={todo} subtasks={under(todo.id)} comments={commentCounts.get(todo.id) ?? 0} parentTitle={todos.find((t) => t.id === todo.parentId)?.title} userId={user.id} sharedBoard={current!.isShared ? board : null} /> }))}
+              items={notes.map((todo) => ({ id: todo.id, title: todo.title, node: <TodoNote key={todo.id} todo={todo} subtasks={under(todo.id)} comments={commentCounts.get(todo.id) ?? 0} parentTitle={todos.find((t) => t.id === todo.parentId)?.title} userId={user.id} sharedBoard={current!.isShared ? board : null} viewingBoard={board} /> }))}
             />
           </>
         )}
