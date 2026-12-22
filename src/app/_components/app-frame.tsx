@@ -82,6 +82,7 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
       document.documentElement.dataset.nav = "opened";
       // A result that is not on the board still says how its note looks.
       const raw = link.closest<HTMLElement>("[data-look]")?.dataset.look;
+      setClosing(false);
       setOpening({ id, look: raw ? JSON.parse(raw) : undefined });
     }
     document.addEventListener("click", press);
@@ -121,8 +122,8 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
       document.documentElement.dataset.nav = "up";
       return go();
     }
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
     setClosing(true);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
     setTimeout(go, CLOSING_MS);
   }, [router, setAsking]);
   const request = useCallback((board: boolean) => {
@@ -158,7 +159,7 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
   return (
     <CompletionProvider>
       <BoardDeletionProvider>
-      <main inert={shown} className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 pt-6">
+      <main inert={shown && !closing} className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 pt-6">
         {list}
       </main>
       <aside

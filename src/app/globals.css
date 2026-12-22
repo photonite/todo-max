@@ -854,6 +854,15 @@ body {
     animation: note-lower 200ms ease forwards;
   }
 }
+/* Closing never blocks the board underneath, even while the route change waits behind a slow refresh or under reduced motion. */
+.detail-closing {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .detail-closing {
+    display: none;
+  }
+}
 /* A skeleton that would be gone in a blink is never seen: it only shows if the wait is long enough to notice. */
 .skeleton-late {
   animation: skeleton-late 150ms ease 180ms both;

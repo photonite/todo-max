@@ -21,6 +21,7 @@ import { ScrollTop } from "../_components/scroll-top";
 import { LiveRefresh } from "../_components/live-refresh";
 import { LocaleSync } from "../_components/locale-sync";
 import { NewTodo } from "../_components/new-todo";
+import { EmptyBoard } from "../_components/pending-notes";
 import { NotificationsBell } from "../_components/notifications-bell";
 import { BoardBar } from "../_components/skeleton";
 import { TodoNote } from "../_components/todo-row";
@@ -158,10 +159,12 @@ export async function BoardList({ board }: { board: string | null }) {
         <>
         {current!.isShared && current!.id && <BoardPeople boardId={current!.id} people={boardPeople} />}
         {active.length + done.length === 0 ? (
-          <div data-color="yellow" className="note mx-auto mt-10 flex w-56 -rotate-2 flex-col gap-2 p-6 text-center">
-            <p className="font-hand text-2xl">{t("empty")}</p>
-            <p className="text-sm">{t("emptyHint")}</p>
-          </div>
+          <EmptyBoard board={board}>
+            <div data-color="yellow" className="note mx-auto mt-10 flex w-56 -rotate-2 flex-col gap-2 p-6 text-center">
+              <p className="font-hand text-2xl">{t("empty")}</p>
+              <p className="text-sm">{t("emptyHint")}</p>
+            </div>
+          </EmptyBoard>
         ) : (
           <>
             {active.length === 0 && (

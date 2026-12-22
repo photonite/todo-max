@@ -13,7 +13,12 @@ export async function leaveTodoMutation(id: string, { supabase }: Actor) {
 
 export async function deleteTodoMutation(id: string, { supabase }: Actor) {
   const { data, error } = await supabase.from("todos").delete().eq("id", id).select("id").maybeSingle();
-  if (error || !data) throw new Error("Couldn't delete the todo.");
+  if (error) throw new Error("Couldn't delete the todo.");
+  if (!data) {
+    // Already deleted (e.g. a retry after a lost response) succeeds idempotently; a visible row means permission was denied.
+    const { data: still, error: checkError } = await supabase.from("todos").select("id").eq("id", id).maybeSingle();
+    if (checkError || still) throw new Error("Couldn't delete the todo.");
+  }
   revalidatePath("/", "layout");
   return "/";
 }

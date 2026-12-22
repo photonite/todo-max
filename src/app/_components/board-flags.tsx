@@ -389,7 +389,6 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
       scope: deleteScope,
       label: `${board.name} · ${t("delete")}`,
       authenticationError: errors.authentication,
-      repeatable: true,
       send: (token) => sendBoardDelete(id, !!board.isShared, token, locale, errors),
       after: (result) => {
         if (result.status === "succeeded" && active.current) {

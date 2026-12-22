@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   refreshing: false,
   refresh: vi.fn(),
   operations: [] as Operation[],
+  accountId: "alice" as string | null,
 }));
 
 vi.mock("react", async (importOriginal) => ({
@@ -39,6 +40,7 @@ vi.mock("./fetch-activity", () => ({
 }));
 vi.mock("./operation-provider", () => ({
   useOperations: () => mocks.operations,
+  useOperationOwner: () => ({ getAccountId: () => mocks.accountId }),
 }));
 
 import { PendingNotesProvider } from "./pending-notes";
@@ -55,6 +57,7 @@ beforeEach(() => {
   mocks.refreshing = false;
   mocks.refresh.mockReset();
   mocks.operations = [];
+  mocks.accountId = "alice";
 });
 
 describe("PendingNotesProvider dirty card overlay", () => {
@@ -113,6 +116,38 @@ describe("PendingNotesProvider dirty card overlay", () => {
     api = render();
     expect(api.dirty.get("a")).toBeUndefined();
     expect(api.dirty.get("b")).toEqual({ title: "Updated B" });
+  });
+
+  test("keeps deferred landed patches visible until a later save finishes or fails, and clears landed entries on account switch", () => {
+    mocks.operations = [
+      { id: 20, scope: "todo-look:a", label: "Color", status: "pending" },
+      { id: 21, scope: "todo-look:a", label: "Paper", status: "pending" },
+    ];
+    let api = render();
+    api.patch("a", 20, { color: "pink" });
+    api.patch("a", 21, { paper: "polka" });
+    // Color succeeds while paper is still pending -> refresh deferred, color stays visible.
+    mocks.operations = [
+      { id: 20, scope: "todo-look:a", label: "Color", status: "succeeded" },
+      { id: 21, scope: "todo-look:a", label: "Paper", status: "pending" },
+    ];
+    api.landDirty(20, false);
+    api = render();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+    expect(api.dirty.get("a")).toEqual({ color: "pink", paper: "polka" });
+
+    // Paper fails -> drops paper and triggers confirming refresh for color.
+    mocks.operations = [{ id: 21, scope: "todo-look:a", label: "Paper", status: "failed", error: "No" }];
+    api.dropDirty(21);
+    api = render();
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(api.dirty.get("a")).toEqual({ color: "pink" });
+
+    // Account switch while refreshing clears landed dirty entries immediately.
+    mocks.accountId = "bob";
+    mocks.operations = [];
+    api = render();
+    expect(api.dirty.size).toBe(0);
   });
 
   test("clears dirty entries when operations are cleared on account switch", () => {

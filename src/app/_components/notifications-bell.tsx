@@ -116,20 +116,34 @@ export function NotificationsBell({
   useEffect(() => {
     if (!open || unread === 0) return;
     let cancelled = false;
+    let confirmed = false;
     void createClient().auth.getSession().then(async ({ data }) => {
       const token = data.session?.access_token;
-      if (cancelled || !token) return;
+      if (cancelled) return;
+      if (!token) {
+        setCleared(false);
+        setError(true);
+        return;
+      }
       try {
         const res = await postTrackedSave("/api/form-saves/notifications/read-all", token, locale, new FormData());
         if (!cancelled) {
+          confirmed = res.ok;
           setError(!res.ok);
           if (res.ok) router.refresh();
+          else setCleared(false);
         }
       } catch {
-        if (!cancelled) setError(true);
+        if (!cancelled) {
+          setCleared(false);
+          setError(true);
+        }
       }
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      if (!confirmed) setCleared(false);
+    };
   }, [open, unread, locale, router]);
 
   // How many comments each grouped notification covered when last seen, to tell "one more" from any other update.

@@ -104,7 +104,7 @@ export function TodoForm({
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current) return;
-    if (!owner.getAccountId()) {
+    if (!owner.hasToken()) {
       setTrackedError(operationsText("authenticationError"));
       return;
     }

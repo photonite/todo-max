@@ -58,6 +58,17 @@ export class OperationOwner {
 
   getAccountId = () => this.accountId;
 
+  /** Whether a valid, unexpired token for the current account is available right now. */
+  hasToken(): boolean {
+    if (!this.accountId) return false;
+    try {
+      const token = this.availableToken();
+      return !!token && token.accountId === this.accountId && !!token.accessToken && token.expiresAt > Date.now();
+    } catch {
+      return false;
+    }
+  }
+
   initializeAccount(accountId: string) {
     if (this.epoch === 0 && !this.transitioning) this.setAccount(accountId);
   }

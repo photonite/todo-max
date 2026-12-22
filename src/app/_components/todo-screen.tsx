@@ -16,6 +16,7 @@ import { pinScope, sendPin } from "@/lib/form-operations/todo-pin-client";
 import { sendStatus, statusScope } from "@/lib/form-operations/todo-status-client";
 import { departureScope, sendDepartureDestination, type Departure } from "@/lib/form-operations/todo-departure-client";
 import { boardCardScope, kindScope, moveBoardScope, sendBoardCard, sendKind, sendMoveToBoard } from "@/lib/form-operations/todo-screen-client";
+import { arrangeOrder } from "@/lib/form-operations/board-arrange-client";
 import { noteLookOrder, saveNoteLook, type NoteLookSetting } from "@/lib/form-operations/note-look-client";
 import type { Kind } from "@/lib/todos/kinds";
 import { hasStatus } from "@/lib/todos/kinds";
@@ -131,10 +132,11 @@ function OpenTodo({
   const metaKey = `${baseTodo.pinned}|${baseTodo.status}|${baseTodo.kind}|${boardId ?? ""}|${sharedIds.join(",")}`;
   const [seenMeta, setSeenMeta] = useState(metaKey);
   if (seenMeta !== metaKey) {
+    const prevStatus = seenMeta.split("|")[1];
     setSeenMeta(metaKey);
     const next = { ...optimistic };
     if (next.pinned === baseTodo.pinned) delete next.pinned;
-    if (next.status === baseTodo.status) delete next.status;
+    if (next.status !== undefined && baseTodo.status !== prevStatus) delete next.status;
     if (next.kind === baseTodo.kind) delete next.kind;
     if (next.boardId === boardId) delete next.boardId;
     if (next.shared) {
@@ -313,7 +315,7 @@ function OpenTodo({
       scope,
       label: `${todo.title} · ${t(next ? "pin" : "unpin")}`,
       authenticationError: errors.authentication,
-      order: scope,
+      order: arrangeOrder(viewingBoard ?? boardId),
       repeatable: true,
       refresh: false,
       send: (token) => sendPin(todo.id, next, viewingBoard, token, locale, errors),
@@ -425,7 +427,7 @@ function OpenTodo({
       scope: departureScope(kind, todo.id),
       label: `${todo.title} · ${t(kind === "delete" ? "deleteTodo" : "leaveTodo")}`,
       authenticationError: errors.authentication,
-      repeatable: true,
+      repeatable: kind === "delete",
       send: (token) => sendDepartureDestination(kind, todo.id, token, locale, errors),
       after: (result) => {
         if (result.status === "succeeded" && mounted.current) router.push(result.value);
@@ -482,7 +484,10 @@ function OpenTodo({
               size={30}
               aria-label={struck ? t("reopen", { title: todo.title }) : t("mark", { title: todo.title })}
               checked={struck}
-              onChange={() => toggle(todo)}
+              onChange={() => {
+                if (optimistic.status !== undefined) setOptimistic((cur) => { const copy = { ...cur }; delete copy.status; return copy; });
+                toggle(todo);
+              }}
             />
           </label>
         )}

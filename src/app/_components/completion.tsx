@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useBackgroundSave } from "./use-background-save";
+import { useOperationOwner } from "./operation-provider";
 import { sendStatus, sendUndoComplete, statusScope } from "@/lib/form-operations/todo-status-client";
 import { quiet } from "./buttons";
 import { Rich } from "./rich";
@@ -55,7 +56,33 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
   const undone = useRef(new Set<string>());
   const locale = useLocale();
   const operationsText = useTranslations("formOperations");
+  const owner = useOperationOwner();
   const save = useBackgroundSave();
+  const accountRef = useRef(owner.getAccountId());
+
+  useEffect(() => {
+    const clearTimers = () => {
+      for (const timer of timers.current.values()) clearTimeout(timer);
+      timers.current.clear();
+    };
+    const unsubscribe = owner.subscribe(() => {
+      if (owner.getAccountId() === accountRef.current) return;
+      accountRef.current = owner.getAccountId();
+      clearTimers();
+      latestDir.current.clear();
+      inFlight.current.clear();
+      inFlightDone.current.clear();
+      undone.current.clear();
+      seq.current.clear();
+      setSaving(new Map());
+      setLanded(new Map());
+      setToast(null);
+    });
+    return () => {
+      unsubscribe();
+      clearTimers();
+    };
+  }, [owner]);
 
   // Drop landed ids once the refresh carrying them has finished.
   if (!refreshing && landed.size > 0) {
@@ -180,11 +207,13 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
     latestDir.current.set(id, nextDir);
     setSaving((current) => withEntry(current, id, nextDir));
 
+    const account = owner.getAccountId();
     const wait = Math.max(delay, DEBOUNCE_MS);
     if (nextDir === "reopen") {
       setToast((current) => (current?.kind === "undo" && current.id === id ? null : current));
       timers.current.set(id, setTimeout(() => {
         timers.current.delete(id);
+        if (owner.getAccountId() !== account) return;
         send(reopenTarget(todo), "reopen");
       }, wait));
       return;
@@ -193,9 +222,10 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
     setToast({ kind: "undo", id, title: todo.title });
     timers.current.set(id, setTimeout(() => {
       timers.current.delete(id);
+      if (owner.getAccountId() !== account) return;
       send("done", "done");
     }, wait));
-  }, [save, errors, locale, router, undoComplete]);
+  }, [save, errors, locale, owner, router, undoComplete]);
 
   function undo(id: string, title: string) {
     setToast(null);
