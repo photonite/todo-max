@@ -6,7 +6,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 test("names scopes after the card and target", () => {
   expect(kindScope("a")).toBe("todo-kind:a");
-  expect(moveBoardScope("a")).toBe("todo-board:a");
+  expect(moveBoardScope("a", "focus")).toBe("todo-board:a:focus");
   expect(boardCardScope("b", "a")).toBe("board-card:b:a");
 });
 

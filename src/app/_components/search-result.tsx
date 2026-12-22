@@ -17,7 +17,7 @@ const STATUS_ICON: Record<"todo" | "doing" | "done" | "note", IconName> = { todo
 export const boardFor = (boards: readonly (string | null)[], preferred?: string | null): string | null =>
   preferred !== undefined && boards.includes(preferred) ? preferred : boards[0] ?? null;
 
-export const resultHref = (hit: Hit, board: string | null) => todoHref(hit.card.id, board, !!hit.card.parentId);
+export const resultHref = (hit: Hit, board: string | null) => todoHref(hit.card.id, board, !!hit.card.parentId, board ?? "focus");
 
 function Marked({ text, ranges }: { text: string; ranges: Range[] }) {
   return (

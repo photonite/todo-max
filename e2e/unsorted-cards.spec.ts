@@ -80,6 +80,18 @@ test("cards with no board are in Unsorted, and leaving or deleting a shared boar
     await expect(flag).toBeVisible();
     await expect(flag.locator("xpath=..").getByRole("button", { name: /edit/i })).toHaveCount(0);
 
+    // Unsorted can be sorted, in its own way and without a custom order, and that leaves Focus's sort alone.
+    await sam.page.goto("/b/unsorted");
+    await sam.page.getByTestId("sort").click();
+    const choices = sam.page.getByTestId("sort-menu").getByRole("group").first().getByRole("button");
+    await expect(choices).toHaveCount(4);
+    await choices.nth(3).click();
+    await expect(async () => {
+      const prefs = ok(await admin.from("board_preferences").select("sort, unsorted_sort").eq("user_id", sam.id));
+      expect(prefs[0]?.unsorted_sort).toBe("title");
+      expect(prefs[0]?.sort ?? "newest").toBe("newest");
+    }).toPass({ timeout: 15_000 });
+
     // Putting a card on Focus takes it out of Unsorted.
     await sam.page.goto(`/t/${tickets}`);
     await sam.page.getByTestId("board-button").click();

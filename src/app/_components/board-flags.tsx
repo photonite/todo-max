@@ -393,15 +393,17 @@ function BoardEditor({ board, look, members, ownCards = 0, choices = [], canCrea
     const id = board.id;
     const errors = { authentication: operationsText("authenticationError"), rejected: t("error") };
     setError(undefined);
+    const startedAt = window.location.pathname;
     save({
       scope: deleteScope,
       label: `${board.name} · ${t("delete")}`,
       authenticationError: errors.authentication,
       send: (token) => sendBoardDelete(id, !!board.isShared, board.isShared && ownCards > 0 ? value : null, token, locale, errors, made.current),
       after: (result) => {
-        if (result.status === "succeeded" && active.current) {
-          onClose();
-          router.push(result.value);
+        if (result.status === "succeeded") {
+          // The board may already have left the list, which closes this; the move still happens unless the person went elsewhere.
+          if (active.current) onClose();
+          if (window.location.pathname === startedAt) router.push(result.value);
         } else if (active.current && result.status === "failed") {
           setError(result.error);
         } else if (active.current && result.status === "unknown") {

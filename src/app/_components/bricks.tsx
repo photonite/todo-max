@@ -42,7 +42,7 @@ type Item = { id: string; title: string; node: React.ReactNode };
  * A grid of notes laid like bricks: each one sits right under the one above it, whatever its neighbours' height.
  * The notes still to do can be dragged into an order of the person's own.
  */
-export function Bricks({ items, active, custom, pinned, leaves, dropPins, board, guest = false }: { items: Item[]; active: string[]; custom: string[]; pinned: string[]; leaves: string[]; dropPins: boolean; board: string | null; guest?: boolean }) {
+export function Bricks({ items, active, custom, pinned, leaves, dropPins, board, guest = false, fixed = false }: { items: Item[]; active: string[]; custom: string[]; pinned: string[]; leaves: string[]; dropPins: boolean; board: string | null; guest?: boolean; fixed?: boolean }) {
   const t = useTranslations("board");
   const operationsText = useTranslations("formOperations");
   const save = useBackgroundSave();
@@ -281,11 +281,11 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   const unpinnedLeaves = new Set(leaves.filter((id) => pendingNotes.dirtyOf(id, board)?.pinned === false));
   const shown = [...order, ...items.map((i) => i.id).filter((id) => !order.includes(id))].filter((id) => !unpinnedLeaves.has(id));
   return (
-    <Arranging.Provider value={!filtering}>
+    <Arranging.Provider value={!filtering && !fixed}>
       <Pinning.Provider value={pin}>
       <Over.Provider value={crossing}>
       <DndContext id={dndId} sensors={sensors} collisionDetection={detect} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={(e) => { swallowClick(String(e.active.id)); setOrder(startOrder.current); done(); }}>
-        <SortableContext items={order} strategy={() => null} disabled={filtering}>
+        <SortableContext items={order} strategy={() => null} disabled={filtering || fixed}>
           <ul ref={list} className="bricks grid grid-cols-2 items-start gap-x-6 gap-y-8 pt-8 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-9 lg:grid-cols-4">
             <PendingNoteTiles board={board} />
             {shown.map((id) => byId.get(id))}

@@ -399,7 +399,7 @@ The owner and admins SHALL invite and remove members and edit board settings. Th
 
 #### Scenario: Add an existing accessible card
 - **WHEN** a member adds an existing card they can access to the shared board
-- **THEN** they are warned that all board members will gain access and the card is added only after confirmation
+- **THEN** the card is added at once, and all board members gain access to it
 
 #### Scenario: Remove a card
 - **WHEN** the board owner or an admin removes a card they do not own

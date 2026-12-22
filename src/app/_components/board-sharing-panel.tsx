@@ -71,6 +71,7 @@ export function LeaveBoard({ boardId, onLeft, onConfirming, active = () => true,
     if (busy.current || pending) return;
     busy.current = true;
     setError(undefined);
+    const startedAt = window.location.pathname;
     const operation = owner.start({
       scope,
       label: t("leaveBoard"),
@@ -98,7 +99,8 @@ export function LeaveBoard({ boardId, onLeft, onConfirming, active = () => true,
         if (mounted.current && active()) onLeft?.();
         // The board is no longer theirs to look at: go to where their cards went (Focus, Unsorted or a board). The panel may be gone
         // by now, because the board left the list while this was saving, so the move does not wait for it.
-        router.push(outcome.value);
+        // Only while the person is still where they were: a late answer does not pull them away from somewhere else.
+        if (window.location.pathname === startedAt) router.push(outcome.value);
       } else if (mounted.current && active()) {
         setError(outcome.status === "failed" ? outcome.error : operationsText("unknown"));
       }

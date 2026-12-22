@@ -13,7 +13,8 @@ async function post(path: string, body: FormData, token: string, locale: string,
 }
 
 export const kindScope = (id: string) => `todo-kind:${id}`;
-export const moveBoardScope = (id: string) => `todo-board:${id}`;
+/** Each board a card is put on or taken off has its own order, so one unsure answer does not hold up the others. */
+export const moveBoardScope = (id: string, place: string) => `todo-board:${id}:${place}`;
 export const boardCardScope = (boardId: string, todoId: string) => `board-card:${boardId}:${todoId}`;
 
 /** Changes a card between todo and note as a tracked save, so the screen stays usable while it saves. */

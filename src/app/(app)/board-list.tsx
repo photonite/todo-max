@@ -46,7 +46,7 @@ export async function BoardList({ board }: { board: string | null }) {
       .limit(30),
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     supabase.from("todo_positions").select("todo_id, position"),
-    supabase.from("board_preferences").select("sort, drop_pins, default_name, default_color, default_surface, default_surface_tint").maybeSingle(),
+    supabase.from("board_preferences").select("sort, unsorted_sort, drop_pins, default_name, default_color, default_surface, default_surface_tint").maybeSingle(),
     supabase.from("user_settings").select("locale").maybeSingle(),
     supabase.from("boards").select("id, name, color, sort, surface, surface_tint, is_shared, share_order, share_styling").order("position"),
     supabase.from("todo_boards").select("todo_id, board_id"),
@@ -98,7 +98,9 @@ export async function BoardList({ board }: { board: string | null }) {
   for (const c of comments.data ?? []) commentCounts.set(c.todo_id, (commentCounts.get(c.todo_id) ?? 0) + 1);
   const oldestFirst = [...todos].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   const under = (id: string) => oldestFirst.filter((t) => t.parentId === id);
-  const sort = current!.sort;
+  // Unsorted keeps its own sort in the person's preferences, and no custom order: there is nothing to drag cards into.
+  const sort = (current!.unsorted ? preference.data?.unsorted_sort : current!.sort) as NonNullable<typeof current>["sort"] ?? "newest";
+  const sortBoard = board;
   const dropPins = preference.data?.drop_pins === "pin";
   // When the members of a shared board keep its order together, the pins and places are the board's. The same for frames and sizes.
   const cards = new Map((sharedCards.data ?? []).filter((p) => p.board_id === board).map((p) => [p.todo_id, p]));
@@ -151,9 +153,9 @@ export async function BoardList({ board }: { board: string | null }) {
         <div className="ms-auto flex shrink-0 items-center gap-1">
           <PinMode dropPins={dropPins} />
           {/* On a phone the order is chosen in the search panel, to leave the header room for the name. */}
-          {!current!.unsorted && <span className="contents max-sm:hidden"><SortMenu sort={sort} dropPins={dropPins} board={board} guest={current!.guest} /></span>}
+          <span className="contents max-sm:hidden"><SortMenu sort={sort} dropPins={dropPins} board={sortBoard} guest={current!.guest} /></span>
           {/* Finding things is one button: the words and the filters share its panel. */}
-          <SearchBox board={board} filters={<Filters {...filters} embedded />} view={current!.unsorted ? undefined : <ViewOptions sort={sort} dropPins={dropPins} board={board} guest={current!.guest} />} />
+          <SearchBox board={board} filters={<Filters {...filters} embedded />} view={<ViewOptions sort={sort} dropPins={dropPins} board={sortBoard} guest={current!.guest} />} />
           <span aria-hidden className="mx-1 h-6 w-px bg-foreground/15 max-sm:hidden" />
           <NotificationsBell userId={user.id} unread={unread.count ?? 0} notifications={notices} />
           <AccountMenu name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />
@@ -181,8 +183,8 @@ export async function BoardList({ board }: { board: string | null }) {
             {/* Done notes are here too, hidden until the done filter is on. */}
             <Bricks
               key={board ?? "default"}
-              // Unsorted keeps no order of its own: arranging in it is arranging the person's own order.
               board={board === UNSORTED ? null : board}
+              fixed={board === UNSORTED}
               guest={current!.guest}
               active={active.map((t) => t.id)}
               custom={custom}

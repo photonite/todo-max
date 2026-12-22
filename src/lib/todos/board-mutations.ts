@@ -2,13 +2,14 @@ import { revalidatePath } from "next/cache";
 import type { Translate } from "@/i18n/translate";
 import type { requireUser } from "@/lib/auth";
 import { isUncertainMutationStatus } from "@/lib/form-operations/mutation-outcome";
-import { isBoardId, isSurface, isTint, nextColor, validateBoardName } from "./boards";
+import { isBoardId, isSurface, isTint, nextColor, UNSORTED, validateBoardName } from "./boards";
 import { isColor } from "./notes";
 import { isSort } from "./order";
 
 type Actor = Awaited<ReturnType<typeof requireUser>>;
 
 export async function saveSort(supabase: Actor["supabase"], userId: string, board: string | null, sort: string, guest = false) {
+  if (board === UNSORTED) return sort === "custom" ? { data: null, error: new Error("Unsorted has no order of its own.") } : supabase.from("board_preferences").upsert({ user_id: userId, unsorted_sort: sort }, { onConflict: "user_id" });
   if (board === null) return supabase.from("board_preferences").upsert({ user_id: userId, sort }, { onConflict: "user_id" });
   if (!isBoardId(board)) return { data: null, error: new Error("That isn't a board.") };
   if (guest) return supabase.from("board_member_sorts").upsert({ user_id: userId, board_id: board, sort }, { onConflict: "board_id,user_id" });
@@ -18,7 +19,7 @@ export async function saveSort(supabase: Actor["supabase"], userId: string, boar
 export async function setBoardSortMutation(sort: string, board: string | null, guest: boolean, { supabase, user }: Actor) {
   if (!isSort(sort)) throw new Error("That isn't a way to sort.");
   const { data, error } = await saveSort(supabase, user.id, board, sort, guest);
-  if (error || (board !== null && !guest && !data?.length)) throw new Error("Couldn't change the sort.");
+  if (error || (board !== null && board !== UNSORTED && !guest && !data?.length)) throw new Error("Couldn't change the sort.");
   revalidatePath("/", "layout");
 }
 

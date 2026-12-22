@@ -84,7 +84,10 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
     const fresh = (e: Event) => {
       cancelClose();
       setClosing(false);
-      setOpening({ id: (e as CustomEvent<string>).detail });
+      const { id, home: back } = (e as CustomEvent<{ id: string; home: string }>).detail;
+      // Closing the card before its page has arrived goes back to the board it was made on, not to Focus.
+      home.current = back;
+      setOpening({ id });
     };
     window.addEventListener(OPEN_FRESH, fresh);
     return () => window.removeEventListener(OPEN_FRESH, fresh);

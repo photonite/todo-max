@@ -1,5 +1,6 @@
 "use client";
 
+import { UNSORTED } from "@/lib/todos/boards";
 import { useState } from "react";
 import { SORTS, type Sort } from "@/lib/todos/order";
 import { useTranslations } from "next-intl";
@@ -50,11 +51,11 @@ function useSort(sort: Sort, board: string | null, guest: boolean, menu?: string
 }
 
 /** The ways to sort as a row of buttons. */
-function SortChoices({ chosen, choose }: { chosen: Sort; choose: (next: Sort) => void }) {
+function SortChoices({ chosen, choose, ordered = true }: { chosen: Sort; choose: (next: Sort) => void; ordered?: boolean }) {
   const t = useTranslations("sort");
   return (
     <div role="group" aria-label={t("label")} className="flex">
-      {SORTS.map((s) => (
+      {SORTS.filter((s) => ordered || s !== "custom").map((s) => (
         <button key={s} type="button" aria-label={t(s)} aria-pressed={chosen === s} data-tooltip={t(s)} onClick={() => choose(s)} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-full motion-safe:transition hover:bg-foreground/[0.07] aria-pressed:bg-foreground/[0.12] aria-pressed:ring-2 aria-pressed:ring-foreground/40">
           <SortIcon sort={s} />
         </button>
@@ -80,7 +81,7 @@ export function SortMenu({ sort, dropPins, board, guest = false }: { sort: Sort;
         <SortIcon sort={chosen} />
       </button>
       <div id="sort-menu" popover="auto" data-testid="sort-menu" className="note paper menu p-2">
-        <SortChoices chosen={chosen} choose={choose} />
+        <SortChoices chosen={chosen} choose={choose} ordered={board !== UNSORTED} />
         <div className="sm:hidden">
           <div className="my-1 border-t border-dashed border-current/20" />
           <PinChoices drop={drop} choose={chooseDrop} />
@@ -96,7 +97,7 @@ export function ViewOptions({ sort, dropPins, board, guest = false }: { sort: So
   const [chosen, choose] = useSort(sort, board, guest);
   return (
     <>
-      <SortChoices chosen={chosen} choose={choose} />
+      <SortChoices chosen={chosen} choose={choose} ordered={board !== UNSORTED} />
       <PinChoices drop={drop} choose={chooseDrop} />
     </>
   );

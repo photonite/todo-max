@@ -516,10 +516,10 @@ function OpenTodo({
     setOptimistic((cur) => ({ ...cur, places: { ...cur.places, [place]: on } }));
     const errors = saveErrors();
     save({
-      scope: moveBoardScope(todo.id),
+      scope: moveBoardScope(todo.id, place),
       label: `${todo.title} · ${boardT("move")}`,
       authenticationError: errors.authentication,
-      order: moveBoardScope(todo.id),
+      order: moveBoardScope(todo.id, place),
       repeatable: true,
       refresh: false,
       send: (token) => sendPlace(todo.id, on ? null : place, on ? place : null, token, locale, errors),
