@@ -185,7 +185,6 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
         ) : (
           <span aria-hidden className="min-w-0 flex-1 py-3.5"><span className={`${bar} h-5`} style={{ width: "60%" }} /></span>
         )}
-        <span aria-hidden className={inert}>{seen ? <Icon e="✏️" /> : <span className={`${dim} size-8`} />}</span>
         {seen?.canStart && <span aria-hidden className={inert}><Icon e="✍️" /></span>}
         <span aria-hidden className={inert}>
           {seen ? <Icon e="📌" className={`text-xl ${seen.pinned ? "-rotate-45 drop-shadow" : "opacity-40 grayscale"}`} /> : <span className={`${dim} size-8`} />}
