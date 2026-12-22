@@ -341,6 +341,9 @@ for (const item of [
       const form = page.getByTestId("note-preview");
       await form.getByRole("textbox", { name: "Title" }).fill(`Parent ${item.mode}`);
       await form.getByRole("button", { name: "Stick it" }).click();
+      await expect(page).toHaveURL(/\/t\//);
+      await page.keyboard.press("Escape");
+      await expect(page).not.toHaveURL(/\/t\//);
       await page.getByTestId("todo").filter({ hasText: `Parent ${item.mode}` }).getByTestId("note-link").click();
       const screen = page.getByTestId("todo-screen");
       if (item.mode === "todo") await screen.getByRole("button", { name: "Subtask", exact: true }).click();
@@ -386,6 +389,9 @@ localTest("recovers both fields of a failed attachment after leaving", async ({ 
     const form = page.getByTestId("note-preview");
     await form.getByRole("textbox", { name: "Title" }).fill("Attachment parent");
     await form.getByRole("button", { name: "Stick it" }).click();
+    await expect(page).toHaveURL(/\/t\//);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/\/t\//);
     await page.getByTestId("todo").filter({ hasText: "Attachment parent" }).getByTestId("note-link").click();
     const screen = page.getByTestId("todo-screen");
     await screen.getByRole("button", { name: "Attach", exact: true }).click();
@@ -543,10 +549,13 @@ localTest("outside clicks dismiss existing-note style and board pickers", async 
   await expect(boardForm).toBeHidden();
   await expect(page).toHaveURL(/\/b\//);
 
-  await page.getByRole("button", { name: "New todo" }).click();
+  await page.getByRole("button", { name: "New card" }).click();
   const form = page.getByTestId("note-preview");
   await form.getByRole("textbox", { name: "Title" }).fill("Picker test");
   await form.getByRole("button", { name: "Stick it" }).click();
+  await expect(page).toHaveURL(/\/t\//);
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/\/t\//);
   const card = page.getByTestId("todo").filter({ hasText: "Picker test" });
   await card.getByTestId("note-link").click();
   const screen = page.getByTestId("todo-screen");
@@ -557,9 +566,6 @@ localTest("outside clicks dismiss existing-note style and board pickers", async 
   await expect(screen.getByTestId("board-menu")).toBeHidden();
   await expect(kind).toBeVisible();
 
-  await screen.getByRole("button", { name: "Style", exact: true }).click();
-  await screen.getByRole("button", { name: "Edit", exact: true }).click();
-  await expect(screen.getByTestId("style")).toBeHidden();
   await expect(kind).toBeVisible();
 });
 
@@ -569,19 +575,22 @@ localTest("keeps the original description version while editing a note", async (
   await form.getByRole("textbox", { name: "Title" }).fill("Versioned note");
   await form.getByRole("textbox", { name: "Description" }).fill("Original");
   await form.getByRole("button", { name: "Stick it" }).click();
+  await expect(page).toHaveURL(/\/t\//);
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/\/t\//);
   const card = page.getByTestId("todo").filter({ hasText: "Versioned note" });
   await card.getByTestId("note-link").click();
   const screen = page.getByTestId("todo-screen");
-  await screen.getByRole("button", { name: "Edit", exact: true }).click();
+  await screen.getByTestId("description").click();
   await screen.getByRole("textbox", { name: "Description" }).fill("My edit");
   const { data: todo, error: readError } = await admin.from("todos").select("id").eq("owner_id", userId).eq("title", "Versioned note").single();
   if (readError) throw readError;
   const { error: updateError } = await admin.from("todos").update({ description: "Other edit" }).eq("id", todo.id);
   if (updateError) throw updateError;
-  await screen.getByRole("button", { name: "Save", exact: true }).click();
+  await screen.getByRole("textbox", { name: "Description" }).blur();
   await expect(screen.getByTestId("conflict")).toContainText("Other edit");
   await expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("My edit");
-  await screen.getByRole("button", { name: "Save", exact: true }).click();
+  await screen.getByRole("textbox", { name: "Description" }).blur();
   await expect(screen.getByTestId("description")).toHaveText("My edit");
 });
 
@@ -612,6 +621,9 @@ localTest("recovers every new-note field after leaving a failed save", async ({ 
     await look.getByRole("button", { name: "marker", exact: true }).click();
     await page.keyboard.press("Escape");
     await form.getByRole("button", { name: "Stick it" }).click();
+    await expect(page).toHaveURL(/\/t\//);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/\/t\//);
     await expect(form).toBeHidden();
     release();
     const status = page.getByRole("complementary", { name: "Save activity" });
@@ -629,6 +641,9 @@ localTest("recovers every new-note field after leaving a failed save", async ({ 
     await page.keyboard.press("Escape");
     expect(requests).toBe(1);
     await form.getByRole("button", { name: "Stick it" }).click();
+    await expect(page).toHaveURL(/\/t\//);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/\/t\//);
     await expect(page.getByTestId("todo").filter({ hasText: "Recoverable note" })).toBeVisible();
     expect(requests).toBe(2);
   } finally {
@@ -642,12 +657,14 @@ localTest("recovers a failed note edit after confirming mixed pending and draft 
   await create.getByRole("textbox", { name: "Title" }).fill("Original note");
   await create.getByRole("textbox", { name: "Description" }).fill("Original description");
   await create.getByRole("button", { name: "Stick it" }).click();
+  await expect(page).toHaveURL(/\/t\//);
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/\/t\//);
   await page.getByTestId("todo").filter({ hasText: "Original note" }).getByTestId("note-link").click();
   const screen = page.getByTestId("todo-screen");
   await screen.getByRole("textbox", { name: "Write a comment" }).fill("Unsubmitted comment");
-  await screen.getByRole("button", { name: "Edit", exact: true }).click();
+  await screen.getByRole("heading", { level: 2 }).click();
   await screen.getByRole("textbox", { name: "Title" }).fill("Edited note");
-  await screen.getByRole("textbox", { name: "Description" }).fill("Edited description");
 
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
@@ -660,7 +677,7 @@ localTest("recovers a failed note edit after confirming mixed pending and draft 
     } else await route.continue();
   });
   try {
-    await screen.getByRole("button", { name: "Save", exact: true }).click();
+    await screen.getByRole("textbox", { name: "Title" }).press("Enter");
     await page.mouse.click(5, 5);
     const confirm = page.getByRole("dialog", { name: "Leave without saving?" });
     await confirm.getByRole("button", { name: "Keep editing" }).click();
@@ -674,7 +691,7 @@ localTest("recovers a failed note edit after confirming mixed pending and draft 
     await status.getByRole("button", { name: "Recover draft for Save: Edited note" }).click();
     const recovery = page.getByRole("dialog", { name: "Edit", exact: true });
     await expect(recovery.getByRole("textbox", { name: "Title" })).toHaveValue("Edited note");
-    await expect(recovery.getByRole("textbox", { name: "Description" })).toHaveValue("Edited description");
+    await expect(recovery.getByRole("textbox", { name: "Description" })).toHaveValue("Original description");
     expect(requests).toBe(1);
     await recovery.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByTestId("todo").filter({ hasText: "Edited note" })).toBeVisible();
@@ -702,6 +719,9 @@ localTest("continues a note save independently after departure without duplicate
     const form = page.getByTestId("note-preview");
     await form.getByRole("textbox", { name: "Title" }).fill("Background note");
     await form.getByRole("button", { name: "Stick it" }).click();
+    await expect(page).toHaveURL(/\/t\//);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/\/t\//);
     await started;
     await page.getByTestId("board-title").hover();
     await page.getByTestId("board-add").click();
@@ -736,6 +756,9 @@ localTest("keeps a rejected note editable and recovers its kind without resubmit
   expect(requests).toBe(0);
   await form.getByRole("textbox", { name: "Title" }).fill("Rejected note");
   await form.getByRole("button", { name: "Stick it" }).click();
+  await expect(page).toHaveURL(/\/t\//);
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/\/t\//);
   const status = page.getByRole("complementary", { name: "Save activity" });
   await status.getByRole("button", { name: /Recover draft for Stick it:/ }).click();
   await expect(form.getByTestId("kind-note")).toHaveAttribute("aria-pressed", "true");
@@ -743,6 +766,9 @@ localTest("keeps a rejected note editable and recovers its kind without resubmit
   expect(requests).toBe(1);
   await form.getByRole("textbox", { name: "Title" }).fill("Recovered note");
   await form.getByRole("button", { name: "Stick it" }).click();
+  await expect(page).toHaveURL(/\/t\//);
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/\/t\//);
   await expect(page.getByTestId("todo").filter({ hasText: "Recovered note" })).toBeVisible();
   expect(requests).toBe(2);
 });
@@ -752,6 +778,9 @@ localTest("keeps the note screen open when an edit completes after leaving the f
   const create = page.getByTestId("note-preview");
   await create.getByRole("textbox", { name: "Title" }).fill("Before edit");
   await create.getByRole("button", { name: "Stick it" }).click();
+  await expect(page).toHaveURL(/\/t\//);
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/\/t\//);
   await page.getByTestId("todo").filter({ hasText: "Before edit" }).getByTestId("note-link").click();
   const screen = page.getByTestId("todo-screen");
   await expect(page).toHaveURL(/\/t\//);
@@ -769,15 +798,18 @@ localTest("keeps the note screen open when an edit completes after leaving the f
     await route.fulfill({ response });
   });
   try {
-    await screen.getByRole("button", { name: "Edit", exact: true }).click();
+    // The screen can be put back once as it settles, which closes a field opened too early.
+    await expect(async () => {
+      await screen.getByRole("heading", { level: 2 }).click();
+      await expect(screen.getByRole("textbox", { name: "Title" })).toBeVisible({ timeout: 1000 });
+    }).toPass();
     await screen.getByRole("textbox", { name: "Title" }).fill("After edit");
-    await screen.getByRole("button", { name: "Save", exact: true }).click();
+    await screen.getByRole("textbox", { name: "Title" }).press("Enter");
     await started;
     await expect(screen.getByRole("textbox", { name: "Title" })).toHaveCount(0);
-    await expect(screen.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
+    await expect(screen).toContainText("After edit");
     release();
     await expect(screen).toContainText("After edit");
-    await expect(screen.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
     await expect(page).toHaveURL(destination);
     expect(requests).toBe(1);
   } finally {
@@ -790,6 +822,9 @@ localTest("does not interrupt a closing note when its edit finishes during the a
   const create = page.getByTestId("note-preview");
   await create.getByRole("textbox", { name: "Title" }).fill("Closing note");
   await create.getByRole("button", { name: "Stick it" }).click();
+  await expect(page).toHaveURL(/\/t\//);
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/\/t\//);
   await page.getByTestId("todo").filter({ hasText: "Closing note" }).getByTestId("note-link").click();
   await expect(page).toHaveURL(/\/t\//);
   const screen = page.getByTestId("todo-screen");
@@ -804,9 +839,13 @@ localTest("does not interrupt a closing note when its edit finishes during the a
     await route.fulfill({ response });
   });
   try {
-    await screen.getByRole("button", { name: "Edit", exact: true }).click();
+    // The screen can be put back once as it settles, which closes a field opened too early.
+    await expect(async () => {
+      await screen.getByRole("heading", { level: 2 }).click();
+      await expect(screen.getByRole("textbox", { name: "Title" })).toBeVisible({ timeout: 1000 });
+    }).toPass();
     await screen.getByRole("textbox", { name: "Title" }).fill("Saved while closing");
-    await screen.getByRole("button", { name: "Save", exact: true }).click();
+    await screen.getByRole("textbox", { name: "Title" }).press("Enter");
     await started;
     await page.mouse.click(5, 5);
     release();

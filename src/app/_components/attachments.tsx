@@ -1,9 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "@/i18n/locales";
-import { pickFiles, pickerConfig } from "@/lib/google-drive/picker";
+import { pickFiles, pickerConfig, preparePicker } from "@/lib/google-drive/picker";
 import { googleFile } from "@/lib/todos/timeline";
 import type { Todo } from "@/lib/todos/view";
 import { iconButton, smallIconButton } from "./buttons";
@@ -101,6 +101,8 @@ export function AttachBox({ todoId, onDone, toggles, field, sendIcon }: { todoId
   const pending = selecting || attachment.pending;
   useUnsaved(() => !attachment.pending && (url.trim() !== "" || name.trim() !== ""));
   const picker = pickerConfig();
+  const configured = picker !== null;
+  useEffect(() => { if (configured) preparePicker().catch(() => {}); }, [configured]);
 
   async function chooseFiles() {
     if (pending || choosing.current || !picker) return;

@@ -46,6 +46,9 @@ test("creates and changes notes, and filters notes", async ({ browser, baseURL }
     await page.getByRole("textbox", { name: "Title" }).fill("Browser note");
     await page.getByRole("textbox", { name: "Description" }).fill("Browser note description");
     await page.getByRole("button", { name: "Stick it" }).click();
+    await expect(page).toHaveURL(/\/t\//);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/\/t\//);
 
     const note = page.getByTestId("todo").filter({ hasText: "Browser note" });
     await expect(note).toBeVisible();
@@ -57,7 +60,7 @@ test("creates and changes notes, and filters notes", async ({ browser, baseURL }
     await expect(screen.getByRole("checkbox", { name: /Mark.*Browser note/i })).toBeVisible();
 
     await page.getByTestId("kind-button").click();
-    await expect(page.getByText(/status|due|assign/i)).toBeVisible();
+    await expect(page.getByText(/It becomes a note/)).toBeVisible();
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(screen.getByRole("checkbox", { name: /Mark.*Browser note/i })).toHaveCount(0);
 
@@ -76,6 +79,9 @@ test("adds mixed subcards and comments on a note", async ({ browser, baseURL }, 
     await page.getByTestId("kind-todo").click();
     await page.getByRole("textbox", { name: "Title" }).fill("Mixed parent");
     await page.getByRole("button", { name: "Stick it" }).click();
+    await expect(page).toHaveURL(/\/t\//);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/\/t\//);
 
     const parent = page.getByTestId("todo").filter({ hasText: "Mixed parent" });
     await expect(parent).toBeVisible();

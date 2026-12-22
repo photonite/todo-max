@@ -177,7 +177,7 @@ The system MUST NOT let a user read, change, or delete a todo owned by another u
 - **THEN** the todo is unchanged
 
 ### Requirement: Todo screen
-The system SHALL give each todo a screen at its own URL, showing its title with the completion control, its description, due date, people and activity. Its status SHALL be available to assistive technology and is otherwise conveyed by the completion control and the activity. The actions on a todo other than completing and reopening SHALL be offered on this screen, limited to what the viewer's role allows.
+The system SHALL give each todo a screen at its own URL, showing its title with the completion control, its description, due date, people and activity. Its status SHALL be available to assistive technology and is otherwise conveyed by the completion control and the activity. The actions on a todo other than completing and reopening SHALL be offered on this screen, limited to what the viewer's role allows. The title, description and due date are edited on the screen itself, in place.
 
 #### Scenario: Open from the list
 - **WHEN** a user selects a todo's row outside its completion control
@@ -189,11 +189,11 @@ The system SHALL give each todo a screen at its own URL, showing its title with 
 
 #### Scenario: Owner actions
 - **WHEN** the owner opens a todo's screen
-- **THEN** they are offered pin or unpin, edit, share, color and paper, and delete
+- **THEN** they are offered pin or unpin, share, color and paper, and delete, and can edit its title, description and due date in place
 
 #### Scenario: Member actions
 - **WHEN** a member opens a todo's screen
-- **THEN** they are offered pin or unpin, edit description, leave, and Start while the status is `accepted`, and are not offered delete, inviting, or color and paper
+- **THEN** they are offered pin or unpin, leave, and Start while the status is `accepted`, and can edit its title, description and due date in place, and are not offered delete, inviting, or color and paper
 
 #### Scenario: After deleting or leaving
 - **WHEN** a user confirms deleting or leaving from a todo's screen
@@ -213,37 +213,6 @@ The system SHALL show the same "not available" screen, with a way back to the li
 #### Scenario: Malformed URL
 - **WHEN** a user opens a todo URL whose identifier is not valid
 - **THEN** they see the same screen
-
-### Requirement: Create from the list
-The system SHALL offer creating a card through a control drawn as a pad of sticky notes in the list's header, which stays in view as the list scrolls. It SHALL offer a todo and a note. A todo opens a form for the title, description and due date, and a note a form for the title and description. The pad's top sheet SHALL be the color the form starts with.
-
-#### Scenario: Successful creation
-- **WHEN** a user opens the form and submits a valid todo
-- **THEN** the form closes and the todo appears in the list
-
-#### Scenario: Validation failure
-- **WHEN** the submitted todo fails validation
-- **THEN** the form stays open with what they typed and the validation message
-
-#### Scenario: Dismissed
-- **WHEN** a user dismisses the form without submitting
-- **THEN** no todo is created
-
-#### Scenario: Long list
-- **WHEN** a user has scrolled to the bottom of a long list
-- **THEN** the pad is still in view and opens the form
-
-#### Scenario: Next color
-- **WHEN** the pad's top sheet is pink and a user opens it and submits without choosing a color
-- **THEN** the new todo is pink
-
-#### Scenario: Reduced motion
-- **WHEN** a user who prefers reduced motion presses the pad
-- **THEN** the form opens without the tear-off animation
-
-#### Scenario: Choosing a note
-- **WHEN** a user presses the pad and chooses a note
-- **THEN** the form has no due date, and the card created is a note
 
 ### Requirement: Overdue todos
 The system SHALL mark a due date as overdue when it is earlier than the viewer's current calendar day and the todo is not done. The marking MUST NOT rely on color alone.
@@ -362,21 +331,6 @@ After a user marks a todo done, the system SHALL offer Undo for a few seconds. U
 #### Scenario: Visible feedback
 - **WHEN** a user marks a note done on the board
 - **THEN** the note is shown crossed out and Undo appears immediately before the save is confirmed; selecting Undo cancels an unsent save, queues an undo if the save is in flight, or undoes a confirmed save
-
-### Requirement: Edit in place
-The system SHALL let a user edit a todo's text on its note, in place of the text being edited, without opening another screen or dialog. Anyone on the todo can edit the title, description and due date together.
-
-#### Scenario: Owner edits
-- **WHEN** the owner selects the edit control on a todo's screen
-- **THEN** the title, description and due date become editable on the note, with Save and Cancel
-
-#### Scenario: Member edits
-- **WHEN** a member selects the edit control
-- **THEN** the title, description and due date become editable on the note, with Save and Cancel
-
-#### Scenario: Cancel
-- **WHEN** a user changes the text and selects Cancel
-- **THEN** the todo is unchanged and is shown as before
 
 ### Requirement: Due date picker
 The system SHALL let anyone on a todo choose a due date from a calendar that opens as a popup, with shortcuts for today, tomorrow and next week, and clear it from the same popup.
@@ -499,7 +453,7 @@ A note's completion control SHALL be beside the start of its title, and a note S
 - **THEN** its note shows the checkbox and the title on the same line, with no empty row below them
 
 ### Requirement: Writing a new todo on its note
-The form for a new todo SHALL be drawn as the sticky note it will become, in the color and paper currently chosen, with the title focused when it opens. The note's look SHALL be chosen in the look panel, opened from one icon button in the top row of the form.
+The draft for a new card SHALL be drawn as the sticky note it will become, in the color and paper currently chosen. The note's look SHALL be chosen in the look panel, opened from one icon button in the top row of the draft or of the saved card.
 
 #### Scenario: Choosing a look while writing
 - **WHEN** a user picks pink and lined while writing a new todo
@@ -521,17 +475,6 @@ A note's color, paper, size and frame SHALL be chosen in one white panel, the sa
 #### Scenario: Close button clear of a frame
 - **WHEN** a corner frame such as a ribbon is chosen on a new note
 - **THEN** the close button stays in line with the top row of buttons and is not covered by the frame
-
-### Requirement: No way back while editing
-While a todo or subtask is being edited, its screen SHALL show only the form being edited: no back control and nothing else of the todo (its people, attachments, subtasks, comments, activity, or its style, move and delete controls). Saving or cancelling brings everything back, and what was half typed in a hidden part (a comment, a subtask) SHALL be kept.
-
-#### Scenario: Editing
-- **WHEN** a user selects Edit on a todo
-- **THEN** the back control and everything else of the todo are hidden until the edit is saved or cancelled
-
-#### Scenario: A draft in a hidden part
-- **WHEN** a user has half typed a comment, selects Edit, and then cancels
-- **THEN** the comment is still there as it was
 
 ### Requirement: Style menu
 The style control SHALL show its choices in labeled groups for color, paper, size and frame, with the same kind of mark for the current choice in every group, and each choice SHALL keep an accessible name. The size choices SHALL show a small, a normal and a large note. In dark mode the menu SHALL use a dark surface.
@@ -620,3 +563,85 @@ The owner SHALL be able to delete a todo from its tile on the board after confir
 #### Scenario: By keyboard and touch
 - **WHEN** a person uses the keyboard or touch
 - **THEN** delete, confirm, cancel and undo can all be reached and used
+
+### Requirement: Create from the list as a draft
+The system SHALL offer creating a card through a control drawn as a pad of sticky notes in the list's header, which stays in view as the list scrolls. It SHALL offer a todo and a note. Choosing one SHALL open a draft of that card, written on the sticky note it will become, in the pad's top sheet color, with the title focused. The draft creates the card when it is submitted with Enter in the title or by its submit control; the card then opens at once on its own screen, drawn from what was written and with bars only for the parts still loading, where it can be shared, given attachments and given subtasks as soon as it is saved. Nothing is saved before that.
+
+#### Scenario: Successful creation
+- **WHEN** a user types a valid title in a draft and presses Enter
+- **THEN** the card's own screen opens at once with what they wrote, and sharing, attachments and subtasks are available when the save lands
+
+#### Scenario: Empty title
+- **WHEN** a user submits a draft whose title is empty or only whitespace
+- **THEN** nothing is created and the draft stays open with a validation message
+
+#### Scenario: Title too long
+- **WHEN** a user submits a title longer than 200 characters
+- **THEN** nothing is created and a validation message is shown on the draft
+
+#### Scenario: Leaving the title
+- **WHEN** a user moves from the title to the description of a draft
+- **THEN** nothing is created yet
+
+#### Scenario: Description and due date first
+- **WHEN** a user types a description and picks a due date in a draft and then submits the title
+- **THEN** the card is created with that title, description and due date
+
+#### Scenario: The save fails
+- **WHEN** the card's save fails
+- **THEN** the failure is shown in the save activity, with Recover draft to reopen what was written
+
+#### Scenario: Dismissed
+- **WHEN** a user dismisses a draft that was never submitted
+- **THEN** no card is created
+
+#### Scenario: Before the card exists
+- **WHEN** a draft is open
+- **THEN** it says that sharing, attachments and subtasks come once the card is created
+
+#### Scenario: Long list
+- **WHEN** a user has scrolled to the bottom of a long list
+- **THEN** the pad is still in view and opens a draft
+
+#### Scenario: Next color
+- **WHEN** the pad's top sheet is pink and a user opens it and submits without choosing a color
+- **THEN** the new todo is pink
+
+#### Scenario: Reduced motion
+- **WHEN** a user who prefers reduced motion presses the pad
+- **THEN** the draft opens without the tear-off animation
+
+#### Scenario: Choosing a note
+- **WHEN** a user presses the pad and chooses a note
+- **THEN** the draft has no due date, and the card created is a note
+
+### Requirement: Edit a field in place
+The system SHALL let a user edit a card's title, description and due date on its note, without opening another screen or dialog and without an edit mode. Selecting a field makes only that field editable; it saves when the user leaves it or presses Enter in a title, and Escape puts back what it held. Anyone on the card can edit all three fields; a viewer who cannot sees plain text with no way to edit. A field being edited SHALL look exactly like the text it replaces, with no border, background or outline, with the same font, size and lines, and with the caret where the user selected it.
+
+#### Scenario: Edit the title
+- **WHEN** a member selects a todo's title, changes it and presses Enter
+- **THEN** the new title is shown on the note and persists after reload, and the description and due date are untouched
+
+#### Scenario: Edit the description
+- **WHEN** a user selects the description, changes it and selects elsewhere
+- **THEN** the new description is saved and shown
+
+#### Scenario: Escape
+- **WHEN** a user changes a field and presses Escape
+- **THEN** the field shows what it held before and nothing is saved
+
+#### Scenario: Same lines, caret where clicked
+- **WHEN** a user selects a long title or a description of several lines partway along
+- **THEN** the field has the same lines and size as the shown text, adds no border or background, and the caret is where they selected
+
+#### Scenario: Nothing changed
+- **WHEN** a user selects a field and leaves it without changing it
+- **THEN** no save is made
+
+#### Scenario: Invalid title
+- **WHEN** a user empties a title or makes it longer than 200 characters and leaves it
+- **THEN** the previous title is kept and a validation message is shown on the title
+
+#### Scenario: Cannot edit
+- **WHEN** a user who is not on the card can read it
+- **THEN** its title, description and due date are shown as plain text with no edit control

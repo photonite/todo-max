@@ -14,7 +14,7 @@ describe("renderInviteEmail", () => {
 
   test("has the sender, the title and the link, with the title out of the subject", () => {
     const mail = render();
-    expect(mail.subject).toBe("Alice invited you to a todo on Papelito");
+    expect(mail.subject).toBe("Alice invited you to a card on Papelito");
     for (const part of [mail.text, mail.html]) {
       expect(part).toContain("book dentist");
       expect(part).toContain(url);

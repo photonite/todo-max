@@ -72,7 +72,7 @@ test("shared boards: options, new notes, pins, and the same cards for everyone",
     await sam.page.goto(`/b/${board}`);
     await expect(async () => {
       if (await sam.page.getByTestId("note-preview").isVisible()) return;
-      await sam.page.getByRole("button", { name: "New todo" }).click();
+      await sam.page.getByRole("button", { name: "New card" }).click();
       await expect(sam.page.getByTestId("note-preview")).toBeVisible({ timeout: 1500 });
     }).toPass({ timeout: 30_000 });
     const title = `Framed ${run}`;

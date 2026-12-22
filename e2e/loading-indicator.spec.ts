@@ -125,7 +125,7 @@ test("pinning a note shows the saving note while the save is slow, and the note 
     });
     await page.getByRole("button", { name: "Pin", exact: true }).click();
     await expect(page.getByTestId("save-chip")).toBeVisible({ timeout: 6000 });
-    await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
+    await expect(page.getByTestId("todo-screen").getByRole("heading", { level: 2 })).toBeVisible();
     await expect(page.getByTestId("save-chip")).toHaveCount(0, { timeout: 15_000 });
     await expect(page.getByRole("button", { name: "Unpin", exact: true })).toBeVisible({ timeout: 15_000 });
   } finally {

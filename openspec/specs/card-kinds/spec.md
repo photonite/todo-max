@@ -66,15 +66,19 @@ The count of done out of total shown for a card with sub-items SHALL count only 
 - **THEN** it shows no count
 
 ### Requirement: Creating a todo or a note
-The control for creating a card on the board, and the row for adding a card inside another, SHALL offer a todo and a note. Choosing one SHALL open the form for that kind: a note's form has a title and a description and no due date.
+The control for creating a card on the board, and the row for adding a card inside another, SHALL offer a todo and a note. Choosing one SHALL open a draft card of that kind: a note's draft has a title and a description and no due date.
 
 #### Scenario: New note from the board
-- **WHEN** a person chooses to add a note and submits a title
+- **WHEN** a person chooses to add a note and commits a title
 - **THEN** a note with that title is on the board, with no checkbox
 
 #### Scenario: New sub-item
 - **WHEN** a person adds a card inside another and chooses note
 - **THEN** a subnote is added to it
+
+#### Scenario: Sharing and attaching on a new note
+- **WHEN** a person has committed a note's title in its draft
+- **THEN** they can share it, attach files and add comments on it straight away
 
 ### Requirement: Changing the kind of a card
 A person who manages a card SHALL be able to change its kind. Changing a note to a todo SHALL make it an open todo. Changing a todo to a note SHALL first warn that its status, due date and assignees will be dropped, and SHALL do so only when confirmed. The change SHALL be recorded in the card's activity.

@@ -11,9 +11,11 @@ import { Checkbox } from "./checkbox";
 import { AttachmentMark } from "./attachments";
 import { Avatar } from "./avatar";
 import { DueDate } from "./due-date";
+import { DateField } from "./date-field";
+import { hasDue } from "@/lib/todos/kinds";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
-import type { Seed } from "./seed";
+import { freshSeeds, type Seed } from "./seed";
 import { APP_NAME } from "@/lib/brand";
 import { Mark } from "./wordmark";
 import { Fetching } from "./fetch-activity";
@@ -125,7 +127,7 @@ const noop = () => () => {};
 const seedOf = (path: string) => {
   if (typeof document === "undefined") return null;
   const id = path.split("/")[2];
-  return [...document.querySelectorAll<HTMLElement>("[data-seed]")].find((li) => li.dataset.id === id)?.dataset.seed ?? null;
+  return [...document.querySelectorAll<HTMLElement>("[data-seed]")].find((li) => li.dataset.id === id)?.dataset.seed ?? freshSeeds.get(id) ?? null;
 };
 
 /**
@@ -172,7 +174,7 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
       <div className="-mx-2 flex items-start gap-1 pt-2">
         {!up && (
           <Link href="/" scroll={false} className={iconButton} aria-label={todo("backAll")} data-tooltip={todo("back")}>
-            <svg aria-hidden viewBox="0 0 24 24" className="size-6 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
+            <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
           </Link>
         )}
         {seen?.kind !== "note" && (
@@ -185,7 +187,6 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
         ) : (
           <span aria-hidden className="min-w-0 flex-1 py-3.5"><span className={`${bar} h-5`} style={{ width: "60%" }} /></span>
         )}
-        <span aria-hidden className={inert}>{seen ? <Icon e="✏️" /> : <span className={`${dim} size-8`} />}</span>
         {seen?.canStart && <span aria-hidden className={inert}><Icon e="✍️" /></span>}
         <span aria-hidden className={inert}>
           {seen ? <Icon e="📌" className={`text-xl ${seen.pinned ? "-rotate-45 drop-shadow" : "opacity-40 grayscale"}`} /> : <span className={`${dim} size-8`} />}
@@ -194,7 +195,7 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
       {seen ? (
         seen.description && (
           <div className="-mt-3 flex items-start gap-3">
-            <span aria-hidden className="mt-2.5 flex shrink-0"><Avatar name={seen.owner.name} url={seen.owner.avatar} /></span>
+            <span aria-hidden className="mt-2.5 flex shrink-0">{seen.fresh ? <span className={circle} /> : <Avatar name={seen.owner.name} url={seen.owner.avatar} />}</span>
             <p dir="auto" data-testid="todo-skeleton-description" className="min-w-0 flex-1 pt-2 text-xl leading-8 break-words whitespace-pre-wrap"><Rich text={seen.description} /></p>
           </div>
         )
@@ -202,7 +203,7 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
         <div aria-hidden className="skeleton-late flex flex-col gap-3"><Lines widths={["95%", "85%", "60%"]} /></div>
       )}
       <div className="-mt-4 flex items-center justify-between gap-3">
-        <p className="note-muted text-sm">{seen?.due && <DueDate date={seen.due} status={seen.status} />}</p>
+        <div className="note-muted text-sm">{seen && hasDue(seen.kind) && <span aria-hidden inert className="pointer-events-none block"><DateField name="dueDate" initial={seen.due ?? ""} status={seen.status} /></span>}</div>
         {seen && (
           <ul aria-hidden className="flex min-w-0 flex-wrap justify-end ps-4">
             {seen.people.map((p) => (

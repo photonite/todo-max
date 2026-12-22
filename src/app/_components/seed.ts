@@ -23,7 +23,12 @@ export type Seed = {
   assignees: string[];
   subtasks: { title: string; kind: Kind; status: Status | null; count: Todo["subtasks"]; due: string | null; assignees: Person[]; manages: boolean }[];
   attachments: { name: string; url: string }[];
+  /** A card that was only just written: nothing else of it is on its way to be shown as loading. */
+  fresh?: boolean;
 };
+
+/** Cards written a moment ago, by id, as JSON, until their own screen has loaded. */
+export const freshSeeds = new Map<string, string>();
 
 export function seedOf(todo: Todo, subtasks: Todo[], userId: string, parent: Seed["parent"] = null): Seed {
   const owner = todo.role === "owner";
@@ -50,3 +55,6 @@ export function seedOf(todo: Todo, subtasks: Todo[], userId: string, parent: See
     attachments: todo.attachments.map((a) => ({ name: a.name, url: a.url })),
   };
 }
+
+/** Sent with the id of a card just written, so its screen takes the form's place in the same render. */
+export const OPEN_FRESH = "todo:open-fresh";

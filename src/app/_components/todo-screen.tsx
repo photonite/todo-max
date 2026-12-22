@@ -19,7 +19,7 @@ import { boardCardScope, kindScope, moveBoardScope, sendBoardCard, sendKind, sen
 import { arrangeOrder } from "@/lib/form-operations/board-arrange-client";
 import { noteLookOrder, saveNoteLook, type NoteLookSetting } from "@/lib/form-operations/note-look-client";
 import type { Kind } from "@/lib/todos/kinds";
-import { hasStatus } from "@/lib/todos/kinds";
+import { hasDue, hasStatus } from "@/lib/todos/kinds";
 import type { Color, Frame, Paper, Size } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
 import { useLocale, useTranslations } from "next-intl";
@@ -38,10 +38,14 @@ import { Avatar } from "./avatar";
 import { iconButton, primary, secondary } from "./buttons";
 import { Checkbox } from "./checkbox";
 import { useCompletion } from "./completion";
-import { DueDate } from "./due-date";
 import { PeoplePanel } from "./people-panel";
 import { Sheet, useSheet } from "./sheet";
-import { TodoForm, type EditConflict } from "./todo-form";
+import { InlineText } from "./inline-field";
+import { freshSeeds } from "./seed";
+import { DateField } from "./date-field";
+import { saveTodoEdit, type DescriptionConflict } from "@/lib/form-operations/todo-edit-client";
+import { validateTodo } from "@/lib/todos/validation";
+import { useUnsaved } from "./unsaved";
 import { usePendingNotes } from "./pending-notes";
 import { Fit } from "./fit-title";
 import { Icon } from "./icon";
@@ -199,8 +203,6 @@ function OpenTodo({
   const operationOwner = useOperationOwner();
   const operations = useOperations();
   const save = useBackgroundSave();
-  const editPending = operations.some((operation) => operation.scope === `todo:${todo.id}` && (operation.status === "pending" || operation.status === "unknown"));
-  const editActive = useRef(false);
   // A style choice shows at once and saves in the background; a key leaves the draft when the server shows it or its save fails.
   const locale = useLocale();
   const router = useTrackedRouter();
@@ -257,8 +259,36 @@ function OpenTodo({
       setError(result.status === "failed" ? result.error : formText("unknown"));
     });
   }
-  const [mode, setMode] = useState<"view" | "edit" | "delete" | "leave" | "kind">("view");
-  const [editConflict, setEditConflict] = useState<EditConflict | null>(null);
+  const [mode, setMode] = useState<"view" | "delete" | "leave" | "kind">("view");
+  // A card opened as it was written has its own screen now: forget the seed, and the mark that asked the page to wait for the save.
+  useEffect(() => {
+    freshSeeds.delete(baseTodo.id);
+    document.cookie = "fresh-card=; path=/; max-age=0";
+  }, [baseTodo.id]);
+  const formT = useTranslations("form");
+  const errorsText = useTranslations("errors");
+  type Field = "title" | "description" | "dueDate";
+  const [fieldError, setFieldError] = useState<{ field: Field; message: string; typed: string; n: number; conflict?: DescriptionConflict } | null>(null);
+  // A description is not editable again until its save has landed and the refresh has brought its new version.
+  const [descriptionSaving, setDescriptionSaving] = useState(false);
+  const [descriptionLanded, setDescriptionLanded] = useState(false);
+  if (descriptionSaving && descriptionLanded && !dirty) {
+    setDescriptionSaving(false);
+    setDescriptionLanded(false);
+  }
+  // Should the refresh never bring the new version, the description does not stay shut for good.
+  useEffect(() => {
+    if (!descriptionLanded) return;
+    const timer = setTimeout(() => { setDescriptionSaving(false); setDescriptionLanded(false); }, 8000);
+    return () => clearTimeout(timer);
+  }, [descriptionLanded]);
+  // What the description was when its editing began, so a collaborator's newer one arriving meanwhile is a conflict, not overwritten.
+  const descriptionBase = useRef<{ version: number; description: string } | null>(null);
+  // The newest save of each field: an older one that fails afterwards must not reopen the field over it.
+  const newestEdit = useRef<Partial<Record<Field, number>>>({});
+  const typing = useRef(0);
+  useUnsaved(() => typing.current > 0);
+  const typingIn = useCallback((on: boolean) => { typing.current = Math.max(0, typing.current + (on ? 1 : -1)); }, []);
   const [people, setPeople] = useSheet();
   const [boardChange, setBoardChange] = useState<{ board: Board; action: "add" | "remove" }>();
   const [error, setError] = useState<string>();
@@ -303,12 +333,48 @@ function OpenTodo({
     setHome(boardHref(viewingBoard ?? boardId));
     return () => setHome("/");
   }, [boardId, viewingBoard, setHome]);
-  const close = useCallback(() => { editActive.current = false; setEditConflict(null); setMode("view"); }, [setMode]);
-  useLayoutEffect(() => {
-    const deactivate = () => { editActive.current = false; };
-    window.addEventListener(RESET_TODO, deactivate);
-    return () => { deactivate(); window.removeEventListener(RESET_TODO, deactivate); };
-  }, []);
+  const close = useCallback(() => setMode("view"), [setMode]);
+  // Each field saves where it is edited. The other two go along as they are shown, and the description only counts as changed when it is.
+  function commitField(field: Field, next: string) {
+    const values = { title: todo.title, description: todo.description ?? "", dueDate: todo.due_date ?? "", [field]: next };
+    const conflict = fieldError?.conflict;
+    const fail = (message: string, found?: DescriptionConflict) => setFieldError({ field, message, typed: next, n: ++attemptSeq.current, conflict: found ?? conflict });
+    if (!operationOwner.hasToken()) return fail(formText("authenticationError"));
+    const check = validateTodo(values, errorsText);
+    if (!check.ok) return fail(check.error);
+    setFieldError(null);
+    const base = conflict ?? (field === "description" ? descriptionBase.current : null) ?? { version: baseTodo.descriptionVersion, description: baseTodo.description ?? "" };
+    if (field === "description") descriptionBase.current = null;
+    const attempt = (newestEdit.current[field] = (newestEdit.current[field] ?? 0) + 1);
+    const sent = { ...values, description: field === "description" ? values.description : base.description };
+    const patch = { title: values.title.trim(), description: values.description, due_date: values.dueDate || null };
+    if (field === "description") setDescriptionSaving(true);
+    let found: DescriptionConflict | undefined;
+    const operation = operationOwner.start({
+      scope: `todo:${todo.id}`,
+      order: `todo-edit:${todo.id}`,
+      label: `${t("save")}: ${patch.title}`,
+      // What Recover draft reopens if this save fails after the card is left.
+      snapshot: { ...values, _recovery: "note-edit", id: todo.id, color: todo.color, paper: todo.paper, kind: todo.kind, baseVersion: String(base.version), baseDescription: base.description },
+      authenticationError: formText("authenticationError"),
+      send: (token) => saveTodoEdit(todo.id, { ...sent, baseVersion: base.version, baseDescription: base.description, only: field }, token, locale,
+        { authentication: formText("authenticationError"), rejected: formText("saveError") }, (c) => { found = c; }),
+    });
+    setEdited(patch);
+    pendingNotes.patch(todo.id, operation.id, patch);
+    void operation.settled.then((result) => {
+      if (result.status === "succeeded") {
+        if (field === "description") setDescriptionLanded(true);
+        pendingNotes.landDirty(operation.id);
+        return;
+      }
+      if (field === "description") { setDescriptionSaving(false); setDescriptionLanded(false); }
+      setEdited(null);
+      pendingNotes.dropDirty(operation.id);
+      if (result.status === "account-changed" || newestEdit.current[field] !== attempt) return;
+      fail(result.status === "failed" ? result.error : formText("unknown"), found);
+    });
+  }
   const personalBoards = boards.filter((b) => !b.isShared);
   const sharedBoards = boards.filter((b) => b.isShared && b.id);
   const movable = !parent && (personalBoards.length > 1 || sharedBoards.length > 0);
@@ -524,12 +590,11 @@ function OpenTodo({
     : step === "start" && canStart ? { question: t("askStart"), yes: startTodo }
     : null;
   useCardLook(shown.color, shown.paper, shown.frame);
-  const editing = mode === "edit";
   const writerName = writer.id === user.id ? t("you") : writer.name;
   const writerLabel = edit ? t("lastEdited", { name: writerName }) : t("writtenBy", { name: writerName });
   return (
     <div ref={root} className="contents">
-      {parent && destination !== "/" ? mode !== "edit" && (
+      {parent && destination !== "/" ? (
         // On a subtask the way back is up, and says where to.
         <Link href={destination} scroll={false} onNavigate={(e) => { e.preventDefault(); closeTodo(); }} data-testid="parent" aria-label={t("backTo", { title: parent.title })} className="-mx-1 -mb-6 mt-2 flex min-h-10 max-w-full items-center gap-1.5 self-start rounded-full py-1 pe-3 ps-2 text-sm note-muted motion-safe:transition hover:bg-foreground/[0.08]">
           <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4 4 9l5 5" /><path d="M4 9h10a6 6 0 0 1 6 6v5" /></svg>
@@ -542,12 +607,12 @@ function OpenTodo({
         </Link>
       )}
       <div className="-mx-2 flex items-start gap-1 pt-2">
-        {destination === "/" && mode !== "edit" && (
+        {destination === "/" && (
           <Link href="/" scroll={false} onNavigate={(e) => { e.preventDefault(); closeTodo(); }} className={iconButton} aria-label={t("backAll")} data-tooltip={t("back")}>
-            <svg aria-hidden viewBox="0 0 24 24" className="size-6 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
+            <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
           </Link>
         )}
-        {mode !== "edit" && hasStatus(todo.kind) && (
+        {hasStatus(todo.kind) && (
           <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
             <Checkbox
               size={30}
@@ -560,13 +625,18 @@ function OpenTodo({
             />
           </label>
         )}
-        <Fit as="h2" text={todo.title} dir="auto" hidden={mode === "edit"} className={`min-w-0 flex-1 py-1 font-hand text-2xl leading-9 break-words ${struck && mode !== "edit" ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></Fit>
-        {mode === "edit" && <span className="flex-1" />}
-        {mode !== "edit" && (
-          <button type="button" className={iconButton} disabled={editPending} aria-label={t("edit")} data-tooltip={t("edit")} onClick={() => { editActive.current = true; setMode("edit"); }}>
-            <Icon e="✏️" />
-          </button>
-        )}
+        <div className="min-w-0 flex-1">
+          <InlineText
+            key={fieldError?.field === "title" ? `error-${fieldError.n}` : "title"}
+            value={todo.title} editable label={formT("title")} placeholder={formT(todo.kind === "note" ? "titlePlaceholderNote" : "titlePlaceholder")}
+            startEditing={fieldError?.field === "title"} typed={fieldError?.field === "title" ? fieldError.typed : undefined}
+            onCommit={(text) => commitField("title", text)} onEditing={typingIn}
+            className="py-1 font-hand text-2xl leading-9 break-words"
+          >
+            <Fit as="h2" text={todo.title} dir="auto" className={`min-w-0 py-1 font-hand text-2xl leading-9 break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></Fit>
+          </InlineText>
+          {fieldError?.field === "title" && <p role="alert" className="text-sm text-danger">{fieldError.message}</p>}
+        </div>
         {canStart && (
           <button type="button" className={iconButton} aria-label={t("start")} data-tooltip={t("start")} onClick={startTodo}>
             <Icon e="✍️" />
@@ -591,52 +661,42 @@ function OpenTodo({
         </div>
       )}
 
-      {mode === "edit" ? (
-        <div className="-mt-3">
-          <TodoForm
-            key={editConflict ? `conflict-${editConflict.version}` : "edit"}
-            initial={editConflict ? editConflict.values : { title: todo.title, description: todo.description ?? "", dueDate: todo.due_date ?? "", color: todo.color, paper: todo.paper }}
-            kind={todo.kind}
-            version={editConflict ? editConflict.version : todo.descriptionVersion}
-            conflict={editConflict ?? undefined}
-            pickers={false}
-            submitLabel={t("save")}
-            tracked={{
-              type: "edit", id: todo.id, scope: `todo:${todo.id}`, active: editActive,
-              // The editor is done once it is sent: the note and board show the edit while it saves.
-              onSubmitted: ({ operation, values }) => {
-                const patch = { title: values.title.trim(), description: values.description, due_date: values.dueDate || null };
-                setEdited(patch);
-                pendingNotes.patch(todo.id, operation, patch);
-                close();
-              },
-              onSucceeded: (operation) => pendingNotes.landDirty(operation),
-              onFailed: (operationId, conflict) => {
-                setEdited(null);
-                pendingNotes.dropDirty(operationId);
-                if (conflict && mounted.current) {
-                  operationOwner.discard(operationId);
-                  setEditConflict(conflict);
-                  setMode("edit");
-                }
-              },
-            }}
-            onCancel={close}
-          />
+      <div dir={textDirection(todo.description ?? "", dir)} className="-mt-3 flex items-start gap-3">
+        {todo.description && (
+          <span data-testid="description-author" className="mt-2.5 flex shrink-0" data-tooltip={writerLabel}>
+            <Avatar name={writer.name} url={writer.avatar} />
+            <span className="sr-only">{writerLabel}</span>
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <InlineText
+            key={fieldError?.field === "description" ? `error-${fieldError.n}` : "description"}
+            value={todo.description ?? ""} editable={!descriptionSaving} multiline label={formT("description")} placeholder={formT("descriptionPlaceholder")}
+            startEditing={fieldError?.field === "description"} typed={fieldError?.field === "description" ? fieldError.typed : undefined}
+            onCommit={(text) => commitField("description", text)}
+            onEditing={(on) => { if (on) descriptionBase.current = { version: baseTodo.descriptionVersion, description: baseTodo.description ?? "" }; typingIn(on); }}
+            className="pt-2 text-xl leading-8 break-words whitespace-pre-wrap"
+          >
+            {todo.description ? <p dir="auto" data-testid="description" className="pt-2 text-xl leading-8 break-words whitespace-pre-wrap"><Rich text={todo.description} /></p> : null}
+          </InlineText>
+          {fieldError?.field === "description" && (
+            <div role="alert" className="text-sm text-danger">
+              <p>{fieldError.message}</p>
+              {fieldError.conflict && (
+                <div data-testid="conflict" className="mt-1 rounded-lg bg-foreground/5 p-3 text-foreground">
+                  <p className="mb-1 text-xs">{formT("currentDescription")}</p>
+                  <p className="whitespace-pre-wrap break-words"><Rich text={fieldError.conflict.description || formT("empty")} /></p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-      ) : (
-          todo.description && (
-          <div dir={textDirection(todo.description, dir)} className="-mt-3 flex items-start gap-3">
-            <span data-testid="description-author" className="mt-2.5 flex shrink-0" data-tooltip={writerLabel}>
-              <Avatar name={writer.name} url={writer.avatar} />
-              <span className="sr-only">{writerLabel}</span>
-            </span>
-            <p dir="auto" data-testid="description" className="min-w-0 flex-1 pt-2 text-xl leading-8 break-words whitespace-pre-wrap"><Rich text={todo.description} /></p>
-          </div>
-          )
-      )}
-          <div dir={dir} className={`-mt-4 items-center justify-between gap-3 ${editing ? "hidden" : "flex"}`}>
-            <p className="note-muted text-sm">{mode !== "edit" && todo.due_date && <DueDate date={todo.due_date} status={todo.status} />}</p>
+      </div>
+          <div dir={dir} className="-mt-4 flex items-center justify-between gap-3">
+            <div className="note-muted text-sm">
+              {hasDue(todo.kind) && <DateField status={todo.status} key={`${todo.due_date ?? ""}:${fieldError?.field === "dueDate" ? fieldError.n : 0}`} name="dueDate" initial={todo.due_date ?? ""} onChange={(date) => commitField("dueDate", date)} />}
+              {fieldError?.field === "dueDate" && <p role="alert" className="text-danger">{fieldError.message}</p>}
+            </div>
             <div className="flex min-w-0 items-center gap-1">
             {todo.assignees.length > 0 && (
               <span data-testid="assigned-summary" className="flex items-center">
@@ -669,7 +729,7 @@ function OpenTodo({
             </div>
           </div>
 
-          {people && !editing && (
+          {people && (
             <section aria-label={t("people")} className="note-drop rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] p-3">
               {manages ? (
                 <PeoplePanel todo={todo} userId={user.id} warning={sharingWarning(hasEarlierText(activity), activityT)} suggestions={suggestions} user={user.email} onClose={closePeople} />
@@ -680,7 +740,7 @@ function OpenTodo({
           )}
 
           {/* While a note is being edited nothing else of it is shown, until the edit is saved or discarded. These stay mounted, so what was half typed in them is kept. */}
-          <div className={editing ? "hidden" : "contents"}>
+          <div className="contents">
           <Attachments todo={todo} userId={user.id} />
 
           <Subtasks subtasks={subtasks} parent={{ id: todo.id, title: todo.title }} userId={user.id} lookup={{ suggestions, user: user.email }} viewingBoard={viewingBoard} deletableIds={deletableIds} />
@@ -691,7 +751,7 @@ function OpenTodo({
           </Timeline>
           </div>
 
-          <div className={`items-center gap-1 ${editing ? "hidden" : "flex"}`}>
+          <div className="flex items-center gap-1">
             {mode === "view" && (
               <>
                 {movable && (

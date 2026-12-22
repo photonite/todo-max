@@ -12,6 +12,7 @@ import { hasUnsaved } from "./unsaved";
 import { TodoShell } from "./todo-shell";
 import type { Frame } from "@/lib/todos/notes";
 import { TodoSkeleton } from "./skeleton";
+import { freshSeeds, OPEN_FRESH } from "./seed";
 import { setSwitchShown, setSwitchTarget, type SwitchTarget } from "./board-switch";
 import { useTranslations } from "next-intl";
 
@@ -45,7 +46,7 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
   if (open && opening) setOpening(undefined);
   // The placeholders wait a moment, so a page that arrives at once is not preceded by a flash of them.
   const [lateOpening, setLateOpening] = useState<typeof opening>();
-  const showOpening = !!opening && lateOpening === opening;
+  const showOpening = !!opening && (lateOpening === opening || freshSeeds.has(opening.id));
   useEffect(() => {
     if (!opening) return;
     const timer = setTimeout(() => setLateOpening(opening), GRACE_MS);
@@ -79,6 +80,15 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
     };
   }, [switching]);
   useEffect(() => () => setSwitchTarget(null), []);
+  useEffect(() => {
+    const fresh = (e: Event) => {
+      cancelClose();
+      setClosing(false);
+      setOpening({ id: (e as CustomEvent<string>).detail });
+    };
+    window.addEventListener(OPEN_FRESH, fresh);
+    return () => window.removeEventListener(OPEN_FRESH, fresh);
+  }, [cancelClose]);
   useEffect(() => {
     function press(e: MouseEvent) {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

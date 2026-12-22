@@ -42,6 +42,12 @@ beforeEach(() => {
 });
 
 describe("tracked todo save endpoint", () => {
+  it("returns the id of the card it created", async () => {
+    mocks.createTodoMutation.mockResolvedValue({ saved: 1, id: "11111111-1111-4111-8111-111111111111" });
+    const response = await POST(request());
+    expect(await response.json()).toEqual({ saved: 1, id: "11111111-1111-4111-8111-111111111111" });
+  });
+
   it("uses a verified bearer token without setting cookies", async () => {
     const response = await POST(request({ cookie: "unrelated=ignored" }));
     expect(response.status).toBe(200);

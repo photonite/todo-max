@@ -33,6 +33,8 @@ export function TodoShell({ children, initial, id }: { children: React.ReactNode
       data-testid={look.loaded ? "todo-screen" : "todo-card"}
       data-color={look.color}
       data-paper={look.paper ?? undefined}
+      // A card just written takes the place of the note it was written on.
+      data-fresh={seen?.fresh ? "" : undefined}
       className={`note ${up ? "note-back" : still ? "" : "note-lift"} relative flex min-h-dvh w-full flex-col gap-6 !rounded-none px-4 pb-10 lg:min-h-0 lg:max-w-lg lg:!rounded-[3px] lg:px-6`}
     >
       <FrameMark frame={look.frame ?? null} />
