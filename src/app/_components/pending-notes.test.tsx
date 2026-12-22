@@ -91,6 +91,30 @@ describe("PendingNotesProvider dirty card overlay", () => {
     expect(api.dirty.get("a")).toBeUndefined();
   });
 
+  test("does not re-mark a previously landed card as dirty when a later card refreshes", () => {
+    mocks.operations = [{ id: 10, scope: "todo:a", label: "Edit A", status: "pending" }];
+    let api = render();
+    api.patch("a", 10, { title: "Updated A" });
+    mocks.operations = [{ id: 10, scope: "todo:a", label: "Edit A", status: "succeeded" }];
+    api.landDirty(10);
+    api = render();
+    expect(api.dirty.get("a")).toEqual({ title: "Updated A" });
+
+    // Confirming refresh finishes -> card A is pruned permanently.
+    mocks.refreshing = false;
+    api = render();
+    expect(api.dirty.get("a")).toBeUndefined();
+
+    // Later, card B updates and refreshes -> card A must stay clean.
+    mocks.operations = [{ id: 11, scope: "todo:b", label: "Edit B", status: "pending" }];
+    api.patch("b", 11, { title: "Updated B" });
+    mocks.operations = [{ id: 11, scope: "todo:b", label: "Edit B", status: "succeeded" }];
+    api.landDirty(11);
+    api = render();
+    expect(api.dirty.get("a")).toBeUndefined();
+    expect(api.dirty.get("b")).toEqual({ title: "Updated B" });
+  });
+
   test("clears dirty entries when operations are cleared on account switch", () => {
     mocks.operations = [{ id: 3, scope: "todo:b", label: "Edit", status: "pending" }];
     let api = render();

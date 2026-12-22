@@ -2715,17 +2715,19 @@ dialog:has(.board-card) .close-chip:active {
   from { opacity: 0.15; transform: scale(0.55) rotate(-12deg); }
   to { opacity: 1; transform: scale(1.15) rotate(12deg); }
 }
-/* Bare hand-drawn turning hourglass in the note's own ink at bottom-center, clear of stickers and pins. */
+/* Compact paper-tinted syncing pill tucked in the bottom-end corner inside the card, without expanding the card. */
 .sync-cue {
   position: absolute;
   bottom: 0.25rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 15;
-  display: grid;
+  inset-inline-end: 0.3rem;
+  z-index: 9;
+  display: inline-grid;
   place-items: center;
+  padding: 0.15rem 0.35rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--note) 75%, currentColor 12%);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 16%, transparent);
   color: currentColor;
-  opacity: 0.7;
   pointer-events: none;
 }
 .sync-cue-glass {

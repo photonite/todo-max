@@ -78,6 +78,14 @@ export function PendingNotesProvider({ children }: { children: React.ReactNode }
   const [all, setAll] = useState<readonly PendingNote[]>([]);
   const [dirtyEntries, setDirtyEntries] = useState<readonly DirtyEntry[]>([]);
   const [refreshing, start] = useTrackedTransition();
+  const [wasRefreshing, setWasRefreshing] = useState(false);
+  if (refreshing !== wasRefreshing) {
+    setWasRefreshing(refreshing);
+    if (!refreshing) {
+      setAll((current) => current.filter((note) => !note.landed));
+      setDirtyEntries((current) => current.filter((entry) => !entry.landed));
+    }
+  }
 
   // Left over ones (failed, unsure, or finished and refreshed) are dropped whenever a new one comes in.
   const add = useCallback((note: Omit<PendingNote, "landed">) => setAll((current) => [...current.filter((entry) => !entry.landed), { ...note, landed: false }]), []);
@@ -125,24 +133,28 @@ const SPARKLES = [
   { top: "40%", left: "52%", size: 9, delay: "0.55s" },
 ] as const;
 
-/** Syncing glitter + bare hand-drawn turning hourglass in the note's own ink at bottom-center, clear of stickers and pins. */
+/** Twinkling glitter overlay clipped inside a syncing card. */
+export function SyncGlitter() {
+  return (
+    <span aria-hidden className="sync-glitter">
+      {SPARKLES.map((s, i) => (
+        <svg key={i} viewBox="0 0 24 24" className="sync-star" style={{ top: s.top, left: s.left, width: s.size, height: s.size, animationDelay: s.delay }}>
+          <path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6Z" fill="currentColor" />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+/** In-flow bottom-center syncing pill with the app's turning hourglass, inside the card and clear of text, stickers, and pins. */
 export function SyncCue() {
   return (
-    <>
-      <span aria-hidden className="sync-glitter">
-        {SPARKLES.map((s, i) => (
-          <svg key={i} viewBox="0 0 24 24" className="sync-star" style={{ top: s.top, left: s.left, width: s.size, height: s.size, animationDelay: s.delay }}>
-            <path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6Z" fill="currentColor" />
-          </svg>
-        ))}
-      </span>
-      <span aria-hidden data-testid="sync-cue" className="sync-cue">
-        <svg viewBox="0 0 24 24" className="sync-cue-glass" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 3h12M6 21h12M7.5 3c0 4.5 2.5 6.5 4.5 9-2 2.5-4.5 4.5-4.5 9M16.5 3c0 4.5-2.5 6.5-4.5 9 2 2.5 4.5 4.5 4.5 9" />
-          <path className="sync-cue-sand" d="M9.8 19.5h4.4M10 7h4" fill="currentColor" />
-        </svg>
-      </span>
-    </>
+    <span aria-hidden data-testid="sync-cue" className="sync-cue">
+      <svg viewBox="0 0 24 24" className="sync-cue-glass" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 3h12M6 21h12M7.5 3c0 4.5 2.5 6.5 4.5 9-2 2.5-4.5 4.5-4.5 9M16.5 3c0 4.5-2.5 6.5-4.5 9 2 2.5 4.5 4.5 4.5 9" />
+        <path className="sync-cue-sand" d="M9.8 19.5h4.4M10 7h4" fill="currentColor" />
+      </svg>
+    </span>
   );
 }
 
@@ -153,8 +165,9 @@ export function PendingNoteTiles({ board }: { board: string | null }) {
     <li key={note.id} data-testid="note-saving" data-id={undefined} aria-busy="true" className="list-none">
       <div data-color={note.color} data-paper={note.paper} data-framed={note.frame ? "" : undefined} className="note saving-tile relative flex min-h-13 items-center px-4 py-3">
         <FrameMark frame={note.frame} />
-        <SyncCue />
+        <SyncGlitter />
         <span dir="auto" className="min-w-0 font-hand text-xl leading-7 break-words"><Rich text={note.title} /></span>
+        <SyncCue />
       </div>
     </li>
   ));

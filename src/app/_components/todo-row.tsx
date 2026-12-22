@@ -14,7 +14,7 @@ import { seedOf } from "./seed";
 import { Checkbox } from "./checkbox";
 import { useCompletion } from "./completion";
 import { useBoardDeletion } from "./board-deletion";
-import { SyncCue, usePendingNotes } from "./pending-notes";
+import { SyncCue, SyncGlitter, usePendingNotes } from "./pending-notes";
 import { DueDate } from "./due-date";
 import { FrameMark } from "./frame";
 import { Rich } from "./rich";
@@ -100,7 +100,7 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
         style={{ "--tilt": `${tilt(todo.id)}deg` } as React.CSSProperties}
       >
         <FrameMark frame={todo.frame} />
-        {patch && <SyncCue />}
+        {patch && <SyncGlitter />}
         {dropKind && (
           <span aria-hidden data-testid={dropKind === "blocked" ? "blocked" : "crossing"} data-kind={dropKind} className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-0.5 rounded-[inherit] text-center text-xs font-semibold outline-2 [outline-offset:3px] ${dropKind === "blocked" ? "bg-red-500/15 outline-red-500/60" : dropKind === "leave" ? "bg-amber-500/15 outline-amber-500/60" : "bg-emerald-500/15 outline-emerald-500/60"}`}>
             <span className="flex flex-col items-center gap-0.5 rounded-lg bg-background/90 px-2 py-1 text-foreground shadow">
@@ -230,6 +230,7 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
             {!isDragging && !isCrossing && !asking && departureButton(true)}
           </div>
         )}
+        {patch && <SyncCue />}
       </div>
     </li>
   );
