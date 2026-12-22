@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { TodoSkeleton } from "../../../_components/skeleton";
+import { FreshWait } from "../../../_components/fresh-wait";
 import { NoCard, TodoShell } from "../../../_components/todo-shell";
 import { requireUser } from "@/lib/auth";
 import { ACTIVITY_COLUMNS, type ActivityRow } from "@/lib/todos/activity";
@@ -37,7 +38,8 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const { supabase, user } = await requireUser();
   if (!UUID.test(id)) return <NotAvailable />;
   // A card opened as it is being saved (the page that wrote it says so in a cookie): give its save a moment to land instead of saying it is not there.
-  if ((await cookies()).get("fresh-card")?.value === id.toLowerCase()) {
+  const fresh = (await cookies()).get("fresh-card")?.value === id.toLowerCase();
+  if (fresh) {
     for (let tries = 0; tries < 20; tries++) {
       const { data } = await supabase.from("todos").select("id").eq("id", id).maybeSingle();
       if (data) break;
@@ -73,7 +75,8 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const people = toProfiles(profiles.data);
   const todos = toTodos(data as TodoRow[], overview.data as OverviewRow[], user.id, people);
   const todo = todos.find((t) => t.id === id.toLowerCase());
-  if (!todo) return <NotAvailable />;
+  // Still being saved: the seeded screen stays, and asks again, until the save lands or fails.
+  if (!todo) return fresh ? <FreshWait id={id} /> : <NotAvailable />;
   const parent = todos.find((t) => t.id === todo.parentId);
   const subtasks = todos.filter((t) => t.parentId === todo.id).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   // Without generated types the client assumes an embed is a list; this one is to-one.

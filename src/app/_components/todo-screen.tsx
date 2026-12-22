@@ -269,8 +269,23 @@ function OpenTodo({
   const errorsText = useTranslations("errors");
   type Field = "title" | "description" | "dueDate";
   const [fieldError, setFieldError] = useState<{ field: Field; message: string; typed: string; n: number; conflict?: DescriptionConflict } | null>(null);
-  // shortcut: a description is not editable again until its save lands, since its version is only known after the refresh; upgrade by reading the new version from the save's result.
+  // A description is not editable again until its save has landed and the refresh has brought its new version.
   const [descriptionSaving, setDescriptionSaving] = useState(false);
+  const [descriptionLanded, setDescriptionLanded] = useState(false);
+  if (descriptionSaving && descriptionLanded && !dirty) {
+    setDescriptionSaving(false);
+    setDescriptionLanded(false);
+  }
+  // Should the refresh never bring the new version, the description does not stay shut for good.
+  useEffect(() => {
+    if (!descriptionLanded) return;
+    const timer = setTimeout(() => { setDescriptionSaving(false); setDescriptionLanded(false); }, 8000);
+    return () => clearTimeout(timer);
+  }, [descriptionLanded]);
+  // What the description was when its editing began, so a collaborator's newer one arriving meanwhile is a conflict, not overwritten.
+  const descriptionBase = useRef<{ version: number; description: string } | null>(null);
+  // The newest save of each field: an older one that fails afterwards must not reopen the field over it.
+  const newestEdit = useRef<Partial<Record<Field, number>>>({});
   const typing = useRef(0);
   useUnsaved(() => typing.current > 0);
   const typingIn = useCallback((on: boolean) => { typing.current = Math.max(0, typing.current + (on ? 1 : -1)); }, []);
@@ -328,7 +343,9 @@ function OpenTodo({
     const check = validateTodo(values, errorsText);
     if (!check.ok) return fail(check.error);
     setFieldError(null);
-    const base = conflict ?? { version: baseTodo.descriptionVersion, description: baseTodo.description ?? "" };
+    const base = conflict ?? (field === "description" ? descriptionBase.current : null) ?? { version: baseTodo.descriptionVersion, description: baseTodo.description ?? "" };
+    if (field === "description") descriptionBase.current = null;
+    const attempt = (newestEdit.current[field] = (newestEdit.current[field] ?? 0) + 1);
     const sent = { ...values, description: field === "description" ? values.description : base.description };
     const patch = { title: values.title.trim(), description: values.description, due_date: values.dueDate || null };
     if (field === "description") setDescriptionSaving(true);
@@ -340,20 +357,21 @@ function OpenTodo({
       // What Recover draft reopens if this save fails after the card is left.
       snapshot: { ...values, _recovery: "note-edit", id: todo.id, color: todo.color, paper: todo.paper, kind: todo.kind, baseVersion: String(base.version), baseDescription: base.description },
       authenticationError: formText("authenticationError"),
-      send: (token) => saveTodoEdit(todo.id, { ...sent, baseVersion: base.version, baseDescription: base.description }, token, locale,
+      send: (token) => saveTodoEdit(todo.id, { ...sent, baseVersion: base.version, baseDescription: base.description, only: field }, token, locale,
         { authentication: formText("authenticationError"), rejected: formText("saveError") }, (c) => { found = c; }),
     });
     setEdited(patch);
     pendingNotes.patch(todo.id, operation.id, patch);
     void operation.settled.then((result) => {
-      if (field === "description") setDescriptionSaving(false);
       if (result.status === "succeeded") {
+        if (field === "description") setDescriptionLanded(true);
         pendingNotes.landDirty(operation.id);
         return;
       }
+      if (field === "description") { setDescriptionSaving(false); setDescriptionLanded(false); }
       setEdited(null);
       pendingNotes.dropDirty(operation.id);
-      if (result.status === "account-changed") return;
+      if (result.status === "account-changed" || newestEdit.current[field] !== attempt) return;
       fail(result.status === "failed" ? result.error : formText("unknown"), found);
     });
   }
@@ -655,7 +673,8 @@ function OpenTodo({
             key={fieldError?.field === "description" ? `error-${fieldError.n}` : "description"}
             value={todo.description ?? ""} editable={!descriptionSaving} multiline label={formT("description")} placeholder={formT("descriptionPlaceholder")}
             startEditing={fieldError?.field === "description"} typed={fieldError?.field === "description" ? fieldError.typed : undefined}
-            onCommit={(text) => commitField("description", text)} onEditing={typingIn}
+            onCommit={(text) => commitField("description", text)}
+            onEditing={(on) => { if (on) descriptionBase.current = { version: baseTodo.descriptionVersion, description: baseTodo.description ?? "" }; typingIn(on); }}
             className="pt-2 text-xl leading-8 break-words whitespace-pre-wrap"
           >
             {todo.description ? <p dir="auto" data-testid="description" className="pt-2 text-xl leading-8 break-words whitespace-pre-wrap"><Rich text={todo.description} /></p> : null}
@@ -675,7 +694,7 @@ function OpenTodo({
       </div>
           <div dir={dir} className="-mt-4 flex items-center justify-between gap-3">
             <div className="note-muted text-sm">
-              {hasDue(todo.kind) && <DateField key={`${todo.due_date ?? ""}:${fieldError?.field === "dueDate" ? fieldError.n : 0}`} name="dueDate" initial={todo.due_date ?? ""} onChange={(date) => commitField("dueDate", date)} />}
+              {hasDue(todo.kind) && <DateField status={todo.status} key={`${todo.due_date ?? ""}:${fieldError?.field === "dueDate" ? fieldError.n : 0}`} name="dueDate" initial={todo.due_date ?? ""} onChange={(date) => commitField("dueDate", date)} />}
               {fieldError?.field === "dueDate" && <p role="alert" className="text-danger">{fieldError.message}</p>}
             </div>
             <div className="flex min-w-0 items-center gap-1">

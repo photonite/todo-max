@@ -8,6 +8,8 @@ export type TodoEdit = {
   /** The description and version the edit started from, so that someone else's newer one is not overwritten. */
   baseVersion: number;
   baseDescription: string;
+  /** Saves just this field. */
+  only?: "title" | "description" | "dueDate";
 };
 export type DescriptionConflict = { version: number; description: string; error: string };
 
@@ -22,6 +24,7 @@ export async function saveTodoEdit(
   body.set("dueDate", edit.dueDate);
   body.set("baseVersion", String(edit.baseVersion));
   body.set("baseDescription", edit.baseDescription);
+  if (edit.only) body.set("only", edit.only);
   const response = await postTrackedSave(`/api/form-saves/todos/${id}/edit`, token, locale, body);
   if (response.status === 401) return { status: "failed", error: errors.authentication };
   if (response.status >= 400 && response.status < 500) return { status: "failed", error: errors.rejected };

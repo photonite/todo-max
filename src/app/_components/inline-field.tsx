@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EmojiPicker } from "./emoji-picker";
 
 type Look = React.CSSProperties;
@@ -47,6 +47,17 @@ export function InlineText({ value, editable, multiline = false, label, placehol
 }) {
   const [opened, setOpened] = useState<Opened | null>(startEditing ? { look: {}, caret: null } : null);
   const cancelled = useRef(false);
+  // Whether the screen has been told this field is being typed in: it is for a field that opens by itself too, and ends with the field.
+  const counted = useRef(false);
+  const tell = useRef(onEditing);
+  tell.current = onEditing;
+  const count = useCallback((on: boolean) => {
+    if (counted.current === on) return;
+    counted.current = on;
+    tell.current?.(on);
+  }, []);
+  useEffect(() => { if (opened) count(true); });
+  useEffect(() => () => count(false), [count]);
   const host = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
 
@@ -79,11 +90,11 @@ export function InlineText({ value, editable, multiline = false, label, placehol
     } : {};
     const caret = host.current && x !== null && y !== null && value ? caretAt(host.current, x, y) : 0;
     setOpened({ look, caret });
-    onEditing?.(true);
+    count(true);
   }
   function finish(text: string) {
     setOpened(null);
-    onEditing?.(false);
+    count(false);
     const next = multiline ? text : text.replace(/\s*\n\s*/g, " ");
     if (!cancelled.current && next !== value) onCommit(next);
   }
@@ -97,7 +108,7 @@ export function InlineText({ value, editable, multiline = false, label, placehol
         // The gutter is the emoji button's room while editing, kept here too so the lines are the same in both.
         className="block w-full cursor-text pe-9 text-start"
       >
-        {children || <span className={`${className} note-muted`}>{placeholder}</span>}
+        {children || <span className={`${className} note-muted opacity-60`}>{placeholder}</span>}
       </div>
     );
   }

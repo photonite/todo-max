@@ -23,9 +23,13 @@ export async function updateTodoMutation(id: string, form: FormData, { supabase 
   const values = readTodoForm(form);
   const result = validateTodo(values, t);
   if (!result.ok) return { error: result.error, values };
-  const descriptionChanged = normalize(values.description) !== normalize(String(form.get("baseDescription") ?? ""));
+  // A field saved on its own writes only its column, so a save that waited cannot put back what someone else changed meanwhile.
+  const asked = String(form.get("only") ?? "");
+  const only = asked === "title" || asked === "dueDate" || asked === "description" ? asked : "";
+  const descriptionChanged = only ? only === "description" : normalize(values.description) !== normalize(String(form.get("baseDescription") ?? ""));
   const { description, ...rest } = result.value;
-  let query = supabase.from("todos").update(descriptionChanged ? { ...rest, description } : rest).eq("id", id);
+  const columns = only === "title" ? { title: rest.title } : only === "dueDate" ? { due_date: rest.due_date } : only === "description" ? { description } : descriptionChanged ? { ...rest, description } : rest;
+  let query = supabase.from("todos").update(columns).eq("id", id);
   if (descriptionChanged) query = query.eq("description_version", Number(form.get("baseVersion")));
   const { data, error, status } = await query.select("id");
   if (error) return { error: t("couldnTSaveTheTodoPleaseTry"), values, ...(isUncertainMutationStatus(status) && { uncertain: true }) };

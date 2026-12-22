@@ -5,9 +5,11 @@ import { quiet, smallIconButton } from "./buttons";
 const chip = `${quiet} max-sm:min-h-11`;
 const arrow = `${smallIconButton} max-sm:!size-11 max-sm:before:!inset-1.5 !text-lg rtl:rotate-180`;
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { dayTag } from "@/lib/todos/activity";
+import { isOverdue } from "@/lib/todos/order";
+import type { Status } from "@/lib/todos/view";
 import { intlTag } from "@/i18n/translate";
 import { Icon } from "./icon";
 import { Picker } from "./picker";
@@ -26,8 +28,9 @@ const addDays = (n: number) => {
 
 
 /** A due date written on the note: pick from a small calendar, or one of the usual answers. */
-export function DateField({ name, initial, onChange }: { name: string; initial: string; onChange?: (value: string) => void }) {
+export function DateField({ name, initial, status, onChange }: { name: string; initial: string; /** Given for a card that can be late: an unfinished one past its date is marked, in words too. */ status?: Status | null; onChange?: (value: string) => void }) {
   const t = useTranslations("date");
+  const due = useTranslations("due");
   const locale = useLocale();
   const tag = dayTag(locale);
   const plain = intlTag(locale);
@@ -61,13 +64,17 @@ export function DateField({ name, initial, onChange }: { name: string; initial: 
   const blanks = (first.getDay() + 6) % 7; // weeks start on Monday
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const today = iso(new Date());
+  // Only the browser knows the viewer's day, so the server renders it as not late.
+  const viewerDay = useSyncExternalStore(() => () => {}, () => iso(new Date()), () => null);
+  const late = !!value && !!viewerDay && status !== undefined && isOverdue(value, viewerDay, status);
 
   return (
     <div>
       <input type="hidden" name={name} value={value} />
-      <button ref={button} type="button" popoverTarget={id} aria-expanded={open} aria-label={t("label")} className={`${chip} -ms-3 gap-2`}>
-        <Icon e="📅" />
-        <span className={`font-hand text-lg ${value ? "" : "opacity-60"}`}>
+      <button ref={button} type="button" popoverTarget={id} aria-expanded={open} aria-label={t("label")} className={`${chip} -ms-3 gap-2 ${late ? "text-danger" : ""}`}>
+        <Icon e={late ? "⚠️" : "📅"} />
+        <span data-testid={late ? "overdue" : undefined} className={`font-hand text-lg ${value ? "" : "opacity-60"} ${late ? "font-medium" : ""}`}>
+          {late && due("overdue")}
           {value ? parse(value).toLocaleDateString(tag, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : t("add")}
         </span>
       </button>

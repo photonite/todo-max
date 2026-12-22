@@ -77,14 +77,25 @@ function load(src: string) {
   return loading;
 }
 
+let ready: Promise<void> | null = null;
+/** Loads Google's scripts ahead of the press, so the sign-in popup opens in the press itself and is not blocked as unrequested. */
+export function preparePicker() {
+  ready ??= (async () => {
+    await Promise.all([load("https://accounts.google.com/gsi/client"), load("https://apis.google.com/js/api.js")]);
+    const { gapi } = globals();
+    if (!gapi) throw new Error("Google didn't load.");
+    await new Promise<void>((resolve) => gapi.load("picker", resolve));
+  })().catch((error) => { ready = null; throw error; });
+  return ready;
+}
+
 /** Asks for access to picked files only and shows the picker. Empty if the person cancels or declines. */
 export async function pickFiles(config: PickerConfig): Promise<PickedFile[]> {
-  await Promise.all([load("https://accounts.google.com/gsi/client"), load("https://apis.google.com/js/api.js")]);
-  const { gapi, google } = globals();
+  await preparePicker();
+  const { google } = globals();
   const oauth = google?.accounts?.oauth2;
-  if (!gapi || !oauth) throw new Error("Google didn't load.");
-  await new Promise<void>((resolve) => gapi.load("picker", resolve));
-  const picker = globals().google?.picker;
+  if (!oauth) throw new Error("Google didn't load.");
+  const picker = google?.picker;
   if (!picker) throw new Error("Google's picker didn't load.");
 
   const kept = access && Date.now() < access.until ? access.token : null;

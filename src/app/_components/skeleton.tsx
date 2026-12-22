@@ -11,6 +11,8 @@ import { Checkbox } from "./checkbox";
 import { AttachmentMark } from "./attachments";
 import { Avatar } from "./avatar";
 import { DueDate } from "./due-date";
+import { DateField } from "./date-field";
+import { hasDue } from "@/lib/todos/kinds";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
 import { freshSeeds, type Seed } from "./seed";
@@ -201,7 +203,7 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
         <div aria-hidden className="skeleton-late flex flex-col gap-3"><Lines widths={["95%", "85%", "60%"]} /></div>
       )}
       <div className="-mt-4 flex items-center justify-between gap-3">
-        <p className="note-muted text-sm">{seen?.due && <DueDate date={seen.due} status={seen.status} />}</p>
+        <div className="note-muted text-sm">{seen && hasDue(seen.kind) && <span aria-hidden inert className="pointer-events-none block"><DateField name="dueDate" initial={seen.due ?? ""} status={seen.status} /></span>}</div>
         {seen && (
           <ul aria-hidden className="flex min-w-0 flex-wrap justify-end ps-4">
             {seen.people.map((p) => (
