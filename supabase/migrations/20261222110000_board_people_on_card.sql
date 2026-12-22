@@ -90,6 +90,17 @@ begin
   end loop;
   perform set_config('todo_max.handover', '', true);
 
+  -- A board departure holds its board's row until it commits and clears assignments then. Waiting
+  -- on those rows (same order as assign_todo: by board id) means this check either sees that
+  -- departure committed, or the departure's deferred cleanup runs after this removal commits.
+  -- Without it each side sees the other's membership as still active and both skip the delete.
+  perform 1 from public.boards b
+  where b.id in (
+    select c.board_id from public.board_cards c
+    where c.todo_id in (select id from private.lineage(p_todo_id) union select id from private.subtree(p_todo_id))
+  )
+  order by b.id for update;
+
   delete from public.todo_assignees a
   using private.subtree(p_todo_id) s
   where a.todo_id = s.id and a.user_id = p_user_id
