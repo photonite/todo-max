@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { FrameMark } from "./frame";
-import { known } from "./skeleton";
+import { useSeen } from "./skeleton";
 import type { Frame } from "@/lib/todos/notes";
 
 type Look = { color?: string; paper?: string | null; frame?: Frame | null; bare?: boolean; loaded?: boolean };
@@ -15,10 +15,10 @@ const Shell = createContext<(look: Look) => void>(() => {});
  */
 export function TodoShell({ children, initial, id }: { children: React.ReactNode; initial?: Look; id?: string }) {
   const path = usePathname();
-  const [look, setLook] = useState<Look>(() => {
-    const seen = known(id ? `/t/${id}` : path);
-    return { color: seen?.color ?? initial?.color ?? "yellow", paper: seen ? seen.paper : initial?.paper, frame: (seen?.frame as Frame | undefined) ?? initial?.frame ?? null };
-  });
+  const seen = useSeen(id ? `/t/${id}` : path);
+  // What the loaded todo says about itself wins; until then the card wears what the board already shows.
+  const [loaded, setLook] = useState<Look | null>(null);
+  const look: Look = loaded ?? { color: seen?.color ?? initial?.color ?? "yellow", paper: seen ? seen.paper : initial?.paper, frame: (seen?.frame as Frame | undefined) ?? initial?.frame ?? null };
   // Coming up from a subtask, the parent returns from the side; anything else lifts.
   const [up] = useState(() => typeof document !== "undefined" && document.documentElement.dataset.nav === "up");
   // The card was already up while the page was fetched, so it stays put instead of lifting again.

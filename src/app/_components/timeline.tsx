@@ -7,7 +7,8 @@ import { dayTag } from "@/lib/todos/activity";
 import { intlTag } from "@/i18n/translate";
 import { directionOf } from "@/i18n/locales";
 import type { Kind } from "@/lib/todos/kinds";
-import { markCommentsRead } from "../actions";
+import { postTrackedSave } from "@/lib/form-operations/client-request";
+import { createClient } from "@/lib/supabase/client";
 import { EmojiPicker } from "./emoji-picker";
 import { AttachBox } from "./attachments";
 import { useUnsaved } from "./unsaved";
@@ -214,6 +215,7 @@ function Comment({ comment, userId, owner, avatar, editing, onEditing }: { comme
                 key: `delete:${comment.id}`,
                 label: t("deleteComment"),
                 path: `/api/form-saves/comments/${comment.id}/delete`,
+                repeatable: true,
                 rejected: c("tryAgain"),
                 onSuccess: () => setDeleting(false),
               })}>
@@ -327,14 +329,23 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
 
 /** While the todo is on screen in a visible tab, its comment notification counts as read. */
 function useMarkRead(todoId: string, latestComment: number) {
+  const locale = useLocale();
   useEffect(() => {
+    let cancelled = false;
     const read = () => {
-      if (document.visibilityState === "visible") void markCommentsRead(todoId);
+      if (document.visibilityState !== "visible") return;
+      void createClient().auth.getSession().then(({ data }) => {
+        const token = data.session?.access_token;
+        if (!cancelled && token) void postTrackedSave(`/api/form-saves/todos/${todoId}/comments/read`, token, locale, new FormData()).catch(() => {});
+      });
     };
     read();
     document.addEventListener("visibilitychange", read);
-    return () => document.removeEventListener("visibilitychange", read);
-  }, [todoId, latestComment]);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", read);
+    };
+  }, [todoId, latestComment, locale]);
 }
 
 /** What has happened on the todo and what people said about it, oldest first. */
@@ -386,7 +397,7 @@ export function Timeline({
     );
 
   return (
-    <section data-testid="activity" data-dim-on-fetch aria-label={t("activity")} className="rounded-xl bg-foreground/5 p-4 text-sm">
+    <section data-testid="activity" aria-label={t("activity")} className="rounded-xl bg-foreground/5 p-4 text-sm">
       {children}
       {mixed && (
         <div role="group" aria-label={t("show")} className="-mt-2 mb-1 flex justify-end">

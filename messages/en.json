@@ -29,19 +29,13 @@
     "pending": "Saving",
     "succeeded": "Saved",
     "failed": "Not saved",
-    "unknown": "Outcome unknown. Check before trying again.",
+    "unknown": "No answer came. It may have gone through.",
     "authenticationError": "Please sign in again before saving.",
     "saveError": "The save was rejected.",
     "alreadySaving": "This note is still saving. Wait for its result before saving another edit.",
     "invitationUndelivered": "The invitation was created, but its link was not delivered. Withdraw the invitation and create a new one.",
     "invitationUnshared": "The email was not sent. If you did not share the link, withdraw the invitation and create a new one.",
     "linkUnavailable": "The link was created after you left. Replace it to get a new link.",
-    "leaveTitle": "Leave while saving?",
-    "leaveBody": "Your save will continue. You can check its status and recover it if it fails.",
-    "leaveMixedBody": "Your save will continue, but your other unsaved changes will be discarded.",
-    "leaveDiscard": "Leave and discard changes",
-    "leave": "Leave",
-    "stay": "Stay",
     "recover": "Recover draft",
     "recoverFor": "Recover draft for {label}",
     "retryChoice": "Retry choice",
@@ -50,7 +44,11 @@
     "dismiss": "Dismiss",
     "dismissFor": "Dismiss {label}",
     "discardDraft": "Discard draft",
-    "discardDraftFor": "Discard draft for {label}"
+    "discardDraftFor": "Discard draft for {label}",
+    "tryAgain": "Try again",
+    "tryAgainFor": "Try again: {label}",
+    "check": "Check",
+    "checkFor": "Check: {label}"
   },
   "sort": {
     "label": "Sort",
@@ -155,6 +153,7 @@
     "more": "+{count} more"
   },
   "board": {
+    "arranging": "Arranging notes",
     "pinned": "Pinned “{title}”.",
     "unpinned": "Unpinned “{title}”.",
     "leftBoard": "It left the board.",
@@ -750,6 +749,7 @@
   },
   "boards": {
     "label": "Boards",
+    "arranging": "Arranging boards",
     "defaultName": "Focus",
     "current": "{name}, the open board",
     "newBoard": "New board",

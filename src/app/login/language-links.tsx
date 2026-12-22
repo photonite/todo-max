@@ -1,14 +1,18 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
-import { useTransition } from "react";
-import { directionOf, LOCALE_NAMES, LOCALES, type Locale } from "@/i18n/locales";
-import { rememberLocale } from "../actions";
+import { directionOf, LOCALE_COOKIE, LOCALE_NAMES, LOCALES, type Locale } from "@/i18n/locales";
 
 /** The languages as plain links, so a visitor who isn't signed in can read the page in their own. The one in use is not a link. */
 export function LanguageLinks() {
   const current = useLocale();
-  const [pending, start] = useTransition();
+  const router = useRouter();
+  const choose = (locale: Locale) => {
+    document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
+    document.documentElement.lang = locale;
+    router.refresh();
+  };
   return (
     <ul data-testid="language-links" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm">
       {LOCALES.map((locale: Locale) => (
@@ -20,9 +24,8 @@ export function LanguageLinks() {
           ) : (
             <button
               type="button"
-              disabled={pending}
-              onClick={() => start(() => rememberLocale(locale))}
-              className="inline-flex min-h-9 items-center underline underline-offset-2 hover:no-underline disabled:opacity-60"
+              onClick={() => choose(locale)}
+              className="inline-flex min-h-9 items-center underline underline-offset-2 hover:no-underline"
             >
               {LOCALE_NAMES[locale]}
             </button>

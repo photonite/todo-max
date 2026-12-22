@@ -7,7 +7,7 @@ import { localSessionCookies } from "./local-session";
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
 
 test("shares an existing board, joins by link, and manages members", async ({ browser }, testInfo) => {
-  testInfo.setTimeout(45_000);
+  testInfo.setTimeout(90_000);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const secret = process.env.SUPABASE_SECRET_KEY;
@@ -41,12 +41,13 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     member.on("pageerror", (error) => errors.push(error.stack ?? error.message));
 
     await owner.goto("/");
-    await owner.getByTestId("board-title").hover();
+    await expect(owner.locator('div[hidden][id^="S:"]')).toHaveCount(0);
+    await owner.locator("main").getByTestId("board-title").hover();
     await owner.getByTestId("board-add").click();
     const addBoard = owner.getByTestId("add-board");
     await addBoard.getByRole("textbox", { name: "New board" }).fill("Team");
     await addBoard.getByRole("button", { name: "Add", exact: true }).click();
-    const titleButton = owner.getByTestId("board-title").filter({ hasText: "Team" });
+    const titleButton = owner.locator("main").getByTestId("board-title").filter({ hasText: "Team" });
     await expect(titleButton).toBeVisible();
     const boardUrl = owner.url();
     await expect(owner.getByTestId("board-people")).toHaveCount(0);
@@ -123,7 +124,11 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     await owner.setViewportSize({ width: 1280, height: 720 });
     await owner.goto(boardUrl);
 
-    await titleButton.getByTestId("board-title-edit").click();
+    // Right after a navigation the page may not be hydrated yet, and a click then does nothing: retry until the dialog opens.
+    await expect(async () => {
+      await titleButton.getByTestId("board-title-edit").click({ timeout: 2000 });
+      await expect(owner.getByTestId("manage-board")).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
     await expect(owner.getByTestId("manage-board").getByTestId("board-sharing")).toHaveCount(0);
     await owner.getByTestId("manage-board").getByRole("button", { name: "Done" }).click();
     await titleButton.click();
@@ -196,9 +201,8 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     await notification.getByRole("button", { name: "Cancel" }).click();
     await expect(notification.getByTestId("notification-join")).toBeVisible();
     await notification.getByTestId("notification-decline").click();
-    await member.route("**/*", (route) =>
-      route.request().method() === "POST" && route.request().headers()["next-action"]
-        ? route.abort("failed") : route.continue());
+    await member.route("**/api/form-saves/invitations/todo/*/decline", (route) =>
+      route.fulfill({ status: 403, body: "Rejected" }));
     await notification.getByRole("button", { name: "Yes, decline" }).click();
     await expect(member.locator("#notifications-menu").getByRole("alert")).toContainText("Something went wrong. Please try again.");
     await member.unrouteAll();

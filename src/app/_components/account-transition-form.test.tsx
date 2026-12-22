@@ -26,13 +26,17 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("./operation-provider", () => ({ useOperationOwner: () => mocks.owner }));
 
 import { AccountTransitionForm } from "./account-transition-form";
-import { Sheet } from "./sheet";
+import { ConfirmNote } from "./confirm-note";
 
 type Props = {
   children?: ReactNode;
   action?: () => Promise<void>;
   onSubmit?: (event: { preventDefault: () => void }) => void;
   onClick?: () => void;
+  confirmLabel?: string;
+  stayLabel?: string;
+  onConfirm?: () => void;
+  onStay?: () => void;
   disabled?: boolean;
 };
 
@@ -62,6 +66,9 @@ function submit(nodes: ReactElement<Props>[]) {
 }
 
 function click(nodes: ReactElement<Props>[], label: string) {
+  const note = nodes.find((node) => node.type === ConfirmNote);
+  if (note && note.props.confirmLabel === label && note.props.onConfirm) return note.props.onConfirm();
+  if (note && note.props.stayLabel === label && note.props.onStay) return note.props.onStay();
   const button = nodes.find((node) => node.type === "button" && node.props.children === label);
   if (!button?.props.onClick) throw new Error(`Missing ${label} button.`);
   button.props.onClick();
@@ -84,9 +91,9 @@ test("staying keeps pending work and does not change accounts", async () => {
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
   submit(render());
-  expect(render().some((node) => node.type === Sheet)).toBe(true);
+  expect(render().some((node) => node.type === ConfirmNote)).toBe(true);
   click(render(), "stay");
-  expect(render().some((node) => node.type === Sheet)).toBe(false);
+  expect(render().some((node) => node.type === ConfirmNote)).toBe(false);
   expect(mocks.owner!.getSnapshot()).toHaveLength(1);
   expect(fetch).not.toHaveBeenCalled();
 });
@@ -141,7 +148,7 @@ test.each([
   const fetch = vi.fn(async () => new Response(JSON.stringify({ destination }), { status: 200 }));
   vi.stubGlobal("fetch", fetch);
   submit(render(transition));
-  expect(render(transition).some((node) => node.type === Sheet)).toBe(true);
+  expect(render(transition).some((node) => node.type === ConfirmNote)).toBe(true);
   click(render(transition), "stay");
   expect(fetch).not.toHaveBeenCalled();
   expect(mocks.owner!.getSnapshot()).toHaveLength(1);

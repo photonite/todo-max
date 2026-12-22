@@ -2,59 +2,67 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { updateTodo } from "../actions";
 import type { EditNoteDraft } from "@/lib/form-operations/note-draft";
-import { primary, secondary } from "./buttons";
-import { useOperationOwner } from "./operation-provider";
 import { Sheet } from "./sheet";
-import { TodoForm } from "./todo-form";
+import { TodoForm, type EditConflict } from "./todo-form";
+import { useOperationOwner } from "./operation-provider";
+import { usePendingNotes } from "./pending-notes";
 
 export function EditNoteRecovery({ draft, onClose, onSaved }: { draft: EditNoteDraft; onClose: () => void; onSaved: () => void }) {
   const t = useTranslations("todo");
-  const operationsText = useTranslations("formOperations");
   const owner = useOperationOwner();
+  const pendingNotes = usePendingNotes();
+  const [editConflict, setEditConflict] = useState<EditConflict | null>(null);
   const scope = `todo:${draft.id}`;
   const active = useRef(true);
-  const [asking, setAsking] = useState(false);
   useLayoutEffect(() => {
     active.current = true;
     return () => { active.current = false; };
   }, []);
 
+  // Discarding the failed operation makes the old form ask to close; that must not close the sheet while the conflict form replaces it.
+  const converting = useRef(false);
+  useLayoutEffect(() => { converting.current = false; }, [editConflict]);
+
   function close() {
     active.current = false;
-    setAsking(false);
     onClose();
-  }
-  function requestClose() {
-    if (owner.getSnapshot().some((operation) => operation.scope === scope && (operation.status === "pending" || operation.status === "unknown"))) setAsking(true);
-    else close();
   }
 
   return (
-    <>
-      <Sheet title={t("edit")} onClose={requestClose}>
-        <TodoForm
-          action={updateTodo.bind(null, draft.id)}
-          initial={draft}
-          version={draft.baseVersion}
-          kind={draft.kind}
-          pickers={false}
-          submitLabel={t("save")}
-          tracked={{ type: "edit", id: draft.id, scope, active, onOperationSaved: onSaved }}
-          onSaved={close}
-          onCancel={close}
-        />
-      </Sheet>
-      {asking && (
-        <Sheet title={operationsText("leaveTitle")} onClose={() => setAsking(false)}>
-          <p className="mb-4 text-sm">{operationsText("leaveBody")}</p>
-          <div className="flex justify-end gap-2">
-            <button type="button" className={secondary} onClick={close}>{operationsText("leave")}</button>
-            <button type="button" className={primary} data-autofocus onClick={() => setAsking(false)}>{operationsText("stay")}</button>
-          </div>
-        </Sheet>
-      )}
-    </>
+    <Sheet title={t("edit")} onClose={close}>
+      <TodoForm
+        key={editConflict ? `conflict-${editConflict.version}` : "recover"}
+        initial={editConflict ? editConflict.values : draft}
+        version={editConflict ? editConflict.version : draft.baseVersion}
+        conflict={editConflict ?? undefined}
+        kind={draft.kind}
+        pickers={false}
+        submitLabel={t("save")}
+        tracked={{
+          type: "edit", id: draft.id, scope, active,
+          onSubmitted: ({ operation, values }) => {
+            pendingNotes.patch(draft.id, operation, { title: values.title.trim(), description: values.description, due_date: values.dueDate || null });
+          },
+          onSucceeded: (operation) => {
+            pendingNotes.landDirty(operation);
+            onSaved();
+            close();
+          },
+          onFailed: (operationId, conflict) => {
+            pendingNotes.dropDirty(operationId);
+            if (conflict && active.current) {
+              converting.current = true;
+              setEditConflict(conflict);
+              owner.discard(operationId);
+            } else {
+              onSaved();
+              close();
+            }
+          },
+        }}
+        onCancel={() => { if (!converting.current) close(); }}
+      />
+    </Sheet>
   );
 }

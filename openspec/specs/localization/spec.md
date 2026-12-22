@@ -27,6 +27,10 @@ The system SHALL let a signed-in user choose their language from the account men
 - **WHEN** a user whose browser is set to French opens the app and has not chosen a language
 - **THEN** the app is in English
 
+#### Scenario: Rapid language switching
+- **WHEN** a signed-in user switches languages (including rapidly between multiple languages)
+- **THEN** the cookie and document language update immediately, the page refreshes in the chosen language without flipping the whole layout for Arabic, and the profile saves in order in the background without reverting to the previous saved language
+
 ### Requirement: Everything the app writes is translated
 The system SHALL show in the user's language all text it writes: buttons, labels, tooltips, assistive labels, messages, errors, the activity feed and notifications. It SHALL NOT translate what people write, such as titles, descriptions, comments and names.
 

@@ -17,6 +17,8 @@ const idle: Tracked = { loading: false, push: () => {}, replace: () => {}, refre
 const Context = createContext<Tracked>(idle);
 
 export const FETCH_DELAY = 400;
+/** Once the loading note appears, keep it visible at least this long so borderline fetches don't flicker. */
+export const FETCH_MIN_MS = 500;
 
 /**
  * Counts navigations and refreshes the person started themselves. Background refreshes (other people's changes) never pass through here,
@@ -41,13 +43,22 @@ export function FetchActivityProvider({ children }: { children: React.ReactNode 
   }, [links]);
   const busy = isPending || links > 0;
   const [slow, setSlow] = useState(false);
-  if (!busy && slow) setSlow(false);
+  const shownAt = useRef(0);
 
   useEffect(() => {
-    if (!busy) return;
-    const timer = setTimeout(() => setSlow(true), FETCH_DELAY);
+    if (busy) {
+      if (slow) return;
+      const timer = setTimeout(() => {
+        shownAt.current = Date.now();
+        setSlow(true);
+      }, FETCH_DELAY);
+      return () => clearTimeout(timer);
+    }
+    if (!slow) return;
+    const left = Math.max(0, FETCH_MIN_MS - (Date.now() - shownAt.current));
+    const timer = setTimeout(() => setSlow(false), left);
     return () => clearTimeout(timer);
-  }, [busy]);
+  }, [busy, slow]);
 
   useEffect(() => {
     if (slow) document.documentElement.dataset.fetching = "";

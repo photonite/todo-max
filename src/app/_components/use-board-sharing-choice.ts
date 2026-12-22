@@ -26,6 +26,7 @@ export function useBoardSharingChoice(boardId: string, active: () => boolean) {
       label: t(setting === "order" ? "togetherOrder" : "togetherStyling"),
       snapshot,
       order: boardSharingOrder(snapshot),
+      repeatable: true,
       authenticationError: operationsText("authenticationError"),
       send: (token) => saveBoardSharing(snapshot, token, locale, {
         authentication: operationsText("authenticationError"), rejected: operationsText("retryFailed"),

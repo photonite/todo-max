@@ -6,7 +6,7 @@ import { directionOf } from "@/i18n/locales";
 import { intlTag } from "@/i18n/translate";
 import { InviteSkeleton } from "../../_components/skeleton";
 import { GoogleButton } from "@/app/login/google-button";
-import { acceptShare, rejectShare, switchAccount } from "@/app/actions";
+import { switchAccount } from "@/app/actions";
 import { createClient } from "@/lib/supabase/server";
 import { formatDueDate } from "@/lib/todos/order";
 import { Respond } from "./respond";
@@ -95,7 +95,7 @@ async function Share({ params, searchParams }: Props) {
             {preview.due_date && <p className="note-muted mt-2 text-xs">{t("due", { date: formatDueDate(preview.due_date, tag) })}</p>}
           </div>
           {auth.user ? (
-            <Respond accept={acceptShare.bind(null, token)} reject={rejectShare.bind(null, token)} declining={declining} />
+            <Respond token={token} kind="todo" userId={auth.user.id} declining={declining} />
           ) : (
             <GoogleButton returnTo={path} />
           )}

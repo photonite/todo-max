@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
@@ -9,6 +10,7 @@ import { useOperationOwner, useOperations } from "./operation-provider";
 export function useTrackedAction(scopePrefix: string, active: () => boolean = () => true) {
   const locale = useLocale();
   const operationsText = useTranslations("formOperations");
+  const router = useRouter();
   const owner = useOperationOwner();
   const operations = useOperations();
   const busy = useRef(new Set<string>());
@@ -22,6 +24,8 @@ export function useTrackedAction(scopePrefix: string, active: () => boolean = ()
     snapshot,
     order,
     rejected,
+    repeatable,
+    refresh = true,
     onSuccess,
   }: {
     key: string;
@@ -30,12 +34,16 @@ export function useTrackedAction(scopePrefix: string, active: () => boolean = ()
     fields?: Record<string, string>;
     snapshot?: RecoverySnapshot;
     order?: string;
+    /** Safe to run again: the same request ends in the same state. */
+    repeatable?: boolean;
+    /** Refresh the current route once the last pending save in this scope succeeds. */
+    refresh?: boolean;
     rejected: string;
     onSuccess?: (value: unknown) => void;
   }) {
     const scope = `${scopePrefix}:${key}`;
-    if (busy.current.has(key) || owner.getSnapshot().some((operation) => operation.scope === scope
-      && (operation.status === "pending" || operation.status === "unknown"))) return false;
+    if (!order && (busy.current.has(key) || owner.getSnapshot().some((operation) => operation.scope === scope
+      && (operation.status === "pending" || operation.status === "unknown")))) return false;
     busy.current.add(key);
     setError(undefined);
     const body = new FormData();
@@ -45,6 +53,7 @@ export function useTrackedAction(scopePrefix: string, active: () => boolean = ()
       label,
       snapshot,
       order,
+      repeatable,
       authenticationError: operationsText("authenticationError"),
       send: async (token) => {
         const response = await postTrackedSave(path, token, locale, body);
@@ -60,6 +69,7 @@ export function useTrackedAction(scopePrefix: string, active: () => boolean = ()
       busy.current.delete(key);
       if (outcome.status === "account-changed") return;
       if (outcome.status === "succeeded") {
+        if (refresh && !owner.getSnapshot().some((o) => o.scope === scope && o.status === "pending")) router.refresh();
         if (active()) onSuccess?.(outcome.value);
       } else if (active()) {
         setError(outcome.status === "failed" ? outcome.error : operationsText("unknown"));

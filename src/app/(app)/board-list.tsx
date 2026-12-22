@@ -13,6 +13,7 @@ import { Bricks } from "../_components/bricks";
 import { SearchBox } from "../_components/search-box";
 import { Filters, NoMatch } from "../_components/filters";
 import { BoardName, BoardPeople } from "../_components/board-flags";
+import { BoardBody, BoardSurface } from "../_components/board-switch-view";
 import { Footer } from "../_components/footer";
 import { PinMode, SortMenu, ViewOptions } from "../_components/sort-menu";
 import { factsOf } from "@/lib/todos/filters";
@@ -20,6 +21,7 @@ import { ScrollTop } from "../_components/scroll-top";
 import { LiveRefresh } from "../_components/live-refresh";
 import { LocaleSync } from "../_components/locale-sync";
 import { NewTodo } from "../_components/new-todo";
+import { EmptyBoard } from "../_components/pending-notes";
 import { NotificationsBell } from "../_components/notifications-bell";
 import { BoardBar } from "../_components/skeleton";
 import { TodoNote } from "../_components/todo-row";
@@ -135,7 +137,7 @@ export async function BoardList({ board }: { board: string | null }) {
       <LocaleSync saved={settings.data?.locale ?? null} />
       {/* Opening another board crossfades the old one into the new one, surface and notes. The surface is named in the styles, as one
           layer that changes in place: a layer only the new page has would be stacked over the header and footer. */}
-      <div aria-hidden data-testid="surface" data-surface={current!.surface} data-tint={current!.tint} data-shared={current!.isShared || undefined} className="surface-layer" />
+      <BoardSurface surface={current!.surface} tint={current!.tint} shared={current!.isShared} />
       <BoardBar named>
         <NewTodo board={board} shared={current!.isShared} logo />
         <div dir="ltr" className="flex min-w-0 items-center gap-1">
@@ -152,14 +154,17 @@ export async function BoardList({ board }: { board: string | null }) {
           <AccountMenu name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />
         </div>
       </BoardBar>
+      <BoardBody>
       <ViewTransition key={board ?? "default"} default="none" enter="board-swap" exit="board-swap">
         <>
         {current!.isShared && current!.id && <BoardPeople boardId={current!.id} people={boardPeople} />}
         {active.length + done.length === 0 ? (
-          <div data-color="yellow" className="note mx-auto mt-10 flex w-56 -rotate-2 flex-col gap-2 p-6 text-center">
-            <p className="font-hand text-2xl">{t("empty")}</p>
-            <p className="text-sm">{t("emptyHint")}</p>
-          </div>
+          <EmptyBoard board={board}>
+            <div data-color="yellow" className="note mx-auto mt-10 flex w-56 -rotate-2 flex-col gap-2 p-6 text-center">
+              <p className="font-hand text-2xl">{t("empty")}</p>
+              <p className="text-sm">{t("emptyHint")}</p>
+            </div>
+          </EmptyBoard>
         ) : (
           <>
             {active.length === 0 && (
@@ -179,13 +184,14 @@ export async function BoardList({ board }: { board: string | null }) {
               // A subtask is on the board only while pinned, so unpinning it takes it off.
               leaves={active.filter((t) => t.pinned && t.parentId).map((t) => t.id)}
               dropPins={dropPins}
-              items={notes.map((todo) => ({ id: todo.id, title: todo.title, node: <TodoNote key={todo.id} todo={todo} subtasks={under(todo.id)} comments={commentCounts.get(todo.id) ?? 0} parentTitle={todos.find((t) => t.id === todo.parentId)?.title} userId={user.id} sharedBoard={current!.isShared ? board : null} /> }))}
+              items={notes.map((todo) => ({ id: todo.id, title: todo.title, node: <TodoNote key={todo.id} todo={todo} subtasks={under(todo.id)} comments={commentCounts.get(todo.id) ?? 0} parentTitle={todos.find((t) => t.id === todo.parentId)?.title} userId={user.id} sharedBoard={current!.isShared ? board : null} viewingBoard={board} /> }))}
             />
           </>
         )}
         </>
       </ViewTransition>
       <NoMatch {...filters} />
+      </BoardBody>
       <Footer />
     </>
   );

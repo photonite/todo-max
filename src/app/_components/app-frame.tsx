@@ -3,19 +3,17 @@
 import { useTrackedRouter } from "./fetch-activity";
 import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { primary, secondary } from "./buttons";
 import { CloseTo, CloseTodo, HomeTo, RESET_TODO, SETTLE_TODO, SWITCH_BOARD } from "./close-todo";
 import { CompletionProvider } from "./completion";
 import { BoardDeletionProvider } from "./board-deletion";
-import { Sheet, useSheet } from "./sheet";
+import { ConfirmNote } from "./confirm-note";
+import { useSheet } from "./sheet";
 import { hasUnsaved } from "./unsaved";
 import { TodoShell } from "./todo-shell";
 import type { Frame } from "@/lib/todos/notes";
-import { NotesSkeleton, TodoSkeleton } from "./skeleton";
-import { setSwitchTarget, type SwitchTarget } from "./board-switch";
+import { TodoSkeleton } from "./skeleton";
+import { setSwitchShown, setSwitchTarget, type SwitchTarget } from "./board-switch";
 import { useTranslations } from "next-intl";
-import { useOperationOwner } from "./operation-provider";
 
 /** As long as the closing animation in globals.css. */
 const CLOSING_MS = 200;
@@ -28,14 +26,19 @@ const GRACE_MS = 150;
  */
 export function AppFrame({ list, children }: { list: React.ReactNode; children: React.ReactNode }) {
   const t = useTranslations("leave");
-  const operationsText = useTranslations("formOperations");
-  const owner = useOperationOwner();
   const router = useTrackedRouter();
   const path = usePathname();
   const open = useSelectedLayoutSegment() === "t";
   const [asking, setAsking] = useSheet();
-  const [reason, setReason] = useState<"draft" | "pending" | "both">("draft");
   const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelClose = useCallback(() => {
+    if (closeTimer.current !== null) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  }, []);
+  useEffect(() => cancelClose, [cancelClose]);
   if (closing && !open) setClosing(false);
   // A note pressed on the board or in search: its card is up at once, wearing what is already known, while the page is fetched.
   const [opening, setOpening] = useState<{ id: string; look?: { color?: string; paper?: string | null; frame?: Frame | null } }>();
@@ -49,49 +52,33 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
     return () => clearTimeout(timer);
   }, [opening]);
   const shown = open || showOpening;
-  // Another board pressed: a placeholder stands in until the address changes, and the board that was there keeps its place underneath.
-  const [switching, setSwitching] = useState<{ from: string }>();
-  if (switching && switching.from !== path) setSwitching(undefined);
+  // Another board pressed: its name, look, and placeholders stand in until the target address arrives (or we give up).
+  const [switching, setSwitching] = useState<SwitchTarget>();
+  if (switching && switching.href === path) setSwitching(undefined);
   useEffect(() => {
     const onSwitch = (e: Event) => {
       const target = (e as CustomEvent<SwitchTarget | undefined>).detail;
-      setSwitching({ from: path });
       if (!target) return;
-      // The name and the look of the board pressed are shown at once; the new page takes over when it arrives.
+      setSwitching(target);
       setSwitchTarget(target);
-      const layer = document.querySelector<HTMLElement>('[data-testid="surface"]');
-      if (layer) { layer.dataset.surface = target.surface; layer.dataset.tint = target.tint; }
+      setSwitchShown(false);
     };
     window.addEventListener(SWITCH_BOARD, onSwitch);
     return () => window.removeEventListener(SWITCH_BOARD, onSwitch);
-  }, [path]);
-  // Where the placeholders go: in the board's own grid, which is found when they are due.
-  const [lateSwitching, setLateSwitching] = useState<{ of: typeof switching; host: HTMLElement | null }>();
-  const showSwitching = !!switching && lateSwitching?.of === switching;
+  }, []);
   useEffect(() => {
-    if (!switching) return;
-    const grace = setTimeout(() => {
-      // Right in front of the board's own grid, so the footer and everything else keep their places.
-      const grid = document.querySelector<HTMLElement>("main [data-bricks]");
-      const host = grid ? document.createElement("div") : null;
-      if (grid && host) { host.className = "contents"; grid.before(host); }
-      setLateSwitching({ of: switching, host });
-    }, GRACE_MS);
-    return () => clearTimeout(grace);
+    if (!switching) {
+      setSwitchTarget(null);
+      return;
+    }
+    const grace = setTimeout(() => setSwitchShown(true), GRACE_MS);
+    const giveUp = setTimeout(() => setSwitching(undefined), 15_000);
+    return () => {
+      clearTimeout(grace);
+      clearTimeout(giveUp);
+    };
   }, [switching]);
-  // Whatever ends the switch (the page arriving, or giving up) puts the name back in the page's hands.
-  const switchingNow = !!switching;
-  useEffect(() => {
-    if (switchingNow) return;
-    setSwitchTarget(null);
-  }, [switchingNow]);
-  const placeholderHost = lateSwitching?.host;
-  useEffect(() => () => placeholderHost?.remove(), [placeholderHost]);
-  useEffect(() => {
-    if (!switching) return;
-    const timer = setTimeout(() => setSwitching(undefined), 15_000);
-    return () => clearTimeout(timer);
-  }, [switching]);
+  useEffect(() => () => setSwitchTarget(null), []);
   useEffect(() => {
     function press(e: MouseEvent) {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -103,11 +90,13 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
       document.documentElement.dataset.nav = "opened";
       // A result that is not on the board still says how its note looks.
       const raw = link.closest<HTMLElement>("[data-look]")?.dataset.look;
+      cancelClose();
+      setClosing(false);
       setOpening({ id, look: raw ? JSON.parse(raw) : undefined });
     }
     document.addEventListener("click", press);
     return () => document.removeEventListener("click", press);
-  }, []);
+  }, [cancelClose]);
   useEffect(() => {
     if (!opening) return;
     // If the page never comes, the card goes away again.
@@ -142,20 +131,16 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
       document.documentElement.dataset.nav = "up";
       return go();
     }
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
+    cancelClose();
     setClosing(true);
-    setTimeout(go, CLOSING_MS);
-  }, [router, setAsking]);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
+    closeTimer.current = setTimeout(() => { closeTimer.current = null; go(); }, CLOSING_MS);
+  }, [router, setAsking, cancelClose]);
   const request = useCallback((board: boolean) => {
     toBoard.current = board;
-    const id = /^\/t\/([0-9a-f-]{36})(?:\/|$)/i.exec(path)?.[1];
-    const pending = !!id && owner.getSnapshot().some((operation) => (operation.scope === `todo:${id}` || operation.scope.startsWith(`todo:${id}:`)) && (operation.status === "pending" || operation.status === "unknown"));
-    const draft = hasUnsaved();
-    if (pending || draft) {
-      setReason(pending ? draft ? "both" : "pending" : "draft");
-      setAsking(true);
-    } else leave();
-  }, [leave, owner, path, setAsking]);
+    if (hasUnsaved()) setAsking(true);
+    else leave();
+  }, [leave, setAsking]);
   const close = useCallback(() => request(false), [request]);
 
   useEffect(() => {
@@ -184,9 +169,8 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
   return (
     <CompletionProvider>
       <BoardDeletionProvider>
-      <main inert={shown} data-switching={showSwitching || undefined} className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 pt-6">
+      <main inert={shown && !closing} className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 px-4 pt-6">
         {list}
-        {showSwitching && (lateSwitching?.host ? createPortal(<NotesSkeleton />, lateSwitching.host) : <NotesSkeleton />)}
       </main>
       <aside
         data-testid="detail"
@@ -204,13 +188,15 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
         </CloseTo>
       </aside>
       {asking && (
-        <Sheet title={reason === "draft" ? t("title") : operationsText("leaveTitle")} onClose={() => setAsking(false)}>
-          <p className="mb-4 text-sm">{reason === "draft" ? t("body") : operationsText(reason === "both" ? "leaveMixedBody" : "leaveBody")}</p>
-          <div className="flex justify-end gap-2">
-            <button type="button" className={`${secondary} ${reason !== "pending" ? "text-danger" : ""}`} onClick={leave}>{reason === "draft" ? t("discard") : operationsText(reason === "both" ? "leaveDiscard" : "leave")}</button>
-            <button type="button" className={primary} autoFocus onClick={() => setAsking(false)}>{reason === "draft" ? t("keep") : operationsText("stay")}</button>
-          </div>
-        </Sheet>
+        <ConfirmNote
+          title={t("title")}
+          body={t("body")}
+          confirmLabel={t("discard")}
+          stayLabel={t("keep")}
+          danger
+          onConfirm={leave}
+          onStay={() => setAsking(false)}
+        />
       )}
       </BoardDeletionProvider>
     </CompletionProvider>

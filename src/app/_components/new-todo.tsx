@@ -1,15 +1,13 @@
 "use client";
 
 import { useCallback, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { createTodo } from "../actions";
 import { useTranslations } from "next-intl";
 import { randomColor, type Color } from "@/lib/todos/notes";
 import { Sheet, useSheet } from "./sheet";
 import { clearFilters } from "./filters";
 import { TodoForm } from "./todo-form";
+import { usePendingNotes } from "./pending-notes";
 import { Mark } from "./wordmark";
-import { useOperationOwner } from "./operation-provider";
-import { primary, secondary } from "./buttons";
 import type { NewNoteDraft } from "@/lib/form-operations/note-draft";
 
 // The color of the sheet on top of the pad, which is the color of the next todo.
@@ -32,11 +30,9 @@ export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved,
   onClose: () => void; onSaved?: () => void; onOperationSaved?: () => void;
 }) {
   const t = useTranslations("newTodo");
-  const operationsText = useTranslations("formOperations");
-  const owner = useOperationOwner();
   const scope = `note-create:${useId()}`;
+  const pending = usePendingNotes();
   const active = useRef(true);
-  const [asking, setAsking] = useState(false);
   useLayoutEffect(() => {
     active.current = true;
     return () => { active.current = false; };
@@ -44,12 +40,7 @@ export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved,
 
   function close() {
     active.current = false;
-    setAsking(false);
     onClose();
-  }
-  function requestClose() {
-    if (owner.getSnapshot().some((operation) => operation.scope === scope && (operation.status === "pending" || operation.status === "unknown"))) setAsking(true);
-    else close();
   }
   function saved() {
     close();
@@ -57,28 +48,23 @@ export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved,
   }
 
   return (
-    <>
-      <Sheet title={t("label")} bare closeAt="top-[3.25rem] end-9 z-30" onClose={requestClose}>
-        <TodoForm
-          action={(state, form) => { form.set("board", board ?? ""); form.set("sharedBoard", String(shared)); return createTodo(state, form); }}
-          initial={initial ?? { title: "", description: "", dueDate: "", color }}
-          chooseKind
-          submitLabel={t("submit")}
-          tracked={{ type: "create", scope, board, shared, active, onOperationSaved }}
-          onSaved={saved}
-          onCancel={requestClose}
-        />
-      </Sheet>
-      {asking && (
-        <Sheet title={operationsText("leaveTitle")} onClose={() => setAsking(false)}>
-          <p className="mb-4 text-sm">{operationsText("leaveBody")}</p>
-          <div className="flex justify-end gap-2">
-            <button type="button" className={secondary} onClick={close}>{operationsText("leave")}</button>
-            <button type="button" className={primary} data-autofocus onClick={() => setAsking(false)}>{operationsText("stay")}</button>
-          </div>
-        </Sheet>
-      )}
-    </>
+    <Sheet title={t("label")} bare closeAt="top-[3.25rem] end-9 z-30" onClose={close}>
+      <TodoForm
+        initial={initial ?? { title: "", description: "", dueDate: "", color }}
+        chooseKind
+        submitLabel={t("submit")}
+        tracked={{
+          type: "create", scope, board, shared, active, onOperationSaved,
+          // The form is done once it is sent: the note shows on the board while it saves.
+          onSubmitted: ({ operation, values }) => {
+            pending.add({ id: operation, board, ...values });
+            saved();
+          },
+          onSucceeded: pending.land,
+        }}
+        onCancel={close}
+      />
+    </Sheet>
   );
 }
 

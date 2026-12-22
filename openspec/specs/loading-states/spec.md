@@ -62,7 +62,7 @@ Placeholder notes SHALL be drawn as sticky notes in the app's colors, slightly t
 - **THEN** the placeholder notes are in two columns and the page does not scroll horizontally
 
 ### Requirement: Loading feedback after the first load
-When a person's own action makes the app fetch data (navigating or the refresh after a change), the system SHALL show a loading sticky note, separate from the saving note, once the fetch has taken more than 400 milliseconds, and SHALL remove it when the data has arrived or the fetch has failed.
+When a person's own action makes the app fetch data (navigating or the refresh after a change), the system SHALL show a loading sticky note, separate from the saving note, once the fetch has taken more than 400 milliseconds, and SHALL remove it smoothly once the data has arrived or the fetch has failed (staying visible briefly when a borderline fetch ends right after it appears, so it does not flicker).
 
 #### Scenario: Slow navigation
 - **WHEN** a person opens a page and the server takes more than 400 milliseconds
@@ -71,6 +71,10 @@ When a person's own action makes the app fetch data (navigating or the refresh a
 #### Scenario: Fast fetch
 - **WHEN** the data arrives within 400 milliseconds
 - **THEN** no indicator appears
+
+#### Scenario: Borderline fetch
+- **WHEN** the data arrives just after the loading note appears (between 400 and 900 milliseconds)
+- **THEN** the loading note stays visible briefly before fading out instead of flashing for a frame
 
 #### Scenario: Saving and loading together
 - **WHEN** a save and a fetch are both in progress
@@ -85,16 +89,20 @@ When a person's own action makes the app fetch data (navigating or the refresh a
 - **THEN** no loading indicator appears
 
 ### Requirement: Content dims where data is arriving
-While a fetch started by the person's own action is slow, the content that will be replaced SHALL stay in place, dimmed, with soft placeholder lines showing more is coming, so the page does not jump.
+While a fetch or background refresh started by the person's own action is in progress, existing board notes and activity content SHALL remain crisp at full opacity and interactive rather than dimming. In-flight card creations and updates SHALL be distinguished by a syncing cue on the affected card(s), while switching boards keeps its declarative surface crossfade and matching placeholders.
 
 #### Scenario: Activity and comments
 - **WHEN** a note's activity and comments are being refreshed and it takes more than 400 milliseconds
-- **THEN** the existing rows are dimmed and soft placeholder lines show where new ones will appear
+- **THEN** the loading note shows, and the existing activity rows remain crisp without dimming or trailing placeholder lines
 
 #### Scenario: Board notes
-- **WHEN** the board's notes are being refreshed and it takes more than 400 milliseconds
-- **THEN** the existing notes are dimmed in place and a placeholder note is not inserted among them
+- **WHEN** the board's notes are being refreshed after a save or action
+- **THEN** the board notes remain crisp and interactive without dimming, and only cards with in-flight saves show a syncing cue
+
+#### Scenario: Switching boards
+- **WHEN** a person switches boards and the new board is slow to arrive
+- **THEN** the surface crossfades declaratively (reverting if the switch times out or fails), the target board's title and editability appear in the header, shared boards keep their people tags above the placeholders to avoid layout shift, and placeholders match the target board's note colors and count
 
 #### Scenario: Reduced motion
-- **WHEN** a person who prefers reduced motion triggers a slow fetch
-- **THEN** nothing animates and a pulsing dot marks the loading state
+- **WHEN** a person who prefers reduced motion has a syncing card or a slow fetch
+- **THEN** nothing animates and a static indicator marks the syncing or loading state

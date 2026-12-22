@@ -38,7 +38,7 @@ export function FramePicker({ value, color, disabled, compact, onPick, className
   return (
     <div role="group" aria-label={look("frame")} className={`flex flex-col ${compact ? "" : "max-w-[22rem]"} ${className}`}>
       {(compact ? [{ name: "groupAll" as const, frames: groups.flatMap((g) => g.frames).filter((f, i, all) => all.indexOf(f) === i) }] : groups).map((g) => (
-        <div key={g.name} {...(g.name !== "groupAll" && { role: "group", "aria-label": look(g.name) })} className={compact ? "grid grid-cols-8" : "flex flex-wrap not-first:mt-1"}>
+        <div key={g.name} {...(g.name !== "groupAll" && { role: "group", "aria-label": look(g.name) })} className={compact ? "grid grid-cols-8 max-sm:flex max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:[scrollbar-width:none] max-sm:[&>button]:w-11 max-sm:[&>button]:shrink-0" : "flex flex-wrap not-first:mt-1"}>
           {g.frames.map((f) => {
             const label = f ? look(`frames.${f}`) : look("noFrame");
             return (

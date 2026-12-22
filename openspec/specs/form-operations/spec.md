@@ -7,11 +7,27 @@ Keeps form operations understandable and protects a person's work while changes 
 ## Requirements
 
 ### Requirement: Explicitly submitted forms wait safely
-While an explicit form submission is pending, the system SHALL prevent edits and repeat submissions to that form and show that the operation is in progress. Unrelated parts of the app SHALL remain usable.
+When a note form is submitted, the system SHALL close it at once, save in the background, and keep the app usable. Submitted work MUST stay visible at full opacity with a syncing cue until the save and confirming refresh complete—both new cards on the board and edits across the open note and board. Repeat submission of the same form MUST NOT be possible while its save runs. Other forms keep their own rules and stay independent.
 
 #### Scenario: A note is being saved
-- **WHEN** a person submits a note and its save has not finished
-- **THEN** its fields and style choices cannot be changed, it cannot be submitted again, and a saving indication is shown
+- **WHEN** Lena submits a new note and its save has not finished
+- **THEN** the form closes, a crisp tile with her note and a syncing cue appears on the board, and the board stays usable while it saves
+
+#### Scenario: The save finishes
+- **WHEN** the new note's save succeeds
+- **THEN** the tile becomes the saved note without a visible jump and the syncing cue clears
+
+#### Scenario: An edit is being saved
+- **WHEN** Sam submits an edit of a note's text and the save has not finished
+- **THEN** the editor closes and the note shows the edited text while the save runs
+
+#### Scenario: Closing an edited card before its save finishes
+- **WHEN** Sam edits a card's title (or description, due date, style, pin, or kind) and closes the card back to the board before the save or refresh completes
+- **THEN** the board shows the updated card immediately at full opacity with a syncing cue, without fading the board, and clears the syncing cue once the save and refresh finish
+
+#### Scenario: Reopening a dirty card before its save finishes
+- **WHEN** Sam reopens a card whose edit or card-level update is still syncing
+- **THEN** the opened card shows the pending updated values rather than flashing the previous saved values
 
 #### Scenario: Another form is independent
 - **WHEN** an invitation form is saving
@@ -22,8 +38,8 @@ While an explicit form submission is pending, the system SHALL prevent edits and
 - **THEN** the second save can complete without waiting for the first
 
 #### Scenario: The submission fails
-- **WHEN** a pending submission fails while its form remains open
-- **THEN** the error is shown, the submitted values are kept, and the form becomes editable again
+- **WHEN** a note's save fails after its form has closed
+- **THEN** the new-note tile goes away or the dirty card reverts to what it was, the save activity note shows the failure, and Recover draft reopens the form with the submitted values
 
 #### Scenario: Authentication is unavailable before sending
 - **WHEN** a form is submitted without a valid access token available to send the save
@@ -40,23 +56,27 @@ While an automatic save is pending, the system SHALL show a saving indication an
 - **WHEN** a later automatic-save choice fails
 - **THEN** the person is told the choice was not saved and can recover or retry that choice
 
-### Requirement: Confirm leaving pending work
-When a person attempts to leave an in-app form or editor while its operation is pending, the system SHALL offer to stay or confirm leaving without waiting. The confirmation SHALL explain that the operation continues.
+#### Scenario: Instant note and assignment actions
+- **WHEN** a person pins, starts, changes kind, moves boards, toggles assignments, removes an email suggestion, or opens notifications
+- **THEN** the UI reflects the change immediately without disabling the control while saving in the background, and reverts cleanly if the newest save fails
 
-#### Scenario: Stay with a pending save
-- **WHEN** a person tries to close a saving form and chooses to stay
-- **THEN** the form remains open and its operation continues
+### Requirement: Confirm leaving unsaved drafts
+When a person attempts to leave an in-app form or editor with unsaved changes, the system SHALL offer to keep editing or discard the draft, drawn as a pink paper sticky note with the app's handwritten title and buttons. Closing a form whose save is already in progress without unsaved changes SHALL proceed immediately without asking, while the save continues in the background.
 
-#### Scenario: Leave with a pending save
-- **WHEN** a person tries to leave a saving form and confirms leaving
-- **THEN** the form closes or navigation continues without canceling the operation
+#### Scenario: Stay with an unsaved draft
+- **WHEN** a person tries to close a form with unsaved changes and chooses to keep editing
+- **THEN** the form remains open with their changes
 
-#### Scenario: Alternate dismissal
-- **WHEN** a person presses Escape, clicks a backdrop, or uses an in-app navigation control to leave a pending form
-- **THEN** the same choice to stay or confirm leaving is offered
+#### Scenario: Leave while a save is pending
+- **WHEN** a person closes a form, presses Escape, clicks a backdrop, or navigates away while a save is pending and there are no unsaved changes
+- **THEN** the form closes immediately without a confirmation dialog and the save continues in the background
+
+#### Scenario: Discard an unsaved draft
+- **WHEN** a person confirms discarding an unsaved draft
+- **THEN** the form closes and the unsubmitted draft is discarded
 
 ### Requirement: Pending work stays visible after leaving
-After a person confirms leaving, the app SHALL continue to indicate each pending operation until its outcome is known. Its result SHALL remain understandable without returning to the form. Pending operations SHALL be summarised as a compact indicator showing a loader and the number of pending saves, placed on the left of the screen in every language, and shown only once a save has been pending for more than 400 milliseconds. When every operation has succeeded and none needs attention, the indicator SHALL disappear and finished operations SHALL be dropped.
+After a person leaves a pending operation, the app SHALL continue to indicate each pending operation until its outcome is known. Its result SHALL remain understandable without returning to the form. Pending operations SHALL be summarised as a compact indicator showing a loader and the number of pending saves, placed on the left of the screen in every language, and shown only once a save has been pending for more than 400 milliseconds. When every operation has succeeded and none needs attention, the indicator SHALL disappear and finished operations SHALL be dropped.
 
 #### Scenario: Save succeeds after leaving
 - **WHEN** a person leaves a pending save and it later succeeds
@@ -131,3 +151,30 @@ Before signing out or switching accounts with work pending, the app SHALL warn t
 #### Scenario: An earlier response arrives after switching accounts
 - **WHEN** a save started under one account finishes after the person signs out or switches accounts
 - **THEN** its response cannot restore the earlier session or change the current account
+
+### Requirement: Unsure and failed saves always offer a way forward
+Every entry in the Save activity panel that is failed or of unknown outcome SHALL offer a way forward and a way to dismiss it. An operation that is safe to repeat SHALL offer Try again, which runs it again as the same operation. Any other operation SHALL offer Check, which refreshes what is shown without repeating it. The actions MUST be icons with accessible names and tooltips, MUST be reachable by keyboard and touch, and the panel MUST be drawn in the app's own paper-note style.
+
+#### Scenario: Safe to repeat
+- **WHEN** Lena's delete of "old receipts" gets no answer
+- **THEN** its entry says it may have gone through and offers Try again and Dismiss
+
+#### Scenario: Trying again succeeds
+- **WHEN** Lena selects Try again and it is saved
+- **THEN** the entry goes away and the board shows the result
+
+#### Scenario: Not safe to repeat
+- **WHEN** Sam's new comment gets no answer
+- **THEN** its entry offers Check and Dismiss and does not offer Try again
+
+#### Scenario: Check
+- **WHEN** Sam selects Check
+- **THEN** the data on the screen is refreshed so Sam can see whether the comment is there, and the entry stays until Sam dismisses it
+
+#### Scenario: Always dismissible
+- **WHEN** an entry is failed or of unknown outcome
+- **THEN** Dismiss is available on it
+
+#### Scenario: Plain words
+- **WHEN** an entry is of unknown outcome
+- **THEN** it says in one plain sentence that no answer came and the change may have gone through

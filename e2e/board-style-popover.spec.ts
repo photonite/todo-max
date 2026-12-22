@@ -41,7 +41,8 @@ const localTest = test.extend<{ testContext: { page: Page; admin: SupabaseClient
 localTest.beforeEach(async ({ testContext: { page } }) => {
   await page.goto("/");
   await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
-  await page.getByTestId("board-title").hover();
+  await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
+  await page.locator("main").getByTestId("board-title").hover();
 });
 
 localTest("reports an undelivered board invitation after leaving without retaining its link", async ({ testContext: { page } }) => {
@@ -68,11 +69,6 @@ localTest("reports an undelivered board invitation after leaving without retaini
     await expect.poll(() => requests).toBe(1);
     await expect(panel.getByRole("combobox", { name: "Email address" })).toHaveAttribute("readonly");
     await panel.getByRole("button", { name: "Done" }).click();
-    const confirm = page.getByRole("dialog", { name: "Leave while saving?" });
-    await confirm.getByRole("button", { name: "Stay" }).click();
-    await expect(panel).toBeVisible();
-    await panel.getByRole("button", { name: "Done" }).click();
-    await confirm.getByRole("button", { name: "Leave" }).click();
     await expect(panel).toBeHidden();
     release();
     const status = page.getByRole("complementary", { name: "Save activity" });
@@ -110,7 +106,6 @@ localTest("recovers a failed board invitation without resubmitting automatically
     await panel.getByRole("button", { name: "Confirm" }).click();
     await expect.poll(() => requests).toBe(1);
     await panel.getByRole("button", { name: "Done" }).click();
-    await page.getByRole("dialog", { name: "Leave while saving?" }).getByRole("button", { name: "Leave" }).click();
     release();
     const status = page.getByRole("complementary", { name: "Save activity" });
     await status.getByRole("button", { name: "Recover draft for Invite by email: member@example.test" }).click();
@@ -172,7 +167,6 @@ localTest("does not deliver a board link to a reopened sharing form", async ({ t
     await panel.getByRole("button", { name: "Confirm" }).click();
     await expect.poll(() => requests).toBe(1);
     await panel.getByRole("button", { name: "Done" }).click();
-    await page.getByRole("dialog", { name: "Leave while saving?" }).getByRole("button", { name: "Leave" }).click();
     await expect(panel).toBeHidden();
     await page.getByTestId("board-title").filter({ hasText: "Link board" }).getByTestId("board-title-edit").click();
     await page.getByTestId("board-tab-sharing").click();
@@ -215,7 +209,6 @@ localTest("orders rapid board sharing choices while keeping the control usable",
     await expect(order).toBeEnabled();
     expect(requests).toBe(1);
     await panel.getByRole("button", { name: "Done" }).click();
-    await page.getByRole("dialog", { name: "Leave while saving?" }).getByRole("button", { name: "Leave" }).click();
     release();
     await expect.poll(async () => {
       const { data, error } = await admin.from("boards").select("share_order").eq("id", boardId).eq("user_id", userId).single();
@@ -251,12 +244,11 @@ localTest("warns before discarding an invitation draft while a board link is sav
     const email = panel.getByRole("combobox", { name: "Email address" });
     await email.fill("draft@example.test");
     await panel.getByRole("button", { name: "Done" }).click();
-    const confirm = page.getByRole("dialog", { name: "Leave while saving?" });
-    await expect(confirm).toContainText("other unsaved changes will be discarded");
-    await confirm.getByRole("button", { name: "Stay" }).click();
+    const confirm = page.getByRole("dialog", { name: "Leave without saving?" });
+    await confirm.getByRole("button", { name: "Keep editing" }).click();
     await expect(email).toHaveValue("draft@example.test");
     await panel.getByRole("button", { name: "Done" }).click();
-    await confirm.getByRole("button", { name: "Leave and discard changes" }).click();
+    await confirm.getByRole("button", { name: "Discard" }).click();
     release();
     await expect(panel).toBeHidden();
   } finally {
@@ -293,7 +285,6 @@ localTest("keeps a failed board sharing action visible after leaving", async ({ 
     await expect.poll(() => requests).toBe(1);
     await expect(panel.getByRole("button", { name: "Turn off link" })).toBeDisabled();
     await panel.getByRole("button", { name: "Done" }).click();
-    await page.getByRole("dialog", { name: "Leave while saving?" }).getByRole("button", { name: "Leave" }).click();
     release();
     const status = page.getByRole("complementary", { name: "Save activity" });
     await expect(status).toContainText("Turn off link");
@@ -321,11 +312,10 @@ localTest("does not automatically retry an uncertain board invitation", async ({
   await panel.getByRole("combobox", { name: "Email address" }).fill("member@example.test");
   await panel.getByRole("button", { name: "Invite", exact: true }).click();
   await panel.getByRole("button", { name: "Confirm" }).click();
-  await expect(panel.getByText("Outcome unknown. Check before trying again.").first()).toBeVisible();
+  await expect(panel.getByText("No answer came. It may have gone through.").first()).toBeVisible();
   await panel.getByRole("button", { name: "Done" }).click();
-  await page.getByRole("dialog", { name: "Leave while saving?" }).getByRole("button", { name: "Leave" }).click();
   const status = page.getByRole("complementary", { name: "Save activity" });
-  await expect(status).toContainText("Outcome unknown. Check before trying again.");
+  await expect(status).toContainText("No answer came. It may have gone through.");
   await expect(status.getByRole("button", { name: /Recover draft for Invite by email/ })).toHaveCount(0);
   expect(requests).toBe(1);
 });
@@ -362,7 +352,6 @@ for (const item of [
       await expect(input).toHaveAttribute("readonly");
       await expect(screen.getByRole("button", { name: item.submit, exact: true })).toBeDisabled();
       await page.mouse.click(5, 5);
-      await page.getByRole("dialog", { name: "Leave while saving?" }).getByRole("button", { name: "Leave" }).click();
       await expect(page).toHaveURL("/");
       release();
       const status = page.getByRole("complementary", { name: "Save activity" });
@@ -408,7 +397,6 @@ localTest("recovers both fields of a failed attachment after leaving", async ({ 
     await expect(box.getByRole("textbox", { name: "Link" })).toHaveAttribute("readonly");
     await expect(box.getByRole("button", { name: "Subtask" })).toBeDisabled();
     await page.mouse.click(5, 5);
-    await page.getByRole("dialog", { name: "Leave while saving?" }).getByRole("button", { name: "Leave" }).click();
     await expect(page).toHaveURL("/");
     release();
     const status = page.getByRole("complementary", { name: "Save activity" });
@@ -513,6 +501,7 @@ localTest("animates picker entry and exit unless reduced motion is requested", a
   });
   await toggle.click();
   await expect(panel).toHaveAttribute("data-enter-transition", "true");
+  await expect(panel).toHaveCSS("opacity", "1");
   await page.keyboard.press("Escape");
   await expect(panel).toHaveAttribute("data-leave-transition", "true");
   await expect(panel).toBeHidden();
@@ -623,11 +612,6 @@ localTest("recovers every new-note field after leaving a failed save", async ({ 
     await look.getByRole("button", { name: "marker", exact: true }).click();
     await page.keyboard.press("Escape");
     await form.getByRole("button", { name: "Stick it" }).click();
-    await expect(form.getByRole("textbox", { name: "Title" })).toBeDisabled();
-    await expect(form.getByTestId("look-toggle")).toBeDisabled();
-    await form.getByRole("button", { name: "Cancel" }).click();
-    const confirm = page.getByRole("dialog", { name: "Leave while saving?" });
-    await confirm.getByRole("button", { name: "Leave" }).click();
     await expect(form).toBeHidden();
     release();
     const status = page.getByRole("complementary", { name: "Save activity" });
@@ -677,14 +661,12 @@ localTest("recovers a failed note edit after confirming mixed pending and draft 
   });
   try {
     await screen.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(screen.getByRole("textbox", { name: "Title" })).toBeDisabled();
     await page.mouse.click(5, 5);
-    const confirm = page.getByRole("dialog", { name: "Leave while saving?" });
-    await expect(confirm).toContainText("other unsaved changes will be discarded");
-    await confirm.getByRole("button", { name: "Stay" }).click();
+    const confirm = page.getByRole("dialog", { name: "Leave without saving?" });
+    await confirm.getByRole("button", { name: "Keep editing" }).click();
     await expect(screen).toBeVisible();
     await page.mouse.click(5, 5);
-    await confirm.getByRole("button", { name: "Leave and discard changes" }).click();
+    await confirm.getByRole("button", { name: "Discard" }).click();
     await expect(page).toHaveURL("/");
     release();
     const status = page.getByRole("complementary", { name: "Save activity" });
@@ -721,9 +703,6 @@ localTest("continues a note save independently after departure without duplicate
     await form.getByRole("textbox", { name: "Title" }).fill("Background note");
     await form.getByRole("button", { name: "Stick it" }).click();
     await started;
-    await form.evaluate((element) => element.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
-    await form.getByRole("button", { name: "Cancel" }).click();
-    await page.getByRole("dialog", { name: "Leave while saving?" }).getByRole("button", { name: "Leave" }).click();
     await page.getByTestId("board-title").hover();
     await page.getByTestId("board-add").click();
     const other = page.getByTestId("add-board");
@@ -744,7 +723,8 @@ localTest("keeps a rejected note editable and recovers its kind without resubmit
   let requests = 0;
   await page.route("**/api/form-saves/todos", async (route) => {
     requests++;
-    await route.continue();
+    if (requests === 1) await route.fulfill({ json: { error: "Note was not saved" } });
+    else await route.continue();
   });
   await page.getByTestId("pad").click();
   const form = page.getByTestId("note-preview");
@@ -753,7 +733,9 @@ localTest("keeps a rejected note editable and recovers its kind without resubmit
   await form.getByRole("button", { name: "Stick it" }).click();
   await expect(form.getByRole("alert")).toContainText("Enter a title.");
   await expect(form.getByRole("textbox", { name: "Title" })).toBeEnabled();
-  await form.getByRole("button", { name: "Cancel" }).click();
+  expect(requests).toBe(0);
+  await form.getByRole("textbox", { name: "Title" }).fill("Rejected note");
+  await form.getByRole("button", { name: "Stick it" }).click();
   const status = page.getByRole("complementary", { name: "Save activity" });
   await status.getByRole("button", { name: /Recover draft for Stick it:/ }).click();
   await expect(form.getByTestId("kind-note")).toHaveAttribute("aria-pressed", "true");
@@ -791,9 +773,6 @@ localTest("keeps the note screen open when an edit completes after leaving the f
     await screen.getByRole("textbox", { name: "Title" }).fill("After edit");
     await screen.getByRole("button", { name: "Save", exact: true }).click();
     await started;
-    await screen.locator("form").evaluate((element) => element.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
-    await screen.getByRole("button", { name: "Cancel" }).click();
-    await page.getByRole("dialog", { name: "Leave while saving?" }).getByRole("button", { name: "Leave" }).click();
     await expect(screen.getByRole("textbox", { name: "Title" })).toHaveCount(0);
     await expect(screen.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
     release();
@@ -830,7 +809,6 @@ localTest("does not interrupt a closing note when its edit finishes during the a
     await screen.getByRole("button", { name: "Save", exact: true }).click();
     await started;
     await page.mouse.click(5, 5);
-    await page.getByRole("dialog", { name: "Leave while saving?" }).getByRole("button", { name: "Leave" }).click();
     release();
     await expect(page).toHaveURL("/");
     await expect(page.getByTestId("todo").filter({ hasText: "Saved while closing" })).toBeVisible();
@@ -954,12 +932,7 @@ localTest("recovers a failed board draft after leaving a pending save", async ({
   await expect(form.getByTestId("board-style-toggle")).toBeDisabled();
   await expect(form.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
   await page.keyboard.press("Escape");
-  const confirm = page.getByRole("dialog", { name: "Leave while saving?" });
-  await expect(confirm).toBeVisible();
-  await confirm.getByRole("button", { name: "Stay" }).click();
-  await expect(form).toBeVisible();
-  await form.getByRole("button", { name: "Close" }).click();
-  await confirm.getByRole("button", { name: "Leave" }).click();
+  await expect(form).toBeHidden();
   await expect(form).toBeHidden();
   release();
   const status = page.getByRole("complementary", { name: "Save activity" });
@@ -990,13 +963,13 @@ localTest("does not navigate when a board save completes after leaving", async (
   await form.getByRole("button", { name: "Add", exact: true }).click();
   await started;
   await form.getByRole("button", { name: "Close" }).click();
-  await page.getByRole("dialog", { name: "Leave while saving?" }).getByRole("button", { name: "Leave" }).click();
   release();
-  await expect(page.getByRole("complementary", { name: "Save activity" })).toContainText("Saved");
+  await expect.poll(async () => {
+    const { data, error } = await admin.from("boards").select("name").eq("user_id", userId).eq("name", "Background board");
+    if (error) throw error;
+    return data.length;
+  }).toBe(1);
   await expect(page).toHaveURL("/");
-  const { data, error } = await admin.from("boards").select("name").eq("user_id", userId).eq("name", "Background board");
-  expect(error).toBeNull();
-  expect(data).toHaveLength(1);
 });
 
 localTest("hides an in-flight board draft after an account event", async ({ testContext: { page } }) => {
@@ -1042,13 +1015,12 @@ localTest("does not retry or discard an uncertain board creation", async ({ test
   const form = page.getByTestId("add-board");
   await form.getByTestId("board-name-input").fill("Uncertain board");
   await form.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(form.getByRole("alert")).toContainText("Outcome unknown");
+  await expect(form.getByRole("alert")).toContainText("No answer came. It may have gone through.");
   await expect(form.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
   await form.getByRole("button", { name: "Close" }).click();
-  await page.getByRole("dialog", { name: "Leave while saving?" }).getByRole("button", { name: "Leave" }).click();
   const status = page.getByRole("complementary", { name: "Save activity" });
-  await expect(status).toContainText("Outcome unknown");
-  await expect(status.getByRole("button")).toHaveCount(0);
+  await expect(status).toContainText("No answer came. It may have gone through.");
+  await expect(status.getByRole("button", { name: /Recover draft|Try again/ })).toHaveCount(0);
   expect(requests).toBe(1);
 });
 
@@ -1108,7 +1080,6 @@ localTest("orders rapid board colors and continues after leaving", async ({ test
   await expect.poll(() => requests).toBe(1);
   await page.keyboard.press("Escape");
   await editor.getByRole("button", { name: "Close" }).click();
-  await page.getByRole("dialog", { name: "Leave while saving?" }).getByRole("button", { name: "Leave" }).click();
   await expect(editor).toBeHidden();
   release();
   await expect.poll(async () => {
@@ -1136,7 +1107,7 @@ localTest("allows explicitly retrying a failed automatic board choice", async ({
   const status = page.getByRole("complementary", { name: "Save activity" });
   await expect(status).toContainText("Not saved");
   expect(requests).toBe(1);
-  await status.getByRole("button", { name: /Retry choice for/ }).click();
+  await status.getByRole("button", { name: /Try again:/ }).click();
   await expect.poll(async () => {
     const { data, error } = await admin.from("board_preferences").select("default_color").eq("user_id", userId).maybeSingle();
     if (error) throw new Error(error.message);

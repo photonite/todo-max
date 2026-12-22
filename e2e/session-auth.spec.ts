@@ -197,13 +197,13 @@ test("a delayed tracked save cannot restore a session after an account change", 
     await context.addCookies(nextCookies.map((cookie) => ({ ...cookie, url: "http://localhost:3100" })));
     await accountPage.goto("/");
     await accountPage.getByRole("button", { name: "Account" }).click();
-    await expect(accountPage.getByText(nextEmail)).toBeVisible();
+    await expect(accountPage.locator("main").getByText(nextEmail)).toBeVisible();
 
     release();
     expect(await save).toMatchObject({ status: 200, result: { saved: expect.any(Number) } });
     await accountPage.reload();
     await accountPage.getByRole("button", { name: "Account" }).click();
-    await expect(accountPage.getByText(nextEmail)).toBeVisible();
+    await expect(accountPage.locator("main").getByText(nextEmail)).toBeVisible();
     const saved = await admin.from("todos").select("id").eq("owner_id", userId).eq("title", title);
     if (saved.error) throw saved.error;
     expect(saved.data).toHaveLength(1);

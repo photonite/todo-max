@@ -1,6 +1,6 @@
 "use client";
 
-import { LinkPending, useTrackedTransition } from "./fetch-activity";
+import { LinkPending } from "./fetch-activity";
 import { iconButton, secondary, smallIconButton } from "./buttons";
 
 import Link from "next/link";
@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { intlTag } from "@/i18n/translate";
 import { directionOf } from "@/i18n/locales";
-import { markAllNotificationsRead } from "../actions";
+import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { catchUp } from "./live-refresh";
 import { createClient } from "@/lib/supabase/client";
 import { describeNotification, type Notification } from "@/lib/notifications/copy";
@@ -94,6 +94,7 @@ export function NotificationsBell({
 }) {
   const t = useTranslations("notifications");
   const c = useTranslations("common");
+  const locale = useLocale();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const menuOpen = useRef(false);
@@ -102,21 +103,50 @@ export function NotificationsBell({
   const tracked = useTrackedAction("invitation-response", () => menuOpen.current);
   // What was unread when the menu was opened stays highlighted until it is closed.
   const [highlighted, setHighlighted] = useState<ReadonlySet<number>>(new Set());
-  const [, startTransition] = useTrackedTransition();
+  // Clear the badge immediately on open; re-syncs if new notifications arrive from the server.
+  const [cleared, setCleared] = useState(false);
+  const [seenUnread, setSeenUnread] = useState(unread);
+  if (seenUnread !== unread) {
+    setSeenUnread(unread);
+    if (unread === 0 || unread > seenUnread) setCleared(false);
+  }
+  const shownUnread = cleared ? 0 : unread;
 
   // Opening the menu reads everything, including what arrives while it is open.
   useEffect(() => {
     if (!open || unread === 0) return;
-    startTransition(async () => {
-      try {
-        await markAllNotificationsRead();
-        setError(false);
-      } catch (e) {
-        if (e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT")) throw e;
+    let cancelled = false;
+    let confirmed = false;
+    void createClient().auth.getSession().then(async ({ data }) => {
+      const token = data.session?.access_token;
+      if (cancelled) return;
+      if (!token) {
+        setCleared(false);
         setError(true);
+        return;
+      }
+      try {
+        const res = await postTrackedSave("/api/form-saves/notifications/read-all", token, locale, new FormData());
+        if (res.ok) {
+          confirmed = true;
+          router.refresh();
+        }
+        if (!cancelled) {
+          setError(!res.ok);
+          if (!res.ok) setCleared(false);
+        }
+      } catch {
+        if (!cancelled) {
+          setCleared(false);
+          setError(true);
+        }
       }
     });
-  }, [open, unread]);
+    return () => {
+      cancelled = true;
+      if (!confirmed) setCleared(false);
+    };
+  }, [open, unread, locale, router]);
 
   // How many comments each grouped notification covered when last seen, to tell "one more" from any other update.
   const counts = useRef(new Map<number, number>());
@@ -170,7 +200,10 @@ export function NotificationsBell({
   function onToggle(e: React.ToggleEvent<HTMLDivElement>) {
     const opening = e.newState === "open";
     menuOpen.current = opening;
-    if (opening) setHighlighted(new Set(notifications.filter((n) => !n.read_at).map((n) => n.id)));
+    if (opening) {
+      setHighlighted(new Set(notifications.filter((n) => !n.read_at).map((n) => n.id)));
+      if (unread > 0) setCleared(true);
+    }
     setOpen(opening);
   }
   const groups = open ? groupByDay(notifications, new Date()) : null;
@@ -182,6 +215,7 @@ export function NotificationsBell({
       label: accept ? c("confirm") : c("cancel"),
       path: `/api/form-saves/invitations/${kind}/${inviteId}/${accept ? "accept" : "decline"}`,
       rejected: c("tryAgain"),
+      refresh: false,
       onSuccess: (value) => {
         if (value && typeof value === "object" && "destination" in value && typeof value.destination === "string") {
           router.push(value.destination);
@@ -198,7 +232,7 @@ export function NotificationsBell({
         type="button"
         popoverTarget="notifications-menu"
         aria-expanded={open}
-        aria-label={unread ? t("bellUnread", { count: unread }) : t("bell")}
+        aria-label={shownUnread ? t("bellUnread", { count: shownUnread }) : t("bell")}
         data-tooltip={t("bell")}
         className={`${iconButton} relative`}
       >
@@ -206,9 +240,9 @@ export function NotificationsBell({
           <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
           <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </svg>
-        {unread > 0 && (
+        {shownUnread > 0 && (
           <span data-testid="unread" className="absolute -top-0.5 -end-0.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs font-medium text-white">
-            {unread}
+            {shownUnread}
           </span>
         )}
       </button>

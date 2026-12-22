@@ -3,12 +3,11 @@
 import { useTracked, useTrackedRouter } from "./fetch-activity";
 import { useLocale, useTranslations } from "next-intl";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { Icon } from "./icon";
 import { directionOf } from "@/i18n/locales";
-import { boardSettingDraft, boardSettingOrder, saveBoardSetting } from "@/lib/form-operations/board-setting-client";
 import { attachmentDraft } from "@/lib/form-operations/attachment-client";
 import { boardInvitationDraft } from "@/lib/form-operations/board-invitation-client";
-import { boardSharingChoice, boardSharingOrder, saveBoardSharing } from "@/lib/form-operations/board-sharing-client";
 import { editNoteDraft, newNoteDraft } from "@/lib/form-operations/note-draft";
 import { todoComposerDraft } from "@/lib/form-operations/todo-composer-client";
 import { AddBoardDialog, boardDraft } from "./board-flags";
@@ -25,9 +24,15 @@ export function OperationStatus() {
   const locale = useLocale();
   const owner = useOperationOwner();
   const { loading } = useTracked();
+  const [showLoad, setShowLoad] = useState(loading);
+  if (loading && !showLoad) setShowLoad(true);
+  useEffect(() => {
+    if (loading || !showLoad) return;
+    const timer = setTimeout(() => setShowLoad(false), 140);
+    return () => clearTimeout(timer);
+  }, [loading, showLoad]);
   const operations = useOperations();
   const router = useTrackedRouter();
-  const retrying = useRef(new Set<number>());
   const [recovering, setRecovering] = useState<number>();
   const source = operations.find((operation) => operation.id === recovering && operation.status === "failed");
   const draft = boardDraft(source?.snapshot);
@@ -67,31 +72,10 @@ export function OperationStatus() {
   const listed = operations.filter((operation) => operation.status !== "succeeded" || operation.notice);
   const chipLabel = chip === "attention" ? t("needsAttention", { count: attention }) : chip === "saving" ? t("savingCount", { count: pending }) : t("succeeded");
 
-  function retry(id: number) {
-    const operation = operations.find((entry) => entry.id === id && entry.status === "failed");
-    const choice = boardSettingDraft(operation?.snapshot);
-    const sharing = boardSharingChoice(operation?.snapshot);
-    const snapshot = choice ?? sharing;
-    const errors = { authentication: t("authenticationError"), rejected: t("retryFailed") };
-    const send = choice ? (token: string) => saveBoardSetting(choice, token, locale, errors)
-      : sharing ? (token: string) => saveBoardSharing(sharing, token, locale, errors) : undefined;
-    if (!operation || !snapshot || !send || retrying.current.has(id)) return;
-    retrying.current.add(id);
-    const next = owner.start({
-      scope: operation.scope,
-      label: operation.label,
-      snapshot,
-      authenticationError: t("authenticationError"),
-      order: choice ? boardSettingOrder(choice) : sharing ? boardSharingOrder(sharing) : undefined,
-      send,
-    });
-    void next.settled.then((result) => {
-      if (result.status !== "unknown") retrying.current.delete(id);
-      if (result.status === "succeeded") {
-        owner.discard(id);
-        router.refresh();
-      }
-    });
+  // Runs a safe operation again in place of its entry, then shows what it did.
+  function tryAgain(id: number) {
+    const next = owner.repeat(id);
+    if (next) void next.settled.then((result) => { if (result.status === "succeeded") router.refresh(); });
   }
 
   return (
@@ -111,10 +95,11 @@ export function OperationStatus() {
           {chip === "attention" && <bdi aria-hidden className="save-note-count">{attention}</bdi>}
         </button>
       )}
-      {loading && (
+      {showLoad && (
         <div
           role="img"
           data-testid="load-chip"
+          data-leaving={!loading || undefined}
           aria-label={t("loadingLabel")}
           title={t("loadingLabel")}
           className={`save-note load-note fixed bottom-[4.5rem] z-40 ${chip ? "left-[5.25rem]" : "left-4"}`}
@@ -124,43 +109,44 @@ export function OperationStatus() {
       )}
       <span className="sr-only">{[chip ? chipLabel : "", loading ? t("loadingLabel") : ""].filter(Boolean).join(". ")}</span>
       {chip === "attention" && open && listed.length > 0 && (
-        <aside dir={directionOf(locale)} aria-label={t("label")} className="fixed bottom-[8rem] left-4 z-40 max-h-[50dvh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-foreground/15 bg-surface p-3 text-sm shadow-lg">
-          <div>
-            <ul className="flex flex-col gap-3">
-              {listed.map((operation) => (
-                <li key={operation.id} className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p dir="auto" className="break-words font-medium">{operation.label}</p>
-                    <p>{t(operation.status)}</p>
-                    {operation.status === "failed" && operation.error && <p className="break-words text-danger">{operation.error}</p>}
-                    {operation.notice && <p className="break-words">{operation.notice}</p>}
-                  </div>
-                  {(operation.status === "failed" || operation.status === "succeeded") && (
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      {operation.status === "failed" && (boardDraft(operation.snapshot) || newNoteDraft(operation.snapshot) || editNoteDraft(operation.snapshot) || boardInvitationDraft(operation.snapshot) || todoComposerDraft(operation.snapshot) || attachmentDraft(operation.snapshot) || commentEditDraft(operation.snapshot)) && (
-                        <button type="button" aria-label={t("recoverFor", { label: operation.label })} className="underline" onClick={() => setRecovering(operation.id)}>
-                          {t("recover")}
-                        </button>
-                      )}
-                      {operation.status === "failed" && (boardSettingDraft(operation.snapshot) || boardSharingChoice(operation.snapshot)) && (
-                        <button type="button" aria-label={t("retryChoiceFor", { label: operation.label })} className="underline" onClick={() => retry(operation.id)}>
-                          {t("retryChoice")}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        aria-label={t(operation.status === "failed" && operation.snapshot ? "discardDraftFor" : "dismissFor", { label: operation.label })}
-                        className="shrink-0 underline"
-                        onClick={() => owner.discard(operation.id)}
-                      >
-                        {t(operation.status === "failed" && operation.snapshot ? "discardDraft" : "dismiss")}
+        <aside dir={directionOf(locale)} aria-label={t("label")} className="fixed bottom-[8rem] left-4 z-40 flex max-h-[50dvh] w-[min(19rem,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto p-1 pb-3">
+          {listed.map((operation, index) => {
+            const recoverable = operation.status === "failed" && (boardDraft(operation.snapshot) || newNoteDraft(operation.snapshot) || editNoteDraft(operation.snapshot) || boardInvitationDraft(operation.snapshot) || todoComposerDraft(operation.snapshot) || attachmentDraft(operation.snapshot) || commentEditDraft(operation.snapshot));
+            const again = owner.canRepeat(operation.id);
+            const needsHelp = operation.status === "failed" || operation.status === "unknown";
+            const action = "grid size-10 shrink-0 place-items-center rounded-full bg-white/70 shadow-sm ring-1 ring-black/10 motion-safe:transition hover:scale-110 hover:bg-white active:scale-95";
+            return (
+              <div key={operation.id} data-testid="save-entry" data-status={operation.status} data-color={operation.status === "failed" ? "pink" : "yellow"} className={`note flex items-start justify-between gap-3 p-3 ${index % 2 ? "rotate-[0.8deg]" : "-rotate-[0.8deg]"}`}>
+                <div className="min-w-0">
+                  <p dir="auto" className="break-words font-hand text-lg leading-tight">{operation.label}</p>
+                  <p className="mt-1 text-sm">{t(operation.status)}</p>
+                  {operation.status === "failed" && operation.error && <p className="break-words text-sm text-danger">{operation.error}</p>}
+                  {operation.notice && <p className="break-words text-sm">{operation.notice}</p>}
+                </div>
+                {(needsHelp || operation.notice) && (
+                  <div className="flex shrink-0 gap-1.5">
+                    {recoverable && (
+                      <button type="button" data-testid="save-recover" aria-label={t("recoverFor", { label: operation.label })} data-tooltip={t("recover")} className={action} onClick={() => setRecovering(operation.id)}>
+                        <Icon e="✍️" className="text-xl" />
                       </button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
+                    )}
+                    {needsHelp && !recoverable && (again ? (
+                      <button type="button" data-testid="save-again" aria-label={t("tryAgainFor", { label: operation.label })} data-tooltip={t("tryAgain")} className={action} onClick={() => tryAgain(operation.id)}>
+                        <Icon e="🔄" className="text-xl" />
+                      </button>
+                    ) : (
+                      <button type="button" data-testid="save-check" aria-label={t("checkFor", { label: operation.label })} data-tooltip={t("check")} className={action} onClick={() => router.refresh()}>
+                        <Icon e="👀" className="text-xl" />
+                      </button>
+                    ))}
+                    <button type="button" data-testid="save-dismiss" aria-label={t(operation.status === "failed" && operation.snapshot ? "discardDraftFor" : "dismissFor", { label: operation.label })} data-tooltip={t(operation.status === "failed" && operation.snapshot ? "discardDraft" : "dismiss")} className={action} onClick={() => owner.discard(operation.id)}>
+                      <Icon e="✖️" className="text-xl" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </aside>
       )}
       {source && draft && <AddBoardDialog taken={[]} initial={draft} onClose={() => setRecovering(undefined)} onSaved={() => owner.discard(source.id)} />}

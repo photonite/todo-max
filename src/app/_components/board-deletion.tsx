@@ -44,6 +44,7 @@ export function BoardDeletionProvider({ children }: { children: React.ReactNode 
       scope: departureScope(kind, item.id),
       label: t(kind === "delete" ? "note.deleting" : "note.leaving", { title: item.title }),
       authenticationError: errors.authentication,
+      repeatable: kind === "delete",
       send: (token) => sendDeparture(kind, item.id, token, locale, errors, keepalive),
     });
     void operation.settled.then((result) => {

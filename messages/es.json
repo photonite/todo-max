@@ -29,19 +29,13 @@
     "pending": "Guardando",
     "succeeded": "Guardado",
     "failed": "No se guardó",
-    "unknown": "Resultado desconocido. Comprobalo antes de volver a intentar.",
+    "unknown": "No hubo respuesta. Puede que se haya guardado.",
     "authenticationError": "Volvé a iniciar sesión antes de guardar.",
     "saveError": "No se pudo guardar.",
     "alreadySaving": "Esta nota todavía se está guardando. Esperá el resultado antes de guardar otra edición.",
     "invitationUndelivered": "Se creó la invitación, pero no se entregó el link. Retirá la invitación y creá una nueva.",
     "invitationUnshared": "No se envió el mail. Si no compartiste el link, retirá la invitación y creá una nueva.",
     "linkUnavailable": "El link se creó después de que saliste. Reemplazalo para obtener uno nuevo.",
-    "leaveTitle": "¿Salir mientras se guarda?",
-    "leaveBody": "El guardado continuará. Podés consultar su estado y recuperar el borrador si falla.",
-    "leaveMixedBody": "El guardado continuará, pero se descartarán los otros cambios sin guardar.",
-    "leaveDiscard": "Salir y descartar cambios",
-    "leave": "Salir",
-    "stay": "Quedarme",
     "recover": "Recuperar borrador",
     "recoverFor": "Recuperar borrador de {label}",
     "retryChoice": "Reintentar elección",
@@ -50,7 +44,11 @@
     "dismiss": "Descartar aviso",
     "dismissFor": "Descartar aviso de {label}",
     "discardDraft": "Descartar borrador",
-    "discardDraftFor": "Descartar borrador de {label}"
+    "discardDraftFor": "Descartar borrador de {label}",
+    "tryAgain": "Reintentar",
+    "tryAgainFor": "Reintentar: {label}",
+    "check": "Revisar",
+    "checkFor": "Revisar: {label}"
   },
   "sort": {
     "label": "Ordenar",
@@ -155,6 +153,7 @@
     "more": "+{count} más"
   },
   "board": {
+    "arranging": "Ordenando papelitos",
     "pinned": "Fijaste “{title}”.",
     "unpinned": "Desfijaste “{title}”.",
     "leftBoard": "Salió del tablero.",
@@ -750,6 +749,7 @@
   },
   "boards": {
     "label": "Tableros",
+    "arranging": "Ordenando tableros",
     "defaultName": "Foco",
     "current": "{name}, el tablero abierto",
     "newBoard": "Nuevo tablero",

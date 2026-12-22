@@ -142,9 +142,17 @@ The system SHALL let the owner move a todo between the statuses `open` and `done
 - **WHEN** the owner marks an `open` todo as done
 - **THEN** its status becomes `done` and persists after reload
 
+#### Scenario: Slow refresh after completion
+- **WHEN** the user ticks a todo done and the board refresh takes longer than the save request
+- **THEN** the todo stays checked and faded until the refreshed board commits (or immediately reverts if the save fails or Undo is clicked)
+
 #### Scenario: Reopen
 - **WHEN** the owner reopens a `done` todo that has no recipient
-- **THEN** its status becomes `open`
+- **THEN** its checkbox unchecks immediately, stays unchecked until the refreshed board or note commits (reverting if the save fails), and its status becomes `open`
+
+#### Scenario: Rapid toggle without server churn
+- **WHEN** a user checks and immediately unchecks a todo (or unchecks and re-checks a done todo) within the short debounce window
+- **THEN** the checkbox updates immediately on every click and no network request or activity entry is created
 
 ### Requirement: Delete a todo
 The system SHALL let the owner permanently delete a todo after confirming the action.
@@ -353,7 +361,7 @@ After a user marks a todo done, the system SHALL offer Undo for a few seconds. U
 
 #### Scenario: Visible feedback
 - **WHEN** a user marks a note done on the board
-- **THEN** the note is shown crossed out before it leaves the board, and Undo stays reachable after it has gone
+- **THEN** the note is shown crossed out and Undo appears immediately before the save is confirmed; selecting Undo cancels an unsent save, queues an undo if the save is in flight, or undoes a confirmed save
 
 ### Requirement: Edit in place
 The system SHALL let a user edit a todo's text on its note, in place of the text being edited, without opening another screen or dialog. Anyone on the todo can edit the title, description and due date together.
@@ -469,8 +477,8 @@ Closing a todo's screen with its back control, Escape or a click outside the not
 - **THEN** the comment is still there
 
 #### Scenario: Leave during a submitted save
-- **WHEN** a user confirms leaving a todo while a submitted edit is still saving
-- **THEN** the save continues, its status remains visible, and the draft can be recovered if it fails
+- **WHEN** a user closes a todo while a submitted edit is still saving and there are no unsaved changes
+- **THEN** the todo closes without asking, the save continues, its status remains visible, and the draft can be recovered if it fails
 
 ### Requirement: Subtasks in the list
 The system SHALL leave a subtask out of the user's list when the user can see its parent and has not pinned the subtask.

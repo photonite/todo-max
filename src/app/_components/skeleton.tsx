@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useContext, useLayoutEffect, useState } from "react";
+import { useContext, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import { CloseTo } from "./close-todo";
 import { iconButton, smallIconButton } from "./buttons";
 import { Assignees, Count } from "./subtasks";
@@ -49,7 +49,9 @@ const NOTES = [
   { color: "lilac", tilt: 0.5, paper: "hstripes", title: "75%", lines: ["82%", "65%"] },
 ] as const;
 
-function Placeholder({ note }: { note: (typeof NOTES)[number] }) {
+type NoteSpec = { color: string; tilt: number; paper: string; title: string; lines: readonly string[] };
+
+function Placeholder({ note }: { note: NoteSpec }) {
   return (
     <div data-color={note.color} data-paper={note.paper} className="note tilt flex flex-col gap-3 p-5" style={{ "--tilt": `${note.tilt}deg` } as React.CSSProperties}>
       <span className="skeleton-bar block h-5 rounded-full bg-foreground/25" style={{ width: note.title }} />
@@ -80,10 +82,11 @@ export function SearchSkeleton() {
 }
 
 /** Blank notes in the board's grid, for when the header is already real and only the notes are on their way. */
-export function NotesSkeleton() {
+export function NotesSkeleton({ immediate = false, colors }: { immediate?: boolean; colors?: readonly string[] }) {
+  const list = colors ? colors.slice(0, 16).map((color, i) => ({ ...NOTES[i % NOTES.length], color })) : NOTES;
   return (
-    <div aria-hidden data-testid="notes-skeleton" className="skeleton-late grid grid-cols-2 items-start gap-x-5 gap-y-8 pt-3 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-9 lg:grid-cols-4">
-      {NOTES.map((n, i) => <Placeholder key={i} note={n} />)}
+    <div aria-hidden data-testid="notes-skeleton" className={`${immediate ? "notes-enter" : "skeleton-late"} grid grid-cols-2 items-start gap-x-5 gap-y-8 pt-3 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-9 lg:grid-cols-4`}>
+      {list.map((n, i) => <Placeholder key={i} note={n} />)}
     </div>
   );
 }
@@ -118,12 +121,28 @@ export function known(path: string): Seed | null {
   return raw ? (JSON.parse(raw) as Seed) : null;
 }
 
+const noop = () => () => {};
+const seedOf = (path: string) => {
+  if (typeof document === "undefined") return null;
+  const id = path.split("/")[2];
+  return [...document.querySelectorAll<HTMLElement>("[data-seed]")].find((li) => li.dataset.id === id)?.dataset.seed ?? null;
+};
+
+/**
+ * What the board knows of the todo. While hydrating, the server's answer (nothing) is used, so a page with a board
+ * beside it in the document cannot mismatch; the board's answer follows right after.
+ */
+export function useSeen(path: string): Seed | null {
+  const raw = useSyncExternalStore(noop, () => seedOf(path), () => null);
+  return useMemo(() => (raw ? (JSON.parse(raw) as Seed) : null), [raw]);
+}
+
 /** Shown while an open todo loads. The way back works straight away. */
 export function TodoSkeleton({ id }: { id?: string } = {}) {
   const t = useTranslations("loading");
   const todo = useTranslations("todo");
   const path = usePathname();
-  const [seen] = useState(() => known(id ? `/t/${id}` : path));
+  const seen = useSeen(id ? `/t/${id}` : path);
   const fromBoard = useSearchParams().get("from") === "board";
   // Opened from its parent's note, the way back is up, and says where to.
   const up = !!seen?.parent && !fromBoard;

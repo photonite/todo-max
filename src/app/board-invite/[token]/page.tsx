@@ -11,7 +11,8 @@ import { Footer } from "@/app/_components/footer";
 import { Wordmark } from "@/app/_components/wordmark";
 import { Intro } from "@/app/login/intro";
 import { AccountTransitionForm } from "@/app/_components/account-transition-form";
-import { acceptBoardShare, declineBoardShare, switchBoardAccount } from "./actions";
+import { Respond } from "@/app/s/[token]/respond";
+import { switchBoardAccount } from "./actions";
 
 export const metadata: Metadata = { referrer: "no-referrer", robots: { index: false, follow: false } };
 
@@ -46,6 +47,7 @@ export default async function BoardInvitation({ params }: Props) {
     return shell(<><p>{t("already")}</p><Link className="underline" href={`/b/${data.board_id}`}>{t("open")}</Link></>);
   }
   if (data.state === "available") {
+    const { data: auth } = await supabase.auth.getUser();
     const board = typeof data.board_name === "string" ? data.board_name : null;
     const owner = typeof data.owner_name === "string" ? data.owner_name : null;
     const color = typeof data.board_color === "string" ? data.board_color : "yellow";
@@ -79,8 +81,7 @@ export default async function BoardInvitation({ params }: Props) {
         ) : (
           <p>{t("invited")}</p>
         )}
-        <form action={acceptBoardShare.bind(null, token)}><button className={primary}>{t("accept")}</button></form>
-        <form action={declineBoardShare.bind(null, token)}><button className="w-full rounded-lg border border-foreground/20 px-4 py-2.5 font-medium hover:bg-foreground/5">{t("decline")}</button></form>
+        {auth.user && <Respond token={token} kind="board" userId={auth.user.id} />}
       </>,
     );
   }

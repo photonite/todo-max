@@ -7,6 +7,8 @@ import { translatorFor } from "@/i18n/translate";
 const mocks = vi.hoisted(() => ({
   operations: [] as Operation[],
   discard: vi.fn(),
+  repeat: vi.fn(),
+  repeatable: new Set<number>(),
   locale: "en" as "en" | "es" | "ar",
   loading: false,
 }));
@@ -23,12 +25,12 @@ vi.mock("./fetch-activity", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./operation-provider", () => ({
   useOperations: () => mocks.operations,
-  useOperationOwner: () => ({ discard: mocks.discard }),
+  useOperationOwner: () => ({ discard: mocks.discard, repeat: mocks.repeat, canRepeat: (id: number) => mocks.repeatable.has(id) }),
 }));
 
 import { OperationStatus } from "./operation-status";
 
-type Props = { children?: ReactNode; onClick?: () => void };
+type Props = { children?: ReactNode; onClick?: () => void; "data-testid"?: string; "aria-label"?: string };
 
 function elements(node: ReactNode): ReactElement<Props>[] {
   if (Array.isArray(node)) return node.flatMap(elements);
@@ -39,6 +41,8 @@ function elements(node: ReactNode): ReactElement<Props>[] {
 beforeEach(() => {
   mocks.operations = [];
   mocks.discard.mockReset();
+  mocks.repeat.mockReset();
+  mocks.repeatable = new Set();
   mocks.locale = "en";
   mocks.loading = false;
 });
@@ -72,17 +76,36 @@ test("lists failed and uncertain work under a warning chip, and drops settled wo
   expect(html).toContain("2 saves need attention");
   expect(html).toContain("Board");
   expect(html).toContain("Not allowed");
-  expect(html).toContain("Outcome unknown. Check before trying again.");
+  expect(html).toContain("No answer came. It may have gone through.");
   expect(html).not.toContain("Comment");
   expect(html).toContain('aria-label="Discard draft for Board"');
   const buttons = elements(tree).filter((node) => node.type === "button");
-  buttons.find((button) => button.props.children === "Discard draft")?.props.onClick?.();
+  buttons.find((button) => button.props["data-testid"] === "save-dismiss" && button.props["aria-label"] === "Discard draft for Board")?.props.onClick?.();
   expect(mocks.discard.mock.calls).toEqual([[2]]);
+  // Unsure work that cannot be repeated offers Check and Dismiss, never Try again.
+  expect(html).toContain('data-testid="save-check"');
+  expect(html).not.toContain('data-testid="save-again"');
+  expect(html.match(/data-testid="save-dismiss"/g)).toHaveLength(2);
+});
+
+test("offers Try again for unsure work that is safe to repeat", () => {
+  mocks.operations = [{ id: 7, scope: "todo-delete:1", label: "Delete Old receipts", status: "unknown" }];
+  mocks.repeatable = new Set([7]);
+  let tree: ReactNode;
+  function Capture() {
+    tree = OperationStatus();
+    return tree;
+  }
+  const html = renderToStaticMarkup(<Capture />);
+  expect(html).toContain('aria-label="Try again: Delete Old receipts"');
+  expect(html).not.toContain('data-testid="save-check"');
+  elements(tree).find((node) => node.props["data-testid"] === "save-again")?.props.onClick?.();
+  expect(mocks.repeat).toHaveBeenCalledWith(7);
 });
 
 test.each([
-  ["es", "necesita atención", "Resultado desconocido"],
-  ["ar", "يحتاج إلى انتباه", "النتيجة غير معروفة"],
+  ["es", "necesita atención", "No hubo respuesta"],
+  ["ar", "يحتاج إلى انتباه", "لم يصل رد"],
 ] as const)("localizes warnings and uncertain outcomes in %s and keeps the chip on the left", (locale, pending, unknown) => {
   mocks.locale = locale;
   mocks.operations = [

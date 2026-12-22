@@ -14,7 +14,6 @@ export function TodoComposerRecovery({ draft, onClose, onSaved }: {
   const t = useTranslations("timeline");
   const operationsText = useTranslations("formOperations");
   const [text, setText] = useState(draft.text);
-  const [asking, setAsking] = useState(false);
   const active = useRef(true);
   useLayoutEffect(() => {
     active.current = true;
@@ -32,38 +31,23 @@ export function TodoComposerRecovery({ draft, onClose, onSaved }: {
     active.current = false;
     onClose();
   }
-  function requestClose() {
-    if (composer.pending) setAsking(true);
-    else close();
-  }
   return (
-    <>
-      <Sheet title={title} onClose={requestClose}>
-        <form className="flex flex-col gap-3" onSubmit={(event) => {
-          event.preventDefault();
-          if (!isBlank(text)) composer.send(text, draft.mode);
-        }}>
-          <label className="flex flex-col gap-1">
-            {title}
-            <textarea autoFocus value={text} readOnly={composer.pending} onChange={(event) => { setText(event.target.value); composer.clearError(); }} className="min-h-24 rounded-md border border-current/30 bg-transparent px-2 py-1.5" />
-          </label>
-          {composer.pending && <p role="status">{operationsText(composer.uncertain ? "unknown" : "pending")}</p>}
-          {composer.error && <p role="alert" className="text-danger">{composer.error}</p>}
-          <div className="flex justify-end gap-2">
-            <button type="button" className={secondary} onClick={requestClose}>{operationsText("dismiss")}</button>
-            <button type="submit" className={primary} disabled={composer.pending || isBlank(text)}>{submit}</button>
-          </div>
-        </form>
-      </Sheet>
-      {asking && (
-        <Sheet title={operationsText("leaveTitle")} onClose={() => setAsking(false)}>
-          <p className="mb-4 text-sm">{operationsText("leaveBody")}</p>
-          <div className="flex justify-end gap-2">
-            <button type="button" className={secondary} onClick={close}>{operationsText("leave")}</button>
-            <button type="button" className={primary} data-autofocus onClick={() => setAsking(false)}>{operationsText("stay")}</button>
-          </div>
-        </Sheet>
-      )}
-    </>
+    <Sheet title={title} onClose={close}>
+      <form className="flex flex-col gap-3" onSubmit={(event) => {
+        event.preventDefault();
+        if (!isBlank(text)) composer.send(text, draft.mode);
+      }}>
+        <label className="flex flex-col gap-1">
+          {title}
+          <textarea autoFocus value={text} readOnly={composer.pending} onChange={(event) => { setText(event.target.value); composer.clearError(); }} className="min-h-24 rounded-md border border-current/30 bg-transparent px-2 py-1.5" />
+        </label>
+        {composer.pending && <p role="status">{operationsText(composer.uncertain ? "unknown" : "pending")}</p>}
+        {composer.error && <p role="alert" className="text-danger">{composer.error}</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" className={secondary} onClick={close}>{operationsText("dismiss")}</button>
+          <button type="submit" className={primary} disabled={composer.pending || isBlank(text)}>{submit}</button>
+        </div>
+      </form>
+    </Sheet>
   );
 }

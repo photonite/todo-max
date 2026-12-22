@@ -3,9 +3,8 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { primary, secondary } from "./buttons";
 import { useOperationOwner } from "./operation-provider";
-import { Sheet } from "./sheet";
+import { ConfirmNote } from "./confirm-note";
 
 type Transition = "sign-out" | "switch-todo" | "switch-board";
 
@@ -81,13 +80,14 @@ export function AccountTransitionForm({
         document.body,
       )}
       {asking && createPortal(
-        <Sheet title={t("title")} onClose={() => setAsking(false)}>
-          <p className="mb-4 text-sm">{t("body")}</p>
-          <div className="flex justify-end gap-2">
-            <button type="button" className={secondary} onClick={() => void proceed()}>{t("continue")}</button>
-            <button type="button" className={primary} data-autofocus onClick={() => setAsking(false)}>{t("stay")}</button>
-          </div>
-        </Sheet>,
+        <ConfirmNote
+          title={t("title")}
+          body={t("body")}
+          confirmLabel={t("continue")}
+          stayLabel={t("stay")}
+          onConfirm={() => void proceed()}
+          onStay={() => setAsking(false)}
+        />,
         document.body,
       )}
     </>

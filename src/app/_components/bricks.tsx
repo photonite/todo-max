@@ -1,11 +1,12 @@
 "use client";
 
-import { useTrackedRouter, useTrackedTransition } from "./fetch-activity";
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, DragOverlay, type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { arrangeNotes, setPinned } from "../actions";
+import { arrangeOrder, sendArrangement } from "@/lib/form-operations/board-arrange-client";
+import { useBackgroundSave } from "./use-background-save";
+import { sendPin, pinScope } from "@/lib/form-operations/todo-pin-client";
 import { moveNote } from "@/lib/todos/order";
 import { quiet, smallIconButton } from "./buttons";
 import { useFiltering } from "./filters";
@@ -13,6 +14,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "@/i18n/locales";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
+import { PendingNoteTiles, usePendingNotes } from "./pending-notes";
+import { useOperationOwner } from "./operation-provider";
 
 // Rows this fine let a note take just the height it needs.
 const ROW = 4;
@@ -30,7 +33,7 @@ const Over = createContext<Crossing | null>(null);
 export const useCrossing = () => useContext(Over);
 
 /** Pins or unpins a note from the board and says so, with Undo. Outside the board it just does it. */
-const Pinning = createContext<(todo: { id: string; title: string }, pinned: boolean) => void>(({ id }, pinned) => void setPinned(id, pinned).catch(() => {}));
+const Pinning = createContext<(todo: { id: string; title: string }, pinned: boolean) => void>(() => {});
 export const usePin = () => useContext(Pinning);
 
 type Item = { id: string; title: string; node: React.ReactNode };
@@ -41,10 +44,12 @@ type Item = { id: string; title: string; node: React.ReactNode };
  */
 export function Bricks({ items, active, custom, pinned, leaves, dropPins, board, guest = false }: { items: Item[]; active: string[]; custom: string[]; pinned: string[]; leaves: string[]; dropPins: boolean; board: string | null; guest?: boolean }) {
   const t = useTranslations("board");
+  const operationsText = useTranslations("formOperations");
+  const save = useBackgroundSave();
+  const pendingNotes = usePendingNotes();
+  const operationOwner = useOperationOwner();
   const locale = useLocale();
   const list = useRef<HTMLUListElement>(null);
-  const router = useTrackedRouter();
-  const [, start] = useTrackedTransition();
   const filtering = useFiltering();
   // What is shown while a drag is being saved. It follows the server again as soon as that sends a new order.
   const [order, setOrder] = useState(active);
@@ -60,7 +65,15 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   const startOrder = useRef<string[]>([]);
   const swapped = useRef<{ x: number; y: number } | null>(null);
   const [carried, setCarried] = useState<{ html: string; width: number } | null>(null);
-  const pinnedIds = useMemo(() => new Set(pinned), [pinned]);
+  const pinnedIds = useMemo(() => {
+    const set = new Set(pinned);
+    for (const id of items.map((i) => i.id)) {
+      const p = pendingNotes.dirtyOf(id, board)?.pinned;
+      if (p === true) set.add(id);
+      else if (p === false) set.delete(id);
+    }
+    return set;
+  }, [pinned, items, pendingNotes, board]);
   // Over a note on the other side of the pinned line, and not allowed to go there, nothing is under the dragged note, so no note makes room for it.
   const detect: CollisionDetection = (args) => {
     const hits = closestCenter(args);
@@ -88,8 +101,13 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   );
 
   // Letting go over a link is a click on it. dnd-kit keeps the app from seeing it, which leaves the browser to follow the link itself.
-  const swallowClick = () => {
-    const stop = (e: Event) => e.preventDefault();
+  const swallowClick = (id: string) => {
+    const stop = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest(`[data-id="${id}"]`)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
     document.addEventListener("click", stop, { capture: true, once: true });
     setTimeout(() => document.removeEventListener("click", stop, true), 100);
   };
@@ -123,28 +141,59 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
     swapped.current = { x: delta.x, y: delta.y };
     setOrder(next);
   };
+  // An arrangement goes as a tracked save, so the board stays usable, and a page that opens meanwhile does not wait for it.
+  const send = (ids: string[], change?: { id: string; pinned: boolean }) => {
+    const errors = { authentication: operationsText("authenticationError"), rejected: operationsText("saveError") };
+    const scope = `board-arrange:${board ?? "default"}`;
+    const op = save({
+      scope,
+      label: t("arranging"),
+      authenticationError: errors.authentication,
+      order: arrangeOrder(board),
+      repeatable: true,
+      refresh: !change,
+      send: (token) => sendArrangement({ ids, change, board, guest }, token, locale, errors),
+      after: change ? (result) => {
+        if (result.status === "succeeded") pendingNotes.landDirty(op.id, !operationOwner.getSnapshot().some((o) => o.scope === scope && o.status === "pending"));
+        else { pendingNotes.dropDirty(op.id); setOrder(active); }
+      } : undefined,
+    });
+    if (change) pendingNotes.patch(change.id, op.id, { pinned: change.pinned }, board);
+  };
   const pin = (note: { id: string; title: string }, next: boolean) => {
     const was = custom;
-    start(async () => {
-      try {
-        await setPinned(note.id, next, board);
-      } catch {
-        router.refresh();
-      }
+    const prevOrder = order;
+    const errors = { authentication: operationsText("authenticationError"), rejected: operationsText("saveError") };
+    const scope = pinScope(note.id);
+    const op = save({
+      scope,
+      label: t(next ? "pinned" : "unpinned", { title: note.title }),
+      authenticationError: errors.authentication,
+      order: arrangeOrder(board),
+      repeatable: true,
+      refresh: false,
+      send: (token) => sendPin(note.id, next, board, token, locale, errors),
+      after: (result) => {
+        if (result.status === "succeeded") pendingNotes.landDirty(op.id, !operationOwner.getSnapshot().some((o) => o.scope === scope && o.status === "pending"));
+        else { pendingNotes.dropDirty(op.id); setOrder(prevOrder); }
+      },
     });
+    pendingNotes.patch(note.id, op.id, { pinned: next }, board);
+    const rest = order.filter((id) => id !== note.id);
+    if (!next && leaves.includes(note.id)) {
+      setOrder(rest);
+    } else {
+      const pinnedRest = rest.filter((id) => pinnedIds.has(id));
+      const unpinnedRest = rest.filter((id) => !pinnedIds.has(id));
+      setOrder([...pinnedRest, note.id, ...unpinnedRest]);
+    }
     const text = `${next ? t("pinned", { title: note.title }) : t("unpinned", { title: note.title })}${!next && leaves.includes(note.id) ? ` ${t("leftBoard")}` : ""}`;
     setToast({
       text,
       undo: () => {
         setToast(null);
         setOrder(was);
-        start(async () => {
-          try {
-            await arrangeNotes(was, { id: note.id, pinned: !next }, board, guest);
-          } catch {
-            router.refresh();
-          }
-        });
+        send(was, { id: note.id, pinned: !next });
       },
     });
   };
@@ -155,7 +204,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
     setCrossing(null);
   };
   const dropped = ({ active: dragged }: DragEndEvent) => {
-    swallowClick();
+    swallowClick(String(dragged.id));
     const was = across.current;
     done();
     // Let go over a place it cannot go, and the note goes back where it was.
@@ -176,17 +225,9 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
     const next = moveNote(from, after, id, before);
     const change = was ? { id, pinned: !wasPinned } : undefined;
     const title = items.find((i) => i.id === id)?.title ?? "";
-    const save = (ids: string[], pin?: { id: string; pinned: boolean }) =>
-      start(async () => {
-        try {
-          await arrangeNotes(ids, pin, board, guest);
-        } catch {
-          router.refresh();
-        }
-      });
     setOrder(next);
-    save(next, change);
-    if (change) setToast({ text: change.pinned ? t("pinned", { title }) : t("unpinned", { title }), undo: () => { setToast(null); setOrder(custom); save(custom, { id, pinned: wasPinned }); } });
+    send(next, change);
+    if (change) setToast({ text: change.pinned ? t("pinned", { title }) : t("unpinned", { title }), undo: () => { setToast(null); setOrder(custom); send(custom, { id, pinned: wasPinned }); } });
   };
 
   // Notes slide to their new places, from where they were, instead of jumping.
@@ -237,14 +278,16 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   }, []);
 
   const byId = new Map(items.map((i) => [i.id, i.node]));
-  const shown = [...order, ...items.map((i) => i.id).filter((id) => !order.includes(id))];
+  const unpinnedLeaves = new Set(leaves.filter((id) => pendingNotes.dirtyOf(id, board)?.pinned === false));
+  const shown = [...order, ...items.map((i) => i.id).filter((id) => !order.includes(id))].filter((id) => !unpinnedLeaves.has(id));
   return (
     <Arranging.Provider value={!filtering}>
       <Pinning.Provider value={pin}>
       <Over.Provider value={crossing}>
-      <DndContext id={dndId} sensors={sensors} collisionDetection={detect} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={() => { swallowClick(); setOrder(startOrder.current); done(); }}>
+      <DndContext id={dndId} sensors={sensors} collisionDetection={detect} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={(e) => { swallowClick(String(e.active.id)); setOrder(startOrder.current); done(); }}>
         <SortableContext items={order} strategy={() => null} disabled={filtering}>
-          <ul ref={list} data-dim-on-fetch className="bricks grid grid-cols-2 items-start gap-x-6 gap-y-8 pt-8 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-9 lg:grid-cols-4">
+          <ul ref={list} className="bricks grid grid-cols-2 items-start gap-x-6 gap-y-8 pt-8 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-9 lg:grid-cols-4">
+            <PendingNoteTiles board={board} />
             {shown.map((id) => byId.get(id))}
           </ul>
         </SortableContext>

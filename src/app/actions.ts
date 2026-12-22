@@ -10,7 +10,7 @@ import { isLocale, LOCALE_COOKIE } from "@/i18n/locales";
 import type { InviteEmailOutcome } from "@/lib/sharing/invite-email";
 import { createTodoMutation } from "@/lib/todos/create-mutation";
 import { updateDescriptionMutation, updateTodoMutation } from "@/lib/todos/edit-mutations";
-import { addBoardMutation, recolorBoardMutation, renameBoardMutation, saveSort, setBoardSortMutation, setBoardSurfaceMutation, setBoardTintMutation, setDropPinsMutation } from "@/lib/todos/board-mutations";
+import { addBoardMutation, arrangeBoardsMutation, moveTodoToBoardMutation, recolorBoardMutation, renameBoardMutation, saveSort, setBoardSortMutation, setBoardSurfaceMutation, setBoardTintMutation, setDropPinsMutation } from "@/lib/todos/board-mutations";
 import { addAttachmentMutation, addCommentMutation, addSubtaskMutation, deleteCommentMutation, deleteSubtaskMutation, editCommentMutation, removeAttachmentMutation, setKindMutation, setStatusMutation, undoCompleteMutation } from "@/lib/todos/activity-mutations";
 import { inviteAndAssignMutation, invitePeopleMutation, setAssignedMutation, setInviteAssignedMutation } from "@/lib/todos/invite-mutations";
 import { acceptShareMutation, rejectShareMutation } from "@/lib/todos/invitation-response-mutations";
@@ -18,8 +18,8 @@ import { replaceTodoLinkMutation, turnOffTodoLinkMutation } from "@/lib/todos/sh
 import { deleteBoardMutation, deleteTodoMutation, leaveTodoMutation } from "@/lib/todos/departure-mutations";
 import { setFrameMutation, setLookMutation, setSizeMutation, sharedFor } from "@/lib/todos/look-mutations";
 import { removeMemberMutation, withdrawInviteMutation } from "@/lib/todos/member-mutations";
-import { removeSuggestionMutation, saveLocaleMutation } from "@/lib/todos/account-preference-mutations";
-import { isBoardId } from "@/lib/todos/boards";
+import { markAllNotificationsReadMutation, markCommentsReadMutation, removeSuggestionMutation, saveLocaleMutation } from "@/lib/todos/account-preference-mutations";
+import { arrangeNotesMutation, setPinnedMutation } from "@/lib/todos/arrange-mutation";
 import type { Status } from "@/lib/todos/view";
 
 export type FormState = {
@@ -157,28 +157,7 @@ export async function deleteSubtask(id: string) {
 }
 
 export async function setPinned(id: string, pinned: boolean, board: string | null = null) {
-  const { supabase, user } = await requireUser();
-  if (await sharedFor(supabase, board, "order")) {
-    const shared = await supabase.rpc("set_shared_pin", { p_board_id: board!, p_todo_id: id, p_pinned: pinned });
-    if (shared.error) throw new Error("Couldn't update the pin.");
-    revalidatePath("/", "layout");
-    return;
-  }
-  const { error } = pinned
-    ? await supabase
-        .from("todo_pins")
-        .upsert({ user_id: user.id, todo_id: id }, { onConflict: "user_id,todo_id", ignoreDuplicates: true })
-    : await supabase.from("todo_pins").delete().eq("user_id", user.id).eq("todo_id", id);
-  if (error) throw new Error("Couldn't update the pin.");
-  // In a custom order a note pinned joins the end of the pinned ones, and a note unpinned goes back to not being arranged.
-  if (pinned) {
-    // Past the last position there is, which is the end of the pinned notes that are arranged.
-    const last = await supabase.from("todo_positions").select("position").order("position", { ascending: false }).limit(1).maybeSingle();
-    await supabase.from("todo_positions").upsert({ user_id: user.id, todo_id: id, position: (last.data?.position ?? 0) + 1024 }, { onConflict: "user_id,todo_id" });
-  } else {
-    await supabase.from("todo_positions").delete().eq("user_id", user.id).eq("todo_id", id);
-  }
-  revalidatePath("/", "layout");
+  return setPinnedMutation(id, pinned, board, await requireUser());
 }
 
 /** The language a person chose. It is kept on their settings, so it follows them to every device, and in a cookie so the next page already knows it. */
@@ -200,9 +179,6 @@ export async function setBoardSort(sort: string, board: string | null = null, gu
   return setBoardSortMutation(sort, board, guest, await requireUser());
 }
 
-const MOST_NOTES = 2000;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** What dropping a note across the pinned line does: nothing, or pin and unpin it. */
 export async function setDropPins(mode: string) {
   return setDropPinsMutation(mode, await requireUser());
@@ -213,49 +189,11 @@ export async function setDropPins(mode: string) {
  * `change` is a note that was dropped across the pinned line and is pinned or unpinned by it.
  */
 export async function arrangeNotes(ids: string[], change?: { id: string; pinned: boolean }, board: string | null = null, guest = false) {
-  const { supabase, user } = await requireUser();
-  if (!Array.isArray(ids) || !ids.length || ids.length > MOST_NOTES || new Set(ids).size !== ids.length || ids.some((id) => typeof id !== "string" || !UUID.test(id))) {
-    throw new Error("Couldn't save that order.");
-  }
-  if (await sharedFor(supabase, board, "order")) {
-    if (change && !ids.includes(change.id)) throw new Error("Couldn't save that order.");
-    const [saved, chosen] = await Promise.all([
-      supabase.rpc("arrange_shared_cards", { p_board_id: board!, p_ids: ids, p_change_id: change?.id as string, p_change_pinned: change?.pinned as boolean }),
-      saveSort(supabase, user.id, board, "custom", guest),
-    ]);
-    if (saved.error || chosen.error) throw new Error("Couldn't save that order.");
-    revalidatePath("/", "layout");
-    return;
-  }
-  if (change) {
-    if (!ids.includes(change.id)) throw new Error("Couldn't save that order.");
-    const { error } = change.pinned
-      ? await supabase.from("todo_pins").upsert({ user_id: user.id, todo_id: change.id }, { onConflict: "user_id,todo_id", ignoreDuplicates: true })
-      : await supabase.from("todo_pins").delete().eq("user_id", user.id).eq("todo_id", change.id);
-    if (error) throw new Error("Couldn't save that order.");
-  }
-  const pins = await supabase.from("todo_pins").select("todo_id").in("todo_id", ids);
-  if (pins.error) throw new Error("Couldn't save that order.");
-  const pinned = new Set((pins.data ?? []).map((p) => p.todo_id));
-  const ordered = [...ids.filter((id) => pinned.has(id)), ...ids.filter((id) => !pinned.has(id))];
-  const rows = ordered.map((todo_id, i) => ({ user_id: user.id, todo_id, position: i * 1024 }));
-  const [saved, chosen] = await Promise.all([
-    supabase.from("todo_positions").upsert(rows, { onConflict: "user_id,todo_id" }),
-    saveSort(supabase, user.id, board, "custom", guest),
-  ]);
-  if (saved.error || chosen.error) throw new Error("Couldn't save that order.");
-  revalidatePath("/", "layout");
+  return arrangeNotesMutation(ids, change, board, guest, await requireUser());
 }
 
 export async function markAllNotificationsRead() {
-  const { supabase, user } = await requireUser();
-  const { error } = await supabase
-    .from("notifications")
-    .update({ read_at: new Date().toISOString() })
-    .eq("user_id", user.id)
-    .is("read_at", null);
-  if (error) throw new Error("Couldn't update the notifications.");
-  revalidatePath("/", "layout");
+  return markAllNotificationsReadMutation(await requireUser());
 }
 
 export type CommentResult = { error?: string; uncertain?: boolean };
@@ -275,9 +213,7 @@ export async function deleteComment(id: number): Promise<CommentResult> {
 
 /** Called while the todo is on screen: its comment notification counts as read. */
 export async function markCommentsRead(todoId: string) {
-  const { supabase } = await requireUser();
-  const { data, error } = await supabase.rpc("mark_comments_read", { p_todo_id: todoId });
-  if (!error && data) revalidatePath("/", "layout");
+  return markCommentsReadMutation(todoId, await requireUser());
 }
 
 export async function signOut() {
@@ -311,14 +247,7 @@ export async function setBoardTint(board: string | null, tint: string) {
 
 /** Saves the order of the person's own boards, given as their ids from first to last. The default board is always first. */
 export async function arrangeBoards(ids: string[]) {
-  const { supabase, user } = await requireUser();
-  if (!Array.isArray(ids) || ids.length > 64 || !ids.every(isBoardId) || new Set(ids).size !== ids.length) throw new Error("That isn't a board.");
-  const { data, error } = await supabase.from("boards").select("id");
-  // Only boards that are the person's own can be put in order, and all of them must be named.
-  if (error || data.length !== ids.length || !data.every((b) => ids.includes(b.id))) throw new Error("Couldn't move the board.");
-  const results = await Promise.all(ids.map((id, i) => supabase.from("boards").update({ position: i + 1 }).eq("id", id).eq("user_id", user.id)));
-  if (results.some((r) => r.error)) throw new Error("Couldn't move the board.");
-  revalidatePath("/", "layout");
+  return arrangeBoardsMutation(ids, await requireUser());
 }
 
 /** Deletes a board. Its todos go back to the default board, because they lose their place on it. */
@@ -328,12 +257,5 @@ export async function deleteBoard(board: string) {
 
 /** Puts a todo on one of the person's boards, or back on the default one (`null`). Nobody else's boards change. */
 export async function moveTodoToBoard(todoId: string, board: string | null) {
-  const { supabase, user } = await requireUser();
-  if (!isBoardId(todoId) || (board !== null && !isBoardId(board))) throw new Error("That isn't a board.");
-  const { error } =
-    board === null
-      ? await supabase.from("todo_boards").delete().eq("user_id", user.id).eq("todo_id", todoId)
-      : await supabase.from("todo_boards").upsert({ user_id: user.id, todo_id: todoId, board_id: board }, { onConflict: "user_id,todo_id" });
-  if (error) throw new Error("Couldn't move the todo.");
-  revalidatePath("/", "layout");
+  return moveTodoToBoardMutation(todoId, board, await requireUser());
 }
