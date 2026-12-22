@@ -487,12 +487,13 @@ function BoardEditor({ board, look, members, onClose }: { board: Board; look?: {
 /** A small cork board with a few of the board's notes pinned on it: what the panel shows of a board on a wide screen. */
 function Mini({ look, surface, tint, people }: { look?: { colors: string[]; count: number }; surface: Board["surface"]; tint: Board["tint"]; people?: BoardSharingInfo["members"] }) {
   const shown = people ? [...people].sort((a, b) => Number(b.role === "owner") - Number(a.role === "owner")).slice(0, 3) : [];
+  const mini = (look?.colors ?? []).slice(0, 8);
   return (
     <span aria-hidden data-surface={surface} data-tint={tint} className="mini">
-      {(look?.colors ?? []).map((color, i) => (
+      {mini.map((color, i) => (
         <span key={i} data-color={color} className="mini-note" />
       ))}
-      {look && look.count > look.colors.length && <span className="mini-more">+{look.count - look.colors.length}</span>}
+      {look && look.count > mini.length && <span className="mini-more">+{look.count - mini.length}</span>}
       {people && (
         <>
           <span className="mini-tape" />

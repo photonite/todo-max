@@ -501,6 +501,7 @@ localTest("animates picker entry and exit unless reduced motion is requested", a
   });
   await toggle.click();
   await expect(panel).toHaveAttribute("data-enter-transition", "true");
+  await expect(panel).toHaveCSS("opacity", "1");
   await page.keyboard.press("Escape");
   await expect(panel).toHaveAttribute("data-leave-transition", "true");
   await expect(panel).toBeHidden();

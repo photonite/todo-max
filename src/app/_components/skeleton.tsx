@@ -83,7 +83,7 @@ export function SearchSkeleton() {
 
 /** Blank notes in the board's grid, for when the header is already real and only the notes are on their way. */
 export function NotesSkeleton({ immediate = false, colors }: { immediate?: boolean; colors?: readonly string[] }) {
-  const list = colors ? colors.slice(0, NOTES.length).map((color, i) => ({ ...NOTES[i], color })) : NOTES;
+  const list = colors ? colors.slice(0, 16).map((color, i) => ({ ...NOTES[i % NOTES.length], color })) : NOTES;
   return (
     <div aria-hidden data-testid="notes-skeleton" className={`${immediate ? "notes-enter" : "skeleton-late"} grid grid-cols-2 items-start gap-x-5 gap-y-8 pt-3 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-9 lg:grid-cols-4`}>
       {list.map((n, i) => <Placeholder key={i} note={n} />)}

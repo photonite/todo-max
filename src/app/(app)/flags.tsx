@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth";
 import { isColor } from "@/lib/todos/notes";
-import { buildBoards, buildSharedBoards } from "@/lib/todos/boards";
+import { boardOf, buildBoards, buildSharedBoards } from "@/lib/todos/boards";
 import { orderTodos } from "@/lib/todos/order";
 import { BoardFlags } from "../_components/board-flags";
 import type { BoardSharingInfo } from "../_components/board-sharing-panel";
@@ -19,7 +19,7 @@ export async function Flags() {
     supabase.from("todo_boards").select("todo_id, board_id"),
     supabase.from("todo_positions").select("todo_id, position"),
     supabase.rpc("get_shared_boards"),
-    supabase.from("board_cards").select("todo_id, board_id"),
+    supabase.from("board_cards").select("todo_id, board_id, shared_pinned, shared_position"),
     supabase.from("board_member_sorts").select("board_id, sort"),
     supabase.from("board_members").select("board_id, user_id, role").is("ended_at", null),
     supabase.from("board_invites").select("id, board_id, invited_email").is("accepted_at", null).is("declined_at", null).is("revoked_at", null),
@@ -49,19 +49,27 @@ export async function Flags() {
       linkOn: (links.data ?? []).some((l) => l.board_id === board.id),
     };
   }
-  // What each board looks like in the panel: a few of its open notes, as small ones pinned on it. Subtasks are not notes of their own.
+  // What each board looks like in the panel: its open cards (top-level notes and pinned subtasks) in board order.
   const parents = new Map(((overview.data ?? []) as { todo_id: string; parent_id: string | null }[]).map((o) => [o.todo_id, o.parent_id]));
   const where = new Map((placed.data ?? []).map((r) => [r.todo_id as string, r.board_id as string]));
   const spot = new Map((spots.data ?? []).map((p) => [p.todo_id as string, p.position as number]));
+  const allNotes = (notes.data ?? []).map((n) => ({ ...n, parentId: parents.get(n.id) ?? null, pinned: n.todo_pins.length > 0 }));
+  const byId = new Map(allNotes.map((n) => [n.id, n]));
   const looks: Record<string, { colors: string[]; count: number; total: number; done: number }> = {};
-  const open = (notes.data ?? []).filter((n) => n.status !== "done" && !parents.get(n.id)).map((n) => ({ ...n, pinned: n.todo_pins.length > 0 }));
   for (const b of boards) {
     const key = b.id ?? "default";
-    // In the order the board shows them, so the little board is the real one in miniature.
-    const shared = new Set((sharedCards.data ?? []).filter((c) => c.board_id === b.id).map((c) => c.todo_id));
-    const here = orderTodos(open.filter((n) => b.isShared ? shared.has(n.id) : (where.get(n.id) ?? "default") === key), b.sort, spot);
-    const cards = (notes.data ?? []).filter((n) => !parents.get(n.id) && (b.isShared ? shared.has(n.id) : (where.get(n.id) ?? "default") === key));
-    looks[key] = { colors: here.slice(0, 6).map((n) => n.color).filter((c) => isColor(c)), count: here.length, total: cards.length, done: cards.filter((n) => n.status === "done").length };
+    // In the order the board shows them, so the little board and loading skeleton match the real board.
+    const boardCards = new Map((sharedCards.data ?? []).filter((c) => c.board_id === b.id).map((c) => [c.todo_id as string, c]));
+    const common = new Map([...boardCards.keys()].map((id) => [id, b.id as string]));
+    const togetherOrder = !!b.isShared && !!b.shareOrder;
+    const positions = togetherOrder
+      ? new Map([...boardCards.values()].filter((c) => c.shared_position !== null).map((c) => [c.todo_id as string, c.shared_position as number]))
+      : spot;
+    const cards = allNotes
+      .map((n) => (togetherOrder && boardCards.has(n.id) ? { ...n, pinned: boardCards.get(n.id)!.shared_pinned } : n))
+      .filter((n) => (!n.parentId || n.pinned) && boardOf(n, byId, b.isShared ? common : where) === b.id);
+    const here = orderTodos(cards.filter((n) => n.status !== "done"), b.sort, positions);
+    looks[key] = { colors: here.slice(0, 16).map((n) => n.color).filter((c) => isColor(c)), count: here.length, total: cards.length, done: cards.filter((n) => n.status === "done").length };
   }
   return <BoardFlags boards={boards} looks={looks} sharing={sharing} userId={user.id} userEmail={user.email ?? ""} suggestions={contacts.data ?? []} />;
 }
