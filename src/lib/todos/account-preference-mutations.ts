@@ -15,3 +15,18 @@ export async function removeSuggestionMutation(canonical: string, { supabase, us
   if (error) throw new Error("Couldn't remove the suggestion.");
   revalidatePath("/", "layout");
 }
+
+export async function markAllNotificationsReadMutation({ supabase, user }: Actor) {
+  const { error } = await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("user_id", user.id)
+    .is("read_at", null);
+  if (error) throw new Error("Couldn't update the notifications.");
+  revalidatePath("/", "layout");
+}
+
+export async function markCommentsReadMutation(todoId: string, { supabase }: Actor) {
+  const { data, error } = await supabase.rpc("mark_comments_read", { p_todo_id: todoId });
+  if (!error && data) revalidatePath("/", "layout");
+}

@@ -1,9 +1,9 @@
 "use client";
 
-import { useTrackedTransition } from "./fetch-activity";
 import { useEffect, useId, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
-import { removeSuggestion } from "../actions";
+import { useLocale, useTranslations } from "next-intl";
+import { postTrackedSave } from "@/lib/form-operations/client-request";
+import { useBackgroundSave } from "./use-background-save";
 import { AccessError, connect, hasAccess, searchContacts, type Contact } from "@/lib/google-contacts/client";
 import { mergeSuggestions, type Suggestion } from "@/lib/sharing/suggestions";
 import { Rich } from "./rich";
@@ -46,13 +46,16 @@ export function EmailCombobox({
   user: string;
 }) {
   const t = useTranslations("combobox");
+  const operationsText = useTranslations("formOperations");
+  const locale = useLocale();
+  const save = useBackgroundSave();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const pressing = useRef(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTrackedTransition();
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const [connected, setConnected] = useState(() => !!clientId && hasAccess(user));
   const [result, setResult] = useState<{ query: string; contacts: Contact[]; failed: boolean } | null>(null);
 
@@ -104,7 +107,8 @@ export function EmailCombobox({
   }, [searching, query, user]);
 
   const done = connected && query !== "" && result?.query === query ? result : null;
-  const merged = mergeSuggestions(suggestions, value, done?.contacts ?? []);
+  const visibleSuggestions = removed.size ? suggestions.filter((s) => !removed.has(s.canonical)) : suggestions;
+  const merged = mergeSuggestions(visibleSuggestions, value, done?.contacts ?? []);
   const matches: Item[] = [
     ...merged.remembered.map((suggestion) => ({ kind: "remembered" as const, suggestion })),
     ...merged.contacts.map((contact) => ({ kind: "contact" as const, contact })),
@@ -149,13 +153,28 @@ export function EmailCombobox({
 
   function remove(s: Suggestion) {
     setError(null);
-    startTransition(async () => {
-      try {
-        await removeSuggestion(s.canonical);
-      } catch (e) {
-        if (e && typeof e === "object" && "digest" in e && String(e.digest).startsWith("NEXT_REDIRECT")) throw e;
-        setError(t("removeFailed"));
-      }
+    setRemoved((cur) => new Set(cur).add(s.canonical));
+    const errors = { authentication: operationsText("authenticationError"), rejected: t("removeFailed") };
+    save({
+      scope: `suggestion-remove:${s.canonical}`,
+      label: t("removeFrom", { email: s.email }),
+      authenticationError: errors.authentication,
+      repeatable: true,
+      send: async (token) => {
+        const body = new FormData();
+        body.set("canonical", s.canonical);
+        const response = await postTrackedSave("/api/form-saves/account/suggestion/remove", token, locale, body);
+        if (response.status === 401) return { status: "failed", error: errors.authentication };
+        if (response.status >= 400 && response.status < 500) return { status: "failed", error: errors.rejected };
+        if (!response.ok) return { status: "unknown" };
+        return { status: "succeeded", value: undefined };
+      },
+      after: (outcome) => {
+        if (outcome.status === "failed") {
+          setRemoved((cur) => new Set([...cur].filter((c) => c !== s.canonical)));
+          setError(outcome.error);
+        }
+      },
     });
   }
 
@@ -246,7 +265,6 @@ export function EmailCombobox({
                       type="button"
                       aria-label={t("removeFrom", { email: item.suggestion.email })}
                       data-tooltip={t("forget")}
-                      disabled={pending}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => remove(item.suggestion)}
                       className="px-2 py-1 opacity-50 hover:opacity-100"

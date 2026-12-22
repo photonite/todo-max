@@ -2,7 +2,6 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { updateTodo } from "../actions";
 import type { EditNoteDraft } from "@/lib/form-operations/note-draft";
 import { Sheet } from "./sheet";
 import { TodoForm } from "./todo-form";
@@ -24,14 +23,12 @@ export function EditNoteRecovery({ draft, onClose, onSaved }: { draft: EditNoteD
   return (
     <Sheet title={t("edit")} onClose={close}>
       <TodoForm
-        action={updateTodo.bind(null, draft.id)}
         initial={draft}
         version={draft.baseVersion}
         kind={draft.kind}
         pickers={false}
         submitLabel={t("save")}
         tracked={{ type: "edit", id: draft.id, scope, active, onSubmitted: () => { onSaved(); close(); } }}
-        onSaved={close}
         onCancel={close}
       />
     </Sheet>

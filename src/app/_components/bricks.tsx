@@ -1,12 +1,10 @@
 "use client";
 
-import { useTrackedRouter, useTrackedTransition } from "./fetch-activity";
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, DragOverlay, type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { arrangeOrder, sendArrangement } from "@/lib/form-operations/board-arrange-client";
-import { setPinned } from "../actions";
 import { useBackgroundSave } from "./use-background-save";
 import { sendPin, pinScope } from "@/lib/form-operations/todo-pin-client";
 import { moveNote } from "@/lib/todos/order";
@@ -34,7 +32,7 @@ const Over = createContext<Crossing | null>(null);
 export const useCrossing = () => useContext(Over);
 
 /** Pins or unpins a note from the board and says so, with Undo. Outside the board it just does it. */
-const Pinning = createContext<(todo: { id: string; title: string }, pinned: boolean) => void>(({ id }, pinned) => void setPinned(id, pinned).catch(() => {}));
+const Pinning = createContext<(todo: { id: string; title: string }, pinned: boolean) => void>(() => {});
 export const usePin = () => useContext(Pinning);
 
 type Item = { id: string; title: string; node: React.ReactNode };
@@ -49,8 +47,6 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   const save = useBackgroundSave();
   const locale = useLocale();
   const list = useRef<HTMLUListElement>(null);
-  const router = useTrackedRouter();
-  const [, start] = useTrackedTransition();
   const filtering = useFiltering();
   // What is shown while a drag is being saved. It follows the server again as soon as that sends a new order.
   const [order, setOrder] = useState(active);

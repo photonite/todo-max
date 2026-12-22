@@ -18,7 +18,7 @@ import { replaceTodoLinkMutation, turnOffTodoLinkMutation } from "@/lib/todos/sh
 import { deleteBoardMutation, deleteTodoMutation, leaveTodoMutation } from "@/lib/todos/departure-mutations";
 import { setFrameMutation, setLookMutation, setSizeMutation, sharedFor } from "@/lib/todos/look-mutations";
 import { removeMemberMutation, withdrawInviteMutation } from "@/lib/todos/member-mutations";
-import { removeSuggestionMutation, saveLocaleMutation } from "@/lib/todos/account-preference-mutations";
+import { markAllNotificationsReadMutation, markCommentsReadMutation, removeSuggestionMutation, saveLocaleMutation } from "@/lib/todos/account-preference-mutations";
 import { arrangeNotesMutation, setPinnedMutation } from "@/lib/todos/arrange-mutation";
 import type { Status } from "@/lib/todos/view";
 
@@ -193,14 +193,7 @@ export async function arrangeNotes(ids: string[], change?: { id: string; pinned:
 }
 
 export async function markAllNotificationsRead() {
-  const { supabase, user } = await requireUser();
-  const { error } = await supabase
-    .from("notifications")
-    .update({ read_at: new Date().toISOString() })
-    .eq("user_id", user.id)
-    .is("read_at", null);
-  if (error) throw new Error("Couldn't update the notifications.");
-  revalidatePath("/", "layout");
+  return markAllNotificationsReadMutation(await requireUser());
 }
 
 export type CommentResult = { error?: string; uncertain?: boolean };
@@ -220,9 +213,7 @@ export async function deleteComment(id: number): Promise<CommentResult> {
 
 /** Called while the todo is on screen: its comment notification counts as read. */
 export async function markCommentsRead(todoId: string) {
-  const { supabase } = await requireUser();
-  const { data, error } = await supabase.rpc("mark_comments_read", { p_todo_id: todoId });
-  if (!error && data) revalidatePath("/", "layout");
+  return markCommentsReadMutation(todoId, await requireUser());
 }
 
 export async function signOut() {

@@ -150,6 +150,7 @@ test("marks a done todo as reopening until refresh finishes, and reverts on fail
   const doneTodo = { ...todo, status: "done", members: [] } as unknown as Todo;
   render().value.toggle(doneTodo);
   expect(render().value.reopening.has(todo.id)).toBe(true);
+  vi.runAllTimers();
   expect(mocks.saves).toHaveLength(1);
   expect(mocks.saves[0].refresh).toBe(false);
 
@@ -165,7 +166,50 @@ test("marks a done todo as reopening until refresh finishes, and reverts on fail
 
   // Reopen failure reverts immediately.
   render().value.toggle(doneTodo);
+  vi.runAllTimers();
   expect(render().value.reopening.has(todo.id)).toBe(true);
   mocks.saves[1].after!({ status: "failed", error: "boom" });
   expect(render().value.reopening.has(todo.id)).toBe(false);
+});
+
+test("allows toggling check and uncheck rapidly without waiting for saves", () => {
+  const openTodo = { ...todo, members: [] } as unknown as Todo;
+  const doneTodo = { ...todo, status: "done", members: [] } as unknown as Todo;
+  // Open -> check -> uncheck within debounce (even with delay=0): sends nothing.
+  render().value.toggle(openTodo, 0);
+  expect(render().value.crossing.has(todo.id)).toBe(true);
+  render().value.toggle(openTodo, 0);
+  vi.runAllTimers();
+  expect(mocks.saves).toHaveLength(0);
+  expect(render().value.crossing.has(todo.id)).toBe(false);
+  expect(render().value.reopening.has(todo.id)).toBe(false);
+
+  // Done -> uncheck -> re-check within debounce: sends nothing.
+  render().value.toggle(doneTodo, 0);
+  expect(render().value.reopening.has(todo.id)).toBe(true);
+  render().value.toggle(doneTodo, 0);
+  vi.runAllTimers();
+  expect(mocks.saves).toHaveLength(0);
+  expect(render().value.crossing.has(todo.id)).toBe(false);
+  expect(render().value.reopening.has(todo.id)).toBe(false);
+
+  // Check, let save start, then uncheck while in flight: queues reopen and ignores stale done settlement.
+  render().value.toggle(openTodo, 0);
+  vi.runAllTimers();
+  expect(mocks.saves).toHaveLength(1);
+  render().value.toggle(openTodo, 0);
+  vi.runAllTimers();
+  expect(mocks.saves).toHaveLength(2);
+  expect(render().value.crossing.has(todo.id)).toBe(false);
+  expect(render().value.reopening.has(todo.id)).toBe(true);
+
+  // Stale "done" save settles: does not flip back to crossing or refresh prematurely.
+  mocks.saves[0].after!({ status: "succeeded", value: undefined });
+  expect(render().value.reopening.has(todo.id)).toBe(true);
+  expect(mocks.refresh).not.toHaveBeenCalled();
+
+  // Reopen save settles: triggers refresh and holds until refresh finishes.
+  mocks.saves[1].after!({ status: "succeeded", value: undefined });
+  expect(mocks.refresh).toHaveBeenCalledOnce();
+  expect(render().value.reopening.has(todo.id)).toBe(true);
 });

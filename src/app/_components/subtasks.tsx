@@ -90,9 +90,8 @@ function Line({ todo, userId, lookup, parent, viewingBoard, canDelete }: { todo:
         <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
           <Checkbox
             size={24}
-            aria-label={done ? t("reopen", { title: todo.title }) : t("mark", { title: todo.title })}
+            aria-label={struck ? t("reopen", { title: todo.title }) : t("mark", { title: todo.title })}
             checked={struck}
-            disabled={crossing.has(todo.id) || reopening.has(todo.id)}
             onChange={() => toggle(todo)}
           />
         </label>

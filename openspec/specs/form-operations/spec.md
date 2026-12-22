@@ -48,6 +48,10 @@ While an automatic save is pending, the system SHALL show a saving indication an
 - **WHEN** a later automatic-save choice fails
 - **THEN** the person is told the choice was not saved and can recover or retry that choice
 
+#### Scenario: Instant note and assignment actions
+- **WHEN** a person pins, starts, changes kind, moves boards, toggles assignments, removes an email suggestion, or opens notifications
+- **THEN** the UI reflects the change immediately without disabling the control while saving in the background, and reverts cleanly if the newest save fails
+
 ### Requirement: Confirm leaving unsaved drafts
 When a person attempts to leave an in-app form or editor with unsaved changes, the system SHALL offer to keep editing or discard the draft, drawn as a pink paper sticky note with the app's handwritten title and buttons. Closing a form whose save is already in progress without unsaved changes SHALL proceed immediately without asking, while the save continues in the background.
 

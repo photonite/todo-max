@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { createTodo } from "../actions";
 import { useTranslations } from "next-intl";
 import { randomColor, type Color } from "@/lib/todos/notes";
 import { Sheet, useSheet } from "./sheet";
@@ -51,7 +50,6 @@ export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved,
   return (
     <Sheet title={t("label")} bare closeAt="top-[3.25rem] end-9 z-30" onClose={close}>
       <TodoForm
-        action={(state, form) => { form.set("board", board ?? ""); form.set("sharedBoard", String(shared)); return createTodo(state, form); }}
         initial={initial ?? { title: "", description: "", dueDate: "", color }}
         chooseKind
         submitLabel={t("submit")}
@@ -64,7 +62,6 @@ export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved,
           },
           onSucceeded: pending.land,
         }}
-        onSaved={saved}
         onCancel={close}
       />
     </Sheet>

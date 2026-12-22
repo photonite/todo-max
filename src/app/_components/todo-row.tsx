@@ -146,9 +146,8 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
           {hasStatus(todo.kind) && (
             <label data-testid="complete" className="mt-1 flex size-11 shrink-0 cursor-pointer items-center justify-center">
               <Checkbox
-                aria-label={done ? t("reopen", { title: todo.title }) : t("markDone", { title: todo.title })}
+                aria-label={struck ? t("reopen", { title: todo.title }) : t("markDone", { title: todo.title })}
                 checked={struck}
-                disabled={isCrossing || isReopening}
                 onChange={() => toggle(todo, 600)}
               />
             </label>
@@ -186,7 +185,7 @@ export function TodoNote({ todo, subtasks, comments, parentTitle, userId, shared
                 <li key={sub.id} className="flex items-center">
                   {hasStatus(sub.kind) ? (
                     <label className={`flex size-8 shrink-0 items-center justify-center ${theirs ? "opacity-40" : "cursor-pointer"}`} data-tooltip={theirs ? t("forWho", { names: sub.assignees.map((p) => p.name).join(", ") }) : undefined}>
-                      <Checkbox size={17} aria-label={sub.status === "done" ? t("reopen", { title: sub.title }) : t("markDone", { title: sub.title })} checked={ticked} disabled={theirs || crossing.has(sub.id) || reopening.has(sub.id)} onChange={() => toggle(sub)} />
+                      <Checkbox size={17} aria-label={ticked ? t("reopen", { title: sub.title }) : t("markDone", { title: sub.title })} checked={ticked} disabled={theirs} onChange={() => toggle(sub)} />
                     </label>
                   ) : (
                     <span aria-hidden className="flex size-8 shrink-0 items-center justify-center leading-none">•</span>

@@ -11,7 +11,6 @@ import { PeopleList } from "./assign";
 import { Attachments } from "./attachments";
 import { Subtasks } from "./subtasks";
 import { hasUnsaved } from "./unsaved";
-import { updateTodo } from "../actions";
 import { useBackgroundSave } from "./use-background-save";
 import { pinScope, sendPin } from "@/lib/form-operations/todo-pin-client";
 import { sendStatus, statusScope } from "@/lib/form-operations/todo-status-client";
@@ -118,15 +117,44 @@ function OpenTodo({
 }) {
   const t = useTranslations("todo");
   const dir = directionOf(useLocale());
-  // An edit that has been sent shows at once, and goes when the page brings the saved text or the save does not succeed.
+  // Optimistic note state (edit, pin, start, kind, board moves) shows at once and clears when the server catches up or a save fails.
   const [edited, setEdited] = useState<{ title: string; description: string; due_date: string | null } | null>(null);
+  const [optimistic, setOptimistic] = useState<{ pinned?: boolean; status?: Todo["status"]; kind?: Kind; boardId?: string | null; shared?: Record<string, boolean> }>({});
+  const latestAction = useRef<Record<string, unknown>>({});
   const [seen, setSeen] = useState(`${baseTodo.title}\n${baseTodo.description}\n${baseTodo.due_date}\n${baseTodo.descriptionVersion}`);
   const now = `${baseTodo.title}\n${baseTodo.description}\n${baseTodo.due_date}\n${baseTodo.descriptionVersion}`;
   if (seen !== now) {
     setSeen(now);
     if (edited) setEdited(null);
   }
-  const todo = edited ? { ...baseTodo, ...edited } : baseTodo;
+  const metaKey = `${baseTodo.pinned}|${baseTodo.status}|${baseTodo.kind}|${boardId ?? ""}|${sharedIds.join(",")}`;
+  const [seenMeta, setSeenMeta] = useState(metaKey);
+  if (seenMeta !== metaKey) {
+    setSeenMeta(metaKey);
+    const next = { ...optimistic };
+    if (next.pinned === baseTodo.pinned) delete next.pinned;
+    if (next.status === baseTodo.status) delete next.status;
+    if (next.kind === baseTodo.kind) delete next.kind;
+    if (next.boardId === boardId) delete next.boardId;
+    if (next.shared) {
+      const remaining: Record<string, boolean> = {};
+      for (const [id, on] of Object.entries(next.shared)) if (sharedIds.includes(id) !== on) remaining[id] = on;
+      if (Object.keys(remaining).length) next.shared = remaining;
+      else delete next.shared;
+    }
+    setOptimistic(next);
+  }
+  const todo = {
+    ...baseTodo,
+    ...(edited ?? {}),
+    ...(optimistic.pinned !== undefined && { pinned: optimistic.pinned }),
+    ...(optimistic.status !== undefined && { status: optimistic.status }),
+    ...(optimistic.kind !== undefined && { kind: optimistic.kind }),
+  };
+  const shownBoardId = optimistic.boardId !== undefined ? optimistic.boardId : boardId;
+  const shownSharedIds = optimistic.shared
+    ? [...new Set([...sharedIds.filter((id) => optimistic.shared?.[id] !== false), ...Object.entries(optimistic.shared).filter(([, on]) => on).map(([id]) => id)])]
+    : sharedIds;
   const c = useTranslations("common");
   const look = useTranslations("look");
   const statusT = useTranslations("status");
@@ -257,17 +285,20 @@ function OpenTodo({
     return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [people, closePeople]);
 
-  // All note actions go as tracked saves, so the screen and navigation never wait for one.
-  const pinning = operations.some((operation) => operation.scope === pinScope(todo.id) && operation.status === "pending");
+  // All note actions go as tracked saves, updating the UI at once so the screen stays responsive.
   const departing = operations.some((operation) => (operation.scope === departureScope("delete", todo.id) || operation.scope === departureScope("leave", todo.id)) && operation.status === "pending");
   const saveErrors = () => ({ authentication: formText("authenticationError"), rejected: t("error") });
-  function failNotice(result: { status: string; error?: string }) {
+  function failNotice(result: { status: string; error?: string }, revert?: () => void) {
     if (!mounted.current) return;
-    if (result.status === "failed") setError(result.error);
-    else if (result.status === "unknown") setError(formText("unknown"));
+    if (result.status === "failed" || result.status === "unknown") {
+      revert?.();
+      setError(result.status === "failed" ? result.error : formText("unknown"));
+    }
   }
   function togglePin() {
     const next = !todo.pinned;
+    latestAction.current.pinned = next;
+    setOptimistic((cur) => ({ ...cur, pinned: next }));
     const errors = saveErrors();
     save({
       scope: pinScope(todo.id),
@@ -276,10 +307,15 @@ function OpenTodo({
       order: pinScope(todo.id),
       repeatable: true,
       send: (token) => sendPin(todo.id, next, viewingBoard, token, locale, errors),
+      after: (result) => failNotice(result, () => {
+        if (latestAction.current.pinned === next) setOptimistic((cur) => { const copy = { ...cur }; delete copy.pinned; return copy; });
+      }),
     });
   }
   function startTodo() {
     setError(undefined);
+    latestAction.current.status = "in_progress";
+    setOptimistic((cur) => ({ ...cur, status: "in_progress" }));
     const errors = saveErrors();
     save({
       scope: statusScope(todo.id),
@@ -288,12 +324,16 @@ function OpenTodo({
       order: statusScope(todo.id),
       repeatable: true,
       send: (token) => sendStatus(todo.id, "in_progress", token, locale, errors),
-      after: failNotice,
+      after: (result) => failNotice(result, () => {
+        if (latestAction.current.status === "in_progress") setOptimistic((cur) => { const copy = { ...cur }; delete copy.status; return copy; });
+      }),
     });
   }
   function changeKind(kind: Kind) {
     setError(undefined);
     setMode("view");
+    latestAction.current.kind = kind;
+    setOptimistic((cur) => ({ ...cur, kind }));
     const errors = saveErrors();
     save({
       scope: kindScope(todo.id),
@@ -302,11 +342,15 @@ function OpenTodo({
       order: kindScope(todo.id),
       repeatable: true,
       send: (token) => sendKind(todo.id, kind, token, locale, errors),
-      after: failNotice,
+      after: (result) => failNotice(result, () => {
+        if (latestAction.current.kind === kind) setOptimistic((cur) => { const copy = { ...cur }; delete copy.kind; return copy; });
+      }),
     });
   }
   function moveToBoard(board: string | null) {
     setError(undefined);
+    latestAction.current.boardId = board;
+    setOptimistic((cur) => ({ ...cur, boardId: board }));
     const errors = saveErrors();
     save({
       scope: moveBoardScope(todo.id),
@@ -315,23 +359,40 @@ function OpenTodo({
       order: moveBoardScope(todo.id),
       repeatable: true,
       send: (token) => sendMoveToBoard(todo.id, board, token, locale, errors),
-      after: failNotice,
+      after: (result) => failNotice(result, () => {
+        if (latestAction.current.boardId === board) setOptimistic((cur) => { const copy = { ...cur }; delete copy.boardId; return copy; });
+      }),
     });
   }
   function changeBoardCard(board: Board, action: "add" | "remove") {
     if (!board.id) { setError(t("error")); return; }
     const id = board.id;
+    const on = action === "add";
     setError(undefined);
     setBoardChange(undefined);
+    latestAction.current[`shared:${id}`] = on;
+    setOptimistic((cur) => ({ ...cur, shared: { ...cur.shared, [id]: on } }));
     const errors = saveErrors();
     save({
       scope: boardCardScope(id, todo.id),
-      label: `${todo.title} · ${boardT(action === "add" ? "addCard" : "removeCard")}`,
+      label: `${todo.title} · ${boardT(on ? "addCard" : "removeCard")}`,
       authenticationError: errors.authentication,
       order: boardCardScope(id, todo.id),
       repeatable: true,
       send: (token) => sendBoardCard(id, todo.id, action, token, locale, errors),
-      after: failNotice,
+      after: (result) => failNotice(result, () => {
+        if (latestAction.current[`shared:${id}`] === on) {
+          setOptimistic((cur) => {
+            if (!cur.shared) return cur;
+            const shared = { ...cur.shared };
+            delete shared[id];
+            const copy = { ...cur };
+            if (Object.keys(shared).length) copy.shared = shared;
+            else delete copy.shared;
+            return copy;
+          });
+        }
+      }),
     });
   }
   function departTodo(kind: Departure) {
@@ -397,9 +458,8 @@ function OpenTodo({
           <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
             <Checkbox
               size={30}
-              aria-label={done ? t("reopen", { title: todo.title }) : t("mark", { title: todo.title })}
+              aria-label={struck ? t("reopen", { title: todo.title }) : t("mark", { title: todo.title })}
               checked={struck}
-              disabled={crossing.has(todo.id) || reopening.has(todo.id)}
               onChange={() => toggle(todo)}
             />
           </label>
@@ -416,7 +476,7 @@ function OpenTodo({
             <Icon e="✍️" />
           </button>
         )}
-        <button type="button" className={`${iconButton} ${todo.pinned ? "before:bg-foreground/10" : ""}`} disabled={pinning} aria-label={todo.pinned ? t("unpin") : t("pin")} data-tooltip={todo.pinned ? t("unpin") : t("pin")} onClick={togglePin}>
+        <button type="button" className={`${iconButton} ${todo.pinned ? "before:bg-foreground/10" : ""}`} aria-label={todo.pinned ? t("unpin") : t("pin")} data-tooltip={todo.pinned ? t("unpin") : t("pin")} onClick={togglePin}>
           <Icon e="📌" className={`text-xl motion-safe:transition ${todo.pinned ? "-rotate-45 drop-shadow" : "opacity-40 grayscale"}`} />
         </button>
       </div>
@@ -438,7 +498,6 @@ function OpenTodo({
       {mode === "edit" ? (
         <div className="-mt-3">
           <TodoForm
-            action={updateTodo.bind(null, todo.id)}
             initial={{ title: todo.title, description: todo.description ?? "", dueDate: todo.due_date ?? "", color: todo.color, paper: todo.paper }}
             kind={todo.kind}
             version={todo.descriptionVersion}
@@ -453,7 +512,6 @@ function OpenTodo({
               },
               onFailed: () => setEdited(null),
             }}
-            onSaved={close}
             onCancel={close}
           />
         </div>
@@ -535,14 +593,14 @@ function OpenTodo({
                     <Picker id={`board-${todo.id}`} data-testid="board-menu" className="style-menu note paper min-w-[15rem] p-2">
                       <p className="px-2 pb-1 font-hand text-base note-muted">{sharedBoards.length ? boardT("personalBoards") : boardT("moveTo")}</p>
                       {personalBoards.map((b) => (
-                        <button key={b.id ?? "default"} type="button" aria-pressed={b.id === boardId} data-testid="board-choice" className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${b.id === boardId ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); if (b.id !== boardId) moveToBoard(b.id); }}>
+                        <button key={b.id ?? "default"} type="button" aria-pressed={b.id === shownBoardId} data-testid="board-choice" className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${b.id === shownBoardId ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); if (b.id !== shownBoardId) moveToBoard(b.id); }}>
                           <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
                           <span dir="auto" className="min-w-0 truncate"><Rich text={b.name} /></span>
                         </button>
                       ))}
                       {sharedBoards.length > 0 && <p className="px-2 pt-2 pb-1 font-hand text-base note-muted">{boardT("sharedBoards")}</p>}
                       {sharedBoards.map((b) => {
-                        const onBoard = b.id !== null && sharedIds.includes(b.id);
+                        const onBoard = b.id !== null && shownSharedIds.includes(b.id);
                         const canRemove = owner || !b.guest || b.canManage;
                         return (
                           <button key={b.id} type="button" disabled={onBoard && !canRemove} aria-pressed={onBoard} data-testid="shared-board-choice" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] disabled:opacity-60" onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); setError(undefined); setBoardChange({ board: b, action: onBoard ? "remove" : "add" }); }}>

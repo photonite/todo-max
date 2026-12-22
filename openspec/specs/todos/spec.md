@@ -150,6 +150,10 @@ The system SHALL let the owner move a todo between the statuses `open` and `done
 - **WHEN** the owner reopens a `done` todo that has no recipient
 - **THEN** its checkbox unchecks immediately, stays unchecked until the refreshed board or note commits (reverting if the save fails), and its status becomes `open`
 
+#### Scenario: Rapid toggle without server churn
+- **WHEN** a user checks and immediately unchecks a todo (or unchecks and re-checks a done todo) within the short debounce window
+- **THEN** the checkbox updates immediately on every click and no network request or activity entry is created
+
 ### Requirement: Delete a todo
 The system SHALL let the owner permanently delete a todo after confirming the action.
 

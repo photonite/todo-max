@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { useUnsaved } from "./unsaved";
 import { canAssign } from "@/lib/todos/kinds";
 import type { Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
+import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { EmailCombobox } from "./email-combobox";
 import { Avatar } from "./avatar";
 import { CheckGlyph, CloseGlyph, UserMinusGlyph } from "./glyphs";
@@ -13,6 +14,7 @@ import { secondary, smallIconButton } from "./buttons";
 import { Checkbox } from "./checkbox";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
+import { useBackgroundSave } from "./use-background-save";
 import { useTrackedAction } from "./use-tracked-action";
 
 /** What the field for a new address completes from: the same as when sharing. */
@@ -22,11 +24,59 @@ export type Lookup = { suggestions: Suggestion[]; user: string };
 export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo: Todo; userId: string; lookup: Lookup; assignOnly?: boolean }) {
   const t = useTranslations("assign");
   const c = useTranslations("common");
+  const operationsText = useTranslations("formOperations");
+  const locale = useLocale();
+  const save = useBackgroundSave();
   const [removing, setRemoving] = useState<string>();
   const action = useTrackedAction(`todo:${todo.id}:assignment`);
   const pending = (key: string) => action.pending(key);
   function run(key: string, label: string, path: string, fields: Record<string, string>, onSuccess?: () => void) {
     action.run({ key, label, path, fields, rejected: c("tryAgain"), onSuccess: () => { setRemoving(undefined); onSuccess?.(); } });
+  }
+
+  // Assignment ticks update at once and save in order in the background, reverting only if the newest choice fails.
+  const assigned = new Set(todo.assignees.map((p) => p.id));
+  const [draft, setDraft] = useState<Record<string, boolean>>({});
+  const latest = useRef<Record<string, boolean>>({});
+  const serverKey = `${todo.assignees.map((p) => p.id).sort().join(",")}|${todo.invitees.map((i) => `${i.id}:${i.assigned}`).join(",")}`;
+  const [seenKey, setSeenKey] = useState(serverKey);
+  if (seenKey !== serverKey) {
+    setSeenKey(serverKey);
+    const next: Record<string, boolean> = {};
+    for (const [k, on] of Object.entries(draft)) {
+      const served = k.startsWith("person:") ? assigned.has(k.slice(7)) : todo.invitees.find((i) => `invite:${i.id}` === k)?.assigned;
+      if (served !== on) next[k] = on;
+    }
+    setDraft(next);
+  }
+  function toggleAssign(key: string, label: string, path: string, fields: Record<string, string>, on: boolean) {
+    action.clearError();
+    latest.current[key] = on;
+    setDraft((cur) => ({ ...cur, [key]: on }));
+    const authErr = operationsText("authenticationError");
+    const rejected = c("tryAgain");
+    save({
+      scope: `todo:${todo.id}:assignment:${key}`,
+      label,
+      authenticationError: authErr,
+      order: `todo:${todo.id}:assignment:${key}`,
+      repeatable: true,
+      send: async (token) => {
+        const body = new FormData();
+        for (const [name, value] of Object.entries(fields)) body.set(name, value);
+        const response = await postTrackedSave(path, token, locale, body);
+        if (response.status === 401) return { status: "failed", error: authErr };
+        if (response.status >= 400 && response.status < 500) return { status: "failed", error: rejected };
+        if (!response.ok) return { status: "unknown" };
+        return { status: "succeeded", value: undefined };
+      },
+      after: (outcome) => {
+        if (outcome.status === "failed" || outcome.status === "unknown") {
+          if (latest.current[key] === on) setDraft((cur) => { const copy = { ...cur }; delete copy[key]; return copy; });
+          action.setError(outcome.status === "failed" ? outcome.error : operationsText("unknown"));
+        }
+      },
+    });
   }
 
   const [email, setEmail] = useState("");
@@ -56,7 +106,6 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
     });
   }
 
-  const assigned = new Set(todo.assignees.map((p) => p.id));
   // Nobody is assigned to a note, so the list is only who is on it.
   const assignable = canAssign(todo.kind);
   return (
@@ -69,7 +118,7 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
           return (
             <li key={person.id} data-testid={i === 0 ? "owner-row" : member ? "member" : "inherited"} className="flex items-center justify-between gap-2">
               <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 motion-safe:transition-colors hover:bg-foreground/[0.06]">
-                {assignable && <Checkbox size={20} aria-label={t("assignTo", { name: me ? t("you") : person.name })} checked={assigned.has(person.id)} disabled={pending(`person:${person.id}`)} onChange={(e) => { const on = e.target.checked; run(`person:${person.id}`, t("assignTo", { name: me ? t("you") : person.name }), `/api/form-saves/todos/${todo.id}/assignment`, { user: person.id, assigned: on ? "true" : "false" }); }} />}
+                {assignable && <Checkbox size={20} aria-label={t("assignTo", { name: me ? t("you") : person.name })} checked={draft[`person:${person.id}`] ?? assigned.has(person.id)} onChange={(e) => { const on = e.target.checked; toggleAssign(`person:${person.id}`, t("assignTo", { name: me ? t("you") : person.name }), `/api/form-saves/todos/${todo.id}/assignment`, { user: person.id, assigned: on ? "true" : "false" }, on); }} />}
                 <Avatar name={person.name} url={person.avatar} size={26} />
                 <span className="min-w-0 break-words">
                   <Rich text={me ? t("You") : person.name} />
@@ -91,7 +140,7 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
         {todo.invitees.map((invitee) => (
           <li key={invitee.id} data-testid="invitee">
             <label className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1 motion-safe:transition-colors hover:bg-foreground/[0.06]">
-              {assignable && <Checkbox size={20} aria-label={t("assignTo", { name: invitee.email })} checked={invitee.assigned} disabled={pending(`invite-assignment:${invitee.id}`)} onChange={(e) => { const on = e.target.checked; run(`invite-assignment:${invitee.id}`, t("assignTo", { name: invitee.email }), `/api/form-saves/todos/${todo.id}/invite-assignment`, { invite: invitee.id, assigned: on ? "true" : "false" }); }} />}
+              {assignable && <Checkbox size={20} aria-label={t("assignTo", { name: invitee.email })} checked={draft[`invite:${invitee.id}`] ?? invitee.assigned} onChange={(e) => { const on = e.target.checked; toggleAssign(`invite:${invitee.id}`, t("assignTo", { name: invitee.email }), `/api/form-saves/todos/${todo.id}/invite-assignment`, { invite: invitee.id, assigned: on ? "true" : "false" }, on); }} />}
               <span className="min-w-0 break-all">{invitee.email}<span className="note-muted text-xs">{t("invited")}</span></span>
             </label>
           </li>
