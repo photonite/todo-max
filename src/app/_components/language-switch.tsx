@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { LOCALE_COOKIE, LOCALES, LOCALE_NAMES, type Locale } from "@/i18n/locales";
+import { applyLocale, LOCALES, LOCALE_NAMES, type Locale } from "@/i18n/locales";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { useTrackedRouter } from "./fetch-activity";
 import { useBackgroundSave } from "./use-background-save";
@@ -26,8 +26,7 @@ export function LanguageSwitch() {
     setError(undefined);
     setChosen(next);
     // Apply the cookie immediately so the refreshed page renders the new language at once while user_settings saves in the background.
-    document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
-    document.documentElement.lang = next;
+    applyLocale(next);
     router.refresh();
     const authErr = operationsText("authenticationError");
     save({

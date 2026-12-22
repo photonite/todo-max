@@ -5,6 +5,10 @@ import type { Operation } from "@/lib/form-operations/operation-owner";
 const mocks = vi.hoisted(() => ({
   values: [] as unknown[],
   cursor: 0,
+  effectCursor: 0,
+  queue: [] as { slot: number; fn: () => void; deps?: unknown[] }[],
+  seen: new Map<number, unknown[]>(),
+  wrote: false,
   refreshing: false,
   refresh: vi.fn(),
   operations: [] as Operation[],
@@ -19,7 +23,9 @@ vi.mock("react", async (importOriginal) => ({
     return [
       mocks.values[index] as T,
       (value: T | ((prev: T) => T)) => {
-        mocks.values[index] = typeof value === "function" ? (value as (prev: T) => T)(mocks.values[index] as T) : value;
+        const next = typeof value === "function" ? (value as (prev: T) => T)(mocks.values[index] as T) : value;
+        if (!Object.is(next, mocks.values[index])) mocks.wrote = true;
+        mocks.values[index] = next;
       },
     ];
   },
@@ -30,6 +36,7 @@ vi.mock("react", async (importOriginal) => ({
   },
   useMemo: <T,>(fn: () => T) => fn(),
   useCallback: <T,>(fn: T) => fn,
+  useLayoutEffect: (fn: () => void, deps?: unknown[]) => { mocks.queue.push({ slot: mocks.effectCursor++, fn, deps }); },
   createContext: <T,>(initial: T) => ({ Provider: ({ value, children }: { value: T; children: ReactNode }) => ({ value, children }), _default: initial }),
 }));
 
@@ -50,9 +57,28 @@ vi.mock("./operation-provider", () => ({
 
 import { PendingNotesProvider } from "./pending-notes";
 
+// Renders like React does: a render that sets state while rendering is thrown away and redone, and only then do effects run, once their dependencies have changed.
+function settle<T>(run: () => T): T {
+  let result!: T;
+  for (let pass = 0; pass < 10; pass++) {
+    mocks.cursor = 0;
+    mocks.effectCursor = 0;
+    mocks.queue = [];
+    mocks.wrote = false;
+    result = run();
+    if (!mocks.wrote) break;
+  }
+  for (const { slot, fn, deps } of mocks.queue) {
+    const before = mocks.seen.get(slot);
+    if (deps && before && deps.length === before.length && deps.every((d, i) => Object.is(d, before[i]))) continue;
+    if (deps) mocks.seen.set(slot, deps);
+    fn();
+  }
+  return result;
+}
+
 function render() {
-  mocks.cursor = 0;
-  const element = PendingNotesProvider({ children: null }) as unknown as {
+  const element = settle(() => PendingNotesProvider({ children: null })) as unknown as {
     props: {
       value: {
         dirty: ReadonlyMap<string, Record<string, unknown>>;
@@ -68,6 +94,7 @@ function render() {
 
 beforeEach(() => {
   mocks.values = [];
+  mocks.seen = new Map();
   mocks.cursor = 0;
   mocks.refreshing = false;
   mocks.refresh.mockReset();

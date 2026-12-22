@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Kind } from "@/lib/todos/kinds";
 import type { Color, Frame, Paper, Size } from "@/lib/todos/notes";
 import { useTrackedTransition } from "./fetch-activity";
@@ -88,7 +88,8 @@ export function PendingNotesProvider({ children }: { children: React.ReactNode }
   const [all, setAll] = useState<readonly PendingNote[]>([]);
   const [dirtyEntries, setDirtyEntries] = useState<readonly DirtyEntry[]>([]);
   const entriesRef = useRef<readonly DirtyEntry[]>(dirtyEntries);
-  entriesRef.current = dirtyEntries;
+  // Handlers write the ref themselves for an instant read; this brings it level with what a render committed (an account switch or a finished refresh), before anything else can run.
+  useLayoutEffect(() => { entriesRef.current = dirtyEntries; }, [dirtyEntries]);
   const [refreshing, start] = useTrackedTransition();
   const [wasRefreshing, setWasRefreshing] = useState(false);
   // Clear all pending/landed notes and dirty patches immediately on account switch so nothing crosses accounts.
@@ -96,7 +97,6 @@ export function PendingNotesProvider({ children }: { children: React.ReactNode }
     setSeenAccount(accountId);
     if (all.length > 0) setAll([]);
     if (dirtyEntries.length > 0) {
-      entriesRef.current = [];
       setDirtyEntries([]);
     }
   }
@@ -105,7 +105,6 @@ export function PendingNotesProvider({ children }: { children: React.ReactNode }
     if (!refreshing) {
       setAll((current) => current.filter((note) => !note.landed));
       const kept = dirtyEntries.filter((entry) => !entry.landed || entry.deferred);
-      entriesRef.current = kept;
       setDirtyEntries(kept);
     }
   }
@@ -118,23 +117,19 @@ export function PendingNotesProvider({ children }: { children: React.ReactNode }
   }, [router, start]);
 
   const patch = useCallback((todoId: string, opId: number, fields: DirtyPatch, board?: string | null) => {
-    setDirtyEntries((current) => {
-      const next = [...current.filter((entry) => entry.opId !== opId), { opId, todoId, fields, ...(board !== undefined && { board }), landed: false, deferred: false }];
-      entriesRef.current = next;
-      return next;
-    });
+    const next = [...entriesRef.current.filter((entry) => entry.opId !== opId), { opId, todoId, fields, ...(board !== undefined && { board }), landed: false, deferred: false }];
+    entriesRef.current = next;
+    setDirtyEntries(next);
   }, []);
   const landDirty = useCallback((opId: number, refresh = true) => {
-    setDirtyEntries((current) => {
-      const next = current.map((entry) => {
-        if (entry.opId === opId) return { ...entry, landed: true, deferred: !refresh };
-        // A confirming refresh refreshes the entire page, releasing all previously deferred successes across all cards.
-        if (refresh && entry.deferred) return { ...entry, deferred: false };
-        return entry;
-      });
-      entriesRef.current = next;
-      return next;
+    const next = entriesRef.current.map((entry) => {
+      if (entry.opId === opId) return { ...entry, landed: true, deferred: !refresh };
+      // A confirming refresh refreshes the entire page, releasing all previously deferred successes across all cards.
+      if (refresh && entry.deferred) return { ...entry, deferred: false };
+      return entry;
     });
+    entriesRef.current = next;
+    setDirtyEntries(next);
     if (refresh) start(() => router.refresh());
   }, [router, start]);
   const dropDirty = useCallback((opId: number) => {
