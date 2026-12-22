@@ -95,6 +95,10 @@ When a person is assigned a todo by someone else, the system SHALL notify them i
 - **WHEN** Sam assigns a todo to themselves
 - **THEN** no notification or email is created
 
+#### Scenario: A board member
+- **WHEN** Lena assigns a todo on a shared board to Ana, who is a member of that board and not otherwise on the todo
+- **THEN** Ana is notified and emailed like anyone else who is assigned, though she receives nothing else about the todo
+
 ### Requirement: Assignees who lose access
 When a person stops being on a todo, they SHALL stop being one of its assignees. This includes leaving or being removed from a shared board, and the todo being moved off it, when that was the only way they were on it.
 

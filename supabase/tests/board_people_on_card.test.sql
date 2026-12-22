@@ -98,6 +98,19 @@ select lives_ok($$select public.assign_todo('bc060000-0000-0000-0000-00000000002
 reset role;
 select is(pg_temp.assigned('bc060000-0000-0000-0000-000000000021', 'bc060000-0000-0000-0000-000000000002'), true, 'Ana is assigned');
 
+-- Email -----------------------------------------------------------------------------------------
+-- Ana was assigned by someone else, so she is emailed; a status email to her, who is not on the todo
+-- for anything but being on the board, is still dropped.
+insert into public.notifications (user_id, kind, todo_id, actor_name, todo_title, email_due_at)
+values ('bc060000-0000-0000-0000-000000000002', 'started', 'bc060000-0000-0000-0000-000000000021', 'Olga', 'Plan the trip', now() - interval '1 minute');
+update public.notifications set email_due_at = now() - interval '1 minute'
+  where user_id = 'bc060000-0000-0000-0000-000000000002' and kind = 'assigned';
+create temp table claimed as select * from public.claim_due_emails();
+select is((select count(*)::int from claimed where kind = 'assigned' and email = 'bp-ana@example.test'), 2,
+  'a board member who is assigned a todo is emailed about it, once for the card and once for its subtask');
+select is((select count(*)::int from claimed where kind = 'started'), 0,
+  'and not about anything else on it, because the board does not make them a recipient');
+
 -- Leaving the board ---------------------------------------------------------------------------
 set constraints all immediate;
 update public.board_members set ended_at = now(), end_reason = 'left'
