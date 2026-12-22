@@ -108,12 +108,17 @@ export async function arrangeBoardsMutation(ids: string[], { supabase, user }: A
   revalidatePath("/", "layout");
 }
 
-export async function moveTodoToBoardMutation(todoId: string, board: string | null, { supabase, user }: Actor) {
-  if (!isBoardId(todoId) || (board !== null && !isBoardId(board))) throw new Error("That isn't a board.");
-  const { error } =
-    board === null
-      ? await supabase.from("todo_boards").delete().eq("user_id", user.id).eq("todo_id", todoId)
-      : await supabase.from("todo_boards").upsert({ user_id: user.id, todo_id: todoId, board_id: board }, { onConflict: "user_id,todo_id" });
+/** A place a todo can be on for a person: a board id, "focus", or null for none. Unsorted is only the absence of places. */
+export type Place = string | null;
+const isPlace = (value: unknown): value is Place => value === null || value === "focus" || isBoardId(value);
+
+/**
+ * Takes a todo off one place and puts it on another, in one step: taking off alone is `to = null`, putting on alone `from = null`,
+ * and moving both. A todo on several boards keeps the others.
+ */
+export async function placeTodoMutation(todoId: string, from: Place, to: Place, { supabase }: Actor) {
+  if (!isBoardId(todoId) || !isPlace(from) || !isPlace(to)) throw new Error("That isn't a board.");
+  const { error } = await supabase.rpc("place_todo", { p_todo_id: todoId, p_from: from, p_to: to });
   if (error) throw new Error("Couldn't move the todo.");
   revalidatePath("/", "layout");
 }

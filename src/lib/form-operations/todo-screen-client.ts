@@ -23,10 +23,11 @@ export async function sendKind(id: string, kind: Kind, token: string, locale: st
   return post(`/api/form-saves/todos/${id}/kind`, body, token, locale, errors);
 }
 
-/** Moves a card to one of the viewer's personal boards (or the default board when `null`) as a tracked save. */
-export async function sendMoveToBoard(id: string, board: string | null, token: string, locale: string, errors: Errors): Promise<SaveOutcome<void>> {
+/** Takes a card off one of the viewer's places and puts it on another ("focus", a board id, or null for none) as a tracked save. */
+export async function sendPlace(id: string, from: string | null, to: string | null, token: string, locale: string, errors: Errors): Promise<SaveOutcome<void>> {
   const body = new FormData();
-  body.set("board", board ?? "");
+  body.set("from", from ?? "");
+  body.set("to", to ?? "");
   return post(`/api/form-saves/todos/${id}/board`, body, token, locale, errors);
 }
 

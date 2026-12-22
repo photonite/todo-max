@@ -38,6 +38,9 @@ import {
 } from "./actions";
 import { POST as createTodoRequest } from "./api/form-saves/todos/route";
 import { POST as deleteTodoRequest } from "./api/form-saves/todos/[id]/delete/route";
+import { POST as leaveBoardRequest } from "./api/form-saves/boards/[id]/leave/route";
+import { POST as deleteSharedBoardRequest } from "./api/form-saves/boards/[id]/delete-shared/route";
+import { POST as placeTodoRequest } from "./api/form-saves/todos/[id]/board/route";
 
 const form = (values: Record<string, string>) => {
   const f = new FormData();
@@ -178,6 +181,46 @@ describe("create and edit", () => {
     expect(insert).not.toHaveBeenCalled();
     rpc.mockResolvedValueOnce({ error: { message: "not allowed" } });
     expect((await createTodo({}, form(values))).error).toBeTruthy();
+  });
+
+  const BOARD = "af050000-0000-0000-0000-000000000011";
+  const HOME = "af050000-0000-0000-0000-000000000012";
+  const CARD = "af050000-0000-0000-0000-000000000021";
+  const params = (id: string) => ({ params: Promise.resolve({ id }) });
+
+  test("leaving a board sends what to do with the person's own cards, and keeps them by default", async () => {
+    rpc.mockResolvedValue({ error: null });
+    expect((await leaveBoardRequest(saveRequest(`/api/form-saves/boards/${BOARD}/leave`, {}), params(BOARD))).status).toBe(200);
+    expect(rpc).toHaveBeenLastCalledWith("leave_board", { p_board_id: BOARD, p_choice: "keep", p_to_board: null });
+    await leaveBoardRequest(saveRequest(`/api/form-saves/boards/${BOARD}/leave`, { choice: "board", board: HOME }), params(BOARD));
+    expect(rpc).toHaveBeenLastCalledWith("leave_board", { p_board_id: BOARD, p_choice: "board", p_to_board: HOME });
+    expect((await leaveBoardRequest(saveRequest(`/api/form-saves/boards/${BOARD}/leave`, { choice: "sideways" }), params(BOARD))).status).toBe(400);
+    // Taking the cards to a board needs one, and no other choice takes one.
+    expect((await leaveBoardRequest(saveRequest(`/api/form-saves/boards/${BOARD}/leave`, { choice: "board" }), params(BOARD))).status).toBe(503);
+    expect((await leaveBoardRequest(saveRequest(`/api/form-saves/boards/${BOARD}/leave`, { choice: "delete", board: HOME }), params(BOARD))).status).toBe(503);
+  });
+
+  test("deleting a shared board sends what to do with the person's own cards, and leaves them with no board by default", async () => {
+    rpc.mockResolvedValue({ error: null });
+    expect(await (await deleteSharedBoardRequest(saveRequest(`/api/form-saves/boards/${BOARD}/delete-shared`, {}), params(BOARD))).json()).toEqual({ destination: "/" });
+    expect(rpc).toHaveBeenLastCalledWith("delete_shared_board", { p_board_id: BOARD, p_choice: "unsorted", p_to_board: null });
+    await deleteSharedBoardRequest(saveRequest(`/api/form-saves/boards/${BOARD}/delete-shared`, { choice: "delete" }), params(BOARD));
+    expect(rpc).toHaveBeenLastCalledWith("delete_shared_board", { p_board_id: BOARD, p_choice: "delete", p_to_board: null });
+    expect((await deleteSharedBoardRequest(saveRequest(`/api/form-saves/boards/${BOARD}/delete-shared`, { choice: "keep" }), params(BOARD))).status).toBe(400);
+  });
+
+  test("placing a card takes it off one place and puts it on another", async () => {
+    rpc.mockResolvedValue({ error: null });
+    await placeTodoRequest(saveRequest(`/api/form-saves/todos/${CARD}/board`, { from: "focus", to: HOME }), params(CARD));
+    expect(rpc).toHaveBeenLastCalledWith("place_todo", { p_todo_id: CARD, p_from: "focus", p_to: HOME });
+    await placeTodoRequest(saveRequest(`/api/form-saves/todos/${CARD}/board`, { from: "", to: "focus" }), params(CARD));
+    expect(rpc).toHaveBeenLastCalledWith("place_todo", { p_todo_id: CARD, p_from: null, p_to: "focus" });
+    expect((await placeTodoRequest(saveRequest(`/api/form-saves/todos/${CARD}/board`, { from: "unsorted", to: "" }), params(CARD))).status).toBe(400);
+  });
+
+  test("a card made while Unsorted is open is made on Focus", async () => {
+    expect((await createTodo({}, form({ title: "Loose", board: "unsorted" }))).saved).toBeTruthy();
+    expect(rpc).toHaveBeenCalledWith("create_personal_card", expect.objectContaining({ p_board_id: null, p_title: "Loose" }));
   });
 
   test.each<Record<string, string>>([

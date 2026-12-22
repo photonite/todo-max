@@ -127,6 +127,7 @@ test("shared boards: options, new notes, pins, and the same cards for everyone",
 
     // The owner adds a note of their own to the board, with the warning, and takes it off again.
     const own = ok(await admin.from("todos").insert({ owner_id: lena.id, title: `Personal ${run}` }).select("id").single()).id;
+    ok(await admin.from("todo_focus").insert({ user_id: lena.id, todo_id: own }));
     const onBoard = async () => (await admin.from("board_cards").select("todo_id").eq("board_id", board).eq("todo_id", own)).data?.length;
     await lena.page.goto(`/t/${own}`);
     for (const [action, expected] of [["add", 1], ["remove", 0]] as const) {

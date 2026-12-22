@@ -15,8 +15,8 @@ export const TINTS = ["natural", "white", "amber", "sage", "teal", "indigo", "ro
 export type Tint = (typeof TINTS)[number];
 export const isTint = (value: unknown): value is Tint => (TINTS as readonly unknown[]).includes(value);
 
-/** A board as the person sees it. The default board has no id. */
-export type Board = { id: string | null; name: string; color: Color; sort: Sort; surface: Surface; tint: Tint; isShared?: boolean; shareOrder?: boolean; shareStyling?: boolean; guest?: boolean; canManage?: boolean; ownerId?: string };
+/** A board as the person sees it. The default board has no id, and Unsorted, which is not stored, has the id UNSORTED. */
+export type Board = { id: string | null; name: string; color: Color; sort: Sort; surface: Surface; tint: Tint; isShared?: boolean; shareOrder?: boolean; shareStyling?: boolean; guest?: boolean; canManage?: boolean; ownerId?: string; unsorted?: boolean };
 
 type DefaultPreference = { sort?: unknown; default_name?: string | null; default_color?: string | null; default_surface?: string | null; default_surface_tint?: string | null } | null;
 type BoardRow = { id: string; name: string; color: string; sort: unknown; surface?: string | null; surface_tint?: string | null; is_shared?: boolean; share_order?: boolean; share_styling?: boolean };
@@ -67,15 +67,9 @@ export function todoHref(id: string, board: string | null, fromBoard = false) {
 /** A name without the spaces around it, in the form used to compare names. */
 export const normalizeName = (name: string) => name.trim().toLocaleLowerCase();
 
-/**
- * The board a todo is shown on for a person. A subtask goes with its parent, however deep, and a todo the person has not placed
- * is on the default board (null). A parent the person cannot see ends the climb, so that todo is placed on its own.
- */
-export function boardOf(
-  todo: { id: string; parentId?: string | null },
-  byId: ReadonlyMap<string, { id: string; parentId?: string | null }>,
-  placed: ReadonlyMap<string, string>,
-): string | null {
+type Node = { id: string; parentId?: string | null };
+
+function rootOf(todo: Node, byId: ReadonlyMap<string, Node>): Node {
   let current = todo;
   // A todo has no way to be its own ancestor, but a loop must never hang a page.
   for (let i = 0; i < 20; i++) {
@@ -83,7 +77,45 @@ export function boardOf(
     if (!parent) break;
     current = parent;
   }
-  return placed.get(current.id) ?? null;
+  return current;
+}
+
+/**
+ * The board a todo is in for a shared board's collection, or null when it is not placed. A subtask goes with its parent, however deep.
+ * A parent the person cannot see ends the climb, so that todo is placed on its own.
+ */
+export function boardOf(todo: Node, byId: ReadonlyMap<string, Node>, placed: ReadonlyMap<string, string>): string | null {
+  return placed.get(rootOf(todo, byId).id) ?? null;
+}
+
+/** Where cards that have not been assigned a board are shown. It is not stored and is not a board the person can edit. */
+export const UNSORTED = "unsorted";
+
+/** Where to go after leaving or deleting a shared board: to where the person's own cards went, or the default board when they had none or are gone. */
+export const afterDeparture = (choice: string | null, board: string | null) =>
+  choice === "keep" || choice === "unsorted" ? `/b/${UNSORTED}` : choice === "board" && board ? `/b/${board}` : "/";
+
+/** A person's placements: for each todo, the boards it is on, with null for Focus. A todo with none is in Unsorted. */
+export type Placements = ReadonlyMap<string, readonly (string | null)[]>;
+
+// A card on a shared board is placed there, so it is not in Unsorted.
+export function buildPlacements(boardRows: { todo_id: string; board_id: string }[], focusRows: { todo_id: string }[], sharedRows: { todo_id: string; board_id: string }[] = []): Placements {
+  const placed = new Map<string, (string | null)[]>();
+  const add = (todo: string, board: string | null) => placed.set(todo, [...(placed.get(todo) ?? []), board]);
+  for (const r of [...boardRows, ...sharedRows]) add(r.todo_id, r.board_id);
+  for (const r of focusRows) add(r.todo_id, null);
+  return placed;
+}
+
+/** The boards a todo is on for a person, null for Focus; none means Unsorted. A subtask goes with its parent. */
+export function placesOf(todo: Node, byId: ReadonlyMap<string, Node>, placed: Placements): readonly (string | null)[] {
+  return placed.get(rootOf(todo, byId).id) ?? [];
+}
+
+/** Whether a todo is on a board for a person: a board id, null for Focus, or UNSORTED for a todo with no placement. */
+export function onBoard(todo: Node, byId: ReadonlyMap<string, Node>, placed: Placements, board: string | null): boolean {
+  const here = placesOf(todo, byId, placed);
+  return board === UNSORTED ? here.length === 0 : here.includes(board);
 }
 
 /** The color for a new board: one the person's boards do not have yet while there is one left. */
@@ -109,3 +141,6 @@ export function validateBoardName(name: string, others: readonly string[], t: Tr
   if (others.some((o) => normalizeName(o) === normalizeName(value))) return { ok: false, error: t("boardNameTaken") };
   return { ok: true, value };
 }
+
+/** Where cards with no board are shown: last, with a fixed look, and nothing about it can be edited. */
+export const unsortedBoard = (name: string): Board => ({ id: UNSORTED, name, color: "yellow", sort: "newest", surface: "dots", tint: "natural", unsorted: true });

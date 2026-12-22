@@ -35,7 +35,7 @@ export async function updateSharedBoard(boardId: string, change: { name?: string
 
 export async function deleteSharedBoard(boardId: string) {
   if (!isBoardId(boardId)) throw new Error("Invalid board.");
-  redirect(await deleteSharedBoardMutation(boardId, await requireUser()));
+  redirect(await deleteSharedBoardMutation(boardId, "unsorted", null, await requireUser()));
 }
 
 export async function inviteBoardMember(boardId: string, email: string) {
@@ -67,7 +67,7 @@ export async function removeBoardMember(boardId: string, userId: string) {
 
 export async function leaveBoard(boardId: string) {
   if (!isBoardId(boardId)) throw new Error("Invalid board.");
-  return leaveBoardMutation(boardId, await requireUser());
+  return leaveBoardMutation(boardId, "keep", null, await requireUser());
 }
 
 export async function setBoardMemberRole(boardId: string, userId: string, role: "member" | "admin") {

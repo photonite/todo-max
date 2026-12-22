@@ -10,7 +10,7 @@ import { isLocale, LOCALE_COOKIE } from "@/i18n/locales";
 import type { InviteEmailOutcome } from "@/lib/sharing/invite-email";
 import { createTodoMutation } from "@/lib/todos/create-mutation";
 import { updateDescriptionMutation, updateTodoMutation } from "@/lib/todos/edit-mutations";
-import { addBoardMutation, arrangeBoardsMutation, moveTodoToBoardMutation, recolorBoardMutation, renameBoardMutation, saveSort, setBoardSortMutation, setBoardSurfaceMutation, setBoardTintMutation, setDropPinsMutation } from "@/lib/todos/board-mutations";
+import { addBoardMutation, arrangeBoardsMutation, recolorBoardMutation, renameBoardMutation, saveSort, setBoardSortMutation, setBoardSurfaceMutation, setBoardTintMutation, setDropPinsMutation } from "@/lib/todos/board-mutations";
 import { addAttachmentMutation, addCommentMutation, addSubtaskMutation, deleteCommentMutation, deleteSubtaskMutation, editCommentMutation, removeAttachmentMutation, setKindMutation, setStatusMutation, undoCompleteMutation } from "@/lib/todos/activity-mutations";
 import { inviteAndAssignMutation, invitePeopleMutation, setAssignedMutation, setInviteAssignedMutation } from "@/lib/todos/invite-mutations";
 import { acceptShareMutation, rejectShareMutation } from "@/lib/todos/invitation-response-mutations";
@@ -255,9 +255,4 @@ export async function arrangeBoards(ids: string[]) {
 /** Deletes a board. Its todos go back to the default board, because they lose their place on it. */
 export async function deleteBoard(board: string) {
   redirect(await deleteBoardMutation(board, await requireUser()));
-}
-
-/** Puts a todo on one of the person's boards, or back on the default one (`null`). Nobody else's boards change. */
-export async function moveTodoToBoard(todoId: string, board: string | null) {
-  return moveTodoToBoardMutation(todoId, board, await requireUser());
 }

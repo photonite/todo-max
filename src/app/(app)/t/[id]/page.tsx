@@ -10,7 +10,7 @@ import { TODO_COLUMNS } from "@/lib/todos/query";
 import { COMMENT_COLUMNS, type CommentRow } from "@/lib/todos/timeline";
 import { countBelow, toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos/view";
 import { TodoScreen } from "../../../_components/todo-screen";
-import { boardOf, buildBoards, buildSharedBoards, isBoardId } from "@/lib/todos/boards";
+import { boardOf, buildBoards, buildPlacements, buildSharedBoards, isBoardId, placesOf, UNSORTED } from "@/lib/todos/boards";
 import { getTranslations } from "next-intl/server";
 import { Icon } from "../../../_components/icon";
 
@@ -48,7 +48,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   }
 
   // All of them: the screen also shows the todo's subtasks, their counts and its parent's name.
-  const [{ data, error }, overview, profiles, contacts, activity, invitees, comments, boardRows, placedRows, preference, sharedBoards, sharedCards, sharedSorts, memberships, deletable] = await Promise.all([
+  const [{ data, error }, overview, profiles, contacts, activity, invitees, comments, boardRows, placedRows, preference, sharedBoards, sharedCards, sharedSorts, memberships, deletable, focusRows] = await Promise.all([
     supabase.from("todos").select(TODO_COLUMNS),
     supabase.rpc("todo_overview"),
     supabase.from("profiles").select("id, display_name, avatar_url"),
@@ -64,8 +64,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
     supabase.from("board_member_sorts").select("board_id, sort"),
     supabase.from("board_members").select("board_id, role").eq("user_id", user.id).is("ended_at", null),
     supabase.rpc("get_deletable_cards"),
+    supabase.from("todo_focus").select("todo_id"),
   ]);
-  if (error || overview.error || profiles.error || contacts.error || activity.error || invitees.error || comments.error || boardRows.error || placedRows.error || preference.error || sharedBoards.error || sharedCards.error || sharedSorts.error || memberships.error || deletable.error) throw new Error("Couldn't load this todo.");
+  if (error || overview.error || profiles.error || contacts.error || activity.error || invitees.error || comments.error || boardRows.error || placedRows.error || preference.error || sharedBoards.error || sharedCards.error || sharedSorts.error || memberships.error || deletable.error || focusRows.error) throw new Error("Couldn't load this todo.");
   const defaultName = preference.data?.default_name ?? (await getTranslations("boards"))("defaultName");
   const roles = new Map((memberships.data ?? []).map((m) => [m.board_id, m.role]));
   const boards = [
@@ -82,9 +83,12 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   // Without generated types the client assumes an embed is a list; this one is to-one.
   const rows = activity.data as ActivityRow[];
   // The board it is on for this person: a subtask is on its parent's.
-  const placed = new Map((placedRows.data ?? []).map((p) => [p.todo_id as string, p.board_id as string]));
+  const placed = buildPlacements(placedRows.data ?? [], focusRows.data ?? [], sharedCards.data ?? []);
   const byId = new Map(todos.map((t) => [t.id, t]));
-  const boardId = boardOf(todo, byId, placed);
+  const places = placesOf(todo, byId, placed);
+  // The board to go back to is the first it is on, or Unsorted when it is on none.
+  const boardId = places.length ? places[0] : UNSORTED;
+  const placeIds = places.filter((p) => p === null || !boards.some((b) => b.id === p && b.isShared)).map((p) => p ?? "focus");
   const sharedIds = boards.filter((b) => b.isShared && b.id && boardOf(todo, byId, new Map((sharedCards.data ?? []).filter((c) => c.board_id === b.id).map((c) => [c.todo_id, c.board_id]))) === b.id).map((b) => b.id!);
   const viewingBoard = isBoardId(requestedBoard) && sharedIds.includes(requestedBoard) ? requestedBoard : null;
   // On a shared board whose members keep these together, the pin, frame and size shown are the board's.
@@ -95,7 +99,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
     ...(viewed.shareOrder && { pinned: card.shared_pinned }),
     ...(viewed.shareStyling && { frame: (card.shared_frame as typeof todo.frame) ?? null, size: (card.shared_size as typeof todo.size) ?? null }),
   } : todo;
-  return <TodoScreen key={id} boards={boards} boardId={boardId} sharedIds={sharedIds} viewingBoard={viewingBoard} deletableIds={deletable.data ?? []} todo={shown} parent={parent ? { id: parent.id, title: parent.title } : null} subtasks={subtasks} below={countBelow(todos, todo.id)} activity={rows} activityInvitees={invitees.data ?? []} comments={comments.data as CommentRow[]} avatars={people} suggestions={contacts.data} user={{ id: user.id, email: user.email ?? "" }} />;
+  return <TodoScreen key={id} boards={boards} boardId={boardId} placeIds={placeIds} sharedIds={sharedIds} viewingBoard={viewingBoard} deletableIds={deletable.data ?? []} todo={shown} parent={parent ? { id: parent.id, title: parent.title } : null} subtasks={subtasks} below={countBelow(todos, todo.id)} activity={rows} activityInvitees={invitees.data ?? []} comments={comments.data as CommentRow[]} avatars={people} suggestions={contacts.data} user={{ id: user.id, email: user.email ?? "" }} />;
 }
 
 export default function TodoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ board?: string }> }) {

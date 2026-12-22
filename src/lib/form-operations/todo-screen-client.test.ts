@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { boardCardScope, kindScope, moveBoardScope, sendBoardCard, sendKind, sendMoveToBoard } from "./todo-screen-client";
+import { boardCardScope, kindScope, moveBoardScope, sendBoardCard, sendKind, sendPlace } from "./todo-screen-client";
 
 const errors = { authentication: "sign in", rejected: "no" };
 afterEach(() => vi.unstubAllGlobals());
@@ -18,12 +18,13 @@ test("posts kind changes to the tracked kind route", async () => {
   expect((fetch.mock.calls[0][1].body as FormData).get("kind")).toBe("note");
 });
 
-test("posts personal board moves with empty string for default board", async () => {
+test("posts a placement as where it is taken off and where it is put, empty for none", async () => {
   const fetch = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
   vi.stubGlobal("fetch", fetch);
-  expect(await sendMoveToBoard("t1", null, "token", "en", errors)).toEqual({ status: "succeeded", value: undefined });
+  expect(await sendPlace("t1", null, "focus", "token", "en", errors)).toEqual({ status: "succeeded", value: undefined });
   expect(fetch.mock.calls[0][0]).toBe("/api/form-saves/todos/t1/board");
-  expect((fetch.mock.calls[0][1].body as FormData).get("board")).toBe("");
+  const body = fetch.mock.calls[0][1].body as FormData;
+  expect([body.get("from"), body.get("to")]).toEqual(["", "focus"]);
 });
 
 test("posts shared board card add and remove", async () => {
@@ -42,6 +43,6 @@ test("reports rejected, unreachable, and unauthenticated outcomes", async () => 
     .mockResolvedValueOnce(new Response("{}", { status: 500 }))
     .mockResolvedValueOnce(new Response("{}", { status: 401 })));
   expect(await sendKind("t1", "todo", "t", "en", errors)).toEqual({ status: "failed", error: "no" });
-  expect(await sendMoveToBoard("t1", "b1", "t", "en", errors)).toEqual({ status: "unknown" });
+  expect(await sendPlace("t1", "b1", null, "t", "en", errors)).toEqual({ status: "unknown" });
   expect(await sendBoardCard("b1", "t1", "add", "t", "en", errors)).toEqual({ status: "failed", error: "sign in" });
 });

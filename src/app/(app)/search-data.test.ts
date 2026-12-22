@@ -12,11 +12,11 @@ const card = (over: Partial<TodoRow> = {}): TodoRow => ({
 });
 
 /** A Supabase client that answers each table or function with fixed rows, the way a query for one person would. */
-function client(rows: { overview: unknown[]; todos: TodoRow[] }) {
+function client(rows: { overview: unknown[]; todos: TodoRow[]; focus?: string[] }) {
   const answers: Record<string, unknown> = {
     todos: rows.todos,
     profiles: [{ id: "olga", display_name: "Olga", avatar_url: null }, { id: "sam", display_name: "Sam", avatar_url: null }],
-    boards: [], todo_boards: [], board_cards: [{ todo_id: "card", board_id: BOARD }], board_member_sorts: [], board_preferences: null,
+    boards: [], todo_boards: [], todo_focus: (rows.focus ?? []).map((todo_id) => ({ todo_id })), board_cards: [{ todo_id: "card", board_id: BOARD }], board_member_sorts: [], board_preferences: null,
     todo_overview: rows.overview,
     get_shared_boards: [{ id: BOARD, owner_id: "olga", name: "Trip", color: "blue", surface: "dots", surface_tint: "natural", share_order: false, share_styling: false }],
   };
@@ -31,15 +31,23 @@ function client(rows: { overview: unknown[]; todos: TodoRow[] }) {
 describe("loadSearchData", () => {
   const overview = [{ todo_id: "card", parent_id: null, people: ["olga", "sam"], manages: false, board_people: ["sam"] }];
 
-  test("a card someone is on only through a shared board is not on their default board", async () => {
-    const { cards } = await loadSearchData(client({ overview, todos: [card()] }), "sam");
+  test("a card someone is on only through a shared board is on that board, not on their Focus or in Unsorted", async () => {
+    const { cards, boards } = await loadSearchData(client({ overview, todos: [card()] }), "sam");
     expect(cards.map((c) => c.boards)).toEqual([[BOARD]]);
+    expect(boards.some((b) => b.id === "unsorted")).toBe(false);
   });
 
-  test("a card is on the default board of its owner, and of a direct member, as well as the shared one", async () => {
-    const owner = await loadSearchData(client({ overview, todos: [card()] }), "olga");
-    expect(owner.cards[0].boards).toEqual([null, BOARD]);
-    const direct = await loadSearchData(client({ overview, todos: [card({ todo_members: [{ user_id: "sam", joined_at: "1", ended_at: null }] })] }), "sam");
-    expect(direct.cards[0].boards).toEqual([null, BOARD]);
+  test("a card is on Focus only when it was put there", async () => {
+    const owner = await loadSearchData(client({ overview, todos: [card()], focus: ["card"] }), "olga");
+    expect(owner.cards[0].boards).toEqual([BOARD, null]);
+    const direct = await loadSearchData(client({ overview, todos: [card({ todo_members: [{ user_id: "sam", joined_at: "1", ended_at: null }] })], focus: ["card"] }), "sam");
+    expect(direct.cards[0].boards).toEqual([BOARD, null]);
+    const loose = await loadSearchData(client({ overview, todos: [card({ todo_members: [{ user_id: "sam", joined_at: "1", ended_at: null }] })] }), "sam");
+    expect(loose.cards[0].boards).toEqual([BOARD]);
+  });
+
+  test("Unsorted is not offered when nothing is in it", async () => {
+    const { boards } = await loadSearchData(client({ overview, todos: [card()], focus: ["card"] }), "olga");
+    expect(boards.some((b) => b.id === "unsorted")).toBe(false);
   });
 });

@@ -1,8 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ViewTransition } from "react";
 import { requireUser } from "@/lib/auth";
-import { boardOf, buildBoards, buildSharedBoards, isBoardId } from "@/lib/todos/boards";
+import { boardOf, buildBoards, buildPlacements, buildSharedBoards, isBoardId, onBoard as isOnBoard, UNSORTED, unsortedBoard } from "@/lib/todos/boards";
 import { orderTodos, splitDone } from "@/lib/todos/order";
 import { TODO_COLUMNS } from "@/lib/todos/query";
 import { toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos/view";
@@ -32,7 +33,7 @@ export async function BoardList({ board }: { board: string | null }) {
   const tb = await getTranslations("boards");
   const { supabase, user } = await requireUser();
   // RLS limits every query: todos owned or joined, and profiles of connected people.
-  const [{ data, error }, overview, comments, profiles, notifications, unread, spots, preference, settings, boardRows, placedRows, sharedBoards, sharedCards, sharedSorts, memberships] = await Promise.all([
+  const [{ data, error }, overview, comments, profiles, notifications, unread, spots, preference, settings, boardRows, placedRows, sharedBoards, sharedCards, sharedSorts, memberships, focusRows] = await Promise.all([
     supabase.from("todos").select(TODO_COLUMNS),
     supabase.rpc("todo_overview"),
     supabase.from("todo_entries").select("todo_id").is("deleted_at", null),
@@ -53,16 +54,18 @@ export async function BoardList({ board }: { board: string | null }) {
     supabase.from("board_cards").select("todo_id, board_id, shared_pinned, shared_position, shared_frame, shared_size"),
     supabase.from("board_member_sorts").select("board_id, sort"),
     supabase.from("board_members").select("board_id, user_id, role").is("ended_at", null),
+    supabase.from("todo_focus").select("todo_id"),
   ]);
-  if (boardRows.error || placedRows.error || sharedBoards.error || sharedCards.error || sharedSorts.error || memberships.error) throw new Error("Couldn't load your boards.");
+  if (focusRows.error || boardRows.error || placedRows.error || sharedBoards.error || sharedCards.error || sharedSorts.error || memberships.error) throw new Error("Couldn't load your boards.");
   const roles = new Map((memberships.data ?? []).filter((m) => m.user_id === user.id).map((m) => [m.board_id, m.role]));
   const boards = [
     ...buildBoards(preference.data, boardRows.data ?? [], tb("defaultName")),
     ...buildSharedBoards(sharedBoards.data ?? [], sharedSorts.data ?? []).map((b) => ({ ...b, canManage: b.id !== null && roles.get(b.id) === "admin" })),
+    unsortedBoard(tb("unsorted")),
   ];
   const current = boards.find((b) => b.id === board);
   // An address that is not one of the person's boards stays at the URL and reports that it is unavailable.
-  if (board !== null && (!isBoardId(board) || !current)) {
+  if (board !== null && ((board !== UNSORTED && !isBoardId(board)) || !current)) {
     const unavailable = await getTranslations("notAvailable");
     return (
       <div data-testid="not-available-board" className="note-lift m-auto flex w-full max-w-sm flex-col items-center gap-3 px-6 py-16 text-center lg:rounded-2xl lg:bg-surface lg:py-10">
@@ -106,7 +109,7 @@ export async function BoardList({ board }: { board: string | null }) {
     : (spots.data ?? []).map((p) => [p.todo_id, p.position]));
   // A todo is on one board for each person, and a subtask is on its parent's.
   const byId = new Map(todos.map((t) => [t.id, t]));
-  const placed = new Map((placedRows.data ?? []).map((p) => [p.todo_id as string, p.board_id as string]));
+  const placements = buildPlacements(placedRows.data ?? [], focusRows.data ?? [], sharedCards.data ?? []);
   const common = new Map((sharedCards.data ?? []).filter((p) => p.board_id === board).map((p) => [p.todo_id as string, p.board_id as string]));
   const shown = todos.map((t) => {
     const card = cards.get(t.id);
@@ -117,11 +120,13 @@ export async function BoardList({ board }: { board: string | null }) {
       ...(togetherLook && { frame: (card.shared_frame as typeof t.frame) ?? null, size: (card.shared_size as typeof t.size) ?? null }),
     };
   });
-  const onBoard = shown.filter((t) => (!t.parentId || t.pinned) && boardOf(t, byId, current!.isShared ? common : placed) === board);
+  const onBoard = shown.filter((t) => (!t.parentId || t.pinned) && (current!.isShared ? boardOf(t, byId, common) === board : isOnBoard(t, byId, placements, board)));
   const { active, done } = splitDone(orderTodos(onBoard, sort, positions));
   // The person's own order, shown or not, so a note dragged while sorted another way still goes into it.
   const custom = splitDone(orderTodos(onBoard, "custom", positions)).active.map((t) => t.id);
 
+  // Unsorted is only there while it has cards.
+  if (board === UNSORTED && !active.length && !done.length) redirect("/");
   const notes = [...active, ...done];
   const facts = notes.map((t) => factsOf(t, todos));
   const present = (list: { id: string; name: string; avatar: string | null }[]) => [...new Map(list.map((p) => [p.id, p])).values()].sort((a, b) => a.name.localeCompare(b.name));
@@ -141,14 +146,14 @@ export async function BoardList({ board }: { board: string | null }) {
       <BoardBar named>
         <NewTodo board={board} shared={current!.isShared} logo />
         <div dir="ltr" className="flex min-w-0 items-center gap-1">
-          <BoardName id={current!.id} name={current!.name} color={current!.color} shared={current!.isShared} editable={!current!.guest || current!.canManage} />
+          <BoardName id={current!.id} name={current!.name} color={current!.color} shared={current!.isShared} editable={!current!.unsorted && (!current!.guest || current!.canManage)} />
         </div>
         <div className="ms-auto flex shrink-0 items-center gap-1">
           <PinMode dropPins={dropPins} />
           {/* On a phone the order is chosen in the search panel, to leave the header room for the name. */}
-          <span className="contents max-sm:hidden"><SortMenu sort={sort} dropPins={dropPins} board={board} guest={current!.guest} /></span>
+          {!current!.unsorted && <span className="contents max-sm:hidden"><SortMenu sort={sort} dropPins={dropPins} board={board} guest={current!.guest} /></span>}
           {/* Finding things is one button: the words and the filters share its panel. */}
-          <SearchBox board={board} filters={<Filters {...filters} embedded />} view={<ViewOptions sort={sort} dropPins={dropPins} board={board} guest={current!.guest} />} />
+          <SearchBox board={board} filters={<Filters {...filters} embedded />} view={current!.unsorted ? undefined : <ViewOptions sort={sort} dropPins={dropPins} board={board} guest={current!.guest} />} />
           <span aria-hidden className="mx-1 h-6 w-px bg-foreground/15 max-sm:hidden" />
           <NotificationsBell userId={user.id} unread={unread.count ?? 0} notifications={notices} />
           <AccountMenu name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />
@@ -176,7 +181,8 @@ export async function BoardList({ board }: { board: string | null }) {
             {/* Done notes are here too, hidden until the done filter is on. */}
             <Bricks
               key={board ?? "default"}
-              board={board}
+              // Unsorted keeps no order of its own: arranging in it is arranging the person's own order.
+              board={board === UNSORTED ? null : board}
               guest={current!.guest}
               active={active.map((t) => t.id)}
               custom={custom}

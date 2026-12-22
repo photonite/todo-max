@@ -754,6 +754,7 @@
     "label": "Boards",
     "arranging": "Arranging boards",
     "defaultName": "Focus",
+    "unsorted": "Unsorted",
     "current": "{name}, the open board",
     "newBoard": "New board",
     "namePlaceholder": "Name",
@@ -884,5 +885,18 @@
     "nobody": "Nobody",
     "sharedBoard": "Shared board",
     "thisBoard": "this board"
+  },
+  "cardChoice": {
+    "ask": "What should happen to your {count, plural, one {# card} other {# cards}} on this board?",
+    "keep": "Leave them on the board",
+    "unsorted": "Leave them unsorted",
+    "focus": "Move them to my default board",
+    "board": "Move them to another board of mine",
+    "pickBoard": "Board",
+    "delete": "Delete them",
+    "deleteWarning": "This also deletes their subtasks and comments, including other people's. It can't be undone.",
+    "deleteConfirm": "Delete the cards",
+    "newBoard": "New board…",
+    "newBoardName": "Name of the new board"
   }
 }

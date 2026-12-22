@@ -754,6 +754,7 @@
     "label": "Tableros",
     "arranging": "Ordenando tableros",
     "defaultName": "Foco",
+    "unsorted": "Sin ordenar",
     "current": "{name}, el tablero abierto",
     "newBoard": "Nuevo tablero",
     "namePlaceholder": "Nombre",
@@ -884,5 +885,18 @@
     "nobody": "Nadie",
     "sharedBoard": "Tablero compartido",
     "thisBoard": "este tablero"
+  },
+  "cardChoice": {
+    "ask": "¿Qué querés hacer con {count, plural, one {tu # papelito} other {tus # papelitos}} de este tablero?",
+    "keep": "Dejarlos en el tablero",
+    "unsorted": "Dejarlos sin ordenar",
+    "focus": "Pasarlos a mi tablero principal",
+    "board": "Pasarlos a otro tablero mío",
+    "pickBoard": "Tablero",
+    "delete": "Eliminarlos",
+    "deleteWarning": "También se eliminan sus subtareas y comentarios, incluidos los de otras personas. No se puede deshacer.",
+    "deleteConfirm": "Eliminar los papelitos",
+    "newBoard": "Tablero nuevo…",
+    "newBoardName": "Nombre del tablero nuevo"
   }
 }

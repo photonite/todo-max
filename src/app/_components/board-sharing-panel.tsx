@@ -18,11 +18,18 @@ import { useBoardLink } from "./use-board-link";
 import { useBoardSharingChoice } from "./use-board-sharing-choice";
 import { useBoardSharingAction } from "./use-board-sharing-action";
 import { useOperationOwner, useOperations } from "./operation-provider";
+import { CardChoicePicker, choiceReady, startingChoice, type ChoiceValue } from "./card-choice";
+import { boardForCards } from "@/lib/form-operations/card-choice-client";
 
 export type BoardSharingInfo = {
   members: { id: string; name: string; avatar: string | null; role: "owner" | "admin" | "member" }[];
   invites: { id: string; email: string }[];
   linkOn: boolean;
+  /** How many cards of the viewer's own are on the board, and the boards of theirs they could take them to. */
+  ownCards?: number;
+  boards?: { id: string; name: string }[];
+  /** Whether they can still make a board, to take the cards to. */
+  canCreateBoard?: boolean;
 };
 
 /** A control that is only an icon: its meaning is in the label and tooltip. */
@@ -36,7 +43,7 @@ function SectionHead({ label, children }: { label: string; children: React.React
 }
 
 /** Leaving a shared board, asked once before it happens: shown on both tabs of the board panel for a person who is not its owner. */
-export function LeaveBoard({ boardId, onLeft, active = () => true }: { boardId: string; onLeft?: () => void; active?: () => boolean }) {
+export function LeaveBoard({ boardId, onLeft, onConfirming, active = () => true, ownCards = 0, boards = [], canCreate = false }: { boardId: string; onLeft?: () => void; onConfirming?: (confirming: boolean) => void; active?: () => boolean; ownCards?: number; boards?: { id: string; name: string }[]; canCreate?: boolean }) {
   const t = useTranslations("boards");
   const c = useTranslations("common");
   const operationsText = useTranslations("formOperations");
@@ -48,10 +55,17 @@ export function LeaveBoard({ boardId, onLeft, active = () => true }: { boardId: 
   const busy = useRef(false);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string>();
+  // What to do with the leaver's own cards: they stay unless the person says otherwise, and deleting takes a second press.
+  const [value, setValue] = useState<ChoiceValue>(() => startingChoice("keep", boards, canCreate));
+  const [armed, setArmed] = useState(false);
+  const made = useRef<{ current: string | null }>({ current: null });
+  const choice = useTranslations("cardChoice");
   const scope = `board-sharing:${boardId}:leave`;
   const pending = operations.some((operation) => operation.scope === scope
     && (operation.status === "pending" || operation.status === "unknown"));
   useEffect(() => () => { mounted.current = false; }, []);
+  // The parent hides its Done button while this asks, so there is one way out.
+  useEffect(() => { onConfirming?.(confirm); }, [confirm, onConfirming]);
 
   function leave() {
     if (busy.current || pending) return;
@@ -62,23 +76,29 @@ export function LeaveBoard({ boardId, onLeft, active = () => true }: { boardId: 
       label: t("leaveBoard"),
       authenticationError: operationsText("authenticationError"),
       send: async (token) => {
-        const response = await postTrackedSave(`/api/form-saves/boards/${boardId}/leave`, token, locale, new FormData());
+        const errors = { authentication: operationsText("authenticationError"), rejected: t("error") };
+        const target = await boardForCards(ownCards > 0 ? value : { ...value, choice: "keep" }, token, locale, errors, made.current);
+        if (target.status !== "succeeded") return target;
+        const body = new FormData();
+        if (ownCards > 0) body.set("choice", value.choice);
+        if (target.value) body.set("board", target.value);
+        const response = await postTrackedSave(`/api/form-saves/boards/${boardId}/leave`, token, locale, body);
         if (response.status === 401) return { status: "failed", error: operationsText("authenticationError") };
         if (response.status >= 400 && response.status < 500) return { status: "failed", error: t("error") };
         if (!response.ok) return { status: "unknown" };
         const result: unknown = await response.json();
         if (!result || typeof result !== "object" || Array.isArray(result)) return { status: "unknown" };
-        return { status: "succeeded", value: undefined };
+        return { status: "succeeded", value: "destination" in result && typeof result.destination === "string" ? result.destination : "/" };
       },
     });
     void operation.settled.then((outcome) => {
       busy.current = false;
       if (outcome.status === "account-changed") return;
       if (outcome.status === "succeeded") {
-        if (mounted.current && active()) {
-          onLeft?.();
-          router.refresh();
-        }
+        if (mounted.current && active()) onLeft?.();
+        // The board is no longer theirs to look at: go to where their cards went (Focus, Unsorted or a board). The panel may be gone
+        // by now, because the board left the list while this was saving, so the move does not wait for it.
+        router.push(outcome.value);
       } else if (mounted.current && active()) {
         setError(outcome.status === "failed" ? outcome.error : operationsText("unknown"));
       }
@@ -92,8 +112,9 @@ export function LeaveBoard({ boardId, onLeft, active = () => true }: { boardId: 
     <span className="flex flex-col gap-1">
       <span data-color="orange" className="note flex flex-wrap items-center gap-2">
         <span>{t("leaveBoardAsk")}</span>
-        <Tool label={c("cancel")} disabled={pending} onClick={() => setConfirm(false)}><CloseGlyph /></Tool>
-        <Tool label={c("confirm")} disabled={pending} onClick={leave}><CheckGlyph /></Tool>
+        {ownCards > 0 && <CardChoicePicker value={value} onChange={(next) => { setArmed(false); setValue(next); }} count={ownCards} boards={boards} canCreate={canCreate} options={["keep", "unsorted", "focus", "board", "delete"]} />}
+        <Tool label={c("cancel")} disabled={pending} onClick={() => { setArmed(false); setConfirm(false); }}><CloseGlyph /></Tool>
+        <Tool label={value.choice === "delete" && ownCards > 0 && !armed ? c("confirm") : value.choice === "delete" && ownCards > 0 ? choice("deleteConfirm") : c("confirm")} disabled={pending || (ownCards > 0 && !choiceReady(value))} onClick={() => { if (ownCards > 0 && value.choice === "delete" && !armed) setArmed(true); else leave(); }}><CheckGlyph /></Tool>
       </span>
       {pending && <span role="status" className="text-sm">{operationsText("pending")}</span>}
       {error && <span role="alert" className="text-sm text-danger">{error}</span>}
@@ -111,6 +132,7 @@ export function BoardSharingPanel({ boardId, active, onDirtyChange, shared, owne
   const t = useTranslations("boards");
   const c = useTranslations("common");
   const operationsText = useTranslations("formOperations");
+  const [leaving, setLeaving] = useState(false);
   const [confirmShare, setConfirmShare] = useState<{ kind: "invite"; email: string } | { kind: "link" }>();
   const [published, setPublished] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<string>();
@@ -288,8 +310,8 @@ export function BoardSharingPanel({ boardId, active, onDirtyChange, shared, owne
         </div>
       )}
       <div className="board-chip flex flex-wrap items-center justify-between gap-2">
-        {!owner ? <LeaveBoard boardId={boardId} active={active} onLeft={onDone} /> : <span />}
-        <button type="button" onClick={onDone} className={`${primary} ms-auto`}>{t("done")}</button>
+        {!owner ? <LeaveBoard boardId={boardId} active={active} onLeft={onDone} onConfirming={setLeaving} ownCards={info.ownCards} boards={info.boards} canCreate={info.canCreateBoard} /> : <span />}
+        {!leaving && <button type="button" onClick={onDone} className={`${primary} ms-auto`}>{t("done")}</button>}
       </div>
       {error && <p role="alert" data-color="pink" className="board-chip note text-danger">{error}</p>}
       {action.pendingAny && <p role="status">{operationsText(action.uncertain ? "unknown" : "pending")}</p>}

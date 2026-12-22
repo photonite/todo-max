@@ -15,7 +15,7 @@ import { useBackgroundSave } from "./use-background-save";
 import { pinScope, sendPin } from "@/lib/form-operations/todo-pin-client";
 import { sendStatus, statusScope } from "@/lib/form-operations/todo-status-client";
 import { departureScope, sendDepartureDestination, type Departure } from "@/lib/form-operations/todo-departure-client";
-import { boardCardScope, kindScope, moveBoardScope, sendBoardCard, sendKind, sendMoveToBoard } from "@/lib/form-operations/todo-screen-client";
+import { boardCardScope, kindScope, moveBoardScope, sendBoardCard, sendKind, sendPlace } from "@/lib/form-operations/todo-screen-client";
 import { arrangeOrder } from "@/lib/form-operations/board-arrange-client";
 import { noteLookOrder, saveNoteLook, type NoteLookSetting } from "@/lib/form-operations/note-look-client";
 import type { Kind } from "@/lib/todos/kinds";
@@ -98,13 +98,15 @@ function OpenTodo({
   user,
   boards,
   boardId,
+  placeIds,
   sharedIds,
   viewingBoard,
   deletableIds,
 }: {
-  /** The viewer's boards and the one this todo is on for them. */
+  /** The viewer's boards, the one to go back to, and every place this todo is on for them ("focus" or a board id). */
   boards: Board[];
   boardId: string | null;
+  placeIds: string[];
   sharedIds: string[];
   viewingBoard: string | null;
   deletableIds: string[];
@@ -125,7 +127,7 @@ function OpenTodo({
   const dir = directionOf(useLocale());
   // Optimistic note state (edit, pin, start, kind, board moves) shows at once and clears when the server catches up or a save fails.
   const [edited, setEdited] = useState<{ title: string; description: string; due_date: string | null } | null>(null);
-  const [optimistic, setOptimistic] = useState<{ pinned?: boolean; status?: Todo["status"]; kind?: Kind; boardId?: string | null; shared?: Record<string, boolean> }>({});
+  const [optimistic, setOptimistic] = useState<{ pinned?: boolean; status?: Todo["status"]; kind?: Kind; places?: Record<string, boolean>; shared?: Record<string, boolean> }>({});
   const attemptSeq = useRef(0);
   const latestAction = useRef<Record<string, number>>({});
   const [landedMeta, setLandedMeta] = useState<Record<string, number>>({});
@@ -140,7 +142,19 @@ function OpenTodo({
         let changed = false;
         const next = { ...cur };
         if (done.status && latestAction.current.status === done.status && next.status !== undefined) { delete next.status; changed = true; }
-        if (done.boardId && latestAction.current.boardId === done.boardId && next.boardId !== undefined) { delete next.boardId; changed = true; }
+        if (next.places) {
+          const places = { ...next.places };
+          let placesChanged = false;
+          for (const id of Object.keys(places)) {
+            const key = `place:${id}`;
+            if (done[key] && latestAction.current[key] === done[key]) { delete places[id]; placesChanged = true; }
+          }
+          if (placesChanged) {
+            changed = true;
+            if (Object.keys(places).length) next.places = places;
+            else delete next.places;
+          }
+        }
         if (next.shared) {
           const shared = { ...next.shared };
           let sharedChanged = false;
@@ -164,7 +178,7 @@ function OpenTodo({
     setSeen(now);
     if (edited) setEdited(null);
   }
-  const metaKey = `${baseTodo.pinned}|${baseTodo.status}|${baseTodo.kind}|${boardId ?? ""}|${sharedIds.join(",")}`;
+  const metaKey = `${baseTodo.pinned}|${baseTodo.status}|${baseTodo.kind}|${placeIds.join(",")}|${sharedIds.join(",")}`;
   const [seenMeta, setSeenMeta] = useState(metaKey);
   if (seenMeta !== metaKey) {
     const prevStatus = seenMeta.split("|")[1];
@@ -173,7 +187,12 @@ function OpenTodo({
     if (next.pinned === baseTodo.pinned) delete next.pinned;
     if (next.status !== undefined && baseTodo.status !== prevStatus) delete next.status;
     if (next.kind === baseTodo.kind) delete next.kind;
-    if (next.boardId === boardId) delete next.boardId;
+    if (next.places) {
+      const remaining: Record<string, boolean> = {};
+      for (const [id, on] of Object.entries(next.places)) if (placeIds.includes(id) !== on) remaining[id] = on;
+      if (Object.keys(remaining).length) next.places = remaining;
+      else delete next.places;
+    }
     if (next.shared) {
       const remaining: Record<string, boolean> = {};
       for (const [id, on] of Object.entries(next.shared)) if (sharedIds.includes(id) !== on) remaining[id] = on;
@@ -192,7 +211,9 @@ function OpenTodo({
     ...(optimistic.status !== undefined && { status: optimistic.status }),
     ...(optimistic.kind !== undefined && { kind: optimistic.kind }),
   };
-  const shownBoardId = optimistic.boardId !== undefined ? optimistic.boardId : boardId;
+  const shownPlaceIds = optimistic.places
+    ? [...new Set([...placeIds.filter((id) => optimistic.places?.[id] !== false), ...Object.entries(optimistic.places).filter(([, on]) => on).map(([id]) => id)])]
+    : placeIds;
   const shownSharedIds = optimistic.shared
     ? [...new Set([...sharedIds.filter((id) => optimistic.shared?.[id] !== false), ...Object.entries(optimistic.shared).filter(([, on]) => on).map(([id]) => id)])]
     : sharedIds;
@@ -487,11 +508,13 @@ function OpenTodo({
     });
     pendingNotes.patch(todo.id, op.id, { kind });
   }
-  function moveToBoard(board: string | null) {
+  // Puts the card on one of the viewer's boards (or Focus) or takes it off; it stays on the others.
+  function placeOn(place: string, on: boolean) {
     setError(undefined);
+    const key = `place:${place}`;
     const attempt = ++attemptSeq.current;
-    latestAction.current.boardId = attempt;
-    setOptimistic((cur) => ({ ...cur, boardId: board }));
+    latestAction.current[key] = attempt;
+    setOptimistic((cur) => ({ ...cur, places: { ...cur.places, [place]: on } }));
     const errors = saveErrors();
     save({
       scope: moveBoardScope(todo.id),
@@ -500,15 +523,25 @@ function OpenTodo({
       order: moveBoardScope(todo.id),
       repeatable: true,
       refresh: false,
-      send: (token) => sendMoveToBoard(todo.id, board, token, locale, errors),
+      send: (token) => sendPlace(todo.id, on ? null : place, on ? place : null, token, locale, errors),
       after: (result) => {
         if (result.status === "succeeded") {
-          if (mounted.current && latestAction.current.boardId === attempt) setLandedMeta((cur) => ({ ...cur, boardId: attempt }));
+          if (mounted.current && latestAction.current[key] === attempt) setLandedMeta((cur) => ({ ...cur, [key]: attempt }));
           startMetaRefresh(() => router.refresh());
           return;
         }
         failNotice(result, () => {
-          if (latestAction.current.boardId === attempt) setOptimistic((cur) => { const copy = { ...cur }; delete copy.boardId; return copy; });
+          if (latestAction.current[key] === attempt) {
+            setOptimistic((cur) => {
+              if (!cur.places) return cur;
+              const places = { ...cur.places };
+              delete places[place];
+              const copy = { ...cur };
+              if (Object.keys(places).length) copy.places = places;
+              else delete copy.places;
+              return copy;
+            });
+          }
         });
       },
     });
@@ -762,7 +795,7 @@ function OpenTodo({
                     <Picker id={`board-${todo.id}`} data-testid="board-menu" className="style-menu note paper min-w-[15rem] p-2">
                       <p className="px-2 pb-1 font-hand text-base note-muted">{sharedBoards.length ? boardT("personalBoards") : boardT("moveTo")}</p>
                       {personalBoards.map((b) => (
-                        <button key={b.id ?? "default"} type="button" aria-pressed={b.id === shownBoardId} data-testid="board-choice" className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${b.id === shownBoardId ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); if (b.id !== shownBoardId) moveToBoard(b.id); }}>
+                        <button key={b.id ?? "default"} type="button" aria-pressed={shownPlaceIds.includes(b.id ?? "focus")} data-testid="board-choice" className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${shownPlaceIds.includes(b.id ?? "focus") ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => { document.getElementById(`board-${todo.id}`)?.hidePopover(); placeOn(b.id ?? "focus", !shownPlaceIds.includes(b.id ?? "focus")); }}>
                           <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
                           <span dir="auto" className="min-w-0 truncate"><Rich text={b.name} /></span>
                         </button>
