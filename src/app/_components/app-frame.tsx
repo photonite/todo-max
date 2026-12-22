@@ -31,6 +31,14 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
   const open = useSelectedLayoutSegment() === "t";
   const [asking, setAsking] = useSheet();
   const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelClose = useCallback(() => {
+    if (closeTimer.current !== null) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  }, []);
+  useEffect(() => cancelClose, [cancelClose]);
   if (closing && !open) setClosing(false);
   // A note pressed on the board or in search: its card is up at once, wearing what is already known, while the page is fetched.
   const [opening, setOpening] = useState<{ id: string; look?: { color?: string; paper?: string | null; frame?: Frame | null } }>();
@@ -82,12 +90,13 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
       document.documentElement.dataset.nav = "opened";
       // A result that is not on the board still says how its note looks.
       const raw = link.closest<HTMLElement>("[data-look]")?.dataset.look;
+      cancelClose();
       setClosing(false);
       setOpening({ id, look: raw ? JSON.parse(raw) : undefined });
     }
     document.addEventListener("click", press);
     return () => document.removeEventListener("click", press);
-  }, []);
+  }, [cancelClose]);
   useEffect(() => {
     if (!opening) return;
     // If the page never comes, the card goes away again.
@@ -122,10 +131,11 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
       document.documentElement.dataset.nav = "up";
       return go();
     }
+    cancelClose();
     setClosing(true);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
-    setTimeout(go, CLOSING_MS);
-  }, [router, setAsking]);
+    closeTimer.current = setTimeout(() => { closeTimer.current = null; go(); }, CLOSING_MS);
+  }, [router, setAsking, cancelClose]);
   const request = useCallback((board: boolean) => {
     toBoard.current = board;
     if (hasUnsaved()) setAsking(true);

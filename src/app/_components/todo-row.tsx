@@ -41,8 +41,8 @@ const stopDrag = { onMouseDown: (e: React.SyntheticEvent) => e.stopPropagation()
 
 /** One sticky note on the board. */
 export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userId, sharedBoard = null }: { todo: Todo; subtasks: Todo[]; comments: number; parentTitle?: string; userId: string; sharedBoard?: string | null }) {
-  const { dirty } = usePendingNotes();
-  const patch = dirty.get(rawTodo.id);
+  const { dirtyOf } = usePendingNotes();
+  const patch = dirtyOf(rawTodo.id, sharedBoard);
   const todo = patch ? { ...rawTodo, ...patch } : rawTodo;
   const t = useTranslations("note");
   const sharing = useTranslations("sharing");

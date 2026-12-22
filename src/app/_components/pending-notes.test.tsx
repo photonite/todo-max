@@ -23,6 +23,11 @@ vi.mock("react", async (importOriginal) => ({
       },
     ];
   },
+  useRef: <T,>(initial: T) => {
+    const index = mocks.cursor++;
+    if (index >= mocks.values.length) mocks.values.push({ current: initial });
+    return mocks.values[index] as { current: T };
+  },
   useMemo: <T,>(fn: () => T) => fn(),
   useCallback: <T,>(fn: T) => fn,
   createContext: <T,>(initial: T) => ({ Provider: ({ value, children }: { value: T; children: ReactNode }) => ({ value, children }), _default: initial }),
@@ -47,7 +52,17 @@ import { PendingNotesProvider } from "./pending-notes";
 
 function render() {
   mocks.cursor = 0;
-  const element = PendingNotesProvider({ children: null }) as unknown as { props: { value: { dirty: ReadonlyMap<string, Record<string, unknown>>; patch: (todoId: string, opId: number, fields: Record<string, unknown>) => void; landDirty: (opId: number, refresh?: boolean) => void; dropDirty: (opId: number) => void } } };
+  const element = PendingNotesProvider({ children: null }) as unknown as {
+    props: {
+      value: {
+        dirty: ReadonlyMap<string, Record<string, unknown>>;
+        dirtyOf: (todoId: string, board?: string | null) => Record<string, unknown> | undefined;
+        patch: (todoId: string, opId: number, fields: Record<string, unknown>, board?: string | null) => void;
+        landDirty: (opId: number, refresh?: boolean) => void;
+        dropDirty: (opId: number) => void;
+      };
+    };
+  };
   return element.props.value;
 }
 
@@ -160,5 +175,37 @@ describe("PendingNotesProvider dirty card overlay", () => {
     mocks.operations = [];
     api = render();
     expect(api.dirty.size).toBe(0);
+  });
+
+  test("scopes board-specific dirty fields by board and releases deferred entries across cards on refresh", () => {
+    mocks.operations = [
+      { id: 30, scope: "todo-pin:a", label: "Pin A", status: "pending" },
+      { id: 31, scope: "todo:a", label: "Edit A", status: "pending" },
+      { id: 32, scope: "todo:b", label: "Edit B", status: "pending" },
+    ];
+    let api = render();
+    api.patch("a", 30, { pinned: false }, "board-1");
+    api.patch("a", 31, { title: "Global title" });
+    api = render();
+    // On board-1: both global title and board-1 pinned apply.
+    expect(api.dirtyOf("a", "board-1")).toEqual({ pinned: false, title: "Global title" });
+    // On board-2 / personal: only global title applies.
+    expect(api.dirtyOf("a", "board-2")).toEqual({ title: "Global title" });
+    expect(api.dirtyOf("a", null)).toEqual({ title: "Global title" });
+
+    // Defer card A's pin landing, then land card B with a refresh -> both clear when refresh commits.
+    mocks.operations = [
+      { id: 30, scope: "todo-pin:a", label: "Pin A", status: "succeeded" },
+      { id: 32, scope: "todo:b", label: "Edit B", status: "succeeded" },
+    ];
+    api.landDirty(30, false);
+    api.patch("b", 32, { title: "Card B" });
+    api.landDirty(32, true);
+    api = render();
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    mocks.refreshing = false;
+    api = render();
+    expect(api.dirtyOf("a", "board-1")).toBeUndefined();
+    expect(api.dirtyOf("b", null)).toBeUndefined();
   });
 });

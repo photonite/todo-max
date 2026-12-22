@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import type { Kind } from "@/lib/todos/kinds";
 import type { Color, Frame, Paper, Size } from "@/lib/todos/notes";
 import { useTrackedTransition } from "./fetch-activity";
@@ -39,6 +39,8 @@ type DirtyEntry = {
   opId: number;
   todoId: string;
   fields: DirtyPatch;
+  /** Defined when board-specific presentation fields (pin, frame, size) belong to a specific board context (null = personal). */
+  board?: string | null;
   landed: boolean;
   /** True when a succeeded save deferred its refresh until a newer save in the same scope finishes. */
   deferred: boolean;
@@ -47,11 +49,13 @@ type DirtyEntry = {
 type Pending = {
   notes: readonly PendingNote[];
   dirty: ReadonlyMap<string, DirtyPatch>;
+  /** Returns merged dirty fields for a card in the given board context (global fields + matching board fields). */
+  dirtyOf: (todoId: string, board?: string | null) => DirtyPatch | undefined;
   add: (note: Omit<PendingNote, "landed">) => void;
   /** The save succeeded: refresh the board and let the tile go when the new notes have arrived. */
   land: (id: number) => void;
-  /** Record optimistic card fields for an in-flight save on an existing card. */
-  patch: (todoId: string, opId: number, fields: DirtyPatch) => void;
+  /** Record optimistic card fields for an in-flight save on an existing card. Pass `board` for board-scoped pin/frame/size. */
+  patch: (todoId: string, opId: number, fields: DirtyPatch, board?: string | null) => void;
   /** Mark a dirty card save as succeeded; holds the patch until the confirming refresh commits. */
   landDirty: (opId: number, refresh?: boolean) => void;
   /** Revert a failed or cancelled dirty card save immediately. */
@@ -62,6 +66,7 @@ const EMPTY_DIRTY: ReadonlyMap<string, DirtyPatch> = new Map();
 const Context = createContext<Pending>({
   notes: [],
   dirty: EMPTY_DIRTY,
+  dirtyOf: () => undefined,
   add: () => {},
   land: () => {},
   patch: () => {},
@@ -82,19 +87,26 @@ export function PendingNotesProvider({ children }: { children: React.ReactNode }
   const [seenAccount, setSeenAccount] = useState(accountId);
   const [all, setAll] = useState<readonly PendingNote[]>([]);
   const [dirtyEntries, setDirtyEntries] = useState<readonly DirtyEntry[]>([]);
+  const entriesRef = useRef<readonly DirtyEntry[]>(dirtyEntries);
+  entriesRef.current = dirtyEntries;
   const [refreshing, start] = useTrackedTransition();
   const [wasRefreshing, setWasRefreshing] = useState(false);
   // Clear all pending/landed notes and dirty patches immediately on account switch so nothing crosses accounts.
   if (seenAccount !== accountId) {
     setSeenAccount(accountId);
     if (all.length > 0) setAll([]);
-    if (dirtyEntries.length > 0) setDirtyEntries([]);
+    if (dirtyEntries.length > 0) {
+      entriesRef.current = [];
+      setDirtyEntries([]);
+    }
   }
   if (refreshing !== wasRefreshing) {
     setWasRefreshing(refreshing);
     if (!refreshing) {
       setAll((current) => current.filter((note) => !note.landed));
-      setDirtyEntries((current) => current.filter((entry) => !entry.landed || entry.deferred));
+      const kept = dirtyEntries.filter((entry) => !entry.landed || entry.deferred);
+      entriesRef.current = kept;
+      setDirtyEntries(kept);
     }
   }
 
@@ -105,32 +117,33 @@ export function PendingNotesProvider({ children }: { children: React.ReactNode }
     start(() => router.refresh());
   }, [router, start]);
 
-  const patch = useCallback((todoId: string, opId: number, fields: DirtyPatch) => {
-    setDirtyEntries((current) => [...current.filter((entry) => entry.opId !== opId), { opId, todoId, fields, landed: false, deferred: false }]);
+  const patch = useCallback((todoId: string, opId: number, fields: DirtyPatch, board?: string | null) => {
+    setDirtyEntries((current) => {
+      const next = [...current.filter((entry) => entry.opId !== opId), { opId, todoId, fields, ...(board !== undefined && { board }), landed: false, deferred: false }];
+      entriesRef.current = next;
+      return next;
+    });
   }, []);
   const landDirty = useCallback((opId: number, refresh = true) => {
     setDirtyEntries((current) => {
-      const target = current.find((entry) => entry.opId === opId)?.todoId;
-      return current.map((entry) => {
+      const next = current.map((entry) => {
         if (entry.opId === opId) return { ...entry, landed: true, deferred: !refresh };
-        if (refresh && target && entry.todoId === target && entry.deferred) return { ...entry, deferred: false };
+        // A confirming refresh refreshes the entire page, releasing all previously deferred successes across all cards.
+        if (refresh && entry.deferred) return { ...entry, deferred: false };
         return entry;
       });
+      entriesRef.current = next;
+      return next;
     });
     if (refresh) start(() => router.refresh());
   }, [router, start]);
   const dropDirty = useCallback((opId: number) => {
-    let needsRefresh = false;
-    setDirtyEntries((current) => {
-      const target = current.find((entry) => entry.opId === opId)?.todoId;
-      const remaining = current.filter((entry) => entry.opId !== opId);
-      if (target && remaining.some((entry) => entry.todoId === target && entry.deferred)) {
-        needsRefresh = true;
-        return remaining.map((entry) => (entry.todoId === target && entry.deferred ? { ...entry, deferred: false } : entry));
-      }
-      return remaining;
-    });
-    if (needsRefresh) start(() => router.refresh());
+    const remaining = entriesRef.current.filter((entry) => entry.opId !== opId);
+    const hasDeferred = remaining.some((entry) => entry.deferred);
+    const next = hasDeferred ? remaining.map((entry) => (entry.deferred ? { ...entry, deferred: false } : entry)) : remaining;
+    entriesRef.current = next;
+    setDirtyEntries(next);
+    if (hasDeferred) start(() => router.refresh());
   }, [router, start]);
 
   // Shown while its save runs, and once saved until the refresh has brought the saved notes, so it is replaced without a flash.
@@ -140,18 +153,29 @@ export function PendingNotesProvider({ children }: { children: React.ReactNode }
     () => sameAccount ? all.filter((note) => note.landed ? refreshing : operations.some((operation) => operation.id === note.id && operation.status === "pending")) : [],
     [sameAccount, all, operations, refreshing],
   );
+  const activeDirty = useMemo(
+    () => sameAccount ? dirtyEntries.filter((entry) => entry.landed ? (entry.deferred || refreshing) : operations.some((operation) => operation.id === entry.opId && operation.status === "pending")) : [],
+    [sameAccount, dirtyEntries, operations, refreshing],
+  );
   const dirty = useMemo(() => {
-    if (!sameAccount) return EMPTY_DIRTY;
-    const active = dirtyEntries.filter((entry) => entry.landed ? (entry.deferred || refreshing) : operations.some((operation) => operation.id === entry.opId && operation.status === "pending"));
-    if (active.length === 0) return EMPTY_DIRTY;
+    if (activeDirty.length === 0) return EMPTY_DIRTY;
     const merged = new Map<string, DirtyPatch>();
-    for (const entry of active) {
+    for (const entry of activeDirty) {
       merged.set(entry.todoId, { ...merged.get(entry.todoId), ...entry.fields });
     }
     return merged;
-  }, [sameAccount, dirtyEntries, operations, refreshing]);
+  }, [activeDirty]);
+  const dirtyOf = useCallback((todoId: string, board: string | null = null) => {
+    let result: DirtyPatch | undefined;
+    for (const entry of activeDirty) {
+      if (entry.todoId !== todoId) continue;
+      if (entry.board !== undefined && entry.board !== board) continue;
+      result = result ? { ...result, ...entry.fields } : { ...entry.fields };
+    }
+    return result;
+  }, [activeDirty]);
 
-  const value = useMemo(() => ({ notes, dirty, add, land, patch, landDirty, dropDirty }), [notes, dirty, add, land, patch, landDirty, dropDirty]);
+  const value = useMemo(() => ({ notes, dirty, dirtyOf, add, land, patch, landDirty, dropDirty }), [notes, dirty, dirtyOf, add, land, patch, landDirty, dropDirty]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

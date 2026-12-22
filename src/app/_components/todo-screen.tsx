@@ -3,7 +3,7 @@
 import { useTrackedRouter } from "./fetch-activity";
 import Link from "next/link";
 import { useCardLook } from "./todo-shell";
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { CloseTo, CloseTodo, HomeTo, RESET_TODO, SETTLE_TODO } from "./close-todo";
 import { boardHref, todoHref, type Board } from "@/lib/todos/boards";
@@ -122,7 +122,38 @@ function OpenTodo({
   // Optimistic note state (edit, pin, start, kind, board moves) shows at once and clears when the server catches up or a save fails.
   const [edited, setEdited] = useState<{ title: string; description: string; due_date: string | null } | null>(null);
   const [optimistic, setOptimistic] = useState<{ pinned?: boolean; status?: Todo["status"]; kind?: Kind; boardId?: string | null; shared?: Record<string, boolean> }>({});
-  const latestAction = useRef<Record<string, unknown>>({});
+  const attemptSeq = useRef(0);
+  const latestAction = useRef<Record<string, number>>({});
+  const [landedMeta, setLandedMeta] = useState<Record<string, number>>({});
+  const [metaRefreshing, startMetaRefresh] = useTransition();
+  const [wasMetaRefreshing, setWasMetaRefreshing] = useState(false);
+  if (wasMetaRefreshing !== metaRefreshing) {
+    setWasMetaRefreshing(metaRefreshing);
+    if (!metaRefreshing && Object.keys(landedMeta).length > 0) {
+      const done = landedMeta;
+      setLandedMeta({});
+      setOptimistic((cur) => {
+        let changed = false;
+        const next = { ...cur };
+        if (done.status && latestAction.current.status === done.status && next.status !== undefined) { delete next.status; changed = true; }
+        if (done.boardId && latestAction.current.boardId === done.boardId && next.boardId !== undefined) { delete next.boardId; changed = true; }
+        if (next.shared) {
+          const shared = { ...next.shared };
+          let sharedChanged = false;
+          for (const id of Object.keys(shared)) {
+            const key = `shared:${id}`;
+            if (done[key] && latestAction.current[key] === done[key]) { delete shared[id]; sharedChanged = true; }
+          }
+          if (sharedChanged) {
+            changed = true;
+            if (Object.keys(shared).length) next.shared = shared;
+            else delete next.shared;
+          }
+        }
+        return changed ? next : cur;
+      });
+    }
+  }
   const [seen, setSeen] = useState(`${baseTodo.title}\n${baseTodo.description}\n${baseTodo.due_date}\n${baseTodo.descriptionVersion}`);
   const now = `${baseTodo.title}\n${baseTodo.description}\n${baseTodo.due_date}\n${baseTodo.descriptionVersion}`;
   if (seen !== now) {
@@ -148,7 +179,7 @@ function OpenTodo({
     setOptimistic(next);
   }
   const pendingNotes = usePendingNotes();
-  const dirty = pendingNotes.dirty.get(baseTodo.id);
+  const dirty = pendingNotes.dirtyOf(baseTodo.id, viewingBoard);
   const todo = {
     ...baseTodo,
     ...(dirty ?? {}),
@@ -211,7 +242,7 @@ function OpenTodo({
       order: noteLookOrder(draft),
       send: (token) => saveNoteLook(draft, token, locale, { authentication: formText("authenticationError"), rejected: t("error") }),
     });
-    pendingNotes.patch(todo.id, operation.id, { [setting]: value });
+    pendingNotes.patch(todo.id, operation.id, { [setting]: value }, setting === "frame" || setting === "size" ? viewingBoard : undefined);
     void operation.settled.then((result) => {
       if (result.status === "succeeded") {
         // One refresh once the last style save of this note is done, not one per click.
@@ -307,7 +338,8 @@ function OpenTodo({
   }
   function togglePin() {
     const next = !todo.pinned;
-    latestAction.current.pinned = next;
+    const attempt = ++attemptSeq.current;
+    latestAction.current.pinned = attempt;
     setOptimistic((cur) => ({ ...cur, pinned: next }));
     const errors = saveErrors();
     const scope = pinScope(todo.id);
@@ -320,18 +352,23 @@ function OpenTodo({
       refresh: false,
       send: (token) => sendPin(todo.id, next, viewingBoard, token, locale, errors),
       after: (result) => {
-        if (result.status === "succeeded") pendingNotes.landDirty(op.id, !operationOwner.getSnapshot().some((o) => o.scope === scope && o.status === "pending"));
-        else pendingNotes.dropDirty(op.id);
+        if (result.status === "succeeded") {
+          pendingNotes.landDirty(op.id, !operationOwner.getSnapshot().some((o) => o.scope === scope && o.status === "pending"));
+          if (mounted.current && latestAction.current.pinned === attempt) setOptimistic((cur) => { const copy = { ...cur }; delete copy.pinned; return copy; });
+          return;
+        }
+        pendingNotes.dropDirty(op.id);
         failNotice(result, () => {
-          if (latestAction.current.pinned === next) setOptimistic((cur) => { const copy = { ...cur }; delete copy.pinned; return copy; });
+          if (latestAction.current.pinned === attempt) setOptimistic((cur) => { const copy = { ...cur }; delete copy.pinned; return copy; });
         });
       },
     });
-    pendingNotes.patch(todo.id, op.id, { pinned: next });
+    pendingNotes.patch(todo.id, op.id, { pinned: next }, viewingBoard);
   }
   function startTodo() {
     setError(undefined);
-    latestAction.current.status = "in_progress";
+    const attempt = ++attemptSeq.current;
+    latestAction.current.status = attempt;
     setOptimistic((cur) => ({ ...cur, status: "in_progress" }));
     const errors = saveErrors();
     save({
@@ -340,16 +377,25 @@ function OpenTodo({
       authenticationError: errors.authentication,
       order: statusScope(todo.id),
       repeatable: true,
+      refresh: false,
       send: (token) => sendStatus(todo.id, "in_progress", token, locale, errors),
-      after: (result) => failNotice(result, () => {
-        if (latestAction.current.status === "in_progress") setOptimistic((cur) => { const copy = { ...cur }; delete copy.status; return copy; });
-      }),
+      after: (result) => {
+        if (result.status === "succeeded") {
+          if (mounted.current && latestAction.current.status === attempt) setLandedMeta((cur) => ({ ...cur, status: attempt }));
+          startMetaRefresh(() => router.refresh());
+          return;
+        }
+        failNotice(result, () => {
+          if (latestAction.current.status === attempt) setOptimistic((cur) => { const copy = { ...cur }; delete copy.status; return copy; });
+        });
+      },
     });
   }
   function changeKind(kind: Kind) {
     setError(undefined);
     setMode("view");
-    latestAction.current.kind = kind;
+    const attempt = ++attemptSeq.current;
+    latestAction.current.kind = attempt;
     setOptimistic((cur) => ({ ...cur, kind }));
     const errors = saveErrors();
     const scope = kindScope(todo.id);
@@ -362,10 +408,14 @@ function OpenTodo({
       refresh: false,
       send: (token) => sendKind(todo.id, kind, token, locale, errors),
       after: (result) => {
-        if (result.status === "succeeded") pendingNotes.landDirty(op.id, !operationOwner.getSnapshot().some((o) => o.scope === scope && o.status === "pending"));
-        else pendingNotes.dropDirty(op.id);
+        if (result.status === "succeeded") {
+          pendingNotes.landDirty(op.id, !operationOwner.getSnapshot().some((o) => o.scope === scope && o.status === "pending"));
+          if (mounted.current && latestAction.current.kind === attempt) setOptimistic((cur) => { const copy = { ...cur }; delete copy.kind; return copy; });
+          return;
+        }
+        pendingNotes.dropDirty(op.id);
         failNotice(result, () => {
-          if (latestAction.current.kind === kind) setOptimistic((cur) => { const copy = { ...cur }; delete copy.kind; return copy; });
+          if (latestAction.current.kind === attempt) setOptimistic((cur) => { const copy = { ...cur }; delete copy.kind; return copy; });
         });
       },
     });
@@ -373,7 +423,8 @@ function OpenTodo({
   }
   function moveToBoard(board: string | null) {
     setError(undefined);
-    latestAction.current.boardId = board;
+    const attempt = ++attemptSeq.current;
+    latestAction.current.boardId = attempt;
     setOptimistic((cur) => ({ ...cur, boardId: board }));
     const errors = saveErrors();
     save({
@@ -382,19 +433,29 @@ function OpenTodo({
       authenticationError: errors.authentication,
       order: moveBoardScope(todo.id),
       repeatable: true,
+      refresh: false,
       send: (token) => sendMoveToBoard(todo.id, board, token, locale, errors),
-      after: (result) => failNotice(result, () => {
-        if (latestAction.current.boardId === board) setOptimistic((cur) => { const copy = { ...cur }; delete copy.boardId; return copy; });
-      }),
+      after: (result) => {
+        if (result.status === "succeeded") {
+          if (mounted.current && latestAction.current.boardId === attempt) setLandedMeta((cur) => ({ ...cur, boardId: attempt }));
+          startMetaRefresh(() => router.refresh());
+          return;
+        }
+        failNotice(result, () => {
+          if (latestAction.current.boardId === attempt) setOptimistic((cur) => { const copy = { ...cur }; delete copy.boardId; return copy; });
+        });
+      },
     });
   }
   function changeBoardCard(board: Board, action: "add" | "remove") {
     if (!board.id) { setError(t("error")); return; }
     const id = board.id;
     const on = action === "add";
+    const key = `shared:${id}`;
     setError(undefined);
     setBoardChange(undefined);
-    latestAction.current[`shared:${id}`] = on;
+    const attempt = ++attemptSeq.current;
+    latestAction.current[key] = attempt;
     setOptimistic((cur) => ({ ...cur, shared: { ...cur.shared, [id]: on } }));
     const errors = saveErrors();
     save({
@@ -402,21 +463,29 @@ function OpenTodo({
       label: `${todo.title} · ${boardT(on ? "addCard" : "removeCard")}`,
       authenticationError: errors.authentication,
       order: boardCardScope(id, todo.id),
-      repeatable: true,
+      repeatable: on,
+      refresh: false,
       send: (token) => sendBoardCard(id, todo.id, action, token, locale, errors),
-      after: (result) => failNotice(result, () => {
-        if (latestAction.current[`shared:${id}`] === on) {
-          setOptimistic((cur) => {
-            if (!cur.shared) return cur;
-            const shared = { ...cur.shared };
-            delete shared[id];
-            const copy = { ...cur };
-            if (Object.keys(shared).length) copy.shared = shared;
-            else delete copy.shared;
-            return copy;
-          });
+      after: (result) => {
+        if (result.status === "succeeded") {
+          if (mounted.current && latestAction.current[key] === attempt) setLandedMeta((cur) => ({ ...cur, [key]: attempt }));
+          startMetaRefresh(() => router.refresh());
+          return;
         }
-      }),
+        failNotice(result, () => {
+          if (latestAction.current[key] === attempt) {
+            setOptimistic((cur) => {
+              if (!cur.shared) return cur;
+              const shared = { ...cur.shared };
+              delete shared[id];
+              const copy = { ...cur };
+              if (Object.keys(shared).length) copy.shared = shared;
+              else delete copy.shared;
+              return copy;
+            });
+          }
+        });
+      },
     });
   }
   function departTodo(kind: Departure) {

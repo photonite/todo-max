@@ -67,12 +67,13 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   const [carried, setCarried] = useState<{ html: string; width: number } | null>(null);
   const pinnedIds = useMemo(() => {
     const set = new Set(pinned);
-    for (const [id, patch] of pendingNotes.dirty) {
-      if (patch.pinned === true) set.add(id);
-      else if (patch.pinned === false) set.delete(id);
+    for (const id of items.map((i) => i.id)) {
+      const p = pendingNotes.dirtyOf(id, board)?.pinned;
+      if (p === true) set.add(id);
+      else if (p === false) set.delete(id);
     }
     return set;
-  }, [pinned, pendingNotes.dirty]);
+  }, [pinned, items, pendingNotes, board]);
   // Over a note on the other side of the pinned line, and not allowed to go there, nothing is under the dragged note, so no note makes room for it.
   const detect: CollisionDetection = (args) => {
     const hits = closestCenter(args);
@@ -157,7 +158,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
         else { pendingNotes.dropDirty(op.id); setOrder(active); }
       } : undefined,
     });
-    if (change) pendingNotes.patch(change.id, op.id, { pinned: change.pinned });
+    if (change) pendingNotes.patch(change.id, op.id, { pinned: change.pinned }, board);
   };
   const pin = (note: { id: string; title: string }, next: boolean) => {
     const was = custom;
@@ -177,7 +178,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
         else { pendingNotes.dropDirty(op.id); setOrder(prevOrder); }
       },
     });
-    pendingNotes.patch(note.id, op.id, { pinned: next });
+    pendingNotes.patch(note.id, op.id, { pinned: next }, board);
     const rest = order.filter((id) => id !== note.id);
     if (!next && leaves.includes(note.id)) {
       setOrder(rest);
@@ -277,7 +278,8 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   }, []);
 
   const byId = new Map(items.map((i) => [i.id, i.node]));
-  const shown = [...order, ...items.map((i) => i.id).filter((id) => !order.includes(id))];
+  const unpinnedLeaves = new Set(leaves.filter((id) => pendingNotes.dirtyOf(id, board)?.pinned === false));
+  const shown = [...order, ...items.map((i) => i.id).filter((id) => !order.includes(id))].filter((id) => !unpinnedLeaves.has(id));
   return (
     <Arranging.Provider value={!filtering}>
       <Pinning.Provider value={pin}>

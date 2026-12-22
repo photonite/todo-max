@@ -25,7 +25,7 @@ export function Respond({
   const router = useRouter();
   const owner = useOperationOwner();
   useLayoutEffect(() => { owner.initializeAccount(userId); }, [owner, userId]);
-  const action = useTrackedAction(`share-response:${kind}`);
+  const action = useTrackedAction(`share-response:${kind}:${token}`);
   const [confirming, setConfirming] = useState(kind === "todo" && declining);
   const pending = action.pending("accept") || action.pending("reject");
 

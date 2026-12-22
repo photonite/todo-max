@@ -1,15 +1,18 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { EditNoteDraft } from "@/lib/form-operations/note-draft";
 import { Sheet } from "./sheet";
-import { TodoForm } from "./todo-form";
+import { TodoForm, type EditConflict } from "./todo-form";
+import { useOperationOwner } from "./operation-provider";
 import { usePendingNotes } from "./pending-notes";
 
 export function EditNoteRecovery({ draft, onClose, onSaved }: { draft: EditNoteDraft; onClose: () => void; onSaved: () => void }) {
   const t = useTranslations("todo");
+  const owner = useOperationOwner();
   const pendingNotes = usePendingNotes();
+  const [editConflict, setEditConflict] = useState<EditConflict | null>(null);
   const scope = `todo:${draft.id}`;
   const active = useRef(true);
   useLayoutEffect(() => {
@@ -25,8 +28,10 @@ export function EditNoteRecovery({ draft, onClose, onSaved }: { draft: EditNoteD
   return (
     <Sheet title={t("edit")} onClose={close}>
       <TodoForm
-        initial={draft}
-        version={draft.baseVersion}
+        key={editConflict ? `conflict-${editConflict.version}` : "recover"}
+        initial={editConflict ? editConflict.values : draft}
+        version={editConflict ? editConflict.version : draft.baseVersion}
+        conflict={editConflict ?? undefined}
         kind={draft.kind}
         pickers={false}
         submitLabel={t("save")}
@@ -34,11 +39,22 @@ export function EditNoteRecovery({ draft, onClose, onSaved }: { draft: EditNoteD
           type: "edit", id: draft.id, scope, active,
           onSubmitted: ({ operation, values }) => {
             pendingNotes.patch(draft.id, operation, { title: values.title.trim(), description: values.description, due_date: values.dueDate || null });
+          },
+          onSucceeded: (operation) => {
+            pendingNotes.landDirty(operation);
             onSaved();
             close();
           },
-          onSucceeded: (operation) => pendingNotes.landDirty(operation),
-          onFailed: (operation) => pendingNotes.dropDirty(operation),
+          onFailed: (operationId, conflict) => {
+            pendingNotes.dropDirty(operationId);
+            if (conflict && active.current) {
+              owner.discard(operationId);
+              setEditConflict(conflict);
+            } else {
+              onSaved();
+              close();
+            }
+          },
         }}
         onCancel={close}
       />

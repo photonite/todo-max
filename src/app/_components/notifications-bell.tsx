@@ -127,11 +127,13 @@ export function NotificationsBell({
       }
       try {
         const res = await postTrackedSave("/api/form-saves/notifications/read-all", token, locale, new FormData());
+        if (res.ok) {
+          confirmed = true;
+          router.refresh();
+        }
         if (!cancelled) {
-          confirmed = res.ok;
           setError(!res.ok);
-          if (res.ok) router.refresh();
-          else setCleared(false);
+          if (!res.ok) setCleared(false);
         }
       } catch {
         if (!cancelled) {

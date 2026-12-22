@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useUnsaved } from "./unsaved";
 import { canAssign } from "@/lib/todos/kinds";
@@ -26,7 +27,9 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
   const c = useTranslations("common");
   const operationsText = useTranslations("formOperations");
   const locale = useLocale();
+  const router = useRouter();
   const save = useBackgroundSave();
+  const [refreshing, startRefresh] = useTransition();
   const [removing, setRemoving] = useState<string>();
   const action = useTrackedAction(`todo:${todo.id}:assignment`);
   const pending = (key: string) => action.pending(key);
@@ -34,24 +37,31 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
     action.run({ key, label, path, fields, rejected: c("tryAgain"), onSuccess: () => { setRemoving(undefined); onSuccess?.(); } });
   }
 
-  // Assignment ticks update at once and save in order in the background, reverting only if the newest choice fails.
+  // Assignment ticks update at once and save in order in the background, reverting only if the newest attempt fails.
   const assigned = new Set(todo.assignees.map((p) => p.id));
   const [draft, setDraft] = useState<Record<string, boolean>>({});
-  const latest = useRef<Record<string, boolean>>({});
-  const serverKey = `${todo.assignees.map((p) => p.id).sort().join(",")}|${todo.invitees.map((i) => `${i.id}:${i.assigned}`).join(",")}`;
-  const [seenKey, setSeenKey] = useState(serverKey);
-  if (seenKey !== serverKey) {
-    setSeenKey(serverKey);
-    const next: Record<string, boolean> = {};
-    for (const [k, on] of Object.entries(draft)) {
-      const served = k.startsWith("person:") ? assigned.has(k.slice(7)) : todo.invitees.find((i) => `invite:${i.id}` === k)?.assigned;
-      if (served !== on) next[k] = on;
+  const [landed, setLanded] = useState<Record<string, number>>({});
+  const [wasRefreshing, setWasRefreshing] = useState(false);
+  const attemptSeq = useRef(0);
+  const latest = useRef<Record<string, number>>({});
+  // Retire confirmed drafts once their confirming refresh commits, even if the server returned to its original value.
+  if (refreshing !== wasRefreshing) {
+    setWasRefreshing(refreshing);
+    if (!refreshing && Object.keys(landed).length > 0) {
+      setDraft((cur) => {
+        const next = { ...cur };
+        for (const [k, id] of Object.entries(landed)) {
+          if (latest.current[k] === id) delete next[k];
+        }
+        return next;
+      });
+      setLanded({});
     }
-    setDraft(next);
   }
   function toggleAssign(key: string, label: string, path: string, fields: Record<string, string>, on: boolean) {
     action.clearError();
-    latest.current[key] = on;
+    const attempt = ++attemptSeq.current;
+    latest.current[key] = attempt;
     setDraft((cur) => ({ ...cur, [key]: on }));
     const authErr = operationsText("authenticationError");
     const rejected = c("tryAgain");
@@ -61,6 +71,7 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
       authenticationError: authErr,
       order: `todo:${todo.id}:assignment:${key}`,
       repeatable: true,
+      refresh: false,
       send: async (token) => {
         const body = new FormData();
         for (const [name, value] of Object.entries(fields)) body.set(name, value);
@@ -71,8 +82,13 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
         return { status: "succeeded", value: undefined };
       },
       after: (outcome) => {
-        if (outcome.status === "failed" || outcome.status === "unknown") {
-          if (latest.current[key] === on) setDraft((cur) => { const copy = { ...cur }; delete copy[key]; return copy; });
+        if (outcome.status === "succeeded") {
+          if (latest.current[key] === attempt) {
+            setLanded((cur) => ({ ...cur, [key]: attempt }));
+            startRefresh(() => router.refresh());
+          }
+        } else if (outcome.status === "failed" || outcome.status === "unknown") {
+          if (latest.current[key] === attempt) setDraft((cur) => { const copy = { ...cur }; delete copy[key]; return copy; });
           action.setError(outcome.status === "failed" ? outcome.error : operationsText("unknown"));
         }
       },
