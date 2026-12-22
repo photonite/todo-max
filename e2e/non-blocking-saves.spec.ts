@@ -215,6 +215,8 @@ test("a new note and an edit are sent in the background while the board stays us
     await expect(screen.getByTestId("description")).toHaveText("second");
     await page.keyboard.press("Escape");
     await expect.poll(async () => (await admin.from("todos").select("title, description").eq("id", made.data.id).single()).data, { timeout: 20_000 }).toEqual({ title: "New plan", description: "second" });
+    // The old and new card can both show for a moment while the refresh swaps them.
+    await expect(updatedCard).toHaveCount(1, { timeout: 20_000 });
     await expect(updatedCard).not.toHaveAttribute("data-dirty", "true", { timeout: 20_000 });
   } finally {
     await context.close();

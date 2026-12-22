@@ -601,6 +601,7 @@
     "You": "You",
     "owner": " · owner",
     "fromAbove": " · from the todo above",
+    "fromBoard": " · from the board",
     "remove": "Remove",
     "keep": "Keep",
     "removeTitle": "Remove {name}",

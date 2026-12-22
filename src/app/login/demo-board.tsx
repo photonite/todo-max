@@ -36,6 +36,7 @@ function sample(todo: Partial<Todo> & Pick<Todo, "id" | "title" | "color" | "pap
     linkOn: false,
     parentId: null,
     people: [lena, sam, ana],
+    boardPeople: [],
     manages: false,
     assignees: [],
     attachments: [],

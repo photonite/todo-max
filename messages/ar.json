@@ -601,6 +601,7 @@
     "You": "أنت",
     "owner": " · المالك",
     "fromAbove": " · من المهمة الأعلى",
+    "fromBoard": " · من اللوحة",
     "remove": "إزالة",
     "keep": "إبقاء",
     "removeTitle": "إزالة {name}",

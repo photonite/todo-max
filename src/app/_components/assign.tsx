@@ -139,7 +139,7 @@ export function PeopleList({ todo, userId, lookup, assignOnly = false }: { todo:
                 <span className="min-w-0 break-words">
                   <Rich text={me ? t("You") : person.name} />
                   {i === 0 && <span className="note-muted">{t("owner")}</span>}
-                  {i > 0 && !member && <span className="note-muted text-xs">{t("fromAbove")}</span>}
+                  {i > 0 && !member && <span className="note-muted text-xs">{t(todo.boardPeople.includes(person.id) ? "fromBoard" : "fromAbove")}</span>}
                 </span>
               </label>
               {!assignOnly && todo.manages && member && (removing === person.id ? (

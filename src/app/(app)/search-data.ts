@@ -53,7 +53,9 @@ export async function loadSearchData(supabase: Supabase, userId: string) {
 
   const cards: SearchCard[] = todos.map((todo) => {
     const root = rootOf(todo);
-    const found: (string | null)[] = root.people.some((p) => p.id === userId) ? [placed.get(root.id) ?? null] : [];
+    // On a personal board only through owning it or being a direct member: someone shown on it just through a shared board has it there alone.
+    const direct = root.owner.id === userId || root.members.some((m) => m.id === userId);
+    const found: (string | null)[] = direct ? [placed.get(root.id) ?? null] : [];
     for (const id of onShared.get(root.id) ?? []) if (known.has(id) && !found.includes(id)) found.push(id);
     return {
       id: todo.id,

@@ -46,6 +46,8 @@ export type OverviewRow = {
   /** Everyone on the todo, including people who are on it through a todo above it. */
   people: string[];
   manages: boolean;
+  /** The part of `people` who are on it through a shared board. */
+  board_people: string[];
 };
 
 export type Todo = {
@@ -75,6 +77,8 @@ export type Todo = {
   parentId: string | null;
   /** Everyone on the todo: its owner, then the rest. */
   people: Person[];
+  /** Ids of those in `people` who are there through a shared board. */
+  boardPeople: string[];
   /** Whether the viewer can rename, delete and invite. */
   manages: boolean;
   assignees: Person[];
@@ -126,6 +130,7 @@ export function toTodo(row: TodoRow, userId: string, profiles: Profiles, overvie
   return {
     parentId: overview?.parent_id ?? null,
     people: [person(row.owner_id), ...members, ...inherited],
+    boardPeople: overview?.board_people ?? [],
     manages: overview?.manages ?? row.owner_id === userId,
     assignees: row.todo_assignees.map((a) => person(a.user_id)).sort((a, b) => a.name.localeCompare(b.name)),
     invitees: [],

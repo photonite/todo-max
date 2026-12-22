@@ -57,7 +57,7 @@ describe("reopenTarget", () => {
 });
 
 describe("toTodos", () => {
-  const over = (id: string, parent: string | null, people = ["alice"], manages = false): OverviewRow => ({ todo_id: id, parent_id: parent, people, manages });
+  const over = (id: string, parent: string | null, people = ["alice"], manages = false): OverviewRow => ({ todo_id: id, parent_id: parent, people, manages, board_people: [] });
   const todos = toTodos(
     [row({ id: "trip" }), row({ id: "hotel", owner_id: "sam", todo_members: [member("jo", "1")], todo_assignees: [{ user_id: "sam" }, { user_id: "jo" }] }), row({ id: "flights", status: "done" }), row({ id: "parking", status: "done" })],
     [over("trip", null, ["alice"], true), over("hotel", "trip", ["mia", "alice", "sam", "jo"]), over("flights", "trip"), over("parking", "hotel")],
@@ -86,6 +86,13 @@ describe("toTodos", () => {
   test("people are the owner, direct members, then everyone else by name", () => {
     expect(get("hotel").people.map((p) => p.id)).toEqual(["sam", "jo", "alice", "mia"]);
     expect(get("hotel").members.map((p) => p.id)).toEqual(["jo"]);
+  });
+
+  test("people through a shared board come after the members by name, are told apart, and are not members", () => {
+    const [trip] = toTodos([row({ id: "trip" })], [{ ...over("trip", null, ["alice", "sam", "mia"]), board_people: ["sam", "mia"] }], "alice", names);
+    expect(trip.people.map((p) => p.id)).toEqual(["alice", "mia", "sam"]);
+    expect(trip.boardPeople).toEqual(["sam", "mia"]);
+    expect(trip.members).toEqual([]);
   });
 
   test("assignees, by name", () => {

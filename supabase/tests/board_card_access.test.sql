@@ -45,7 +45,7 @@ select is(pg_temp.join_activity_count('af050000-0000-0000-0000-000000000021'), 0
 select is((select display_name from public.profiles where id = 'af050000-0000-0000-0000-000000000001'), 'Owner', 'a member can see the card owner profile');
 select is_empty($$select id from public.todos where id = 'af050000-0000-0000-0000-000000000022'$$, 'board access does not expose unrelated cards');
 select is((select count(*)::int from public.todo_overview() where todo_id = 'af050000-0000-0000-0000-000000000021'), 1, 'board card appears in the overview');
-select is((select cardinality(people) from public.todo_overview() where todo_id = 'af050000-0000-0000-0000-000000000021'), 1, 'board membership does not appear among direct collaborators');
+select is((select cardinality(people) from public.todo_overview() where todo_id = 'af050000-0000-0000-0000-000000000021'), 2, 'a board member is shown among the card''s people, with its owner');
 insert into public.board_member_sorts (board_id, user_id, sort)
 values ('af050000-0000-0000-0000-000000000011', 'af050000-0000-0000-0000-000000000002', 'custom');
 select is((select sort from public.board_member_sorts where board_id = 'af050000-0000-0000-0000-000000000011'), 'custom', 'a member can choose a personal board sort');
