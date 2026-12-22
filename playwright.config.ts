@@ -19,7 +19,7 @@ export default defineConfig({
   reporter: "line",
   use: {
     baseURL: "http://localhost:3100",
-    trace: "retain-on-failure",
+    trace: "on-first-retry",
     ...(storageState ? { storageState } : {}),
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
