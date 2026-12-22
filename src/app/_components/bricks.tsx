@@ -14,7 +14,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "@/i18n/locales";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
-import { PendingNoteTiles } from "./pending-notes";
+import { PendingNoteTiles, usePendingNotes } from "./pending-notes";
+import { useOperationOwner } from "./operation-provider";
 
 // Rows this fine let a note take just the height it needs.
 const ROW = 4;
@@ -45,6 +46,8 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   const t = useTranslations("board");
   const operationsText = useTranslations("formOperations");
   const save = useBackgroundSave();
+  const pendingNotes = usePendingNotes();
+  const operationOwner = useOperationOwner();
   const locale = useLocale();
   const list = useRef<HTMLUListElement>(null);
   const filtering = useFiltering();
@@ -62,7 +65,14 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   const startOrder = useRef<string[]>([]);
   const swapped = useRef<{ x: number; y: number } | null>(null);
   const [carried, setCarried] = useState<{ html: string; width: number } | null>(null);
-  const pinnedIds = useMemo(() => new Set(pinned), [pinned]);
+  const pinnedIds = useMemo(() => {
+    const set = new Set(pinned);
+    for (const [id, patch] of pendingNotes.dirty) {
+      if (patch.pinned === true) set.add(id);
+      else if (patch.pinned === false) set.delete(id);
+    }
+    return set;
+  }, [pinned, pendingNotes.dirty]);
   // Over a note on the other side of the pinned line, and not allowed to go there, nothing is under the dragged note, so no note makes room for it.
   const detect: CollisionDetection = (args) => {
     const hits = closestCenter(args);
@@ -128,26 +138,49 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   // An arrangement goes as a tracked save, so the board stays usable, and a page that opens meanwhile does not wait for it.
   const send = (ids: string[], change?: { id: string; pinned: boolean }) => {
     const errors = { authentication: operationsText("authenticationError"), rejected: operationsText("saveError") };
-    save({
-      scope: `board-arrange:${board ?? "default"}`,
+    const scope = `board-arrange:${board ?? "default"}`;
+    const op = save({
+      scope,
       label: t("arranging"),
       authenticationError: errors.authentication,
       order: arrangeOrder(board),
       repeatable: true,
+      refresh: !change,
       send: (token) => sendArrangement({ ids, change, board, guest }, token, locale, errors),
+      after: change ? (result) => {
+        if (result.status === "succeeded") pendingNotes.landDirty(op.id, !operationOwner.getSnapshot().some((o) => o.scope === scope && o.status === "pending"));
+        else { pendingNotes.dropDirty(op.id); setOrder(active); }
+      } : undefined,
     });
+    if (change) pendingNotes.patch(change.id, op.id, { pinned: change.pinned });
   };
   const pin = (note: { id: string; title: string }, next: boolean) => {
     const was = custom;
+    const prevOrder = order;
     const errors = { authentication: operationsText("authenticationError"), rejected: operationsText("saveError") };
-    save({
-      scope: pinScope(note.id),
+    const scope = pinScope(note.id);
+    const op = save({
+      scope,
       label: t(next ? "pinned" : "unpinned", { title: note.title }),
       authenticationError: errors.authentication,
-      order: pinScope(note.id),
+      order: scope,
       repeatable: true,
+      refresh: false,
       send: (token) => sendPin(note.id, next, board, token, locale, errors),
+      after: (result) => {
+        if (result.status === "succeeded") pendingNotes.landDirty(op.id, !operationOwner.getSnapshot().some((o) => o.scope === scope && o.status === "pending"));
+        else { pendingNotes.dropDirty(op.id); setOrder(prevOrder); }
+      },
     });
+    pendingNotes.patch(note.id, op.id, { pinned: next });
+    const rest = order.filter((id) => id !== note.id);
+    if (!next && leaves.includes(note.id)) {
+      setOrder(rest);
+    } else {
+      const pinnedRest = rest.filter((id) => pinnedIds.has(id));
+      const unpinnedRest = rest.filter((id) => !pinnedIds.has(id));
+      setOrder([...pinnedRest, note.id, ...unpinnedRest]);
+    }
     const text = `${next ? t("pinned", { title: note.title }) : t("unpinned", { title: note.title })}${!next && leaves.includes(note.id) ? ` ${t("leftBoard")}` : ""}`;
     setToast({
       text,

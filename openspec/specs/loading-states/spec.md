@@ -89,20 +89,20 @@ When a person's own action makes the app fetch data (navigating or the refresh a
 - **THEN** no loading indicator appears
 
 ### Requirement: Content dims where data is arriving
-While a fetch started by the person's own action is slow, the content that will be replaced SHALL stay in place, dimmed, so the page does not jump. Activity and comments SHALL show soft placeholder lines where new rows will appear; the board notes grid SHALL NOT show trailing placeholder lines.
+While a fetch or background refresh started by the person's own action is in progress, existing board notes and activity content SHALL remain crisp at full opacity and interactive rather than dimming. In-flight card creations and updates SHALL be distinguished by a syncing cue on the affected card(s), while switching boards keeps its declarative surface crossfade and matching placeholders.
 
 #### Scenario: Activity and comments
 - **WHEN** a note's activity and comments are being refreshed and it takes more than 400 milliseconds
-- **THEN** the existing rows are dimmed and soft placeholder lines show where new ones will appear
+- **THEN** the loading note shows, and the existing activity rows remain crisp without dimming or trailing placeholder lines
 
 #### Scenario: Board notes
-- **WHEN** the board's notes are being refreshed and it takes more than 400 milliseconds
-- **THEN** the existing notes are dimmed in place and neither a placeholder note nor trailing placeholder lines are shown
+- **WHEN** the board's notes are being refreshed after a save or action
+- **THEN** the board notes remain crisp and interactive without dimming, and only cards with in-flight saves show a syncing cue
 
 #### Scenario: Switching boards
 - **WHEN** a person switches boards and the new board is slow to arrive
 - **THEN** the surface crossfades declaratively (reverting if the switch times out or fails), the target board's title and editability appear in the header, shared boards keep their people tags above the placeholders to avoid layout shift, and placeholders match the target board's note colors and count
 
 #### Scenario: Reduced motion
-- **WHEN** a person who prefers reduced motion triggers a slow fetch
-- **THEN** nothing animates and a pulsing dot marks the loading state
+- **WHEN** a person who prefers reduced motion has a syncing card or a slow fetch
+- **THEN** nothing animates and a static indicator marks the syncing or loading state
