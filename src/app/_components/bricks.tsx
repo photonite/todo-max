@@ -100,8 +100,13 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   );
 
   // Letting go over a link is a click on it. dnd-kit keeps the app from seeing it, which leaves the browser to follow the link itself.
-  const swallowClick = () => {
-    const stop = (e: Event) => e.preventDefault();
+  const swallowClick = (id: string) => {
+    const stop = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest(`[data-id="${id}"]`)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
     document.addEventListener("click", stop, { capture: true, once: true });
     setTimeout(() => document.removeEventListener("click", stop, true), 100);
   };
@@ -198,7 +203,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
     setCrossing(null);
   };
   const dropped = ({ active: dragged }: DragEndEvent) => {
-    swallowClick();
+    swallowClick(String(dragged.id));
     const was = across.current;
     done();
     // Let go over a place it cannot go, and the note goes back where it was.
@@ -277,7 +282,7 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
     <Arranging.Provider value={!filtering}>
       <Pinning.Provider value={pin}>
       <Over.Provider value={crossing}>
-      <DndContext id={dndId} sensors={sensors} collisionDetection={detect} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={() => { swallowClick(); setOrder(startOrder.current); done(); }}>
+      <DndContext id={dndId} sensors={sensors} collisionDetection={detect} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={(e) => { swallowClick(String(e.active.id)); setOrder(startOrder.current); done(); }}>
         <SortableContext items={order} strategy={() => null} disabled={filtering}>
           <ul ref={list} className="bricks grid grid-cols-2 items-start gap-x-6 gap-y-8 pt-8 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-9 lg:grid-cols-4">
             <PendingNoteTiles board={board} />
