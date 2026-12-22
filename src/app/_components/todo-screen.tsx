@@ -616,9 +616,9 @@ function OpenTodo({
     ? { id: edit.actor_id, name: edit.actor_name, avatar: (edit.actor_id && avatars.get(edit.actor_id)?.avatar) || null }
     : todo.owner;
   const asking =
-    step === "reopen" && done ? { question: t("askReopen"), yes: () => toggle(todo) }
-    : step === "done" && !done ? { question: t("askDone"), yes: () => toggle(todo) }
-    : step === "start" && canStart ? { question: t("askStart"), yes: startTodo }
+    step === "reopen" && done ? { question: t("askReopen"), kind: "toggle" as const }
+    : step === "done" && !done ? { question: t("askDone"), kind: "toggle" as const }
+    : step === "start" && canStart ? { question: t("askStart"), kind: "start" as const }
     : null;
   useCardLook(shown.color, shown.paper, shown.frame);
   const writerName = writer.id === user.id ? t("you") : writer.name;
@@ -682,7 +682,7 @@ function OpenTodo({
         <div data-testid="email-step" className="note-drop -mt-2 flex items-center justify-between gap-2 rounded-xl border border-dashed border-foreground/30 bg-foreground/[0.03] py-1 pe-1 ps-4">
           <span>{asking.question}</span>
           <span className="flex">
-            <button type="button" className={iconButton} aria-label={t("yes")} data-tooltip={t("yes")} onClick={() => { clearStep(); asking.yes(); }}>
+            <button type="button" className={iconButton} aria-label={t("yes")} data-tooltip={t("yes")} onClick={() => { clearStep(); if (asking.kind === "start") startTodo(); else toggle(todo); }}>
               <Icon e="✅" />
             </button>
             <button type="button" className={iconButton} aria-label={t("notNow")} data-tooltip={t("notNow")} onClick={clearStep}>

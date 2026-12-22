@@ -570,13 +570,6 @@ function PeopleIcon({ className }: { className: string }) {
   );
 }
 
-function SharedBoardMark({ className }: { className: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.75">
-      <circle cx="9" cy="12" r="5" /><circle cx="15" cy="12" r="5" />
-    </svg>
-  );
-}
 
 /** The people of a shared board: name tags hanging from a strip of washi tape above the notes. The owner's is larger and has a crown. */
 export function BoardPeople({ boardId, people, className = "", inert = false }: { boardId: string; people: { id: string; name: string; avatar: string | null; owner: boolean; admin?: boolean; you?: boolean }[]; className?: string; inert?: boolean }) {

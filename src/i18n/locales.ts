@@ -23,3 +23,9 @@ export function fromAcceptLanguage(header: string | null | undefined): Locale {
     .sort((a, b) => b.q - a.q || a.index - b.index);
   return wanted.map((x) => x.tag).find(isLocale) ?? DEFAULT_LOCALE;
 }
+
+/** Makes a chosen language take effect in the page at once, before the refresh brings the page in it. */
+export function applyLocale(locale: Locale) {
+  document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
+  document.documentElement.lang = locale;
+}

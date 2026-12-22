@@ -8,7 +8,7 @@ import { sendStatus, sendUndoComplete, statusScope } from "@/lib/form-operations
 import { quiet } from "./buttons";
 import { Rich } from "./rich";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { reopenTarget, type Status, type Todo } from "@/lib/todos/view";
 
 type Direction = "done" | "reopen";
@@ -88,10 +88,14 @@ export function CompletionProvider({ children }: { children: React.ReactNode }) 
   }, [owner]);
 
   // Drop landed ids once the refresh carrying them has finished.
-  if (!refreshing && landed.size > 0) {
-    setLanded(new Map());
-    for (const id of landed.keys()) if (!saving.has(id)) latestDir.current.delete(id);
-  }
+  if (!refreshing && landed.size > 0) setLanded(new Map());
+  // Layout effects, so the next click already sees the cleared directions. The render above emptied `landed`, so the first reads what it held at the last commit; keep it declared before the second.
+  const landedAtCommit = useRef<ReadonlyMap<string, Direction>>(landed);
+  useLayoutEffect(() => {
+    if (refreshing) return;
+    for (const id of landedAtCommit.current.keys()) if (!saving.has(id)) latestDir.current.delete(id);
+  }, [refreshing, saving]);
+  useLayoutEffect(() => { landedAtCommit.current = landed; }, [landed]);
 
   // Once no save is waiting on a refresh, props carry the acknowledged statuses again.
   useEffect(() => {
