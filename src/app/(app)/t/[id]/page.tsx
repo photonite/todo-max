@@ -32,9 +32,9 @@ function NotAvailable() {
   );
 }
 
-async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ board?: string }> }) {
+async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ board?: string; in?: string }> }) {
   const { id } = await params;
-  const { board: requestedBoard } = await searchParams;
+  const { board: requestedBoard, in: openedFrom } = await searchParams;
   const { supabase, user } = await requireUser();
   if (!UUID.test(id)) return <NotAvailable />;
   // A card opened as it is being saved (the page that wrote it says so in a cookie): give its save a moment to land instead of saying it is not there.
@@ -86,8 +86,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const placed = buildPlacements(placedRows.data ?? [], focusRows.data ?? [], sharedCards.data ?? []);
   const byId = new Map(todos.map((t) => [t.id, t]));
   const places = placesOf(todo, byId, placed);
-  // The board to go back to is the first it is on, or Unsorted when it is on none.
-  const boardId = places.length ? places[0] : UNSORTED;
+  // The board to go back to is the one it was opened from while it is still on it, else the first it is on, or Unsorted when it is on none.
+  const origin = openedFrom === "focus" ? null : openedFrom ?? null;
+  const boardId = openedFrom && places.includes(origin) ? origin : places.length ? places[0] : UNSORTED;
   const placeIds = places.filter((p) => p === null || !boards.some((b) => b.id === p && b.isShared)).map((p) => p ?? "focus");
   const sharedIds = boards.filter((b) => b.isShared && b.id && boardOf(todo, byId, new Map((sharedCards.data ?? []).filter((c) => c.board_id === b.id).map((c) => [c.todo_id, c.board_id]))) === b.id).map((b) => b.id!);
   const viewingBoard = isBoardId(requestedBoard) && sharedIds.includes(requestedBoard) ? requestedBoard : null;
@@ -102,7 +103,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   return <TodoScreen key={id} boards={boards} boardId={boardId} placeIds={placeIds} sharedIds={sharedIds} viewingBoard={viewingBoard} deletableIds={deletable.data ?? []} todo={shown} parent={parent ? { id: parent.id, title: parent.title } : null} subtasks={subtasks} below={countBelow(todos, todo.id)} activity={rows} activityInvitees={invitees.data ?? []} comments={comments.data as CommentRow[]} avatars={people} suggestions={contacts.data} user={{ id: user.id, email: user.email ?? "" }} />;
 }
 
-export default function TodoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ board?: string }> }) {
+export default function TodoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ board?: string; in?: string }> }) {
   return (
     <TodoShell>
       <Suspense fallback={<TodoSkeleton />}>

@@ -144,7 +144,7 @@ export async function BoardList({ board }: { board: string | null }) {
           layer that changes in place: a layer only the new page has would be stacked over the header and footer. */}
       <BoardSurface surface={current!.surface} tint={current!.tint} shared={current!.isShared} />
       <BoardBar named>
-        <NewTodo board={board} shared={current!.isShared} logo />
+        <NewTodo board={board === UNSORTED ? null : board} shared={current!.isShared} logo />
         <div dir="ltr" className="flex min-w-0 items-center gap-1">
           <BoardName id={current!.id} name={current!.name} color={current!.color} shared={current!.isShared} editable={!current!.unsorted && (!current!.guest || current!.canManage)} />
         </div>
@@ -190,7 +190,7 @@ export async function BoardList({ board }: { board: string | null }) {
               // A subtask is on the board only while pinned, so unpinning it takes it off.
               leaves={active.filter((t) => t.pinned && t.parentId).map((t) => t.id)}
               dropPins={dropPins}
-              items={notes.map((todo) => ({ id: todo.id, title: todo.title, node: <TodoNote key={todo.id} todo={todo} subtasks={under(todo.id)} comments={commentCounts.get(todo.id) ?? 0} parentTitle={todos.find((t) => t.id === todo.parentId)?.title} userId={user.id} sharedBoard={current!.isShared ? board : null} viewingBoard={board} /> }))}
+              items={notes.map((todo) => ({ id: todo.id, title: todo.title, node: <TodoNote key={todo.id} todo={todo} origin={current!.isShared ? null : board ?? "focus"} subtasks={under(todo.id)} comments={commentCounts.get(todo.id) ?? 0} parentTitle={todos.find((t) => t.id === todo.parentId)?.title} userId={user.id} sharedBoard={current!.isShared ? board : null} viewingBoard={board} /> }))}
             />
           </>
         )}

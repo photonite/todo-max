@@ -41,7 +41,12 @@ async function boardNames(supabase: Actor["supabase"], exceptId: string | null, 
   return { others, boards: boards.data ?? [] };
 }
 
-export async function addBoardMutation(name: string, style: { color?: string; surface?: string; tint?: string } | undefined, { supabase, user }: Actor, t: Translate, boardsText: Translate): Promise<{ error?: string; id?: string; uncertain?: boolean }> {
+export async function addBoardMutation(name: string, style: { color?: string; surface?: string; tint?: string } | undefined, { supabase, user }: Actor, t: Translate, boardsText: Translate, id?: string): Promise<{ error?: string; id?: string; uncertain?: boolean }> {
+  // A repeat of a save whose answer was lost: the board is already there, so it is the answer.
+  if (id && isBoardId(id)) {
+    const existing = await supabase.from("boards").select("id").eq("id", id).eq("user_id", user.id).maybeSingle();
+    if (existing.data) return { id: existing.data.id };
+  }
   const { others, boards } = await boardNames(supabase, "", boardsText);
   const checked = validateBoardName(String(name ?? ""), others, t);
   if (!checked.ok) return { error: checked.error };
@@ -50,7 +55,7 @@ export async function addBoardMutation(name: string, style: { color?: string; su
   const used = [...boards.map((b) => b.color), preference.data?.default_color ?? "yellow"] as Parameters<typeof nextColor>[0];
   const position = boards.length ? Math.max(...boards.map((b) => b.position)) + 1024 : 1024;
   const { data, error, status } = await supabase.from("boards")
-    .insert({ user_id: user.id, name: checked.value, color: style?.color && isColor(style.color) ? style.color : nextColor(used), surface: isSurface(style?.surface) ? style.surface : "dots", surface_tint: isTint(style?.tint) ? style.tint : "natural", position })
+    .insert({ ...(id && isBoardId(id) && { id }), user_id: user.id, name: checked.value, color: style?.color && isColor(style.color) ? style.color : nextColor(used), surface: isSurface(style?.surface) ? style.surface : "dots", surface_tint: isTint(style?.tint) ? style.tint : "natural", position })
     .select("id").single();
   if (error) return { error: error.code === "23505" ? t("boardNameTaken") : error.code === "23514" ? t("boardLimit") : t("couldnTSaveTheBoardPleaseTry"), ...(isUncertainMutationStatus(status) && { uncertain: true }) };
   if (!data) return { error: t("couldnTSaveTheBoardPleaseTry"), uncertain: true };

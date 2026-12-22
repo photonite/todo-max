@@ -1,4 +1,4 @@
-import { boardForCards } from "./card-choice-client";
+import { boardForCards, type MadeBoard } from "./card-choice-client";
 import { postTrackedSave } from "./client-request";
 import type { SaveOutcome } from "./operation-owner";
 
@@ -12,7 +12,7 @@ export async function sendBoardDelete(
   token: string,
   locale: string,
   errors: { authentication: string; rejected: string },
-  made: { current: string | null } = { current: null },
+  made: MadeBoard = { current: null },
 ): Promise<SaveOutcome<string>> {
   const path = shared ? `/api/form-saves/boards/${id}/delete-shared` : `/api/form-saves/boards/${id}/delete`;
   // For a shared board, what to do with the deleter's own cards on it.

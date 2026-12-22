@@ -7,6 +7,7 @@ import { useTrackedRouter } from "./fetch-activity";
 import Link from "next/link";
 import { warmSurface } from "./surface-images";
 import { usePathname } from "next/navigation";
+import type { MadeBoard } from "@/lib/form-operations/card-choice-client";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
@@ -346,7 +347,7 @@ function BoardEditor({ board, look, members, ownCards = 0, choices = [], canCrea
   const [leaving, setLeaving] = useState(false);
   // For a shared board: what to do with the person's own cards, which are left with no board unless they say otherwise.
   const [value, setValue] = useState<ChoiceValue>(() => startingChoice("unsorted", choices, canCreate));
-  const made = useRef<{ current: string | null }>({ current: null });
+  const made = useRef<MadeBoard>({ current: null });
   const [armed, setArmed] = useState(false);
   const cardChoice = useTranslations("cardChoice");
   const save = useBackgroundSave();

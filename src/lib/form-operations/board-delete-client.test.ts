@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
+import type { MadeBoard } from "./card-choice-client";
 import { boardDeleteScope, sendBoardDelete } from "./board-delete-client";
 
 const errors = { authentication: "sign in", rejected: "no" };
@@ -31,21 +32,30 @@ test("treats missing destination or server error as unknown", async () => {
   expect(await sendBoardDelete("b1", false, null, "t", "en", errors)).toEqual({ status: "failed", error: "sign in" });
 });
 
-test("makes the new board a shared board's cards are taken to first, once", async () => {
+test("a retry makes the same new board again by the same id, and a new name makes another", async () => {
   const fetch = vi.fn()
     .mockResolvedValueOnce(Response.json({ id: "made" }))
     .mockResolvedValueOnce(new Response("{}", { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ id: "made" }))
+    .mockResolvedValueOnce(Response.json({ destination: "/" }))
+    .mockResolvedValueOnce(Response.json({ id: "other" }))
     .mockResolvedValueOnce(Response.json({ destination: "/" }));
   vi.stubGlobal("fetch", fetch);
-  const made = { current: null as string | null };
+  const made: MadeBoard = { current: null };
   const choice = { choice: "board", board: "new", name: "Plans" };
   expect(await sendBoardDelete("b2", true, choice, "t", "en", errors, made)).toEqual({ status: "unknown" });
   expect(fetch.mock.calls[0][0]).toBe("/api/form-saves/boards");
   expect((fetch.mock.calls[0][1].body as FormData).get("name")).toBe("Plans");
-  // A retry after an uncertain delete goes to the board already made.
+  // A retry after an uncertain delete asks for the same board by the same id, so a lost answer cannot make two.
   expect(await sendBoardDelete("b2", true, choice, "t", "en", errors, made)).toEqual({ status: "succeeded", value: "/" });
-  expect(fetch).toHaveBeenCalledTimes(3);
-  expect((fetch.mock.calls[2][1].body as FormData).get("board")).toBe("made");
+  const first = (fetch.mock.calls[0][1].body as FormData).get("id");
+  expect(first).toBeTruthy();
+  expect((fetch.mock.calls[2][1].body as FormData).get("id")).toBe(first);
+  expect((fetch.mock.calls[3][1].body as FormData).get("board")).toBe("made");
+  // Another name is another board.
+  expect(await sendBoardDelete("b2", true, { ...choice, name: "Trips" }, "t", "en", errors, made)).toEqual({ status: "succeeded", value: "/" });
+  expect((fetch.mock.calls[4][1].body as FormData).get("id")).not.toBe(first);
+  expect((fetch.mock.calls[5][1].body as FormData).get("board")).toBe("other");
 });
 
 test("a refused new board stops the delete", async () => {

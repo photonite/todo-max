@@ -56,10 +56,12 @@ export const isBoardId = (value: unknown): value is string => typeof value === "
 /** Where a board is: the default one is at the main address. */
 export const boardHref = (id: string | null) => (id ? `/b/${id}` : "/");
 
-export function todoHref(id: string, board: string | null, fromBoard = false) {
+/** `origin` is the personal board, "focus" or "unsorted" the card was opened from, so closing it goes back there. */
+export function todoHref(id: string, board: string | null, fromBoard = false, origin: string | null = null) {
   const query = new URLSearchParams();
   if (board) query.set("board", board);
   if (fromBoard) query.set("from", "board");
+  if (origin) query.set("in", origin);
   const suffix = query.toString();
   return `/t/${id}${suffix ? `?${suffix}` : ""}`;
 }

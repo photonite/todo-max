@@ -397,7 +397,7 @@ function OpenTodo({
   }
   const personalBoards = boards.filter((b) => !b.isShared);
   const sharedBoards = boards.filter((b) => b.isShared && b.id);
-  const movable = !parent && (personalBoards.length > 1 || sharedBoards.length > 0);
+  const movable = !parent;
   const closePeople = useCallback(() => setPeople(false), [setPeople]);
   useEffect(() => {
     if (!people) return;

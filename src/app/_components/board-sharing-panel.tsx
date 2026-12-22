@@ -19,7 +19,7 @@ import { useBoardSharingChoice } from "./use-board-sharing-choice";
 import { useBoardSharingAction } from "./use-board-sharing-action";
 import { useOperationOwner, useOperations } from "./operation-provider";
 import { CardChoicePicker, choiceReady, startingChoice, type ChoiceValue } from "./card-choice";
-import { boardForCards } from "@/lib/form-operations/card-choice-client";
+import { boardForCards, type MadeBoard } from "@/lib/form-operations/card-choice-client";
 
 export type BoardSharingInfo = {
   members: { id: string; name: string; avatar: string | null; role: "owner" | "admin" | "member" }[];
@@ -58,7 +58,7 @@ export function LeaveBoard({ boardId, onLeft, onConfirming, active = () => true,
   // What to do with the leaver's own cards: they stay unless the person says otherwise, and deleting takes a second press.
   const [value, setValue] = useState<ChoiceValue>(() => startingChoice("keep", boards, canCreate));
   const [armed, setArmed] = useState(false);
-  const made = useRef<{ current: string | null }>({ current: null });
+  const made = useRef<MadeBoard>({ current: null });
   const choice = useTranslations("cardChoice");
   const scope = `board-sharing:${boardId}:leave`;
   const pending = operations.some((operation) => operation.scope === scope

@@ -102,5 +102,14 @@ select throws_ok($$select public.delete_board('fc010000-0000-0000-0000-000000000
 select pg_temp.act('fc010000-0000-0000-0000-000000000003');
 select throws_ok($$select public.delete_board('fc010000-0000-0000-0000-000000000013')$$, '42501', null, 'and nobody else''s board is deleted');
 
+-- A leftover placement of a card the person can no longer see does not stop a board being deleted.
+reset role;
+insert into public.boards (id, user_id, name, color, position) values ('fc010000-0000-0000-0000-000000000014', 'fc010000-0000-0000-0000-000000000001', 'Old', 'blue', 4);
+insert into public.todos (id, owner_id, title) values ('fc010000-0000-0000-0000-000000000090', 'fc010000-0000-0000-0000-000000000003', 'Not theirs');
+insert into public.todo_boards (user_id, todo_id, board_id) values ('fc010000-0000-0000-0000-000000000001', 'fc010000-0000-0000-0000-000000000090', 'fc010000-0000-0000-0000-000000000014');
+select pg_temp.act('fc010000-0000-0000-0000-000000000001');
+select lives_ok($$select public.delete_board('fc010000-0000-0000-0000-000000000014')$$, 'a board with a card they cannot see on it can be deleted');
+select is(pg_temp.placed('fc010000-0000-0000-0000-000000000001', 'fc010000-0000-0000-0000-000000000090'), 'none', 'and that card is not put on their Focus');
+
 select * from finish();
 rollback;

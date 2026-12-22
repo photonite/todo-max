@@ -40,7 +40,7 @@ function Mark({ icon, label }: { icon: IconName; label: string }) {
 const stopDrag = { onMouseDown: (e: React.SyntheticEvent) => e.stopPropagation(), onPointerDown: (e: React.SyntheticEvent) => e.stopPropagation(), onTouchStart: (e: React.SyntheticEvent) => e.stopPropagation(), onKeyDown: (e: React.KeyboardEvent) => e.stopPropagation() };
 
 /** One sticky note on the board. */
-export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userId, sharedBoard = null, viewingBoard = sharedBoard }: { todo: Todo; subtasks: Todo[]; comments: number; parentTitle?: string; userId: string; sharedBoard?: string | null; viewingBoard?: string | null }) {
+export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userId, sharedBoard = null, viewingBoard = sharedBoard, origin = null }: { todo: Todo; subtasks: Todo[]; comments: number; parentTitle?: string; userId: string; sharedBoard?: string | null; viewingBoard?: string | null; origin?: string | null }) {
   const { dirtyOf } = usePendingNotes();
   const patch = dirtyOf(rawTodo.id, viewingBoard);
   const todo = patch ? { ...rawTodo, ...patch } : rawTodo;
@@ -79,7 +79,7 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
   const small = todo.size === "small";
   const hasFooter = !small && !!(statusIcon || labelIcon || theirOwner || others.length > 0 || todo.due_date);
   const large = todo.size === "large";
-  const href = todoHref(todo.id, sharedBoard, !!todo.parentId);
+  const href = todoHref(todo.id, sharedBoard, !!todo.parentId, origin);
   // The owner deletes; anyone else on the note leaves it.
   const departure = todo.role === "owner" ? "delete" : "leave";
   const departureButton = (inFooter: boolean) => (
