@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
-import { isLocale } from "@/i18n/locales";
+import { NextResponse } from "next/server";
+import { isLocale, LOCALE_COOKIE } from "@/i18n/locales";
 import { authorizeSave, readSaveForm } from "@/lib/form-operations/save-request";
 import { saveLocaleMutation } from "@/lib/todos/account-preference-mutations";
 
@@ -12,5 +13,7 @@ export async function POST(request: Request) {
   if (!isLocale(locale)) return new Response("Invalid locale", { status: 400 });
   await saveLocaleMutation(locale, authorized.actor);
   revalidatePath("/", "layout");
-  return Response.json({});
+  const response = NextResponse.json({});
+  response.cookies.set(LOCALE_COOKIE, locale, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  return response;
 }
