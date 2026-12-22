@@ -88,7 +88,7 @@ export function PendingNotesProvider({ children }: { children: React.ReactNode }
   const [all, setAll] = useState<readonly PendingNote[]>([]);
   const [dirtyEntries, setDirtyEntries] = useState<readonly DirtyEntry[]>([]);
   const entriesRef = useRef<readonly DirtyEntry[]>(dirtyEntries);
-  // Handlers write the ref themselves for an instant read; this keeps it level with state after every render.
+  // Handlers write the ref themselves for an instant read; this brings it level with what a render committed (an account switch or a finished refresh), before anything else can run.
   useLayoutEffect(() => { entriesRef.current = dirtyEntries; }, [dirtyEntries]);
   const [refreshing, start] = useTrackedTransition();
   const [wasRefreshing, setWasRefreshing] = useState(false);
@@ -117,23 +117,19 @@ export function PendingNotesProvider({ children }: { children: React.ReactNode }
   }, [router, start]);
 
   const patch = useCallback((todoId: string, opId: number, fields: DirtyPatch, board?: string | null) => {
-    setDirtyEntries((current) => {
-      const next = [...current.filter((entry) => entry.opId !== opId), { opId, todoId, fields, ...(board !== undefined && { board }), landed: false, deferred: false }];
-      entriesRef.current = next;
-      return next;
-    });
+    const next = [...entriesRef.current.filter((entry) => entry.opId !== opId), { opId, todoId, fields, ...(board !== undefined && { board }), landed: false, deferred: false }];
+    entriesRef.current = next;
+    setDirtyEntries(next);
   }, []);
   const landDirty = useCallback((opId: number, refresh = true) => {
-    setDirtyEntries((current) => {
-      const next = current.map((entry) => {
-        if (entry.opId === opId) return { ...entry, landed: true, deferred: !refresh };
-        // A confirming refresh refreshes the entire page, releasing all previously deferred successes across all cards.
-        if (refresh && entry.deferred) return { ...entry, deferred: false };
-        return entry;
-      });
-      entriesRef.current = next;
-      return next;
+    const next = entriesRef.current.map((entry) => {
+      if (entry.opId === opId) return { ...entry, landed: true, deferred: !refresh };
+      // A confirming refresh refreshes the entire page, releasing all previously deferred successes across all cards.
+      if (refresh && entry.deferred) return { ...entry, deferred: false };
+      return entry;
     });
+    entriesRef.current = next;
+    setDirtyEntries(next);
     if (refresh) start(() => router.refresh());
   }, [router, start]);
   const dropDirty = useCallback((opId: number) => {

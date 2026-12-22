@@ -9,6 +9,10 @@ type SavedCall = { refresh?: boolean; after?: After };
 const mocks = vi.hoisted(() => ({
   values: [] as unknown[],
   cursor: 0,
+  effectCursor: 0,
+  queue: [] as { slot: number; fn: () => void; deps?: unknown[] }[],
+  seen: new Map<number, unknown[]>(),
+  wrote: false,
   refreshing: false,
   refresh: vi.fn(),
   saves: [] as SavedCall[],
@@ -22,7 +26,9 @@ vi.mock("react", async (importOriginal) => ({
     return [
       mocks.values[index] as T,
       (value: T | ((prev: T) => T)) => {
-        mocks.values[index] = typeof value === "function" ? (value as (prev: T) => T)(mocks.values[index] as T) : value;
+        const next = typeof value === "function" ? (value as (prev: T) => T)(mocks.values[index] as T) : value;
+        if (!Object.is(next, mocks.values[index])) mocks.wrote = true;
+        mocks.values[index] = next;
       },
     ];
   },
@@ -33,8 +39,8 @@ vi.mock("react", async (importOriginal) => ({
   },
   useMemo: <T,>(fn: () => T) => fn(),
   useCallback: <T,>(fn: T) => fn,
-  useEffect: (fn: () => void) => { fn(); },
-  useLayoutEffect: (fn: () => void) => { fn(); },
+  useEffect: (fn: () => void, deps?: unknown[]) => { mocks.queue.push({ slot: mocks.effectCursor++, fn, deps }); },
+  useLayoutEffect: (fn: () => void, deps?: unknown[]) => { mocks.queue.push({ slot: mocks.effectCursor++, fn, deps }); },
   useTransition: () => [
     mocks.refreshing,
     (fn: () => void) => {
@@ -61,9 +67,29 @@ import { CompletionProvider } from "./completion";
 type ProviderValue = { crossing: ReadonlySet<string>; reopening: ReadonlySet<string>; toggle: (todo: Todo, delay?: number) => void };
 type Element = ReactElement<{ value?: ProviderValue; children?: ReactNode; onClick?: () => void }>;
 
+
+// Renders like React does: a render that sets state while rendering is thrown away and redone, and only then do effects run, once their dependencies have changed.
+function settle<T>(run: () => T): T {
+  let result!: T;
+  for (let pass = 0; pass < 10; pass++) {
+    mocks.cursor = 0;
+    mocks.effectCursor = 0;
+    mocks.queue = [];
+    mocks.wrote = false;
+    result = run();
+    if (!mocks.wrote) break;
+  }
+  for (const { slot, fn, deps } of mocks.queue) {
+    const before = mocks.seen.get(slot);
+    if (deps && before && deps.length === before.length && deps.every((d, i) => Object.is(d, before[i]))) continue;
+    if (deps) mocks.seen.set(slot, deps);
+    fn();
+  }
+  return result;
+}
+
 function render() {
-  mocks.cursor = 0;
-  const root = CompletionProvider({ children: null }) as unknown as { props: { value: ProviderValue; children: ReactNode } };
+  const root = settle(() => CompletionProvider({ children: null })) as unknown as { props: { value: ProviderValue; children: ReactNode } };
   return root.props;
 }
 
@@ -85,6 +111,7 @@ const todo = {
 beforeEach(() => {
   vi.useFakeTimers();
   mocks.values = [];
+  mocks.seen = new Map();
   mocks.cursor = 0;
   mocks.refreshing = false;
   mocks.refresh.mockClear();
