@@ -25,6 +25,7 @@ import { ConfirmNote } from "./confirm-note";
 import { Sheet, SheetCloseButton, useSheet } from "./sheet";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { BoardSharingPanel, LeaveBoard, type BoardSharingInfo } from "./board-sharing-panel";
+import { BoardExport } from "./export-panel";
 import { CardChoicePicker, choiceReady, startingChoice, type ChoiceValue } from "./card-choice";
 import { Avatar } from "./avatar";
 import { BrushGlyph, ManageGlyph } from "./glyphs";
@@ -442,6 +443,9 @@ function BoardEditor({ board, look, members, ownCards = 0, choices = [], canCrea
           onColor={(c) => { setColor(c); setError(undefined); saveSetting("color", c); }}
           onSurface={(x) => { setSurface(x); setError(undefined); saveSetting("surface", x); }}
           onTint={(x) => { setTint(x); setError(undefined); saveSetting("tint", x); }} />}
+        {/* Exporting is not editing the board: it is kept apart from the tools that do. Anyone who can open the board can export it. */}
+        {canEdit && !board.unsorted && <span aria-hidden className="mx-1 h-5 w-px bg-current/25" />}
+        <BoardExport board={board.id} unsorted={board.unsorted} panel={`export-board-${board.id ?? "default"}`} />
         <SheetCloseButton onClose={onClose} />
       </PanelTitle>
       <div className="flex justify-center">
