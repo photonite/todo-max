@@ -1,12 +1,13 @@
 import { EXPORT_VERSION } from "@/lib/export/shape";
-import { MAX_CARDS } from "@/lib/export/load";
 import { BOARD_NAME_MAX, isSurface, isTint, nameLength, type Surface, type Tint } from "@/lib/todos/boards";
 import { hasDue, hasStatus, isKind, type Kind } from "@/lib/todos/kinds";
 import { isColor, isFrame, isPaper, isSize, type Color, type Frame, type Paper, type Size } from "@/lib/todos/notes";
 import { isSort, type Sort } from "@/lib/todos/order";
 import { validateTodo } from "@/lib/todos/validation";
 
-/** The largest file taken in, in bytes. An export of 2000 full cards is well under it. */
+/** The most cards one import makes. Each is several writes one after another, and all must finish within the request's time. */
+export const MAX_CARDS = 500;
+/** The largest file taken in, in bytes. */
 export const MAX_BYTES = 8 * 1024 * 1024;
 /** Cards nest this deep, the card itself counted, as the database allows. */
 export const MAX_DEPTH = 10;

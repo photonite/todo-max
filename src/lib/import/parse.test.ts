@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { MAX_BYTES, MAX_DEPTH, parseImport } from "./parse";
+import { MAX_BYTES, MAX_CARDS, MAX_DEPTH, parseImport } from "./parse";
 
 const card = (title: string, over: Record<string, unknown> = {}) => ({ id: title, kind: "todo", title, description: null, status: "open", createdAt: "2026-01-01T00:00:00Z", cards: [], ...over });
 const file = (cards: unknown[], over: Record<string, unknown> = {}) => JSON.stringify({ version: 1, exportedAt: "2026-02-01T00:00:00Z", scope: "card", cards, ...over });
@@ -72,7 +72,8 @@ describe("refusing a file", () => {
 
   test("too large, too many, too deep", () => {
     expect(bad(" ".repeat(MAX_BYTES + 1)).key).toBe("tooLarge");
-    expect(bad(file(Array.from({ length: 2001 }, (_, i) => card(`c${i}`)), { scope: "board", board })).key).toBe("tooMany");
+    expect(bad(file(Array.from({ length: MAX_CARDS + 1 }, (_, i) => card(`c${i}`)), { scope: "board", board })).key).toBe("tooMany");
+    expect(parseImport(file(Array.from({ length: MAX_CARDS }, (_, i) => card(`c${i}`)), { scope: "board", board })).ok).toBe(true);
     const nest = (n: number): unknown => card(`level ${n}`, { cards: n < MAX_DEPTH + 1 ? [nest(n + 1)] : [] });
     expect(bad(file([nest(1)])).key).toBe("tooDeep");
     const exact = (n: number): unknown => card(`level ${n}`, { cards: n < MAX_DEPTH ? [exact(n + 1)] : [] });

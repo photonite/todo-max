@@ -73,7 +73,7 @@ A board file SHALL create a board with the file's name, color, sort and surface.
 - **THEN** he is told he has too many boards and nothing is created
 
 ### Requirement: A bad file creates nothing
-The whole file SHALL be checked before anything is created. A file that is not an app export, is of a newer version than the app understands, is over the size limit or holds more cards than an export can, nests deeper than a card can, or holds data the app would not accept from a person (a title, a link, a date, a color) SHALL create nothing and SHALL say what was wrong. A failure part-way SHALL NOT leave part of the import behind.
+The whole file SHALL be checked before anything is created. A file that is not an app export, is of a newer version than the app understands, is over the size limit or holds more than 500 cards, nests deeper than a card can, or holds data the app would not accept from a person (a title, a link, a date, a color) SHALL create nothing and SHALL say what was wrong. A failure part-way SHALL NOT leave part of the import behind.
 
 #### Scenario: Not an export
 - **WHEN** Sam chooses a file that is not JSON, or JSON that is not an export
