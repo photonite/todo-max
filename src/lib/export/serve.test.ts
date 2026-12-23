@@ -73,6 +73,12 @@ describe("export routes", () => {
     expect(await (await card(TRIP, "?format=markdown&comments=0")).text()).not.toContain("hello");
   });
 
+  test("a card opened from a board is still exported when that board shares nothing with the person", async () => {
+    const res = await card(TRIP, `?board=${BOARD}`);
+    expect(res.status).toBe(200);
+    expect(JSON.parse(await res.text()).cards[0]).toMatchObject({ id: TRIP, arrangement: { pinned: false } });
+  });
+
   test("a board is made of its cards, and the default board is asked for as default", async () => {
     const res = await board("default");
     expect(res.status).toBe(200);

@@ -18,7 +18,10 @@ const DEPTH = 20;
 export function childrenOf(todos: readonly Todo[], ownOnly = false): (id: string) => Todo[] {
   const byParent = new Map<string, Todo[]>();
   for (const t of [...todos].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
-    if (t.parentId && (!ownOnly || t.role === "owner")) byParent.set(t.parentId, [...(byParent.get(t.parentId) ?? []), t]);
+    if (!t.parentId || (ownOnly && t.role !== "owner")) continue;
+    const siblings = byParent.get(t.parentId);
+    if (siblings) siblings.push(t);
+    else byParent.set(t.parentId, [t]);
   }
   return (id) => byParent.get(id) ?? [];
 }
@@ -46,11 +49,18 @@ export function buildCard(todo: Todo, options: ExportOptions, children: (id: str
   if (hasStatus(todo.kind) && todo.status) card.status = todo.status;
   if (hasDue(todo.kind) && todo.due_date) card.dueDate = todo.due_date;
   if (options.people) {
+    const direct = new Set([todo.owner.id, ...todo.members.map((m) => m.id)]);
+    const assigned = new Map(todo.invitees.map((i) => [i.email, i.assigned]));
+    const own = new Set(todo.invites.map((i) => i.email));
     card.people = {
       owner: who(todo.owner),
       members: todo.members.map(who),
+      inherited: todo.people.filter((p) => !direct.has(p.id)).map((p) => ({ ...who(p), via: todo.boardPeople.includes(p.id) ? "board" as const : "above" as const })),
       assignees: todo.assignees.map(who),
-      invites: todo.invites.map((i) => ({ email: i.email, declined: i.declined })),
+      invites: [
+        ...todo.invites.map((i) => ({ email: i.email, declined: i.declined, assigned: assigned.get(i.email) ?? false })),
+        ...todo.invitees.filter((i) => !own.has(i.email)).map((i) => ({ email: i.email, declined: false, assigned: i.assigned, inherited: true as const })),
+      ],
     };
   }
   if (options.attachments) card.attachments = todo.attachments.map((a) => ({ name: a.name, url: a.url }));

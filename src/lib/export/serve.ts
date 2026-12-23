@@ -1,7 +1,6 @@
 import { DEFAULT_LOCALE, fromAcceptLanguage, isLocale, LOCALE_COOKIE, type Locale } from "@/i18n/locales";
 import { translatorFor } from "@/i18n/translate";
 import { createClient } from "@/lib/supabase/server";
-import { dayTag } from "@/lib/todos/activity";
 import { isBoardId } from "@/lib/todos/boards";
 import { childrenOf, exportBoardFile, exportCard, idsIn } from "./build";
 import { loadBoardRows, pickBoard } from "./board";
@@ -52,7 +51,10 @@ export async function serveExport(request: Request, scope: "card" | "board", id:
     let fallback: string;
     const text = translatorFor(locale, "export");
     if (scope === "card") {
-      const todos = await loadTodos(supabase, user.id);
+      let todos = await loadTodos(supabase, user.id);
+      // Opened from a shared board that keeps order or looks together, the card is as that board shows it.
+      const viewed = new URL(request.url).searchParams.get("board");
+      if (viewed && isBoardId(viewed)) todos = pickBoard(todos, await loadBoardRows(supabase), viewed.toLowerCase(), translatorFor(locale, "boards")("defaultName"), true)?.todos ?? todos;
       const root = todos.find((t) => t.id === id.toLowerCase());
       if (!root) return refuse(404, "Not available");
       const ids = idsIn([root], childrenOf(todos), options.subcards);
@@ -74,7 +76,7 @@ export async function serveExport(request: Request, scope: "card" | "board", id:
     }
     const markdown = options.format === "markdown";
     const named = exportFile(title, fallback, now, markdown ? "md" : "json");
-    const body = markdown ? renderMarkdown(file, { t: text, activity: translatorFor(locale, "activity"), tag: dayTag(locale), viewerId: user.id }) : renderJson(file);
+    const body = markdown ? renderMarkdown(file, { t: text, activity: translatorFor(locale, "activity"), tag: "iso", viewerId: user.id }) : renderJson(file);
     return new Response(body, {
       headers: {
         "Content-Type": markdown ? "text/markdown; charset=utf-8" : "application/json; charset=utf-8",

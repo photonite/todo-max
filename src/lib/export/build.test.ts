@@ -82,6 +82,17 @@ describe("a card export", () => {
     expect(exportCard(todos, "elsewhere", opts(), NO_DETAILS, NOW)).toBeNull();
   });
 
+  test("people include who is on a card through the card above or a board, and who invited people are assigned", () => {
+    const withPeople = toTodos(
+      [row("trip", { todo_invites: [{ id: "i1", invited_email: "ana@example.com", accepted_at: null, declined_at: null, revoked_at: null }], todo_invite_assignees: [{ invite_id: "i1" }] })],
+      [{ ...link("trip", null), people: ["sam", "lena"], board_people: ["lena"] }],
+      "sam", profiles,
+    );
+    const people = buildCard(withPeople[0], opts(), childrenOf(withPeople), NO_DETAILS).people;
+    expect(people?.inherited).toEqual([{ id: "lena", name: "Lena", via: "board" }]);
+    expect(people?.invites).toEqual([{ email: "ana@example.com", declined: false, assigned: true }]);
+  });
+
   test("a person invited only to a sub-card gets it with no ancestor and no address", () => {
     // Lena sees "flights" alone: its parent is not hers, so the overview has none for it, and the invites are the owner's to read.
     const lena = toTodos([row("flights", { title: "Book flights" })], [{ ...link("flights", null), people: ["sam", "lena"], manages: false }], "lena", profiles);

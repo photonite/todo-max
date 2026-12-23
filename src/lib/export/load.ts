@@ -32,7 +32,11 @@ async function rowsFor<T extends { todo_id: string }>(ids: readonly string[], re
   const found = new Map<string, T[]>();
   for (let i = 0; i < ids.length; i += CHUNK) {
     const chunk = ids.slice(i, i + CHUNK);
-    for (const row of await readAll<T>((from, to) => read(chunk, from, to))) found.set(row.todo_id, [...(found.get(row.todo_id) ?? []), row]);
+    for (const row of await readAll<T>((from, to) => read(chunk, from, to))) {
+      const rows = found.get(row.todo_id);
+      if (rows) rows.push(row);
+      else found.set(row.todo_id, [row]);
+    }
   }
   return found;
 }

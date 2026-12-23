@@ -925,6 +925,11 @@
     "assigned": "Assigned to",
     "invited": "Invited",
     "declined": "{email} (declined)",
+    "inherited": "Also on it",
+    "fromBoard": "from the board",
+    "fromAbove": "from the card above",
+    "was": "was",
+    "now": "now",
     "edited": "edited",
     "fallbackCard": "card",
     "fallbackBoard": "board"

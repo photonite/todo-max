@@ -845,7 +845,7 @@ function OpenTodo({
                 </Picker>
                 {/* Exporting is not editing the card: it is kept apart from the tools that do. */}
                 <span aria-hidden className="mx-1.5 h-5 w-px bg-current/25" />
-                <ExportButton scope="card" id={todo.id} panel={`export-${todo.id}`} />
+                <ExportButton scope="card" id={todo.id} board={viewingBoard} panel={`export-${todo.id}`} />
               </>
             )}
             <div className={mode === "view" ? "" : "ms-auto"}>

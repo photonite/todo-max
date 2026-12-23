@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { exportUrl, readChoices, runExport, saveChoices, saveFile, type Outcome } from "@/lib/export/client";
+import { browserStorage, exportUrl, readChoices, runExport, saveChoices, saveFile, type Outcome } from "@/lib/export/client";
 import { FORMATS, type Detail, type ExportOptions } from "@/lib/export/options";
 import { iconButton } from "./buttons";
 import { Checkbox } from "./checkbox";
@@ -60,17 +60,17 @@ export function ExportChoices({ scope, options, onChange, busy, problem, onExpor
  * The control that exports a card or a board: an icon that opens a small panel to choose the format and what goes in. `id` is null for
  * the default board. The last choices are kept on this device and come back the next time.
  */
-export function ExportButton({ scope, id, panel, className = "" }: { scope: "card" | "board"; id: string | null; panel: string; className?: string }) {
+export function ExportButton({ scope, id, panel, board = null, className = "" }: { scope: "card" | "board"; id: string | null; panel: string; board?: string | null; className?: string }) {
   const t = useTranslations("export");
   const [options, setOptions] = useState<ExportOptions>(() => readChoices(undefined));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Exclude<Outcome, "done"> | null>(null);
 
   async function go() {
-    saveChoices(localStorage, options);
+    saveChoices(browserStorage(), options);
     setBusy(true);
     setProblem(null);
-    const outcome = await runExport(exportUrl(scope, id, options), `${t(scope === "card" ? "fallbackCard" : "fallbackBoard")}.${options.format === "json" ? "json" : "md"}`, saveFile);
+    const outcome = await runExport(exportUrl(scope, id, options, board), `${t(scope === "card" ? "fallbackCard" : "fallbackBoard")}.${options.format === "json" ? "json" : "md"}`, saveFile);
     setBusy(false);
     if (outcome === "done") document.getElementById(panel)?.hidePopover();
     else setProblem(outcome);
@@ -81,7 +81,7 @@ export function ExportButton({ scope, id, panel, className = "" }: { scope: "car
       <button type="button" popoverTarget={panel} className={`${iconButton} ${className}`} aria-label={t(scope)} data-tooltip={t(scope)} data-testid={`export-${scope}-button`}>
         <Icon e="📤" />
       </button>
-      <Picker id={panel} data-testid="export-panel" className="style-menu note paper min-w-[16rem] p-2" onToggle={(e) => { if ((e.nativeEvent as ToggleEvent).newState === "open") { setOptions(readChoices(localStorage)); setProblem(null); } }}>
+      <Picker id={panel} data-testid="export-panel" className="style-menu note paper min-w-[16rem] p-2" onToggle={(e) => { if ((e.nativeEvent as ToggleEvent).newState === "open") { setOptions(readChoices(browserStorage())); setProblem(null); } }}>
         <ExportChoices scope={scope} options={options} onChange={setOptions} busy={busy} problem={problem} onExport={go} />
       </Picker>
     </>

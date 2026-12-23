@@ -925,6 +925,11 @@
     "assigned": "مُسنَد إلى",
     "invited": "مدعوون",
     "declined": "{email} (رفض)",
+    "inherited": "معهم أيضًا",
+    "fromBoard": "من اللوحة",
+    "fromAbove": "من البطاقة الأعلى",
+    "was": "كان",
+    "now": "أصبح",
     "edited": "معدَّل",
     "fallbackCard": "بطاقة",
     "fallbackBoard": "لوحة"

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { DEFAULT_CHOICES, exportUrl, fileNameFrom, readChoices, runExport, saveChoices } from "./client";
+import { browserStorage, DEFAULT_CHOICES, exportUrl, fileNameFrom, readChoices, runExport, saveChoices } from "./client";
 
 const memory = () => {
   const data = new Map<string, string>();
@@ -29,6 +29,21 @@ describe("exportUrl", () => {
   test("asks for a card or a board with the choices, and the default board by name", () => {
     expect(exportUrl("card", "abc", { ...DEFAULT_CHOICES, comments: false })).toBe("/api/export/card/abc?format=json&comments=0&activity=1&people=1&attachments=1&arrangement=1&subcards=1&shared=1");
     expect(exportUrl("board", null, DEFAULT_CHOICES)).toContain("/api/export/board/default?");
+  });
+
+  test("a card opened from a shared board says which", () => {
+    expect(exportUrl("card", "abc", DEFAULT_CHOICES, "board-1")).toMatch(/&board=board-1$/);
+    expect(exportUrl("card", "abc", DEFAULT_CHOICES)).not.toContain("board=");
+  });
+});
+
+describe("browserStorage", () => {
+  test("is nothing where storage is blocked, even looking it up throws", () => {
+    vi.stubGlobal("localStorage", undefined);
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, get: () => { throw new DOMException("blocked", "SecurityError"); } });
+    expect(browserStorage()).toBeUndefined();
+    Reflect.deleteProperty(globalThis, "localStorage");
+    vi.unstubAllGlobals();
   });
 });
 
