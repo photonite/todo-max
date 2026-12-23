@@ -80,6 +80,12 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
     };
   }, [switching]);
   useEffect(() => () => setSwitchTarget(null), []);
+  // The board the open todo is on, which "the board" means when it is closed.
+  const home = useRef("/");
+  const setHome = useCallback((href: string) => {
+    home.current = href;
+  }, []);
+
   useEffect(() => {
     const fresh = (e: Event) => {
       cancelClose();
@@ -120,12 +126,6 @@ export function AppFrame({ list, children }: { list: React.ReactNode; children: 
   const setDestination = useCallback((href: string) => {
     destination.current = href;
   }, []);
-  // The board the open todo is on, which "the board" means when it is closed.
-  const home = useRef("/");
-  const setHome = useCallback((href: string) => {
-    home.current = href;
-  }, []);
-
   // Clicking outside a note puts it away altogether, however deep it is.
   const toBoard = useRef(false);
   const leave = useCallback(() => {
