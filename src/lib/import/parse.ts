@@ -21,7 +21,8 @@ export type ImportCard = {
   title: string;
   description: string | null;
   dueDate: string | null;
-  done: boolean;
+  /** What a card is at: only a todo is anything but open. "accepted" is a state of someone a todo is shared with, so it comes in open. */
+  status: "open" | "in_progress" | "done";
   attachments: { name: string; url: string }[];
   /** Only on a top-level card: a card inside takes its look from the one it is in. */
   look: { color?: Color; paper?: Paper; frame: Frame | null; size: Size | null };
@@ -99,11 +100,11 @@ function cardOf(raw: unknown, depth: number, top: boolean, seen: { cards: number
   const status = raw.status;
   if (status !== undefined && !["open", "accepted", "in_progress", "done"].includes(status as string)) return refuse("invalid", title, "status");
   const cards = ((raw.cards as unknown[] | undefined) ?? []).map((c) => cardOf(c, depth + 1, false, seen));
-  const done = hasStatus(kind) && status === "done";
+  const own = !hasStatus(kind) ? "open" : status === "done" ? "done" : status === "in_progress" ? "in_progress" : "open";
   // The database will not finish a todo before the todos inside it; a file that says so is not one the app made.
-  if (done && cards.some((c) => c.kind === "todo" && !c.done)) return refuse("unfinishedParts", title);
+  if (own === "done" && cards.some((c) => c.kind === "todo" && c.status !== "done")) return refuse("unfinishedParts", title);
   return {
-    kind, title: checked.value.title, description: checked.value.description, dueDate: checked.value.due_date, done,
+    kind, title: checked.value.title, description: checked.value.description, dueDate: checked.value.due_date, status: own,
     attachments: attachmentsOf(raw.attachments, title),
     look: top ? lookOf(raw.arrangement, title) : { frame: null, size: null },
     cards,

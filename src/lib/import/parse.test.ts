@@ -16,8 +16,8 @@ describe("reading an export file", () => {
     })]));
     expect(plan.scope).toBe("card");
     const [root] = plan.cards;
-    expect(root).toMatchObject({ title: "trip to Rome", description: "hotels", dueDate: "2026-05-01", done: false, attachments: [{ name: "Map", url: "https://example.com/map" }], look: { color: "pink", paper: "kraft", frame: "tape", size: "large" } });
-    expect(root.cards.map((c) => [c.title, c.kind, c.done])).toEqual([["hotel ideas", "note", false], ["book flights", "todo", true]]);
+    expect(root).toMatchObject({ title: "trip to Rome", description: "hotels", dueDate: "2026-05-01", status: "open", attachments: [{ name: "Map", url: "https://example.com/map" }], look: { color: "pink", paper: "kraft", frame: "tape", size: "large" } });
+    expect(root.cards.map((c) => [c.title, c.kind, c.status])).toEqual([["hotel ideas", "note", "open"], ["book flights", "todo", "done"]]);
     expect(summary).toEqual({ cards: 3, subcards: 2, boards: 0, leftOut: [] });
   });
 
@@ -30,7 +30,7 @@ describe("reading an export file", () => {
 
   test("a sub-card keeps no look of its own, and a note has no status or due date", () => {
     const { plan } = good(file([card("t", { cards: [card("n", { kind: "note", status: "done", dueDate: "2026-01-01", arrangement: { color: "pink", paper: "kraft", pinned: false, frame: "tape", size: "large" } })] })]));
-    expect(plan.cards[0].cards[0]).toMatchObject({ done: false, dueDate: null, look: { frame: null, size: null } });
+    expect(plan.cards[0].cards[0]).toMatchObject({ status: "open", dueDate: null, look: { frame: null, size: null } });
     expect(plan.cards[0].cards[0].look.color).toBeUndefined();
   });
 
@@ -102,6 +102,13 @@ describe("refusing a file", () => {
 
   test("a done todo with a todo inside that is not done", () => {
     expect(bad(file([card("t", { status: "done", cards: [card("p")] })])).key).toBe("unfinishedParts");
-    expect(good(file([card("t", { status: "done", cards: [card("p", { status: "done" }), card("n", { kind: "note" })] })])).plan.cards[0].done).toBe(true);
+    expect(good(file([card("t", { status: "done", cards: [card("p", { status: "done" }), card("n", { kind: "note" })] })])).plan.cards[0].status).toBe("done");
+  });
+
+  test("a todo that is in progress stays so, and a status only a shared todo has comes in open", () => {
+    const { plan } = good(file([card("t", { status: "in_progress", cards: [card("a", { status: "accepted" }), card("b", { status: "in_progress" })] })]));
+    expect([plan.cards[0].status, ...plan.cards[0].cards.map((c) => c.status)]).toEqual(["in_progress", "open", "in_progress"]);
+    // A todo is not done while one inside it is only started.
+    expect(bad(file([card("t", { status: "done", cards: [card("b", { status: "in_progress" })] })])).key).toBe("unfinishedParts");
   });
 });

@@ -18,7 +18,9 @@ test("a card exported by Sam is imported again from the board panel, as a new ca
     const trip = await made(`Trip ${run}`);
     const flights = await made(`Flights ${run}`, { parent_id: trip });
     await made(`Window seat ${run}`, { parent_id: flights, kind: "note" });
+    const hotel = await made(`Hotel ${run}`, { parent_id: trip });
     ok(await admin.from("todos").update({ status: "done" }).eq("id", flights));
+    ok(await admin.from("todos").update({ status: "in_progress" }).eq("id", hotel));
     ok(await admin.from("todo_entries").insert({ todo_id: trip, author_id: sam.id, author_name: "Sam", body: `Bring the passports ${run}` }));
     ok(await admin.from("todo_members").insert({ todo_id: trip, user_id: lena.id }));
 
@@ -43,8 +45,9 @@ test("a card exported by Sam is imported again from the board panel, as a new ca
     const [original, copy] = await copies(sam.id, `Trip ${run}`).then((rows) => [rows.find((r) => r.id === trip)!, rows.find((r) => r.id !== trip)!]);
     expect(copy).toBeTruthy();
     const inside = ok(await admin.from("todos").select("id, title, kind, status, parent_id, owner_id").eq("parent_id", copy.id));
-    expect(inside.map((c) => [c.title, c.status, c.owner_id])).toEqual([[`Flights ${run}`, "done", sam.id]]);
-    const seat = ok(await admin.from("todos").select("title, kind").eq("parent_id", inside[0].id));
+    const flightsCopy = inside.find((c) => c.title === `Flights ${run}`)!;
+    expect(inside.map((c) => [c.title, c.status, c.owner_id]).sort()).toEqual([[`Flights ${run}`, "done", sam.id], [`Hotel ${run}`, "in_progress", sam.id]]);
+    const seat = ok(await admin.from("todos").select("title, kind").eq("parent_id", flightsCopy.id));
     expect(seat).toEqual([{ title: `Window seat ${run}`, kind: "note" }]);
     // No comment, no person, and the card that was exported has not changed.
     expect(ok(await admin.from("todo_entries").select("id").eq("todo_id", copy.id))).toEqual([]);

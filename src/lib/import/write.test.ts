@@ -3,7 +3,7 @@ import type { ImportCard, ImportPlan } from "./parse";
 import { uniqueName, writePlan, type Writer } from "./write";
 
 const card = (title: string, over: Partial<ImportCard> = {}): ImportCard => ({
-  kind: "todo", title, description: null, dueDate: null, done: false, attachments: [], look: { frame: null, size: null }, cards: [], ...over,
+  kind: "todo", title, description: null, dueDate: null, status: "open", attachments: [], look: { frame: null, size: null }, cards: [], ...over,
 });
 const board = { name: "Home", color: "blue" as const, sort: "newest" as const, surface: "dots" as const, tint: "natural" as const };
 
@@ -20,13 +20,14 @@ function fake(over: { names?: string[]; count?: number; failAt?: number; failDel
   const writer: Writer = {
     boards: async () => ({ names: over.names ?? [], count: over.count ?? 0 }),
     createBoard: async (b) => { step(`board ${b.name}`); return make(`board ${b.name}`); },
+    sortBoard: async (id) => { step(`sort ${id}`); },
     deleteBoard: async (id) => { calls.push(`delete ${id}`); if (id === over.failDelete) throw new Error("no"); alive.delete(id); },
     createCard: async (c, b) => { step(`card ${c.title} ${b ?? "unsorted"}`); return make(c.title); },
     unsort: async (id) => { step(`unsort ${id}`); },
     addSubcard: async (p, c) => { step(`sub ${c.title} in ${p}`); return make(c.title); },
     describe: async (id) => { step(`describe ${id}`); },
     attach: async (id, a) => { step(`attach ${a.name} to ${id}`); },
-    finish: async (id) => { step(`finish ${id}`); },
+    setStatus: async (id, status) => { step(`${status} ${id}`); },
     deleteCard: async (id) => { calls.push(`delete ${id}`); if (id === over.failDelete) throw new Error("no"); alive.delete(id); },
   };
   return { writer, calls, alive };
@@ -34,11 +35,11 @@ function fake(over: { names?: string[]; count?: number; failAt?: number; failDel
 
 describe("making the cards", () => {
   test("a card goes to Unsorted, its parts inside it, and a done todo is finished after its parts", async () => {
-    const plan: ImportPlan = { scope: "card", cards: [card("trip", { done: true, attachments: [{ name: "Map", url: "https://example.com/" }], cards: [card("flights", { done: true, description: "d" }), card("ideas", { kind: "note" })] })] };
+    const plan: ImportPlan = { scope: "card", cards: [card("trip", { status: "done", attachments: [{ name: "Map", url: "https://example.com/" }], cards: [card("flights", { status: "done", description: "d" }), card("ideas", { kind: "note" })] })] };
     const { writer, calls } = fake();
     expect(await writePlan(writer, plan)).toEqual({ ok: true, board: null });
     expect(calls).toEqual([
-      "card trip unsorted", "unsort id-trip", "attach Map to id-trip", "sub flights in id-trip", "describe id-flights", "finish id-flights", "sub ideas in id-trip", "finish id-trip",
+      "card trip unsorted", "unsort id-trip", "attach Map to id-trip", "sub flights in id-trip", "describe id-flights", "done id-flights", "sub ideas in id-trip", "done id-trip",
     ]);
   });
 
@@ -57,7 +58,7 @@ describe("making a board", () => {
     const { writer, calls } = fake();
     const result = await writePlan(writer, { scope: "board", board, cards: [card("a"), card("b")] });
     expect(result).toEqual({ ok: true, board: "id-board Home" });
-    expect(calls).toEqual(["board Home", "card a id-board Home", "card b id-board Home"]);
+    expect(calls).toEqual(["board Home", "sort id-board Home", "card a id-board Home", "card b id-board Home"]);
   });
 
   test("a name that is taken, in any case, or is the default board's, gets a number", async () => {
@@ -66,7 +67,7 @@ describe("making a board", () => {
     expect(uniqueName("Home", ["Home", "HOME (2)"])).toBe("Home (3)");
     const { writer, calls } = fake({ names: ["Home"] });
     await writePlan(writer, { scope: "board", board, cards: [] });
-    expect(calls).toEqual(["board Home (2)"]);
+    expect(calls).toEqual(["board Home (2)", "sort id-board Home (2)"]);
   });
 
   test("a long name is cut so the number still fits in 40 characters", () => {

@@ -27,6 +27,10 @@ An import SHALL restore, for every card in the file, its title, kind, descriptio
 - **WHEN** Sam imports a file in which "book flights" was done
 - **THEN** the new "book flights" is done and the others are as they were
 
+#### Scenario: In progress is kept
+- **WHEN** Sam imports a file in which the todo "book flights" was in progress
+- **THEN** the new "book flights" is in progress
+
 #### Scenario: Finished todo with finished parts
 - **WHEN** Sam imports a done todo whose sub-tasks were all done
 - **THEN** the todo and every sub-task are done

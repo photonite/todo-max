@@ -6,6 +6,8 @@ export type Writer = {
   /** The names a new board must not take (the person's boards and the default one) and how many boards of their own they have. */
   boards(): Promise<{ names: string[]; count: number }>;
   createBoard(board: ImportBoard & { name: string }): Promise<string>;
+  /** Set once the board is made, so a failure here still has a board to delete. */
+  sortBoard(id: string, sort: ImportBoard["sort"]): Promise<void>;
   deleteBoard(id: string): Promise<void>;
   /** A top-level card, in Unsorted when `board` is null. Takes its description, due date, look and size at once. */
   createCard(card: ImportCard, board: string | null): Promise<string>;
@@ -15,7 +17,7 @@ export type Writer = {
   /** A card inside another, once made: its description and due date. */
   describe(id: string, card: ImportCard): Promise<void>;
   attach(id: string, attachment: { name: string; url: string }): Promise<void>;
-  finish(id: string): Promise<void>;
+  setStatus(id: string, status: "in_progress" | "done"): Promise<void>;
   /** Everything inside it goes too. */
   deleteCard(id: string): Promise<void>;
 };
@@ -40,7 +42,7 @@ async function fill(writer: Writer, id: string, card: ImportCard, root: boolean)
   for (const attachment of card.attachments) await writer.attach(id, attachment);
   for (const child of card.cards) await fill(writer, await writer.addSubcard(id, child), child, false);
   // Last, so a todo is never finished before the todos inside it.
-  if (card.done) await writer.finish(id);
+  if (card.status !== "open") await writer.setStatus(id, card.status);
 }
 
 /**
@@ -55,6 +57,7 @@ export async function writePlan(writer: Writer, plan: ImportPlan): Promise<Outco
       const { names, count } = await writer.boards();
       if (count >= MAX_BOARDS - 1) return { ok: false, reason: "tooManyBoards" };
       board = await writer.createBoard({ ...plan.board, name: uniqueName(plan.board.name, names) });
+      await writer.sortBoard(board, plan.board.sort);
     }
     for (const card of plan.cards) {
       const id = await writer.createCard(card, board);

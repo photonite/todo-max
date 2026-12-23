@@ -26,9 +26,11 @@ export function supabaseWriter(actor: Actor, defaultName: string): Writer {
     async createBoard(board) {
       const made = await addBoardMutation(board.name, { color: board.color ?? undefined, surface: board.surface, tint: board.tint }, actor, (key) => key, () => defaultName);
       if (made.error || !made.id) return fail("create board", made.error ?? "no id");
-      const sorted = await saveSort(supabase, user.id, made.id, board.sort);
-      if (sorted.error) return fail("sort board", sorted.error);
       return made.id;
+    },
+    async sortBoard(id, sort) {
+      const { error } = await saveSort(supabase, user.id, id, sort);
+      if (error) fail("sort board", error);
     },
     async deleteBoard(id) {
       await deleteBoardMutation(id, actor);
@@ -60,9 +62,9 @@ export function supabaseWriter(actor: Actor, defaultName: string): Writer {
       const { error } = await supabase.rpc("add_attachment", { p_todo_id: id, p_name: attachment.name, p_url: attachment.url });
       if (error) fail("attach", error);
     },
-    async finish(id) {
-      const { error } = await supabase.rpc("set_todo_status", { p_todo_id: id, p_status: "done" });
-      if (error) fail("finish", error);
+    async setStatus(id, status) {
+      const { error } = await supabase.rpc("set_todo_status", { p_todo_id: id, p_status: status });
+      if (error) fail("set status", error);
     },
     async deleteCard(id) {
       const { data, error } = await supabase.from("todos").delete().eq("id", id).select("id");

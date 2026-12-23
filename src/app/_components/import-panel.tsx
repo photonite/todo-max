@@ -69,7 +69,7 @@ export function ImportChoices({ state, onChoose, onConfirm, onCancel }: { state:
  * The control that imports an export file: an icon that opens a small panel. The file is read here, checked by the server and
  * summed up, and nothing is made until the person confirms. Afterwards the app goes to where the cards are.
  */
-export function ImportButton({ panel, className = "" }: { panel: string; className?: string }) {
+export function ImportButton({ panel, className = "", onDone = () => {} }: { panel: string; className?: string; /** Called when an import is made, before going to it: the sheet this sits in is closed there. */ onDone?: () => void }) {
   const t = useTranslations("import");
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -81,22 +81,26 @@ export function ImportButton({ panel, className = "" }: { panel: string; classNa
   async function chosen(file: File | undefined) {
     if (!file) return;
     const mine = ++pick.current;
+    // Cleared now that the file is in hand, so the same file can be chosen again whatever becomes of this check.
+    if (input.current) input.current.value = "";
     setState({ step: "checking" });
     const read = await file.text().catch(() => "");
     const checked = await previewImport(read);
     if (mine !== pick.current) return;
     text.current = read;
     setState(checked.ok ? { step: "preview", summary: checked.summary } : { step: "problem", problem: checked.problem });
-    // The same file can be chosen again after a fix.
-    if (input.current) input.current.value = "";
   }
 
   async function confirm() {
+    const mine = ++pick.current;
     setState({ step: "working" });
     const made = await runImport(text.current);
+    // The panel was closed, and perhaps used again, while this ran: what it made is made, but it has no say in the panel now.
+    if (mine !== pick.current) return;
     if (!made.ok) return setState({ step: "problem", problem: made.problem });
     document.getElementById(panel)?.hidePopover();
     text.current = "";
+    onDone();
     router.push(made.where);
     router.refresh();
   }
