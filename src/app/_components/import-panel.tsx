@@ -106,7 +106,7 @@ export function ImportButton({ panel, className = "" }: { panel: string; classNa
       <button type="button" popoverTarget={panel} className={`${iconButton} ${className}`} aria-label={t("label")} data-tooltip={t("label")} data-testid="import-button">
         <Icon e="📥" />
       </button>
-      <Picker id={panel} data-testid="import-panel" className="style-menu note paper min-w-[16rem] max-w-[20rem] p-2" onToggle={(e) => { if ((e.nativeEvent as ToggleEvent).newState === "open") { pick.current++; text.current = ""; setState({ step: "choose" }); } }}>
+      <Picker id={panel} data-testid="import-panel" className="style-menu note paper min-w-[16rem] max-w-[20rem] p-2" onToggle={(e) => { if ((e.nativeEvent as ToggleEvent).newState === "closed") { pick.current++; text.current = ""; setState({ step: "choose" }); } }}>
         <input ref={input} type="file" accept=".json,application/json" className="sr-only" tabIndex={-1} aria-hidden data-testid="import-file" onChange={(e) => void chosen(e.target.files?.[0])} />
         <ImportChoices state={state} onChoose={() => input.current?.click()} onConfirm={() => void confirm()} onCancel={() => { text.current = ""; setState({ step: "choose" }); }} />
       </Picker>
