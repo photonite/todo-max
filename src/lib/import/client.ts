@@ -1,0 +1,39 @@
+import type { ImportError, Summary } from "./parse";
+
+export type Problem = { key: ImportError["key"] | "tooManyBoards" | "failed" | "network"; card?: string; field?: string; incomplete?: boolean };
+export type Preview = { ok: true; summary: Summary } | { ok: false; problem: Problem };
+export type Made = { ok: true; where: string } | { ok: false; problem: Problem };
+
+async function send(text: string, preview: boolean, ask: typeof fetch): Promise<{ status: number; body: Record<string, unknown> } | null> {
+  try {
+    const response = await ask(`/api/import${preview ? "?preview=1" : ""}`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: text });
+    return { status: response.status, body: (await response.json().catch(() => ({}))) as Record<string, unknown> };
+  } catch {
+    return null;
+  }
+}
+
+/** What the server said was wrong, as a problem the person's language can say. Anything it did not say is just a failure. */
+function problemOf(answer: { status: number; body: Record<string, unknown> } | null): Problem {
+  if (!answer) return { key: "network" };
+  const { status, body } = answer;
+  const key = String(body.key ?? body.error ?? "");
+  if (status === 413) return { key: "tooLarge" };
+  if (status === 409) return { key: "tooManyBoards" };
+  if (status === 400 && ["notJson", "notExport", "newerVersion", "tooLarge", "tooMany", "tooDeep", "invalid", "unfinishedParts"].includes(key)) {
+    return { key: key as Problem["key"], card: typeof body.card === "string" ? body.card : undefined, field: typeof body.field === "string" ? body.field : undefined };
+  }
+  return { key: "failed", ...(body.incomplete === true && { incomplete: true }) };
+}
+
+/** Asks what a file holds. Nothing is made. */
+export async function previewImport(text: string, ask: typeof fetch = fetch): Promise<Preview> {
+  const answer = await send(text, true, ask);
+  return answer?.status === 200 && answer.body.summary ? { ok: true, summary: answer.body.summary as Summary } : { ok: false, problem: problemOf(answer) };
+}
+
+/** Makes what the file holds, and says where to go to see it. */
+export async function runImport(text: string, ask: typeof fetch = fetch): Promise<Made> {
+  const answer = await send(text, false, ask);
+  return answer?.status === 200 && typeof answer.body.where === "string" ? { ok: true, where: answer.body.where } : { ok: false, problem: problemOf(answer) };
+}

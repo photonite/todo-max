@@ -13,7 +13,7 @@ import { parseOptions } from "./options";
 import type { ExportFile } from "./shape";
 
 /** The language the person reads the app in: the one they chose, else the browser's. */
-function localeOf(request: Request): Locale {
+export function localeOf(request: Request): Locale {
   const chosen = request.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(`${LOCALE_COOKIE}=`))?.slice(LOCALE_COOKIE.length + 1);
   return isLocale(chosen) ? chosen : fromAcceptLanguage(request.headers.get("accept-language")) ?? DEFAULT_LOCALE;
 }
