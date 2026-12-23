@@ -5,12 +5,13 @@ import type { ImportBoard, ImportCard, ImportPlan } from "./parse";
 export type Writer = {
   /** The names a new board must not take (the person's boards and the default one) and how many boards of their own they have. */
   boards(): Promise<{ names: string[]; count: number }>;
-  createBoard(board: ImportBoard & { name: string }): Promise<string>;
-  /** Set once the board is made, so a failure here still has a board to delete. */
+  /** `id` is chosen by the caller, so a board whose answer was lost can still be deleted. */
+  createBoard(board: ImportBoard & { name: string }, id: string): Promise<void>;
+  /** Set once the board is made. */
   sortBoard(id: string, sort: ImportBoard["sort"]): Promise<void>;
   deleteBoard(id: string): Promise<void>;
-  /** A top-level card, in Unsorted when `board` is null. Takes its description, due date, look and size at once. */
-  createCard(card: ImportCard, board: string | null): Promise<string>;
+  /** A top-level card, in Unsorted when `board` is null. Takes its description, due date, look and size at once. `id` is chosen by the caller, as for a board. */
+  createCard(card: ImportCard, board: string | null, id: string): Promise<void>;
   /** Takes a card made with no board off Focus, where the database puts it, so it is in Unsorted. */
   unsort(id: string): Promise<void>;
   addSubcard(parent: string, card: ImportCard): Promise<string>;
@@ -18,7 +19,7 @@ export type Writer = {
   describe(id: string, card: ImportCard): Promise<void>;
   attach(id: string, attachment: { name: string; url: string }): Promise<void>;
   setStatus(id: string, status: "in_progress" | "done"): Promise<void>;
-  /** Everything inside it goes too. */
+  /** Everything inside it goes too. A card or board that is not there is already gone, which is not a failure. */
   deleteCard(id: string): Promise<void>;
 };
 
@@ -56,12 +57,15 @@ export async function writePlan(writer: Writer, plan: ImportPlan): Promise<Outco
     if (plan.board) {
       const { names, count } = await writer.boards();
       if (count >= MAX_BOARDS - 1) return { ok: false, reason: "tooManyBoards" };
-      board = await writer.createBoard({ ...plan.board, name: uniqueName(plan.board.name, names) });
+      // Named before it is written, so a write whose answer is lost is still undone.
+      board = crypto.randomUUID();
+      await writer.createBoard({ ...plan.board, name: uniqueName(plan.board.name, names) }, board);
       await writer.sortBoard(board, plan.board.sort);
     }
     for (const card of plan.cards) {
-      const id = await writer.createCard(card, board);
+      const id = crypto.randomUUID();
       roots.push(id);
+      await writer.createCard(card, board, id);
       if (board === null) await writer.unsort(id);
       await fill(writer, id, card, true);
     }

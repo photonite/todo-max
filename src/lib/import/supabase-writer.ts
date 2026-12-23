@@ -23,26 +23,26 @@ export function supabaseWriter(actor: Actor, defaultName: string): Writer {
       if (boards.error || preference.error) return fail("read boards", boards.error ?? preference.error);
       return { names: [...(boards.data ?? []).map((b) => b.name), preference.data?.default_name ?? defaultName], count: boards.data?.length ?? 0 };
     },
-    async createBoard(board) {
-      const made = await addBoardMutation(board.name, { color: board.color ?? undefined, surface: board.surface, tint: board.tint }, actor, (key) => key, () => defaultName);
-      if (made.error || !made.id) return fail("create board", made.error ?? "no id");
-      return made.id;
+    async createBoard(board, id) {
+      const made = await addBoardMutation(board.name, { color: board.color ?? undefined, surface: board.surface, tint: board.tint }, actor, (key) => key, () => defaultName, id);
+      if (made.error || !made.id) fail("create board", made.error ?? "no id");
     },
     async sortBoard(id, sort) {
       const { error } = await saveSort(supabase, user.id, id, sort);
       if (error) fail("sort board", error);
     },
     async deleteBoard(id) {
+      const found = await supabase.from("boards").select("id").eq("id", id).maybeSingle();
+      if (!found.error && !found.data) return;
       await deleteBoardMutation(id, actor);
     },
-    async createCard(card, board) {
+    async createCard(card, board, id) {
       const { data, error } = await supabase.rpc("create_personal_card", {
         p_title: card.title, p_description: card.description, p_due_date: hasDue(card.kind) ? card.dueDate : null,
         p_color: card.look.color ?? randomColor(), p_paper: card.look.paper ?? "plain", p_kind: card.kind,
-        p_frame: card.look.frame, p_size: card.look.size, p_board_id: board,
+        p_frame: card.look.frame, p_size: card.look.size, p_board_id: board, p_id: id,
       });
-      if (error || !data) return fail("create card", error ?? "no id");
-      return data;
+      if (error || !data) fail("create card", error ?? "no id");
     },
     async unsort(id) {
       // The database puts a card with no board on Focus; an import goes to Unsorted, which is the absence of any place.
@@ -67,8 +67,8 @@ export function supabaseWriter(actor: Actor, defaultName: string): Writer {
       if (error) fail("set status", error);
     },
     async deleteCard(id) {
-      const { data, error } = await supabase.from("todos").delete().eq("id", id).select("id");
-      if (error || !data?.length) fail("delete card", error ?? "no row");
+      const { error } = await supabase.from("todos").delete().eq("id", id);
+      if (error) fail("delete card", error);
     },
   };
 }

@@ -16,19 +16,24 @@ function fake(over: { names?: string[]; count?: number; failAt?: number; failDel
     calls.push(call);
     if (++n === over.failAt) throw new Error("boom");
   };
+  // The ids are chosen by the caller, so each is known here by a name made from what it holds.
+  const alias = new Map<string, string>();
+  const a = (id: string) => alias.get(id) ?? id;
   const make = (label: string) => { const id = `id-${label}`; alive.add(id); return id; };
+  const made = (id: string, label: string) => { alias.set(id, `id-${label}`); alive.add(`id-${label}`); };
   const writer: Writer = {
     boards: async () => ({ names: over.names ?? [], count: over.count ?? 0 }),
-    createBoard: async (b) => { step(`board ${b.name}`); return make(`board ${b.name}`); },
-    sortBoard: async (id) => { step(`sort ${id}`); },
-    deleteBoard: async (id) => { calls.push(`delete ${id}`); if (id === over.failDelete) throw new Error("no"); alive.delete(id); },
-    createCard: async (c, b) => { step(`card ${c.title} ${b ?? "unsorted"}`); return make(c.title); },
-    unsort: async (id) => { step(`unsort ${id}`); },
-    addSubcard: async (p, c) => { step(`sub ${c.title} in ${p}`); return make(c.title); },
-    describe: async (id) => { step(`describe ${id}`); },
-    attach: async (id, a) => { step(`attach ${a.name} to ${id}`); },
-    setStatus: async (id, status) => { step(`${status} ${id}`); },
-    deleteCard: async (id) => { calls.push(`delete ${id}`); if (id === over.failDelete) throw new Error("no"); alive.delete(id); },
+    // Made before the call can fail: a write whose answer is lost has still been made.
+    createBoard: async (b, id) => { made(id, `board ${b.name}`); step(`board ${b.name}`); },
+    sortBoard: async (id) => { step(`sort ${a(id)}`); },
+    deleteBoard: async (id) => { calls.push(`delete ${a(id)}`); if (a(id) === over.failDelete) throw new Error("no"); alive.delete(a(id)); },
+    createCard: async (c, b, id) => { made(id, c.title); step(`card ${c.title} ${b === null ? "unsorted" : a(b)}`); },
+    unsort: async (id) => { step(`unsort ${a(id)}`); },
+    addSubcard: async (p, c) => { step(`sub ${c.title} in ${a(p)}`); return make(c.title); },
+    describe: async (id) => { step(`describe ${a(id)}`); },
+    attach: async (id, at) => { step(`attach ${at.name} to ${a(id)}`); },
+    setStatus: async (id, status) => { step(`${status} ${a(id)}`); },
+    deleteCard: async (id) => { calls.push(`delete ${a(id)}`); if (a(id) === over.failDelete) throw new Error("no"); alive.delete(a(id)); },
   };
   return { writer, calls, alive };
 }
@@ -46,7 +51,7 @@ describe("making the cards", () => {
   test("a card inside another is made with its title and kind only, and the root is given its own look", async () => {
     const seen: ImportCard[] = [];
     const { writer } = fake();
-    const spy: Writer = { ...writer, createCard: async (c, b) => { seen.push(c); return writer.createCard(c, b); }, addSubcard: async (p, c) => { seen.push(c); return writer.addSubcard(p, c); } };
+    const spy: Writer = { ...writer, createCard: async (c, b, id) => { seen.push(c); return writer.createCard(c, b, id); }, addSubcard: async (p, c) => { seen.push(c); return writer.addSubcard(p, c); } };
     await writePlan(spy, { scope: "card", cards: [card("t", { look: { color: "pink", paper: "kraft", frame: "tape", size: "large" }, cards: [card("s")] })] });
     expect(seen[0].look.color).toBe("pink");
     expect(seen[1].look).toEqual({ frame: null, size: null });
@@ -57,7 +62,7 @@ describe("making a board", () => {
   test("the board is made first and its cards go onto it", async () => {
     const { writer, calls } = fake();
     const result = await writePlan(writer, { scope: "board", board, cards: [card("a"), card("b")] });
-    expect(result).toEqual({ ok: true, board: "id-board Home" });
+    expect(result).toEqual({ ok: true, board: expect.any(String) });
     expect(calls).toEqual(["board Home", "sort id-board Home", "card a id-board Home", "card b id-board Home"]);
   });
 

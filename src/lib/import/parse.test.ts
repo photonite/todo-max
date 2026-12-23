@@ -105,9 +105,9 @@ describe("refusing a file", () => {
     expect(good(file([card("t", { status: "done", cards: [card("p", { status: "done" }), card("n", { kind: "note" })] })])).plan.cards[0].status).toBe("done");
   });
 
-  test("a todo that is in progress stays so, and a status only a shared todo has comes in open", () => {
+  test("a todo in progress stays so inside another; at the top, and for a status only a shared todo has, it comes in open", () => {
     const { plan } = good(file([card("t", { status: "in_progress", cards: [card("a", { status: "accepted" }), card("b", { status: "in_progress" })] })]));
-    expect([plan.cards[0].status, ...plan.cards[0].cards.map((c) => c.status)]).toEqual(["in_progress", "open", "in_progress"]);
+    expect([plan.cards[0].status, ...plan.cards[0].cards.map((c) => c.status)]).toEqual(["open", "open", "in_progress"]);
     // A todo is not done while one inside it is only started.
     expect(bad(file([card("t", { status: "done", cards: [card("b", { status: "in_progress" })] })])).key).toBe("unfinishedParts");
   });

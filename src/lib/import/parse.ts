@@ -100,7 +100,8 @@ function cardOf(raw: unknown, depth: number, top: boolean, seen: { cards: number
   const status = raw.status;
   if (status !== undefined && !["open", "accepted", "in_progress", "done"].includes(status as string)) return refuse("invalid", title, "status");
   const cards = ((raw.cards as unknown[] | undefined) ?? []).map((c) => cardOf(c, depth + 1, false, seen));
-  const own = !hasStatus(kind) ? "open" : status === "done" ? "done" : status === "in_progress" ? "in_progress" : "open";
+  // The database starts a top-level todo only on a shared board, so an imported one, which is no one else's, comes in open.
+  const own = !hasStatus(kind) ? "open" : status === "done" ? "done" : status === "in_progress" && !top ? "in_progress" : "open";
   // The database will not finish a todo before the todos inside it; a file that says so is not one the app made.
   if (own === "done" && cards.some((c) => c.kind === "todo" && c.status !== "done")) return refuse("unfinishedParts", title);
   return {

@@ -27,9 +27,13 @@ An import SHALL restore, for every card in the file, its title, kind, descriptio
 - **WHEN** Sam imports a file in which "book flights" was done
 - **THEN** the new "book flights" is done and the others are as they were
 
-#### Scenario: In progress is kept
-- **WHEN** Sam imports a file in which the todo "book flights" was in progress
+#### Scenario: In progress is kept inside a card
+- **WHEN** Sam imports a file in which the sub-todo "book flights" was in progress
 - **THEN** the new "book flights" is in progress
+
+#### Scenario: A top-level todo in progress comes in open
+- **WHEN** Sam imports a file in which a top-level todo was in progress
+- **THEN** the new todo is open, because only a todo on a shared board can be started and an imported one is no one else's
 
 #### Scenario: Finished todo with finished parts
 - **WHEN** Sam imports a done todo whose sub-tasks were all done
@@ -52,7 +56,7 @@ An import SHALL NOT create comments, activity, people (members, assignees, invit
 
 #### Scenario: Activity starts fresh
 - **WHEN** Sam imports a card file
-- **THEN** each new card's activity shows only that Sam created it now
+- **THEN** each new card's activity shows only what the import did, as Sam, now, and none of the file's own
 
 ### Requirement: Preview before writing
 Before anything is created, the person SHALL see how many cards, sub-cards and boards the file holds and which kinds of content will be left out, and SHALL confirm. Cancelling SHALL create nothing.
