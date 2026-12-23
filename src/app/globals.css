@@ -977,6 +977,13 @@ body {
 }
 
 /* A header menu: a slip of paper under its button, or up from the bottom of a phone. */
+/* While a menu or panel is open, the page behind it is out of reach: nothing under the pointer reacts, no hover and no tooltip. A press outside still lands on the page itself, which is how the menu is closed. */
+:root:has([popover="auto"]:popover-open) body {
+  pointer-events: none;
+}
+[popover="auto"]:popover-open {
+  pointer-events: auto;
+}
 .menu {
   position: fixed;
   inset: auto;
@@ -1316,6 +1323,19 @@ body {
 }
 .style-menu::backdrop {
   background: rgb(0 0 0 / 0.2);
+}
+/* On a wide screen a menu or panel opened from a button opens by that button, below it and reaching back over the page, or above or the other way where there is no room. Where this is not supported, or on a phone, it is the slip or sheet above. */
+@media (min-width: 640px) {
+  @supports (position-area: bottom) {
+    .near-button {
+      inset: auto;
+      position-area: bottom span-left;
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+      margin: 0.375rem 0.25rem;
+      max-height: calc(100dvh - 1rem);
+      overflow-y: auto;
+    }
+  }
 }
 @media (max-width: 639px) {
   .style-menu,

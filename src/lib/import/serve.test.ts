@@ -15,7 +15,7 @@ vi.mock("@/lib/supabase/server", () => ({
     const reads = (table: string) => (table === "boards" ? state.boards : null);
     const read = (table: string) => {
       const chain: Record<string, unknown> = {
-        select: () => chain, order: () => chain, maybeSingle: () => chain, eq: () => chain,
+        select: () => chain, order: () => chain, maybeSingle: () => Promise.resolve({ data: null, error: null }), eq: () => chain,
         insert: () => { state.writes.push(`insert ${table}`); return chain; },
         upsert: () => { state.writes.push(`upsert ${table}`); return chain; },
         single: () => Promise.resolve({ data: { id: "new-board" }, error: null }),
@@ -88,6 +88,32 @@ describe("POST /api/import", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ where: "/b/unsorted" });
     expect(state.writes).toEqual(["create_personal_card", "place_todo", "add_subtask", "set_todo_status"]);
+  });
+
+  test("a card file asked to go to a board is made there, not in Unsorted", async () => {
+    const board = "22222222-2222-4222-8222-222222222222";
+    const response = await post(file(), `?board=${board}`);
+    expect(await response.json()).toEqual({ where: `/b/${board}` });
+    expect(state.writes).toEqual(["create_personal_card", "add_subtask", "set_todo_status"]);
+    state.writes = [];
+    expect(await (await post(file(), "?board=focus")).json()).toEqual({ where: "/" });
+    expect(state.writes).toEqual(["create_personal_card", "add_subtask", "set_todo_status"]);
+    expect((await post(file(), "?board=nonsense")).status).toBe(400);
+  });
+
+  test("a file of everything makes every board and goes to the default board", async () => {
+    const board = (name: string) => ({ name, color: "blue", sort: "newest", surface: "dots", tint: "natural" });
+    const everything = file({ scope: "all", boards: [{ board: board("Home"), cards: [] }, { board: board("Work"), cards: [] }] });
+    const response = await post(everything);
+    expect(await response.json()).toEqual({ where: "/" });
+    expect(state.writes.filter((w) => w === "insert boards")).toHaveLength(2);
+  });
+
+  test("boards that would pass the most allowed are refused in a preview, counting the ones in the file", async () => {
+    state.boards = Array.from({ length: 10 }, (_, i) => ({ id: `b${i}`, name: `Board ${i}` }));
+    const board = (name: string) => ({ name, color: "blue", sort: "newest", surface: "dots", tint: "natural" });
+    const body = file({ scope: "all", boards: [{ board: board("A"), cards: [] }, { board: board("B"), cards: [] }] });
+    expect((await post(body, "?preview=1")).status).toBe(409);
   });
 
   test("a failed write is a 500 and what was made is deleted", async () => {

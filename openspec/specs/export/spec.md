@@ -39,6 +39,17 @@ A person SHALL be able to export any board in their panel of boards other than U
 - **WHEN** Sam looks for a way to export Unsorted
 - **THEN** there is none
 
+### Requirement: Export everything
+A person SHALL be able to export everything from the user menu: every board they can open, the default board and boards shared with them included, each with its cards, and the cards that are in Unsorted. The file SHALL have the same choices of format and content as a board's, and SHALL read back through import.
+
+#### Scenario: Everything
+- **WHEN** Sam exports everything as JSON
+- **THEN** the file lists each of his boards with its cards, and the cards in Unsorted, and is named "everything" with the date
+
+#### Scenario: In Markdown
+- **WHEN** Sam exports everything as Markdown
+- **THEN** each board is a heading with its cards under it, and Unsorted comes last, in Sam's language
+
 ### Requirement: What the person can see, and no more
 An export SHALL hold what the person can see on the screen and nothing else, as the app shows it to them. No choice SHALL add anything the person cannot see.
 
@@ -152,7 +163,7 @@ Exporting SHALL NOT change anything in the app. While the file is being made the
 - **THEN** the person is told it is too large and no file is made
 
 ### Requirement: Where the controls are
-The export control SHALL be on a card's toolbar and in a board's management panel, set apart from the tools that edit by a vertical separator, and SHALL be an icon with a label for those who cannot see it, drawn like the rest of the app's icons. It SHALL work by touch and by keyboard, and its panel SHALL read right to left in a right-to-left language.
+The export control SHALL be on a card's toolbar, in a "more actions" menu of a board's management panel (set apart from the tools that edit by a vertical separator) and, for everything, in the user menu as a row in one colour with a label, and SHALL be an icon with a label for those who cannot see it, drawn like the rest of the app's icons. It SHALL work by touch and by keyboard, and its panel SHALL read right to left in a right-to-left language.
 
 #### Scenario: On a card
 - **WHEN** a person opens a card
@@ -160,7 +171,7 @@ The export control SHALL be on a card's toolbar and in a board's management pane
 
 #### Scenario: On a board
 - **WHEN** a person opens a board's management panel
-- **THEN** it offers export, apart from the editing tools by a vertical separator, and the board's header does not
+- **THEN** it offers export in its more-actions menu, apart from the editing tools by a vertical separator, and the board's header does not
 
 #### Scenario: By keyboard
 - **WHEN** a person uses only the keyboard

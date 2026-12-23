@@ -853,7 +853,8 @@
       "rose": "Rose",
       "slate": "Slate"
     },
-    "takeOff": "Remove"
+    "takeOff": "Remove",
+    "moreActions": "More actions"
   },
   "search": {
     "open": "Search and filter",
@@ -932,7 +933,10 @@
     "now": "now",
     "edited": "edited",
     "fallbackCard": "card",
-    "fallbackBoard": "board"
+    "fallbackBoard": "board",
+    "all": "Export everything",
+    "fallbackAll": "everything",
+    "unsorted": "Unsorted"
   },
   "import": {
     "label": "Import",

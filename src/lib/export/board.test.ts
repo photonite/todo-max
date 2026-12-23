@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos/view";
-import { pickBoard, type BoardRows } from "./board";
+import { pickAll, pickBoard, type BoardRows } from "./board";
 
 const SHARED = "11111111-1111-4111-8111-111111111111";
 const MINE = "22222222-2222-4222-8222-222222222222";
@@ -91,5 +91,17 @@ describe("pickBoard", () => {
     const picked = pickBoard(todos, together, SHARED, "Focus", true)!;
     expect(ids(picked)).toEqual(["older", "lenas"]);
     expect(picked.todos.find((t) => t.id === "older")?.pinned).toBe(true);
+  });
+});
+
+describe("pickAll", () => {
+  test("holds the default board, each board and the shared ones, and what is in Unsorted last", () => {
+    const picked = pickAll(todos, rows({ placed: [{ todo_id: "elsewhere", board_id: MINE }], focus: [{ todo_id: "older" }] }), "Focus", true);
+    expect(picked.boards.map((b) => b.board.name)).toEqual(["Focus", "Home", "Trip"]);
+    expect(ids(picked.boards[0])).toEqual(["older"]);
+    expect(ids(picked.boards[1])).toEqual(["elsewhere"]);
+    expect(picked.unsorted.board.id).toBe("unsorted");
+    expect(ids(picked.unsorted)).toEqual(expect.arrayContaining(["newer", "done"]));
+    expect(ids(picked.unsorted)).not.toContain("older");
   });
 });

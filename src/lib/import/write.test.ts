@@ -27,7 +27,7 @@ function fake(over: { names?: string[]; count?: number; failAt?: number; failDel
     createBoard: async (b, id) => { made(id, `board ${b.name}`); step(`board ${b.name}`); },
     sortBoard: async (id) => { step(`sort ${a(id)}`); },
     deleteBoard: async (id) => { calls.push(`delete ${a(id)}`); if (a(id) === over.failDelete) throw new Error("no"); alive.delete(a(id)); },
-    createCard: async (c, b, id) => { made(id, c.title); step(`card ${c.title} ${b === null ? "unsorted" : a(b)}`); },
+    createCard: async (c, b, id) => { made(id, c.title); step(`card ${c.title} ${typeof b === "string" ? b : a(b.board)}`); },
     unsort: async (id) => { step(`unsort ${a(id)}`); },
     addSubcard: async (p, c) => { step(`sub ${c.title} in ${a(p)}`); return make(c.title); },
     describe: async (id) => { step(`describe ${a(id)}`); },
@@ -44,8 +44,21 @@ describe("making the cards", () => {
     const { writer, calls } = fake();
     expect(await writePlan(writer, plan)).toEqual({ ok: true, board: null });
     expect(calls).toEqual([
-      "card trip unsorted", "unsort id-trip", "attach Map to id-trip", "sub flights in id-trip", "describe id-flights", "done id-flights", "sub ideas in id-trip", "done id-trip",
+      "card trip focus", "unsort id-trip", "attach Map to id-trip", "sub flights in id-trip", "describe id-flights", "done id-flights", "sub ideas in id-trip", "done id-trip",
     ]);
+  });
+
+  test("a card file goes where it is asked: onto a board, into Focus, or to Unsorted", async () => {
+    const plan: ImportPlan = { scope: "card", cards: [card("a")] };
+    const onto = fake();
+    await writePlan(onto.writer, plan, { board: "b-1", shared: true });
+    expect(onto.calls).toEqual(["card a b-1"]);
+    const focus = fake();
+    await writePlan(focus.writer, plan, "focus");
+    expect(focus.calls).toEqual(["card a focus"]);
+    const unsorted = fake();
+    await writePlan(unsorted.writer, plan);
+    expect(unsorted.calls).toEqual(["card a focus", "unsort id-a"]);
   });
 
   test("a card inside another is made with its title and kind only, and the root is given its own look", async () => {
@@ -88,6 +101,38 @@ describe("making a board", () => {
     expect(await writePlan(writer, { scope: "board", board, cards: [card("a")] })).toEqual({ ok: false, reason: "tooManyBoards" });
     expect(calls).toEqual([]);
     expect((await writePlan(fake({ count: 10 }).writer, { scope: "board", board, cards: [] })).ok).toBe(true);
+  });
+});
+
+describe("everything", () => {
+  const all: ImportPlan = { scope: "all", boards: [{ board, cards: [card("a")] }, { board: { ...board, name: "Work" }, cards: [card("b")] }], cards: [card("loose")] };
+
+  test("each board is made with its cards, and the cards that were in Unsorted go there", async () => {
+    const { writer, calls } = fake();
+    expect(await writePlan(writer, all, { board: "ignored", shared: false })).toEqual({ ok: true, board: null });
+    expect(calls).toEqual(["board Home", "sort id-board Home", "card a id-board Home", "board Work", "sort id-board Work", "card b id-board Work", "card loose focus", "unsort id-loose"]);
+  });
+
+  test("two boards of one name, or one of a name already used, are told apart", async () => {
+    const twice: ImportPlan = { scope: "all", boards: [{ board, cards: [] }, { board, cards: [] }], cards: [] };
+    const { writer, calls } = fake({ names: ["Home"] });
+    await writePlan(writer, twice);
+    expect(calls.filter((c) => c.startsWith("board"))).toEqual(["board Home (2)", "board Home (3)"]);
+  });
+
+  test("boards that would pass the most allowed are refused before any is made", async () => {
+    const { writer, calls } = fake({ count: 10 });
+    expect(await writePlan(writer, all)).toEqual({ ok: false, reason: "tooManyBoards" });
+    expect(calls).toEqual([]);
+    expect((await writePlan(fake({ count: 9 }).writer, all)).ok).toBe(true);
+  });
+
+  test("a failure in the last of them deletes every board and card made", async () => {
+    const total = fake();
+    await writePlan(total.writer, all);
+    const { writer, alive } = fake({ failAt: total.calls.length - 1 });
+    expect(await writePlan(writer, all)).toEqual({ ok: false, reason: "failed" });
+    expect([...alive].filter((id) => /^id-(board|a$|b$|loose)/.test(id))).toEqual([]);
   });
 });
 

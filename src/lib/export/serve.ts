@@ -2,8 +2,8 @@ import { DEFAULT_LOCALE, fromAcceptLanguage, isLocale, LOCALE_COOKIE, type Local
 import { translatorFor } from "@/i18n/translate";
 import { createClient } from "@/lib/supabase/server";
 import { isBoardId } from "@/lib/todos/boards";
-import { childrenOf, exportBoardFile, exportCard, idsIn } from "./build";
-import { loadBoardRows, loadPositions, pickBoard } from "./board";
+import { childrenOf, exportBoardFile, exportCard, exportEverything, idsIn } from "./build";
+import { loadBoardRows, loadPositions, pickAll, pickBoard } from "./board";
 import { exportFile } from "./filename";
 import { renderJson } from "./json";
 import { assertSmallEnough, ExportTooLarge, loadDetails, loadTodos } from "./load";
@@ -23,7 +23,7 @@ const refuse = (status: number, message: string) => new Response(message, { stat
  * Answers a request to export a card or a board. It reads only, and only through the person's own session, so a file holds what
  * row-level security lets them read and nothing more. Nothing is made unless all of it can be: a failure sends no part of a file.
  */
-export async function serveExport(request: Request, scope: "card" | "board", id: string): Promise<Response> {
+export async function serveExport(request: Request, scope: "card" | "board" | "all", id: string): Promise<Response> {
   // A page on another site must not be able to start a download for a person who is signed in here.
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin" && site !== "none") return refuse(403, "Invalid origin");
@@ -31,12 +31,12 @@ export async function serveExport(request: Request, scope: "card" | "board", id:
   const parsed = parseOptions(new URL(request.url).searchParams);
   if (!parsed.ok) return refuse(400, parsed.error);
   // Cards go with the board they are on, so a board export always has what is inside them.
-  const options = scope === "board" ? { ...parsed.options, subcards: true } : parsed.options;
+  const options = scope === "card" ? parsed.options : { ...parsed.options, subcards: true };
 
   // Unsorted is not stored and has no export. The default board has no id of its own, so it is asked for as "default".
   if (scope === "board" && id === "unsorted") return refuse(404, "Not available");
   const isDefault = scope === "board" && id === "default";
-  if (!isDefault && !isBoardId(id)) return refuse(400, "Invalid identifier");
+  if (scope !== "all" && !isDefault && !isBoardId(id)) return refuse(400, "Invalid identifier");
   const boardId = isDefault ? null : id.toLowerCase();
 
   const supabase = await createClient();
@@ -66,6 +66,16 @@ export async function serveExport(request: Request, scope: "card" | "board", id:
       file = made;
       title = root.title;
       fallback = text("fallbackCard");
+    } else if (scope === "all") {
+      const [todos, rows] = await Promise.all([loadTodos(supabase, user.id), loadBoardRows(supabase)]);
+      const picked = pickAll(todos, rows, translatorFor(locale, "boards")("defaultName"), options.shared);
+      const children = childrenOf(todos, !options.shared);
+      // A card on several boards is read once.
+      const ids = [...new Set([...picked.boards, picked.unsorted].flatMap((p) => idsIn(p.roots, children, true)))];
+      assertSmallEnough(ids);
+      file = exportEverything(picked, options, await loadDetails(supabase, ids, options), now);
+      title = "";
+      fallback = text("fallbackAll");
     } else {
       const [todos, rows] = await Promise.all([loadTodos(supabase, user.id), loadBoardRows(supabase)]);
       const picked = pickBoard(todos, rows, boardId, translatorFor(locale, "boards")("defaultName"), options.shared);

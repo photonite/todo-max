@@ -12,6 +12,8 @@ export const MAX_BYTES = 8 * 1024 * 1024;
 /** Cards nest this deep, the card itself counted, as the database allows. */
 export const MAX_DEPTH = 10;
 export const MAX_ATTACHMENTS = 20;
+/** A person has no more boards than this, so a file with more cannot be imported whole. */
+const MAX_BOARDS_IN_FILE = 12;
 const URL_MAX = 2048;
 const LABEL_MAX = 200;
 
@@ -30,7 +32,8 @@ export type ImportCard = {
 };
 
 export type ImportBoard = { name: string; color: Color | null; sort: Sort; surface: Surface; tint: Tint };
-export type ImportPlan = { scope: "card" | "board"; board?: ImportBoard; cards: ImportCard[] };
+/** A card file has cards; a board file one board and its cards; a file of everything each of its boards with theirs, and in `cards` those in Unsorted. */
+export type ImportPlan = { scope: "card" | "board" | "all"; board?: ImportBoard; boards?: { board: ImportBoard; cards: ImportCard[] }[]; cards: ImportCard[] };
 
 /** What the file holds that will not come back. */
 export const LEFT_OUT = ["comments", "activity", "people", "arrangement"] as const;
@@ -132,18 +135,25 @@ export function parseImport(text: string): Parsed {
     if (text.length > MAX_BYTES) return refuse("tooLarge");
     let file: unknown;
     try { file = JSON.parse(text); } catch { return refuse("notJson"); }
-    if (!isObject(file) || typeof file.exportedAt !== "string" || !Array.isArray(file.cards) || (file.scope !== "card" && file.scope !== "board")) return refuse("notExport");
+    if (!isObject(file) || typeof file.exportedAt !== "string" || !Array.isArray(file.cards) || (file.scope !== "card" && file.scope !== "board" && file.scope !== "all")) return refuse("notExport");
     if (typeof file.version !== "number" || !Number.isInteger(file.version) || file.version < 1) return refuse("notExport");
     if (file.version > EXPORT_VERSION) return refuse("newerVersion");
     const scope = file.scope;
     if (scope === "card" && file.cards.length !== 1) return refuse("notExport");
     const board = scope === "board" ? boardOf(file.board) : undefined;
+    if (scope === "all" && !Array.isArray(file.boards)) return refuse("notExport");
+    if (scope === "all" && (file.boards as unknown[]).length > MAX_BOARDS_IN_FILE) return refuse("tooMany");
     const seen = { cards: 0, left: new Set<LeftOut>() };
     const cards = file.cards.map((c) => cardOf(c, 1, true, seen));
+    const boards = scope === "all" ? (file.boards as unknown[]).map((b) => {
+      if (!isObject(b) || !Array.isArray(b.cards)) return refuse("notExport");
+      return { board: boardOf(b.board), cards: b.cards.map((c) => cardOf(c, 1, true, seen)) };
+    }) : undefined;
+    const roots = cards.length + (boards?.reduce((n, b) => n + b.cards.length, 0) ?? 0);
     return {
       ok: true,
-      plan: { scope, ...(board && { board }), cards },
-      summary: { cards: seen.cards, subcards: seen.cards - cards.length, boards: board ? 1 : 0, leftOut: LEFT_OUT.filter((k) => seen.left.has(k)) },
+      plan: { scope, ...(board && { board }), ...(boards && { boards }), cards },
+      summary: { cards: seen.cards, subcards: seen.cards - roots, boards: boards ? boards.length : board ? 1 : 0, leftOut: LEFT_OUT.filter((k) => seen.left.has(k)) },
     };
   } catch (error) {
     if (error instanceof Refused) return { ok: false, error: error.error };

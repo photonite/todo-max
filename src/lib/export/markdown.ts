@@ -56,6 +56,10 @@ function card(c: ExportCard, depth: number, x: MarkdownText): string[] {
 }
 
 export function renderMarkdown(file: ExportFile, x: MarkdownText): string {
+  if (file.boards) {
+    const section = (name: string, cards: ExportCard[]) => [`# ${isolate(escape(name))}`, "", ...cards.flatMap((c) => card(c, 0, x)), ""];
+    return [`_${x.t("exportedOn", { date: day(file.exportedAt) })}_`, "", ...file.boards.flatMap((b) => section(b.board.name, b.cards)), ...(file.cards.length ? section(x.t("unsorted"), file.cards) : [])].join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
+  }
   const head = file.board ? [`# ${isolate(escape(file.board.name))}`, ""] : [];
   return [...head, `_${x.t("exportedOn", { date: day(file.exportedAt) })}_`, "", ...file.cards.flatMap((c) => card(c, 0, x))].join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
 }

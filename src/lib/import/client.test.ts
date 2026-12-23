@@ -16,6 +16,14 @@ describe("asking the server", () => {
     expect(vi.mocked(ask).mock.calls[0][0]).toBe("/api/import");
   });
 
+  test("a card file is asked to go to a board, to Focus, or (by default) to Unsorted", async () => {
+    const ask = answer(200, { where: "/" });
+    await runImport("{}", ask, { board: "b-1", shared: false });
+    await runImport("{}", ask, { board: "b-2", shared: true });
+    await previewImport("{}", ask, "focus");
+    expect(vi.mocked(ask).mock.calls.map((c) => c[0])).toEqual(["/api/import?board=b-1", "/api/import?board=b-2&shared=1", "/api/import?preview=1&board=focus"]);
+  });
+
   test("a refused file keeps what the server said was wrong", async () => {
     expect(await previewImport("x", answer(400, { key: "invalid", card: "trip", field: "attachments" }))).toEqual({ ok: false, problem: { key: "invalid", card: "trip", field: "attachments" } });
     expect(await previewImport("x", answer(400, { key: "newerVersion" }))).toEqual({ ok: false, problem: { key: "newerVersion" } });

@@ -1,6 +1,9 @@
 import { BOARD_NAME_MAX, MAX_BOARDS, nameLength, normalizeName } from "@/lib/todos/boards";
 import type { ImportBoard, ImportCard, ImportPlan } from "./parse";
 
+/** Where a card file's cards go: Unsorted, Focus (the default board), or a board, which may be one shared with others. */
+export type Place = "unsorted" | "focus" | { board: string; shared: boolean };
+
 /** What import needs from the database: each is a write the app already makes for a person, so nothing is made that one could not make. */
 export type Writer = {
   /** The names a new board must not take (the person's boards and the default one) and how many boards of their own they have. */
@@ -10,8 +13,8 @@ export type Writer = {
   /** Set once the board is made. */
   sortBoard(id: string, sort: ImportBoard["sort"]): Promise<void>;
   deleteBoard(id: string): Promise<void>;
-  /** A top-level card, in Unsorted when `board` is null. Takes its description, due date, look and size at once. `id` is chosen by the caller, as for a board. */
-  createCard(card: ImportCard, board: string | null, id: string): Promise<void>;
+  /** A top-level card, placed at once, in Focus when `place` is not a board. Takes its description, due date, look and size too. `id` is chosen by the caller, as for a board. */
+  createCard(card: ImportCard, place: Exclude<Place, "unsorted">, id: string): Promise<void>;
   /** Takes a card made with no board off Focus, where the database puts it, so it is in Unsorted. */
   unsort(id: string): Promise<void>;
   addSubcard(parent: string, card: ImportCard): Promise<string>;
@@ -47,35 +50,50 @@ async function fill(writer: Writer, id: string, card: ImportCard, root: boolean)
 }
 
 /**
- * Makes the plan's cards, and its board first when it has one. Either all of it is made or none is: a failure part-way deletes
- * what was made. The board is checked before anything is written.
+ * Makes the plan's cards, and its boards first. Either all of it is made or none is: a failure part-way deletes what was made. The
+ * boards are counted before anything is written. A board file or a file of everything makes its own boards; `into` is where a card
+ * file's cards go.
  */
-export async function writePlan(writer: Writer, plan: ImportPlan): Promise<Outcome> {
+export async function writePlan(writer: Writer, plan: ImportPlan, into: Place = "unsorted"): Promise<Outcome> {
   const roots: string[] = [];
-  let board: string | null = null;
+  const boards: string[] = [];
   try {
-    if (plan.board) {
-      const { names, count } = await writer.boards();
-      if (count >= MAX_BOARDS - 1) return { ok: false, reason: "tooManyBoards" };
-      // Named before it is written, so a write whose answer is lost is still undone.
-      board = crypto.randomUUID();
-      await writer.createBoard({ ...plan.board, name: uniqueName(plan.board.name, names) }, board);
-      await writer.sortBoard(board, plan.board.sort);
+    const groups: { board: ImportBoard | null; cards: ImportCard[] }[] = plan.scope === "all"
+      ? [...(plan.boards ?? []), { board: null, cards: plan.cards }]
+      : [{ board: plan.board ?? null, cards: plan.cards }];
+    const making = groups.filter((g) => g.board).length;
+    const { names, count } = making ? await writer.boards() : { names: [], count: 0 };
+    if (making && count + making > MAX_BOARDS - 1) return { ok: false, reason: "tooManyBoards" };
+    const taken = [...names];
+    let only: string | null = null;
+    for (const group of groups) {
+      let place: Place = into;
+      if (group.board) {
+        // Named before it is written, so a write whose answer is lost is still undone.
+        const id = crypto.randomUUID();
+        boards.push(id);
+        const name = uniqueName(group.board.name, taken);
+        taken.push(name);
+        await writer.createBoard({ ...group.board, name }, id);
+        await writer.sortBoard(id, group.board.sort);
+        place = { board: id, shared: false };
+        only = id;
+      } else if (plan.scope === "all") place = "unsorted";
+      for (const card of group.cards) {
+        const id = crypto.randomUUID();
+        roots.push(id);
+        await writer.createCard(card, place === "unsorted" ? "focus" : place, id);
+        if (place === "unsorted") await writer.unsort(id);
+        await fill(writer, id, card, true);
+      }
     }
-    for (const card of plan.cards) {
-      const id = crypto.randomUUID();
-      roots.push(id);
-      await writer.createCard(card, board, id);
-      if (board === null) await writer.unsort(id);
-      await fill(writer, id, card, true);
-    }
-    return { ok: true, board };
+    return { ok: true, board: plan.scope === "board" ? only : null };
   } catch (error) {
     console.error(`Import failed: ${error instanceof Error ? error.message : error}`);
     let incomplete = false;
     for (const id of roots.reverse()) await writer.deleteCard(id).catch(() => { incomplete = true; });
     // A board goes after its cards, which it would otherwise leave behind in Unsorted.
-    if (board) await writer.deleteBoard(board).catch(() => { incomplete = true; });
+    for (const id of boards.reverse()) await writer.deleteBoard(id).catch(() => { incomplete = true; });
     if (incomplete) console.error("Import could not be undone completely");
     return incomplete ? { ok: false, reason: "failed", incomplete } : { ok: false, reason: "failed" };
   }

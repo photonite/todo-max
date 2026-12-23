@@ -6,11 +6,27 @@ Lets a person bring a JSON export file back into the app as new cards or a new b
 ## Requirements
 
 ### Requirement: Import an export file
-A person SHALL be able to choose a JSON file made by the app's export and import it. A card file SHALL create that card with everything inside it in Unsorted. A board file SHALL create a new board holding its cards.
+A person SHALL be able to choose a JSON file made by the app's export and import it. A card file SHALL create that card with everything inside it, on the board the import was started from, or in Unsorted when it was started from the user menu. A board file SHALL create a new board holding its cards. A file of everything SHALL create each of its boards with their cards, and put the cards that were in Unsorted in Unsorted.
 
 #### Scenario: A card file
 - **WHEN** Sam imports a file exported from the todo "trip to Rome", which held a note "hotel ideas" and a sub-task "book flights"
 - **THEN** Sam has a new "trip to Rome" in Unsorted with "hotel ideas" and "book flights" inside it
+
+#### Scenario: A card file from a board
+- **WHEN** Sam opens the management panel of his board "Work" and imports a card file there
+- **THEN** the new card is on "Work", not in Unsorted
+
+#### Scenario: A card file from the user menu
+- **WHEN** Sam imports a card file from the user menu
+- **THEN** the new card is in Unsorted
+
+#### Scenario: A file of everything
+- **WHEN** Sam imports, from the user menu, a file of everything with the boards "Home" and "Work" and two cards that were in Unsorted
+- **THEN** Sam has new boards "Home" and "Work" with their cards, named with a number if the names are taken, and the two cards in Unsorted, and he is taken to his default board
+
+#### Scenario: Too many boards in a file of everything
+- **WHEN** the boards in the file and the boards Sam has would pass the most a person can have
+- **THEN** he is told so at the preview and nothing is created
 
 #### Scenario: A board file
 - **WHEN** Sam imports a file exported from the board "Home" with three cards
@@ -111,7 +127,7 @@ An import SHALL be done only by a signed-in person, with their own access, and a
 - **THEN** it is refused and nothing is created
 
 ### Requirement: Where the control is
-The control to import SHALL be reachable from the places a person manages boards and cards from, with an icon and a label, in the person's language.
+The control to import SHALL be in the user menu and in a "more actions" menu of a board's management panel, as a row in one colour with a label, drawn like the rest of the app's icons, in the person's language. The panel it opens SHALL be set out like the export panel: a heading, the file's counts, what is left out, and icons to cancel or confirm.
 
 #### Scenario: In another language
 - **WHEN** Sam uses the app in Spanish

@@ -7,14 +7,17 @@ import { FORMATS, type Detail, type ExportOptions } from "@/lib/export/options";
 import { iconButton } from "./buttons";
 import { Checkbox } from "./checkbox";
 import { Icon } from "./icon";
-import { Picker } from "./picker";
+import { ExportGlyph } from "./glyphs";
+import { anchoredTo, Hosted, opening, Picker, type OpenedFrom } from "./picker";
+
+const ROW = "flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start hover:bg-foreground/[0.07]";
 
 /** What a person can leave out, by what they are exporting. Text has no way to hold how a card is arranged, so Markdown has no such choice. */
-export const detailsFor = (scope: "card" | "board", format: ExportOptions["format"]): Detail[] =>
+export const detailsFor = (scope: "card" | "board" | "all", format: ExportOptions["format"]): Detail[] =>
   ["comments", "activity", "people", "attachments", ...(format === "json" ? (["arrangement"] as const) : []), scope === "card" ? "subcards" : "shared"];
 
 export function ExportChoices({ scope, options, onChange, busy, problem, onExport }: {
-  scope: "card" | "board";
+  scope: "card" | "board" | "all";
   options: ExportOptions;
   onChange: (next: ExportOptions) => void;
   busy: boolean;
@@ -60,7 +63,7 @@ export function ExportChoices({ scope, options, onChange, busy, problem, onExpor
  * The control that exports a card or a board: an icon that opens a small panel to choose the format and what goes in. `id` is null for
  * the default board. The last choices are kept on this device and come back the next time.
  */
-export function ExportButton({ scope, id, panel, board = null, className = "" }: { scope: "card" | "board"; id: string | null; panel: string; board?: string | null; className?: string }) {
+export function ExportButton({ scope, id, panel, board = null, className = "", row = false, from }: { scope: "card" | "board" | "all"; id: string | null; panel: string; board?: string | null; className?: string; /** A full-width line of a menu, in one colour, with its name. */ row?: boolean; from?: OpenedFrom }) {
   const t = useTranslations("export");
   const [options, setOptions] = useState<ExportOptions>(() => readChoices(undefined));
   const [busy, setBusy] = useState(false);
@@ -70,7 +73,7 @@ export function ExportButton({ scope, id, panel, board = null, className = "" }:
     saveChoices(browserStorage(), options);
     setBusy(true);
     setProblem(null);
-    const outcome = await runExport(exportUrl(scope, id, options, board), `${t(scope === "card" ? "fallbackCard" : "fallbackBoard")}.${options.format === "json" ? "json" : "md"}`, saveFile);
+    const outcome = await runExport(exportUrl(scope, id, options, board), `${t(scope === "card" ? "fallbackCard" : scope === "board" ? "fallbackBoard" : "fallbackAll")}.${options.format === "json" ? "json" : "md"}`, saveFile);
     setBusy(false);
     if (outcome === "done") document.getElementById(panel)?.hidePopover();
     else setProblem(outcome);
@@ -78,17 +81,20 @@ export function ExportButton({ scope, id, panel, board = null, className = "" }:
 
   return (
     <>
-      <button type="button" popoverTarget={panel} className={`${iconButton} ${className}`} aria-label={t(scope)} data-tooltip={t(scope)} data-testid={`export-${scope}-button`}>
-        <Icon e="📤" />
+      <button type="button" {...opening(panel, from)} className={row ? ROW : `${iconButton} ${className}`} aria-label={t(scope)} {...(!row && { "data-tooltip": t(scope) })} data-testid={`export-${scope}-button`}>
+        <ExportGlyph mono={row} />
+        {row && t(scope)}
       </button>
-      <Picker id={panel} data-testid="export-panel" className="style-menu note paper min-w-[16rem] p-2" onToggle={(e) => { if ((e.nativeEvent as ToggleEvent).newState === "open") { setOptions(readChoices(browserStorage())); setProblem(null); } }}>
-        <ExportChoices scope={scope} options={options} onChange={setOptions} busy={busy} problem={problem} onExport={go} />
-      </Picker>
+      <Hosted from={from}>
+        <Picker id={panel} style={anchoredTo(from)} data-testid="export-panel" className="style-menu near-button note paper min-w-[16rem] p-2" onToggle={(e) => { if ((e.nativeEvent as ToggleEvent).newState === "open") { setOptions(readChoices(browserStorage())); setProblem(null); } }}>
+          <ExportChoices scope={scope} options={options} onChange={setOptions} busy={busy} problem={problem} onExport={go} />
+        </Picker>
+      </Hosted>
     </>
   );
 }
 
 /** The export control of a board. Unsorted has none: it is not stored, and has nothing of its own to export. */
-export function BoardExport({ board, unsorted = false, panel }: { board: string | null; unsorted?: boolean; panel: string }) {
-  return unsorted ? null : <ExportButton scope="board" id={board} panel={panel} />;
+export function BoardExport({ board, unsorted = false, panel, row = false, from }: { board: string | null; unsorted?: boolean; panel: string; row?: boolean; from?: OpenedFrom }) {
+  return unsorted ? null : <ExportButton scope="board" id={board} panel={panel} row={row} from={from} />;
 }

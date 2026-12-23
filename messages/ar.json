@@ -853,7 +853,8 @@
       "rose": "وردي",
       "slate": "أردوازي"
     },
-    "takeOff": "إزالة"
+    "takeOff": "إزالة",
+    "moreActions": "المزيد من الإجراءات"
   },
   "search": {
     "open": "بحث وتصفية",
@@ -932,7 +933,10 @@
     "now": "أصبح",
     "edited": "معدَّل",
     "fallbackCard": "بطاقة",
-    "fallbackBoard": "لوحة"
+    "fallbackBoard": "لوحة",
+    "all": "تصدير كل شيء",
+    "fallbackAll": "كل-شيء",
+    "unsorted": "غير مرتبة"
   },
   "import": {
     "label": "استيراد",

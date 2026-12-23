@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { boardOf, buildBoards, buildPlacements, buildSharedBoards, onBoard, type Board } from "@/lib/todos/boards";
+import { boardOf, buildBoards, buildPlacements, buildSharedBoards, onBoard, UNSORTED, unsortedBoard, type Board } from "@/lib/todos/boards";
 import { orderTodos, splitDone, type Sort } from "@/lib/todos/order";
 import type { Todo } from "@/lib/todos/view";
 import { childrenOf } from "./build";
@@ -44,10 +44,10 @@ const exported = (b: Board): ExportBoard => ({ id: b.id, name: b.name, color: b.
 
 /**
  * One of the person's boards (null is the default one) with the cards on it, in the order the board shows them. Unsorted is not one of
- * them. Cards that belong to other people are left out when `shared` is off. A card inside another goes with it, not on its own.
+ * them unless `withUnsorted`. Cards that belong to other people are left out when `shared` is off. A card inside another goes with it, not on its own.
  */
-export function pickBoard(todos: readonly Todo[], rows: BoardRows, id: string | null, defaultName: string, shared: boolean): PickedBoard | null {
-  const boards = [...buildBoards(rows.preference, rows.boards, defaultName), ...buildSharedBoards(rows.sharedBoards, rows.sharedSorts)];
+export function pickBoard(todos: readonly Todo[], rows: BoardRows, id: string | null, defaultName: string, shared: boolean, withUnsorted = false): PickedBoard | null {
+  const boards = [...buildBoards(rows.preference, rows.boards, defaultName), ...buildSharedBoards(rows.sharedBoards, rows.sharedSorts), ...(withUnsorted ? [unsortedBoard("")] : [])];
   const current = boards.find((b) => b.id === id);
   if (!current) return null;
   // When the members of a shared board keep its order together, the pins and places are the board's. The same for frames and sizes.
@@ -76,4 +76,11 @@ export function pickBoard(todos: readonly Todo[], rows: BoardRows, id: string | 
   const here = shared ? roots : roots.flatMap(own);
   const { active, done } = splitDone(orderTodos(here, current.sort as Sort, positions));
   return { board: exported(current), roots: [...active, ...done], todos: shown, positions };
+}
+
+/** Every board the person has, the default one first, then Unsorted: for exporting everything. Cards on several boards are on each. */
+export function pickAll(todos: readonly Todo[], rows: BoardRows, defaultName: string, shared: boolean): { boards: PickedBoard[]; unsorted: PickedBoard } {
+  const ids = [...buildBoards(rows.preference, rows.boards, defaultName), ...buildSharedBoards(rows.sharedBoards, rows.sharedSorts)].map((b) => b.id);
+  const pick = (id: string | null) => pickBoard(todos, rows, id, defaultName, shared, true) as PickedBoard;
+  return { boards: ids.map(pick), unsorted: pick(UNSORTED) };
 }

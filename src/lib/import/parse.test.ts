@@ -111,4 +111,22 @@ describe("refusing a file", () => {
     // A todo is not done while one inside it is only started.
     expect(bad(file([card("t", { status: "done", cards: [card("b", { status: "in_progress" })] })])).key).toBe("unfinishedParts");
   });
+
+  test("a file of everything holds each board with its cards, and the cards that were in Unsorted", () => {
+    const board = (name: string) => ({ id: name, name, color: "blue", sort: "newest", surface: "dots", tint: "natural" });
+    const everything = JSON.stringify({ version: 1, exportedAt: "2026-01-01T00:00:00Z", scope: "all", boards: [{ board: board("Home"), cards: [card("a", { cards: [card("a1")] })] }, { board: board("Work"), cards: [] }], cards: [card("loose")] });
+    const { plan, summary } = good(everything);
+    expect(plan.scope).toBe("all");
+    expect(plan.boards?.map((b) => [b.board.name, b.cards.length])).toEqual([["Home", 1], ["Work", 0]]);
+    expect(plan.cards.map((c) => c.title)).toEqual(["loose"]);
+    expect(summary).toMatchObject({ cards: 3, subcards: 1, boards: 2 });
+  });
+
+  test("a file of everything without its boards, or with a board that is not one, is not an export", () => {
+    const base = { version: 1, exportedAt: "2026-01-01T00:00:00Z", scope: "all", cards: [] };
+    expect(bad(JSON.stringify(base)).key).toBe("notExport");
+    expect(bad(JSON.stringify({ ...base, boards: [{ board: { name: "" }, cards: [] }] })).key).toBe("invalid");
+    expect(bad(JSON.stringify({ ...base, boards: [{ board: { name: "A" } }] })).key).toBe("notExport");
+    expect(bad(JSON.stringify({ ...base, boards: Array.from({ length: 13 }, () => ({ board: { name: "A" }, cards: [] })) })).key).toBe("tooMany");
+  });
 });

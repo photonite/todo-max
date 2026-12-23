@@ -67,7 +67,8 @@ test("a card and a board are exported from their controls, in both formats, and 
       await sam.page.evaluate(() => window.dispatchEvent(new CustomEvent("boards:edit", { detail: null })));
       await expect(sam.page.getByTestId("manage-board")).toBeVisible({ timeout: 1500 });
     }).toPass({ timeout: 30_000 });
-    await sam.page.getByTestId("manage-board").getByTestId("export-board-button").click();
+    await sam.page.getByTestId("manage-board").getByTestId("board-more").click();
+    await sam.page.getByTestId("board-more-menu").getByTestId("export-board-button").click();
     const board = sam.page.locator("#export-board-default");
     await expect(board).toBeVisible();
     // The last choice comes back: it was Markdown.

@@ -36,13 +36,21 @@ export function supabaseWriter(actor: Actor, defaultName: string): Writer {
       if (!found.error && !found.data) return;
       await deleteBoardMutation(id, actor);
     },
-    async createCard(card, board, id) {
-      const { data, error } = await supabase.rpc("create_personal_card", {
-        p_title: card.title, p_description: card.description, p_due_date: hasDue(card.kind) ? card.dueDate : null,
-        p_color: card.look.color ?? randomColor(), p_paper: card.look.paper ?? "plain", p_kind: card.kind,
-        p_frame: card.look.frame, p_size: card.look.size, p_board_id: board, p_id: id,
-      });
-      if (error || !data) fail("create card", error ?? "no id");
+    async createCard(card, place, id) {
+      const due = hasDue(card.kind) ? card.dueDate : null;
+      const color = card.look.color ?? randomColor();
+      const paper = card.look.paper ?? "plain";
+      // A card on a board shared with others is made the way the app makes one there, so it is the board's as well as theirs.
+      const { error } = typeof place === "object" && place.shared
+        ? await supabase.rpc("create_board_card", {
+          p_board_id: place.board, p_title: card.title, p_description: card.description, p_due_date: due, p_color: color, p_paper: paper,
+          p_kind: card.kind, p_frame: card.look.frame, p_size: card.look.size ?? undefined, p_id: id,
+        })
+        : await supabase.rpc("create_personal_card", {
+          p_title: card.title, p_description: card.description, p_due_date: due, p_color: color, p_paper: paper, p_kind: card.kind,
+          p_frame: card.look.frame, p_size: card.look.size, p_board_id: typeof place === "object" ? place.board : null, p_id: id,
+        });
+      if (error) fail("create card", error);
     },
     async unsort(id) {
       // The database puts a card with no board on Focus; an import goes to Unsorted, which is the absence of any place.

@@ -30,7 +30,8 @@ test("a card exported by Sam is imported again from the board panel, as a new ca
     expect(file).toContain("comments");
 
     await openBoardPanel(sam.page);
-    await sam.page.getByTestId("manage-board").getByTestId("import-button").click();
+    await sam.page.getByTestId("manage-board").getByTestId("board-more").click();
+    await sam.page.getByTestId("board-more-menu").getByTestId("import-button").click();
     const panel = sam.page.locator("#import-board-default");
     await expect(panel).toBeVisible();
     await panel.getByTestId("import-file").setInputFiles({ name: "trip.json", mimeType: "application/json", buffer: Buffer.from(file) });
@@ -40,7 +41,10 @@ test("a card exported by Sam is imported again from the board panel, as a new ca
     await testInfo.attach("import-preview", { body: await sam.page.screenshot(), contentType: "image/png" });
     expect(await copies(sam.id, `Trip ${run}`)).toHaveLength(1);
     await panel.getByTestId("import-confirm").click();
-    await sam.page.waitForURL(/\/b\/unsorted/);
+    // Started from the board's panel, the cards go onto that board: here the default one, which is Focus.
+    // The panel closes when the whole import is made, not when its first card is.
+    await expect(sam.page.getByTestId("manage-board")).toBeHidden();
+    expect(await copies(sam.id, `Trip ${run}`)).toHaveLength(2);
 
     const [original, copy] = await copies(sam.id, `Trip ${run}`).then((rows) => [rows.find((r) => r.id === trip)!, rows.find((r) => r.id !== trip)!]);
     expect(copy).toBeTruthy();
@@ -53,9 +57,9 @@ test("a card exported by Sam is imported again from the board panel, as a new ca
     expect(ok(await admin.from("todo_entries").select("id").eq("todo_id", copy.id))).toEqual([]);
     expect(ok(await admin.from("todo_members").select("user_id").eq("todo_id", copy.id))).toEqual([]);
     expect(ok(await admin.from("todo_entries").select("id").eq("todo_id", original.id))).toHaveLength(1);
-    // It is Sam's own, in Unsorted: not on a board, not on Focus.
-    expect(ok(await admin.from("board_cards").select("todo_id").eq("todo_id", copy.id))).toEqual([]);
-    expect(ok(await admin.from("todo_focus").select("todo_id").eq("todo_id", copy.id))).toEqual([]);
+    // It is Sam's own, on Focus and on no other board.
+    expect(ok(await admin.from("todo_focus").select("todo_id").eq("todo_id", copy.id))).toHaveLength(1);
+    expect(ok(await admin.from("todo_boards").select("todo_id").eq("todo_id", copy.id))).toEqual([]);
     await expect(sam.page.getByText(`Trip ${run}`).first()).toBeVisible();
   } finally {
     await cleanup();
@@ -117,6 +121,85 @@ test("a bad file creates nothing, and someone signed out is refused", async ({ b
     expect(refused.status()).toBe(401);
     await stranger.close();
     expect(await count()).toBe(0);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("everything exported from the user menu is imported again from it, as new boards with their cards, and a card file goes to the board it is asked to", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(240_000);
+  const { admin, person, ok, run, copies, cleanup } = await setup(browser, baseURL);
+  try {
+    const sam = await person("Sam");
+    const made = async (title: string) => ok(await admin.from("todos").insert({ owner_id: sam.id, title }).select("id").single()).id;
+    const board = ok(await admin.from("boards").insert({ user_id: sam.id, name: `Work ${run}`, color: "blue", position: 1024 }).select("id").single()).id;
+    const onBoard = await made(`On board ${run}`);
+    ok(await admin.from("todo_boards").insert({ user_id: sam.id, todo_id: onBoard, board_id: board }));
+    const focused = await made(`On focus ${run}`);
+    ok(await admin.from("todo_focus").insert({ user_id: sam.id, todo_id: focused }));
+    const looseId = await made(`Loose ${run}`);
+
+    const everything = await sam.page.request.get("/api/export/all");
+    expect(everything.status()).toBe(200);
+    expect(everything.headers()["content-disposition"]).toContain("everything-");
+    const file = await everything.text();
+    const parsed = JSON.parse(file);
+    expect(parsed.scope).toBe("all");
+    expect(parsed.boards.map((b: { board: { name: string } }) => b.board.name)).toEqual(expect.arrayContaining(["Focus", `Work ${run}`]));
+    expect(parsed.cards.map((c: { title: string }) => c.title)).toEqual([`Loose ${run}`]);
+
+    // Both are rows of the user menu, and the import takes the file from there.
+    await sam.page.goto("/");
+    await sam.page.locator('[popovertarget="account-menu"]').click();
+    await expect(sam.page.getByTestId("export-all-button")).toBeVisible();
+    await sam.page.locator("#account-menu").getByTestId("import-button").click();
+    const panel = sam.page.locator("#import-account");
+    await panel.getByTestId("import-file").setInputFiles({ name: "everything.json", mimeType: "application/json", buffer: Buffer.from(file) });
+    await expect(panel.getByTestId("import-summary")).toContainText("boards");
+    await panel.getByTestId("import-confirm").click();
+    await expect(panel).toBeHidden();
+    expect(await copies(sam.id, `Loose ${run}`)).toHaveLength(2);
+
+    const names = ok(await admin.from("boards").select("id, name").eq("user_id", sam.id)).map((b) => b.name).sort();
+    expect(names).toEqual([`Focus (2)`, `Work ${run}`, `Work ${run} (2)`].sort());
+    const newWork = ok(await admin.from("boards").select("id").eq("user_id", sam.id).eq("name", `Work ${run} (2)`).single()).id;
+    const copiedOnBoard = (await copies(sam.id, `On board ${run}`)).find((c) => c.id !== onBoard)!;
+    expect(ok(await admin.from("todo_boards").select("board_id").eq("todo_id", copiedOnBoard.id))).toEqual([{ board_id: newWork }]);
+    // What was in Unsorted is in Unsorted: on no board and not on Focus.
+    const loose = (await copies(sam.id, `Loose ${run}`)).find((c) => c.id !== looseId)!;
+    expect(ok(await admin.from("todo_boards").select("board_id").eq("todo_id", loose.id))).toEqual([]);
+    expect(ok(await admin.from("todo_focus").select("todo_id").eq("todo_id", loose.id))).toEqual([]);
+
+    // A card file asked to go to a board goes onto that board, not to Unsorted.
+    const card = await sam.page.request.get(`/api/export/card/${focused}`);
+    const sent = await sam.page.request.post(`/api/import?board=${board}`, { headers: { "content-type": "application/json" }, data: Buffer.from(await card.text()) });
+    expect(sent.status()).toBe(200);
+    expect(await sent.json()).toEqual({ where: `/b/${board}` });
+    const onWork = ok(await admin.from("todo_boards").select("todo_id").eq("board_id", board));
+    expect(onWork).toHaveLength(2);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a press outside the more-actions menu only closes it", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(120_000);
+  const { person, cleanup } = await setup(browser, baseURL);
+  try {
+    const sam = await person("Sam");
+    await openBoardPanel(sam.page);
+    const panel = sam.page.getByTestId("manage-board");
+    await panel.getByTestId("board-more").click();
+    await expect(sam.page.getByTestId("board-more-menu")).toBeVisible();
+    // The pencil is under the press: it must not start editing.
+    await panel.getByTestId("board-edit-info").click({ force: true });
+    await expect(sam.page.getByTestId("board-more-menu")).toBeHidden();
+    await expect(panel.getByTestId("board-edit-info")).toBeVisible();
+    // And the press on the button that opened it closes it, without opening it again.
+    await panel.getByTestId("board-more").click();
+    await expect(sam.page.getByTestId("board-more-menu")).toBeVisible();
+    await panel.getByTestId("board-more").click({ force: true });
+    await expect(sam.page.getByTestId("board-more-menu")).toBeHidden();
   } finally {
     await cleanup();
   }

@@ -29,7 +29,7 @@ import { BoardExport } from "./export-panel";
 import { ImportButton } from "./import-panel";
 import { CardChoicePicker, choiceReady, startingChoice, type ChoiceValue } from "./card-choice";
 import { Avatar } from "./avatar";
-import { BrushGlyph, ManageGlyph } from "./glyphs";
+import { BrushGlyph, ManageGlyph, MoreGlyph } from "./glyphs";
 import { inlineField } from "./form-field-styles";
 import { AddPeopleButton, PersonTag } from "./person-tag";
 import { Icon } from "./icon";
@@ -356,6 +356,8 @@ function BoardEditor({ board, look, members, ownCards = 0, choices = [], canCrea
   const save = useBackgroundSave();
   const [editing, setEditing] = useState(false);
   const canEdit = !board.guest || !!board.canManage;
+  /** The menu of more actions, and the button that opens it, which the panels opened from it open by. */
+  const opened = { menu: `more-board-${board.id ?? "default"}`, anchor: `--more-board-${board.id ?? "default"}` };
   const deleteScope = board.id ? boardDeleteScope(board.id) : null;
   const deleting = deleteScope !== null && operations.some((operation) => operation.scope === deleteScope && operation.status === "pending");
   const saving = operations.some((operation) => operation.scope === scope && operation.status === "pending");
@@ -447,8 +449,12 @@ function BoardEditor({ board, look, members, ownCards = 0, choices = [], canCrea
           onTint={(x) => { setTint(x); setError(undefined); saveSetting("tint", x); }} />}
         {/* Exporting is not editing the board: it is kept apart from the tools that do. Anyone who can open the board can export it. */}
         {canEdit && !board.unsorted && <span aria-hidden className="mx-1 h-5 w-px bg-current/25" />}
-        <ImportButton panel={`import-board-${board.id ?? "default"}`} onDone={onClose} />
-        <BoardExport board={board.id} unsorted={board.unsorted} panel={`export-board-${board.id ?? "default"}`} />
+        {/* Moving cards in and out is not editing the board, and not often done: it waits in a menu. */}
+        <button type="button" popoverTarget={`more-board-${board.id ?? "default"}`} style={{ anchorName: `--more-board-${board.id ?? "default"}` } as React.CSSProperties} className={iconButton} aria-label={t("moreActions")} data-tooltip={t("moreActions")} data-testid="board-more"><MoreGlyph /></button>
+        <Picker id={`more-board-${board.id ?? "default"}`} className="style-menu near-button note paper min-w-[16rem] p-2" data-testid="board-more-menu">
+          <BoardExport board={board.id} unsorted={board.unsorted} panel={`export-board-${board.id ?? "default"}`} row from={opened} />
+          <ImportButton panel={`import-board-${board.id ?? "default"}`} row from={opened} into={board.unsorted ? "unsorted" : board.id === null ? "focus" : { board: board.id, shared: !!board.isShared }} onDone={onClose} />
+        </Picker>
         <SheetCloseButton onClose={onClose} />
       </PanelTitle>
       <div className="flex justify-center">
