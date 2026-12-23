@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ViewTransition } from "react";
 import { requireUser } from "@/lib/auth";
 import { boardOf, buildBoards, buildPlacements, buildSharedBoards, isBoardId, onBoard as isOnBoard, UNSORTED, unsortedBoard } from "@/lib/todos/boards";
@@ -19,6 +18,7 @@ import { Footer } from "../_components/footer";
 import { PinMode, SortMenu, ViewOptions } from "../_components/sort-menu";
 import { factsOf } from "@/lib/todos/filters";
 import { ScrollTop } from "../_components/scroll-top";
+import { LeaveEmptyUnsorted } from "../_components/leave-empty-unsorted";
 import { LiveRefresh } from "../_components/live-refresh";
 import { LocaleSync } from "../_components/locale-sync";
 import { NewTodo } from "../_components/new-todo";
@@ -128,7 +128,7 @@ export async function BoardList({ board }: { board: string | null }) {
   const custom = splitDone(orderTodos(onBoard, "custom", positions)).active.map((t) => t.id);
 
   // Unsorted is only there while it has cards.
-  if (board === UNSORTED && !active.length && !done.length) redirect("/");
+  const emptyUnsorted = board === UNSORTED && !active.length && !done.length;
   const notes = [...active, ...done];
   const facts = notes.map((t) => factsOf(t, todos));
   const present = (list: { id: string; name: string; avatar: string | null }[]) => [...new Map(list.map((p) => [p.id, p])).values()].sort((a, b) => a.name.localeCompare(b.name));
@@ -140,6 +140,7 @@ export async function BoardList({ board }: { board: string | null }) {
   return (
     <>
       <LiveRefresh />
+      {emptyUnsorted && <LeaveEmptyUnsorted />}
       <ScrollTop board={board} />
       <LocaleSync saved={settings.data?.locale ?? null} />
       {/* Opening another board crossfades the old one into the new one, surface and notes. The surface is named in the styles, as one
