@@ -22,7 +22,7 @@ A person SHALL be able to export any card they can open, of any kind, from that 
 - **THEN** the file holds it with no status and no due date
 
 ### Requirement: Export a board
-A person SHALL be able to export any board in their panel of boards other than Unsorted, from that board's menu, including a board shared with them. The export SHALL hold the board and every card on it, each with the cards inside it.
+A person SHALL be able to export any board in their panel of boards other than Unsorted, from that board's management panel, including a board shared with them. The export SHALL hold the board and every card on it, each with the cards inside it.
 
 #### Scenario: One of their boards
 - **WHEN** Sam exports his board "Home"
@@ -138,15 +138,15 @@ Exporting SHALL NOT change anything in the app. While the file is being made the
 - **THEN** the person is told it is too large and no file is made
 
 ### Requirement: Where the controls are
-The export control SHALL be on a card's menu and on a board's menu, and SHALL be a glyph with a label for those who cannot see it, in line with the rest of the app. It SHALL work by touch and by keyboard, and its panel SHALL read right to left in a right-to-left language.
+The export control SHALL be on a card's toolbar and in a board's management panel, set apart from the tools that edit by a vertical separator, and SHALL be an icon with a label for those who cannot see it, drawn like the rest of the app's icons. It SHALL work by touch and by keyboard, and its panel SHALL read right to left in a right-to-left language.
 
 #### Scenario: On a card
-- **WHEN** a person opens a card's menu
-- **THEN** it offers export
+- **WHEN** a person opens a card
+- **THEN** its toolbar offers export, after a vertical separator that sets it apart from the tools that edit the card
 
 #### Scenario: On a board
-- **WHEN** a person opens a board's menu
-- **THEN** it offers export, except on Unsorted
+- **WHEN** a person opens a board's management panel
+- **THEN** it offers export, apart from the editing tools by a vertical separator, and the board's header does not
 
 #### Scenario: By keyboard
 - **WHEN** a person uses only the keyboard

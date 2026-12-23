@@ -26,6 +26,6 @@ Nothing leaves the app today. A person who wants to keep a copy of their papelit
 
 - New read-only download route(s) for a card and for a board, checked against the person's session like the screen's own reads.
 - New code to read a card tree or a board once into one in-memory shape, and two renderers (JSON, Markdown) over it.
-- A control on the card's menu and on the board's menu, with a small choices panel; new en, es and ar strings.
+- A control on the card's toolbar and in the board's management panel, each apart from the editing tools, with a small choices panel; new en, es and ar strings.
 - No database migration expected: everything exported is already readable by the person. The design confirms this.
 - No new dependency.

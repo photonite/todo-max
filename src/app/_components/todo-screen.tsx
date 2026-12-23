@@ -50,6 +50,7 @@ import { usePendingNotes } from "./pending-notes";
 import { Fit } from "./fit-title";
 import { Icon } from "./icon";
 import { Picker } from "./picker";
+import { ExportButton } from "./export-panel";
 import { useOperationOwner, useOperations } from "./operation-provider";
 
 // Narrower than it is tall, so all ten choices and the delete button share a line on a phone.
@@ -842,6 +843,9 @@ function OpenTodo({
                     />
                   </div>
                 </Picker>
+                {/* Exporting is not editing the card: it is kept apart from the tools that do. */}
+                <span aria-hidden className="mx-1.5 h-5 w-px bg-current/25" />
+                <ExportButton scope="card" id={todo.id} panel={`export-${todo.id}`} />
               </>
             )}
             <div className={mode === "view" ? "" : "ms-auto"}>
