@@ -39,6 +39,8 @@ export function activityName(name: string | null | undefined): string | undefine
 
 function day(date: string | null, tag: string) {
   if (!date) return "";
+  // A file for use elsewhere writes dates the same in every language.
+  if (tag === "iso") return date;
   return new Date(`${date}T00:00:00Z`).toLocaleDateString(tag, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 

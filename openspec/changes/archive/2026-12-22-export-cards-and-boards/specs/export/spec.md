@@ -32,6 +32,10 @@ A person SHALL be able to export any board in their panel of boards other than U
 - **WHEN** Sam exports a board Lena shared with him
 - **THEN** the file holds the cards Sam can see on it
 
+#### Scenario: Without cards from shared boards
+- **WHEN** Sam turns off cards from shared boards and exports a board where his card "book flights" is inside a card of Lena's
+- **THEN** the file holds "book flights" where Lena's card would have been, and not Lena's card
+
 #### Scenario: Unsorted
 - **WHEN** Sam looks for a way to export Unsorted
 - **THEN** there is none
@@ -50,6 +54,17 @@ An export SHALL hold what the person can see on the screen and nothing else, as 
 #### Scenario: Access lost before the file is made
 - **WHEN** the person loses access to a card after choosing to export it and before the file is made
 - **THEN** no file is made and they are told they can no longer see it
+
+### Requirement: People as the card shows them
+With people on, an export SHALL hold everyone the card's screen lists: its owner, its members, those on it through the card above or a shared board (marked as such), those assigned, and pending invitations with whether each is assigned. A card opened from a shared board that keeps order or looks together SHALL be exported as that board shows it.
+
+#### Scenario: Inherited people and invitations
+- **WHEN** Sam exports "book flights", which Lena is on through the board and which has a pending invitation to ana@example.com that is assigned
+- **THEN** the file lists Lena as on it through the board, and the invitation as pending and assigned
+
+#### Scenario: A card from a shared board
+- **WHEN** Sam exports a card from the screen he opened it on from a shared board that pins and frames cards together
+- **THEN** the file's pin and frame are the board's, as that screen shows them
 
 ### Requirement: Choosing what goes in
 Before exporting, the person SHALL choose a format and which details to include: comments, activity, people, attachments, their own arrangement, and, for a card, its sub-cards, and, for a board, the cards on it from shared boards. A choice left on SHALL include its details and a choice turned off SHALL leave them out. Title, kind, description, status, due date and nesting SHALL always be in.

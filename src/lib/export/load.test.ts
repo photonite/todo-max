@@ -69,6 +69,14 @@ describe("loadDetails", () => {
     expect(found.activity.size).toBe(0);
   });
 
+  test("asks who each invitation was to, only for the cards that have one", async () => {
+    const calls: Call[] = [];
+    const activity = [{ todo_id: "card-1", id: 1, kind: "invited", invite_id: "inv-1" }, { todo_id: "card-2", id: 2, kind: "created", invite_id: null }];
+    const found = await loadDetails(client({ todo_activity: activity, get_activity_invitees: [{ invite_id: "inv-1", display_name: "Ana" }] }, calls), ids, { comments: false, activity: true });
+    expect(calls.filter((c) => c.table === "get_activity_invitees")).toHaveLength(1);
+    expect(found.invitees.get("inv-1")).toBe("Ana");
+  });
+
   test("asks for nothing when nothing was chosen", async () => {
     const calls: Call[] = [];
     await loadDetails(client({}, calls), ids, { comments: false, activity: false });

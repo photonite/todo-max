@@ -29,8 +29,18 @@ export function saveChoices(storage: Pick<Store, "setItem"> | undefined, options
   }
 }
 
-/** The address of the file. The default board has no id, and is asked for as "default". */
-export const exportUrl = (scope: "card" | "board", id: string | null, options: ExportOptions) => `/api/export/${scope}/${id ?? "default"}?${optionsQuery(options)}`;
+/** The address of the file. The default board has no id, and is asked for as "default". A card opened from a shared board is asked for as that board shows it. */
+export const exportUrl = (scope: "card" | "board", id: string | null, options: ExportOptions, board: string | null = null) =>
+  `/api/export/${scope}/${id ?? "default"}?${optionsQuery(options)}${board ? `&board=${board}` : ""}`;
+
+/** The browser's storage, or nothing where it is blocked: even looking it up can throw. */
+export function browserStorage(): Store | undefined {
+  try {
+    return localStorage;
+  } catch {
+    return undefined;
+  }
+}
 
 /** The name the server gave the file, in full where it could. */
 export function fileNameFrom(disposition: string | null, fallback: string): string {

@@ -17,10 +17,11 @@ export type ExportCard = {
   status?: string;
   dueDate?: string;
   createdAt: string;
-  people?: { owner: Who; members: Who[]; assignees: Who[]; invites: { email: string; declined: boolean }[] };
+  /** Members are on this card; inherited are on it through the card above or a shared board. Invites to a card above are inherited too. */
+  people?: { owner: Who; members: Who[]; inherited: (Who & { via: "board" | "above" })[]; assignees: Who[]; invites: { email: string; declined: boolean; assigned: boolean; inherited?: true }[] };
   attachments?: { name: string; url: string }[];
   comments?: { author: string; body: string; at: string; editedAt: string | null }[];
-  activity?: { kind: string; actor: string | null; actorId: string | null; subject: string | null; subjectId: string | null; previous: string | null; next: string | null; at: string }[];
+  activity?: { kind: string; actor: string | null; actorId: string | null; subject: string | null; subjectId: string | null; previous: string | null; next: string | null; invitee: string | null; at: string }[];
   arrangement?: { color: string; paper: string; pinned: boolean; frame: string | null; size: string | null; position?: number };
   /** In the order they are shown: the cards of a board as the board has them, the cards inside one oldest first. */
   cards: ExportCard[];

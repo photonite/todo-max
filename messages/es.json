@@ -925,6 +925,11 @@
     "assigned": "Asignado a",
     "invited": "Invitados",
     "declined": "{email} (rechazó)",
+    "inherited": "También participan",
+    "fromBoard": "del tablero",
+    "fromAbove": "del papelito de arriba",
+    "was": "antes",
+    "now": "ahora",
     "edited": "editado",
     "fallbackCard": "papelito",
     "fallbackBoard": "tablero"

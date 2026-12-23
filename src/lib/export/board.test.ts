@@ -57,6 +57,17 @@ describe("pickBoard", () => {
     expect(ids(pickBoard(todos, rows(), null, "Focus", false))).toContain("older");
   });
 
+  test("without the cards of others, a card of the person's inside one of theirs stands in its place", () => {
+    const nested = toTodos(
+      [row("outer", { owner_id: "lena" }), row("mine-in-theirs", { created_at: "2026-02-02T00:00:00Z" })],
+      [{ ...link("outer"), people: ["lena", "sam"] }, link("mine-in-theirs", "outer")],
+      "sam", profiles,
+    );
+    const onShared = rows({ placed: [], focus: [], sharedCards: [{ todo_id: "outer", board_id: SHARED, shared_pinned: false, shared_position: null, shared_frame: null, shared_size: null }] });
+    expect(ids(pickBoard(nested, onShared, SHARED, "Focus", false))).toEqual(["mine-in-theirs"]);
+    expect(ids(pickBoard(nested, onShared, SHARED, "Focus", true))).toEqual(["outer"]);
+  });
+
   test("a board that is not the person's, and Unsorted, are not boards to export", () => {
     expect(pickBoard(todos, rows(), "33333333-3333-4333-8333-333333333333", "Focus", true)).toBeNull();
     expect(pickBoard(todos, rows(), "unsorted", "Focus", true)).toBeNull();
