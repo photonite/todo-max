@@ -48,7 +48,7 @@ function card(c: ExportCard, depth: number, x: MarkdownText): string[] {
       // What was there before and after, where the screen shows it, in the same words and with deleted comments left out as there.
       const text = changedText(row, x.activity);
       const change = (label: string, value: string) => lines(value).map((l, i) => (i ? "  " : `  ${label}: `) + l);
-      return [`* ${day(a.at)}: ${sentence(row, x.viewerId, x.activity, x.tag, true)}`, ...(text ? [...change(x.t("was"), text.previous), ...change(x.t("now"), text.next)] : [])].join("  \n" + `${pad}  `);
+      return [`* ${day(a.at)}: ${sentence(row, x.viewerId, x.activity, x.tag, true, a.invitee ?? undefined)}`, ...(text ? [...change(x.t("was"), text.previous), ...change(x.t("now"), text.next)] : [])].join("  \n" + `${pad}  `);
     }));
   }
   if (c.cards.length) out.push("", ...c.cards.flatMap((child) => card(child, depth + 1, x)));

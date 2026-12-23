@@ -32,6 +32,10 @@ A person SHALL be able to export any board in their panel of boards other than U
 - **WHEN** Sam exports a board Lena shared with him
 - **THEN** the file holds the cards Sam can see on it
 
+#### Scenario: Without cards from shared boards
+- **WHEN** Sam turns off cards from shared boards and exports a board where his card "book flights" is inside a card of Lena's
+- **THEN** the file holds "book flights" where Lena's card would have been, and not Lena's card
+
 #### Scenario: Unsorted
 - **WHEN** Sam looks for a way to export Unsorted
 - **THEN** there is none

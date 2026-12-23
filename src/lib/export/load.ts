@@ -47,7 +47,21 @@ export async function loadDetails(supabase: SupabaseClient, ids: readonly string
     options.comments ? rowsFor<CommentRow & { todo_id: string }>(ids, (chunk, from, to) => supabase.from("todo_entries").select(`todo_id, ${COMMENT_COLUMNS}`).in("todo_id", chunk).is("deleted_at", null).order("id").range(from, to)) : new Map<string, CommentRow[]>(),
     options.activity ? rowsFor<ActivityRow & { todo_id: string }>(ids, (chunk, from, to) => supabase.from("todo_activity").select(`todo_id, ${ACTIVITY_COLUMNS}`).in("todo_id", chunk).order("id").range(from, to)) : new Map<string, ActivityRow[]>(),
   ]);
-  return { comments, activity };
+  return { comments, activity, invitees: await inviteeNames(supabase, activity) };
+}
+
+/** Who each invitation in the activity was to, as the card's screen shows it: only the owner of a card is told, and no address is given. */
+async function inviteeNames(supabase: SupabaseClient, activity: ReadonlyMap<string, ActivityRow[]>): Promise<Map<string, string>> {
+  const cards = [...activity].filter(([, rows]) => rows.some((r) => r.invite_id)).map(([id]) => id);
+  const names = new Map<string, string>();
+  for (let i = 0; i < cards.length; i += 10) {
+    const answers = await Promise.all(cards.slice(i, i + 10).map((id) => supabase.rpc("get_activity_invitees", { p_todo_id: id })));
+    for (const { data, error } of answers) {
+      if (error) throw new Error("Couldn't read the invitations.");
+      for (const row of (data ?? []) as { invite_id: string; display_name: string }[]) names.set(row.invite_id, row.display_name);
+    }
+  }
+  return names;
 }
 
 export function assertSmallEnough(ids: readonly string[]) {

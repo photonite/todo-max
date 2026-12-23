@@ -3,7 +3,7 @@ import { translatorFor } from "@/i18n/translate";
 import { createClient } from "@/lib/supabase/server";
 import { isBoardId } from "@/lib/todos/boards";
 import { childrenOf, exportBoardFile, exportCard, idsIn } from "./build";
-import { loadBoardRows, pickBoard } from "./board";
+import { loadBoardRows, loadPositions, pickBoard } from "./board";
 import { exportFile } from "./filename";
 import { renderJson } from "./json";
 import { assertSmallEnough, ExportTooLarge, loadDetails, loadTodos } from "./load";
@@ -54,12 +54,14 @@ export async function serveExport(request: Request, scope: "card" | "board", id:
       let todos = await loadTodos(supabase, user.id);
       // Opened from a shared board that keeps order or looks together, the card is as that board shows it.
       const viewed = new URL(request.url).searchParams.get("board");
-      if (viewed && isBoardId(viewed)) todos = pickBoard(todos, await loadBoardRows(supabase), viewed.toLowerCase(), translatorFor(locale, "boards")("defaultName"), true)?.todos ?? todos;
+      const picked = viewed && isBoardId(viewed) ? pickBoard(todos, await loadBoardRows(supabase), viewed.toLowerCase(), translatorFor(locale, "boards")("defaultName"), true) : null;
+      if (picked) todos = picked.todos;
+      const positions = picked?.positions ?? new Map((options.arrangement ? await loadPositions(supabase) : []).map((p) => [p.todo_id, p.position]));
       const root = todos.find((t) => t.id === id.toLowerCase());
       if (!root) return refuse(404, "Not available");
       const ids = idsIn([root], childrenOf(todos), options.subcards);
       assertSmallEnough(ids);
-      const made = exportCard(todos, root.id, options, await loadDetails(supabase, ids, options), now);
+      const made = exportCard(todos, root.id, options, await loadDetails(supabase, ids, options), now, positions);
       if (!made) return refuse(404, "Not available");
       file = made;
       title = root.title;

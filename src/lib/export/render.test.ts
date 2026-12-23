@@ -64,7 +64,7 @@ describe("renderMarkdown", () => {
       people: { owner: { id: "sam", name: "Sam" }, members: [{ id: "lena", name: "Lena" }], inherited: [{ id: "ana", name: "Ana", via: "above" }, { id: "rob", name: "Rob", via: "board" }], assignees: [{ id: "lena", name: "Lena" }], invites: [{ email: "ana@example.com", declined: true, assigned: false }, { email: "jo@example.com", declined: false, assigned: true, inherited: true }] },
       attachments: [{ name: "Map", url: "https://example.com/map" }],
       comments: [{ author: "Lena", body: "see you there", at: "2026-02-01T09:00:00Z", editedAt: "2026-02-02T09:00:00Z" }],
-      activity: [{ kind: "created", actor: "Sam", actorId: "sam", subject: null, subjectId: null, previous: null, next: "Trip", at: "2026-01-01T00:00:00Z" }],
+      activity: [{ kind: "created", actor: "Sam", actorId: "sam", subject: null, subjectId: null, previous: null, next: "Trip", invitee: null, at: "2026-01-01T00:00:00Z" }],
     })]), text());
     expect(md).toContain("* Owner: Sam");
     expect(md).toContain("* Members: Lena");
@@ -114,12 +114,18 @@ describe("renderMarkdown", () => {
 
   test("what a rename or an edit replaced is under its event, and a due date is the same in every language", () => {
     const md = renderMarkdown(file([card({ activity: [
-      { kind: "renamed", actor: "Sam", actorId: "sam", subject: null, subjectId: null, previous: "Trip", next: "The trip", at: "2026-01-02T00:00:00Z" },
-      { kind: "due_date", actor: "Sam", actorId: "sam", subject: null, subjectId: null, previous: null, next: "2026-12-24", at: "2026-01-03T00:00:00Z" },
+      { kind: "renamed", actor: "Sam", actorId: "sam", subject: null, subjectId: null, previous: "Trip", next: "The trip", invitee: null, at: "2026-01-02T00:00:00Z" },
+      { kind: "due_date", actor: "Sam", actorId: "sam", subject: null, subjectId: null, previous: null, next: "2026-12-24", invitee: null, at: "2026-01-03T00:00:00Z" },
     ] })]), { ...text("es"), tag: "iso" });
     expect(md).toContain("antes: Trip");
     expect(md).toMatch(/ahora: The trip/);
     expect(md).toContain("2026-12-24");
+  });
+
+  test("an invitation says who it was to, when the person may know", () => {
+    const md = renderMarkdown(file([card({ activity: [{ kind: "invited", actor: "Sam", actorId: "sam", subject: null, subjectId: null, previous: null, next: null, invitee: "Ana", at: "2026-01-02T00:00:00Z" }] })]), text());
+    expect(md).toContain("Ana");
+    expect(md).not.toContain("someone");
   });
 
   test("a title cannot turn into markup", () => {
@@ -128,6 +134,12 @@ describe("renderMarkdown", () => {
 });
 
 describe("exportFile", () => {
+  test("a name of many emoji stays within what a device saves", () => {
+    const { name } = exportFile("😀".repeat(80), "card", new Date("2026-12-22T00:00:00Z"), "json");
+    expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(255);
+    expect(name).toMatch(/-2026-12-22\.json$/);
+  });
+
   const now = new Date("2026-12-22T10:00:00Z");
 
   test("names the file after the card, with no character a device refuses, and the date", () => {

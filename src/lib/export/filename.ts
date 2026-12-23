@@ -1,5 +1,6 @@
-/** The longest a name is, in characters a person sees. */
+/** The longest a name is, in characters a person sees, and in bytes: devices keep file names to 255 of them, with the date and extension still to come. */
 const NAME_MAX = 80;
+const BYTES_MAX = 200;
 
 /** A title as a file name any device accepts: no separators, no characters a system reserves, no leading dots. */
 function stem(title: string): string {
@@ -8,7 +9,14 @@ function stem(title: string): string {
     .replace(/\s+/g, " ")
     .trim()
     .replace(/^\.+|\.+$/g, "");
-  return [...clean].slice(0, NAME_MAX).join("").trim();
+  let out = "";
+  let bytes = 0;
+  for (const ch of [...clean].slice(0, NAME_MAX)) {
+    bytes += new TextEncoder().encode(ch).length;
+    if (bytes > BYTES_MAX) break;
+    out += ch;
+  }
+  return out.trim();
 }
 
 /** The file's name and the header that saves it under that name: the same name in plain letters, and in full for browsers that read it. */

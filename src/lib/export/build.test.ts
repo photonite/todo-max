@@ -65,17 +65,17 @@ describe("a card export", () => {
 
   test("comments and activity come with their authors, oldest first, without deleted ones", () => {
     const activity: ActivityRow = { id: 1, kind: "created", actor_id: "sam", actor_name: "Sam", subject_id: null, subject_name: null, previous: null, next: "trip", created_at: "2026-01-01T00:00:00Z", invite_id: null };
-    const details = { comments: new Map([["trip", [comment(2, "second"), comment(1, "first"), comment(3, null, { deleted_at: "2026-03-01T00:00:00Z" })]]]), activity: new Map([["trip", [activity]]]) };
+    const details = { comments: new Map([["trip", [comment(2, "second"), comment(1, "first"), comment(3, null, { deleted_at: "2026-03-01T00:00:00Z" })]]]), activity: new Map([["trip", [activity]]]), invitees: new Map<string, string>() };
     const [trip] = exportCard(todos, "trip", opts(), details, NOW)!.cards;
     expect(trip.comments?.map((c) => c.body)).toEqual(["first", "second"]);
     expect(trip.comments?.[0]).toMatchObject({ author: "Lena" });
-    expect(trip.activity).toEqual([{ kind: "created", actor: "Sam", actorId: "sam", subject: null, subjectId: null, previous: null, next: "trip", at: "2026-01-01T00:00:00Z" }]);
+    expect(trip.activity).toEqual([{ kind: "created", actor: "Sam", actorId: "sam", subject: null, subjectId: null, previous: null, next: "trip", invitee: null, at: "2026-01-01T00:00:00Z" }]);
   });
 
   test("the arrangement is the person's own: pin, look and where the card is", () => {
     const [trip] = exportCard(todos, "trip", opts(), NO_DETAILS, NOW)!.cards;
     expect(trip.arrangement).toEqual({ color: "yellow", paper: "plain", pinned: true, frame: null, size: null });
-    expect(buildCard(todos.find((t) => t.id === "trip")!, opts(), childrenOf(todos), NO_DETAILS, 3).arrangement).toMatchObject({ position: 3 });
+    expect(buildCard(todos.find((t) => t.id === "trip")!, opts(), childrenOf(todos), NO_DETAILS, new Map([["trip", 3]])).arrangement).toMatchObject({ position: 3 });
   });
 
   test("a card the person cannot see is not there", () => {
@@ -91,6 +91,25 @@ describe("a card export", () => {
     const people = buildCard(withPeople[0], opts(), childrenOf(withPeople), NO_DETAILS).people;
     expect(people?.inherited).toEqual([{ id: "lena", name: "Lena", via: "board" }]);
     expect(people?.invites).toEqual([{ email: "ana@example.com", declined: false, assigned: true }]);
+  });
+
+  test("the same address invited on a card and on the card above stays two invitations", () => {
+    const invite = (id: string) => ({ id, invited_email: "ana@example.com", accepted_at: null, declined_at: null, revoked_at: null });
+    const both = toTodos(
+      [row("trip", { todo_invites: [invite("above")] }), row("flights", { todo_invites: [invite("here")], todo_invite_assignees: [{ invite_id: "here" }] })],
+      [link("trip", null), link("flights", "trip")],
+      "sam", profiles,
+    );
+    const flights = buildCard(both.find((t) => t.id === "flights")!, opts(), childrenOf(both), NO_DETAILS).people;
+    expect(flights?.invites).toEqual([{ email: "ana@example.com", declined: false, assigned: true }, { email: "ana@example.com", declined: false, assigned: false, inherited: true }]);
+  });
+
+  test("sub-cards that stand on the board keep their places too, and a card exported alone keeps its own", () => {
+    const places = new Map([["flights", 2], ["trip", 5]]);
+    const card = exportCard(todos, "trip", opts(), NO_DETAILS, NOW, places)!.cards[0];
+    expect(card.arrangement?.position).toBe(5);
+    expect(card.cards.find((c) => c.id === "flights")?.arrangement?.position).toBe(2);
+    expect(card.cards.find((c) => c.id === "hotels")?.arrangement).not.toHaveProperty("position");
   });
 
   test("a person invited only to a sub-card gets it with no ancestor and no address", () => {
@@ -118,5 +137,15 @@ describe("leaving out the cards of other people", () => {
     expect(ids("shared=0")).toEqual(["mine-inside"]);
     expect(ids("")).toEqual(["mine-inside", "theirs-inside"]);
     expect(idsIn(roots, childrenOf(mixed, true), true)).toEqual(["mine", "mine-inside"]);
+  });
+
+  test("a card of theirs between two of mine does not take mine with it", () => {
+    const chain = toTodos(
+      [row("top"), row("middle", { owner_id: "lena", created_at: "2026-01-02T00:00:00Z" }), row("bottom", { created_at: "2026-01-03T00:00:00Z" })],
+      [link("top", null), link("middle", "top"), link("bottom", "middle")],
+      "sam", profiles,
+    );
+    expect(idsIn([chain[0]], childrenOf(chain, true), true)).toEqual(["top", "bottom"]);
+    expect(exportBoardFile(board, [chain[0]], chain, opts("shared=0"), NO_DETAILS, new Map(), NOW).cards[0].cards.map((c) => c.id)).toEqual(["bottom"]);
   });
 });
