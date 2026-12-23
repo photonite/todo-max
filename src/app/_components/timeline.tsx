@@ -17,6 +17,7 @@ import { isBlank, timeline, tokenize, type CommentRow, type TimelineItem } from 
 import type { Profiles } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
 import { iconButton, smallIconButton } from "./buttons";
+import { SendGlyph } from "./glyphs";
 import { Rich } from "./rich";
 import { Icon, type IconName } from "./icon";
 import { RESET_TODO } from "./close-todo";
@@ -282,11 +283,7 @@ function Composer({ todoId, hidden, onPosted }: { todoId: string; hidden: boolea
         </button>
     </>
   );
-  const sendIcon = (
-          <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20.5 3.8 3.6 10.3l6.6 3 3.1 6.9 7.2-16.4ZM10.4 13.2l4.3-4" />
-          </svg>
-  );
+  const sendIcon = <SendGlyph className="size-6" />;
 
   // Hidden rather than unmounted, so a half-written comment is still here after editing another.
   return (

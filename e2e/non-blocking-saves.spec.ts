@@ -162,9 +162,6 @@ test("a new note and an edit are sent in the background while the board stays us
     await page.getByTestId("pad").click();
     await page.getByRole("textbox", { name: "Title" }).fill("Book the venue");
     await page.getByRole("button", { name: "Stick it" }).click();
-    await expect(page).toHaveURL(/\/t\//);
-    await page.keyboard.press("Escape");
-    await expect(page).not.toHaveURL(/\/t\//);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByTestId("note-saving")).toContainText("Book the venue");
     await expect(page.getByTestId("note-saving").locator(".saving-tile")).toHaveCSS("opacity", "1");
@@ -182,9 +179,6 @@ test("a new note and an edit are sent in the background while the board stays us
     await page.getByTestId("pad").click();
     await page.getByRole("textbox", { name: "Title" }).fill("Doomed note");
     await page.getByRole("button", { name: "Stick it" }).click();
-    await expect(page).toHaveURL(/\/t\//);
-    await page.keyboard.press("Escape");
-    await expect(page).not.toHaveURL(/\/t\//);
     await expect(page.getByTestId("note-saving")).toBeVisible();
     await expect(page.getByTestId("note-saving")).toHaveCount(0, { timeout: 20_000 });
     await expect(page.getByTestId("save-entry")).toBeVisible();

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { signOut } from "../actions";
 import { forgetDriveAccess } from "@/lib/google-drive/picker";
 import { Avatar } from "./avatar";
+import { LeaveGlyph } from "./glyphs";
 import { clearFilters } from "./filters";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
@@ -54,7 +55,7 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
           className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start hover:bg-foreground/[0.07]"
           onSuccess={() => { forgetDriveAccess(); clearFilters(); }}
         >
-            <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" /></svg>
+            <LeaveGlyph />
             {t("signOut")}
         </AccountTransitionForm>
       </div>

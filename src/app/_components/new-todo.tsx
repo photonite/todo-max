@@ -3,6 +3,7 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { randomColor, type Color } from "@/lib/todos/notes";
+import type { Kind } from "@/lib/todos/kinds";
 import { Sheet, useSheet } from "./sheet";
 import { clearFilters } from "./filters";
 import { TodoForm } from "./todo-form";
@@ -34,7 +35,13 @@ export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved,
   onClose: () => void; onSaved?: () => void; onOperationSaved?: () => void;
 }) {
   const t = useTranslations("newTodo");
-  const scope = `note-create:${useId()}`;
+  const uid = useId();
+  // "Write another" keeps the sheet and puts a fresh draft on it: a new round is a new form, with nothing left from the last one.
+  const [round, setRound] = useState(0);
+  const [kind, setKind] = useState<Kind | undefined>(initial?.kind);
+  const scope = `note-create:${uid}:${round}`;
+  // The cards that were stuck to be opened, so one that fails to save clears only its own waiting page.
+  const opening = useRef(new Map<number, string>());
   const router = useTrackedRouter();
   const pending = usePendingNotes();
   const owner = useOperationOwner();
@@ -56,14 +63,16 @@ export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved,
   return (
     <Sheet title={t("label")} bare closeAt="top-[3.25rem] end-9 z-30" onClose={close}>
       <TodoForm
-        initial={initial ?? { title: "", description: "", dueDate: "", color }}
+        key={round}
+        focusTitle={round > 0}
+        initial={round === 0 && initial ? initial : { title: "", description: "", dueDate: "", color, kind }}
         chooseKind
         submitLabel={t("submit")}
         tracked={{
           type: "create", scope, board, shared, active, onOperationSaved,
-          // The form is done once it is sent: the card's own screen opens at once, drawn from what was written,
-          // and the note shows on the board while it saves.
-          onSubmitted: ({ operation, id, values }) => {
+          // The form is done once it is sent, and the note shows on the board while it saves. The card's own screen
+          // opens at once, drawn from what was written, only when it was stuck to be opened.
+          onSubmitted: ({ operation, id, values, mode }) => {
             const me = owner.getAccountId() ?? "";
             const seed: Seed = {
               id: id ?? "", me, parent: null, title: values.title.trim(), description: values.description || null, due: values.dueDate || null,
@@ -71,8 +80,15 @@ export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved,
               pinned: false, canStart: false, owner: { id: me, name: "", avatar: null }, people: [], assignees: [], subtasks: [], attachments: [], fresh: true,
             };
             pending.add({ id: operation, board, ...values });
+            if (mode === "again") {
+              setKind(values.kind);
+              setRound((n) => n + 1);
+              onSaved?.();
+              return;
+            }
             saved();
-            if (!id) return;
+            if (mode !== "open" || !id) return;
+            opening.current.set(operation, id);
             freshSeeds.set(id, JSON.stringify(seed));
             // The card is already up as far as the person can tell: it does not lift again.
             document.documentElement.dataset.nav = "opened";
@@ -84,7 +100,12 @@ export function NewTodoDialog({ board, shared, color, initial, onClose, onSaved,
           },
           onSucceeded: pending.land,
           // A card that was not saved has nothing to wait for: its page would hold on for it.
-          onFailed: () => { document.cookie = "fresh-card=; path=/; max-age=0"; freshSeeds.clear(); },
+          onFailed: (operation) => {
+            const id = opening.current.get(operation);
+            if (!id) return;
+            document.cookie = "fresh-card=; path=/; max-age=0";
+            freshSeeds.delete(id);
+          },
         }}
         onCancel={close}
       />
