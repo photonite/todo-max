@@ -9,8 +9,9 @@ import { loadSearchCorpus } from "../(app)/search-actions";
 import { searchCards, type SearchBoard, type SearchCard } from "@/lib/todos/search";
 import { iconButton } from "./buttons";
 import { useFiltering } from "./filters";
-import { AllBoardsGlyph, FindGlyph, OneBoardGlyph, SearchGlyph } from "./glyphs";
+import { AllBoardsGlyph, OneBoardGlyph, SearchGlyph } from "./glyphs";
 import { boardFor, resultHref, SearchResult } from "./search-result";
+import * as HeaderArt from "./art/header";
 
 /** How many matches the quick search shows before it offers the search page. */
 const SHOWN = 6;
@@ -99,7 +100,7 @@ export function SearchBox({ board, filters, view }: { board?: string | null; fil
   return (
     <>
       <button type="button" popoverTarget="search-menu" aria-label={t("open")} data-tooltip={t("openTip")} data-testid="search-open" data-filtering={filtering || undefined} className={`${iconButton} ${filtering ? "before:!bg-foreground/15 before:!opacity-100" : ""}`}>
-        <FindGlyph className="size-6" />
+        <HeaderArt.Find className="size-6" />
         {filtering && <span aria-hidden className="absolute end-1.5 top-1.5 size-2.5 rounded-full bg-[var(--note-pink)] ring-1 ring-black/30" />}
       </button>
       <div ref={menu} id="search-menu" popover="auto" onToggle={onToggle} data-testid="search-menu" data-surface="cork" className="board-card search-board menu w-[min(46rem,calc(100vw-2rem))] text-sm">

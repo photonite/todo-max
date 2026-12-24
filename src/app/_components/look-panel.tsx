@@ -56,7 +56,7 @@ export function LookPanel({
         </div>
       </div>
       {onPaper && (
-      <div role="group" aria-label={look("paper")} className="grid grid-cols-8 max-sm:flex max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:[scrollbar-width:none] max-sm:[&>button]:w-11 max-sm:[&>button]:shrink-0 border-t border-black/10 pt-1.5">
+      <div role="group" aria-label={look("paper")} className="grid grid-cols-8 border-t border-black/10 pt-1.5">
         {PAPERS.map((p) => (
           <button key={p} type="button" aria-label={look(`papers.${p}`)} aria-pressed={p === paper} data-tooltip={look(`papers.${p}`)} onClick={() => onPaper?.(p)} disabled={disabled} className="group grid h-9 place-items-center rounded-md">
             <span aria-hidden data-color={color} data-paper={p} className={`block size-7 rounded-[4px] border border-black/25 bg-[var(--note)] motion-safe:transition-transform group-hover:scale-110 ${p === paper ? "ring-2 ring-[#262420] ring-offset-1" : ""}`} />

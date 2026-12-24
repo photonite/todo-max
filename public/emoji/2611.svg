@@ -1,12 +1,1 @@
-<svg id="emoji" viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
-  <g id="color">
-    <path fill="#D0CFCE" stroke="#D0CFCE" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M45,29.0772V50.318c0,0.2541-0.2059,0.46-0.46,0.46H22.46c-0.254,0-0.46-0.2059-0.46-0.46v-22.08c0-0.254,0.2059-0.46,0.46-0.46 h13.9961h0.3953H45V29.0772z"/>
-  </g>
-  <g id="hair"/>
-  <g id="skin"/>
-  <g id="skin-shadow"/>
-  <g id="line">
-    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M51.2308,14.778c-15.2308,18-18,30.4615-18,30.4615s-2.7692-6.9231-5.5385-9.6923"/>
-    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M45,29.0772V50.318c0,0.2541-0.2059,0.46-0.46,0.46H22.46c-0.254,0-0.46-0.2059-0.46-0.46v-22.08c0-0.254,0.2059-0.46,0.46-0.46 h13.9961h0.3953"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72"><g transform="translate(0 2.4)" fill="#2a2540" stroke="#2a2540" stroke-linejoin="round"><path d="M14 14.3L50 14.3Q50.91 14.3 51.74 14.51L55.84 9.56Q57.49 7.57 59.47 7.39Q61.45 7.19 63.44 8.84Q67.6 12.28 64.16 16.44L56.7 25.44L56.7 57Q56.7 59.78 54.74 61.74Q52.78 63.7 50 63.7L14 63.7Q11.22 63.7 9.26 61.74Q7.3 59.78 7.3 57L7.3 21Q7.3 18.22 9.26 16.26Q11.22 14.3 14 14.3Z" stroke-width="6" opacity="0.05"/><path d="M14 14.3L50 14.3Q50.91 14.3 51.74 14.51L55.84 9.56Q57.49 7.57 59.47 7.39Q61.45 7.19 63.44 8.84Q67.6 12.28 64.16 16.44L56.7 25.44L56.7 57Q56.7 59.78 54.74 61.74Q52.78 63.7 50 63.7L14 63.7Q11.22 63.7 9.26 61.74Q7.3 59.78 7.3 57L7.3 21Q7.3 18.22 9.26 16.26Q11.22 14.3 14 14.3Z" stroke-width="2.6" opacity="0.07"/><path d="M14 14.3L50 14.3Q50.91 14.3 51.74 14.51L55.84 9.56Q57.49 7.57 59.47 7.39Q61.45 7.19 63.44 8.84Q67.6 12.28 64.16 16.44L56.7 25.44L56.7 57Q56.7 59.78 54.74 61.74Q52.78 63.7 50 63.7L14 63.7Q11.22 63.7 9.26 61.74Q7.3 59.78 7.3 57L7.3 21Q7.3 18.22 9.26 16.26Q11.22 14.3 14 14.3Z" stroke-width="0" opacity="0.1"/></g><path d="M14 16h36a5 5 0 0 1 5 5v36a5 5 0 0 1 -5 5h-36a5 5 0 0 1 -5 -5v-36a5 5 0 0 1 5 -5z" fill="#fffaf0" stroke="#262420" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M22.95 33.3L30.85 41.91L56.92 10.45Q58.2 8.91 59.6 8.78Q61.01 8.64 62.55 9.92Q65.63 12.47 63.08 15.55L34.08 50.55Q33.91 50.76 33.7 50.95Q32.23 52.3 30.82 52.24Q29.4 52.18 28.05 50.7L17.05 38.7Q14.35 35.75 17.3 33.05Q20.25 30.35 22.95 33.3Z" fill="#6a7080" stroke="#262420" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/></svg>

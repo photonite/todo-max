@@ -708,34 +708,34 @@ body {
 [data-paper="waves"] .slip {
   background-origin: padding-box;
   background-size: 40px 14px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='14' viewBox='0 0 40 14'%3E%3Cpath d='M0 7Q10 0 20 7T40 7' fill='none' stroke='%232f78d0' stroke-opacity='.13' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-image: url(/papers/waves.svg);
 }
 /* Confetti: a few small flecks and dashes, scattered. */
 [data-paper="confetti"],
 [data-paper="confetti"] .slip {
   background-origin: padding-box;
   background-size: 120px 120px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill-opacity='.4' opacity='.34'%3E%3Crect x='14' y='18' width='9' height='3' rx='1.5' fill='%23e0453f' transform='rotate(35 18 19)'/%3E%3Crect x='72' y='10' width='3' height='9' rx='1.5' fill='%232f78d0' transform='rotate(20 73 14)'/%3E%3Ccircle cx='98' cy='44' r='2.6' fill='%23e8a020'/%3E%3Crect x='40' y='50' width='9' height='3' rx='1.5' fill='%232fa070' transform='rotate(-30 44 51)'/%3E%3Ccircle cx='12' cy='82' r='2.6' fill='%23d0489a'/%3E%3Crect x='84' y='88' width='9' height='3' rx='1.5' fill='%23e0453f' transform='rotate(60 88 89)'/%3E%3Crect x='52' y='102' width='3' height='9' rx='1.5' fill='%232f78d0' transform='rotate(-25 53 106)'/%3E%3Ccircle cx='62' cy='74' r='2.6' fill='%23e8a020'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url(/papers/confetti.svg);
 }
 /* Grain: a fine speckle, like recycled paper. */
 [data-paper="grain"],
 [data-paper="grain"] .slip {
   background-origin: padding-box;
   background-size: 140px 140px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: url(/papers/grain.svg);
 }
 /* Stars, hearts, linen, leaves and clouds. */
 [data-paper="starry"],
 [data-paper="starry"] .slip {
   background-origin: padding-box;
   background-size: 64px 64px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath fill='%23e29a14' fill-opacity='.28' d='M16 10Q16 16 22 16Q16 16 16 22Q16 16 10 16Q16 16 16 10zM48 41.5Q48 46 52.5 46Q48 46 48 50.5Q48 46 43.5 46Q48 46 48 41.5zM50 9.5Q50 12 52.5 12Q50 12 50 14.5Q50 12 47.5 12Q50 12 50 9.5zM12 47.5Q12 50 14.5 50Q12 50 12 52.5Q12 50 9.5 50Q12 50 12 47.5z'/%3E%3C/svg%3E");
+  background-image: url(/papers/starry.svg);
 }
 [data-paper="hearts"],
 [data-paper="hearts"] .slip {
   background-origin: padding-box;
   background-size: 60px 60px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg fill='%23e0405e' fill-opacity='.13'%3E%3Cpath d='M0 5C-7 0 -5-6 0-2.5C5-6 7 0 0 5z' transform='translate(15 17)'/%3E%3Cpath d='M0 5C-7 0 -5-6 0-2.5C5-6 7 0 0 5z' transform='translate(45 47) scale(.8)'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url(/papers/hearts.svg);
 }
 [data-paper="linen"],
 [data-paper="linen"] .slip {
@@ -756,13 +756,13 @@ body {
 [data-paper="leaves"] .slip {
   background-origin: padding-box;
   background-size: 80px 80px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='%233a9a4a' fill-opacity='.06' stroke='%233a9a4a' stroke-opacity='.17' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M0 9Q0 0 9 0Q9 9 0 9zM1 8L7 2' transform='translate(14 16) rotate(-20)'/%3E%3Cpath d='M0 9Q0 0 9 0Q9 9 0 9zM1 8L7 2' transform='translate(56 30) rotate(60)'/%3E%3Cpath d='M0 9Q0 0 9 0Q9 9 0 9zM1 8L7 2' transform='translate(26 62) rotate(150)'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url(/papers/leaves.svg);
 }
 [data-paper="clouds"],
 [data-paper="clouds"] .slip {
   background-origin: padding-box;
   background-size: 140px 90px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='90' viewBox='0 0 140 90'%3E%3Cg fill='%23fff' fill-opacity='.6'%3E%3Cg transform='translate(4 4) scale(1)'%3E%3Ccircle cx='13' cy='17' r='7'/%3E%3Ccircle cx='24' cy='11' r='10'/%3E%3Ccircle cx='35' cy='16' r='8'/%3E%3Ccircle cx='44' cy='20' r='5.5'/%3E%3Crect x='8' y='18' width='42' height='8' rx='4'/%3E%3C/g%3E%3Cg transform='translate(82 52) scale(0.7)'%3E%3Ccircle cx='13' cy='17' r='7'/%3E%3Ccircle cx='24' cy='11' r='10'/%3E%3Ccircle cx='35' cy='16' r='8'/%3E%3Ccircle cx='44' cy='20' r='5.5'/%3E%3Crect x='8' y='18' width='42' height='8' rx='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-image: url(/papers/clouds.svg);
 }
 /* Kraft: a warm brown cast over the note's color, with faint fibers. */
 [data-paper="kraft"],
@@ -1050,14 +1050,25 @@ body {
   }
 }
 
-/* The drawn checkbox. The tick is one stroke, revealed from its start. */
+/* The drawn checkbox: an empty paper box, which turns green and gets its tick, revealed from the left, when checked. The tick's shadow sticks out of the box, so it is only drawn with the tick. */
 .ink-check .tick {
-  stroke-dasharray: 1 2;
-  stroke-dashoffset: 1.05;
+  clip-path: inset(0 100% 0 0);
+  opacity: 0;
+}
+.ink-check .box {
+  fill: transparent;
+}
+.ink-check .check-shadow {
   opacity: 0;
 }
 .ink-check input:checked ~ svg .tick {
-  stroke-dashoffset: 0;
+  clip-path: inset(0 0 0 0);
+  opacity: 1;
+}
+.ink-check input:checked ~ svg .box {
+  fill: #a3dc9a;
+}
+.ink-check input:checked ~ svg .check-shadow {
   opacity: 1;
 }
 .ink-check:has(input:focus-visible) {
@@ -1067,7 +1078,7 @@ body {
 }
 @media (prefers-reduced-motion: no-preference) {
   .ink-check input:checked ~ svg .tick {
-    transition: stroke-dashoffset 320ms ease-out;
+    transition: clip-path 320ms ease-out;
   }
 }
 
@@ -1208,19 +1219,16 @@ body {
   pointer-events: none;
 }
 .frame[data-frame="marker"] {
-  border: 3px solid color-mix(in oklab, #c4314b 55%, var(--line));
+  border: 2px solid color-mix(in oklab, #c4314b 55%, var(--line));
   border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
 }
 .frame[data-frame="dashed"] {
   border: 2px dashed currentColor;
   border-radius: 6px;
-  opacity: 0.65;
 }
 .frame[data-frame="double"] {
-  inset: -7px;
-  border: 5px double currentColor;
+  border: 4px double currentColor;
   border-radius: 6px;
-  opacity: 0.6;
 }
 /* A mid pencil grey: it has to show on the light board and on the dark one. */
 .frame:not([data-frame="tape"]) {
@@ -1233,8 +1241,8 @@ body {
   position: absolute;
   width: 46px;
   height: 14px;
-  background: rgb(233 196 106 / 0.75);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+  background: url(/stickers/tape.svg) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.15));
 }
 .frame[data-frame="tape"]::before {
   top: -3px;
@@ -1357,39 +1365,16 @@ body {
   }
 }
 
-/* A star or a flower is a fine border with one sticker on the top right corner. Glitter is a foil border with sparkles on two corners. */
-.frame:is(
-  [data-frame="stars"],
-  [data-frame="flowers"],
-  [data-frame="glitter"]
-) {
-  inset: -4px;
-  border-radius: 6px;
-  opacity: 1;
-}
+/* A star or a flower is one sticker on the top right corner. Glitter is sparkles on two corners. */
 .frame[data-frame="stars"] {
-  border: 2px solid color-mix(in oklab, #e0a92c 65%, var(--line));
-  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20transform%3D%22translate%2832%2033%29%20scale%282.750%29%22%3E%3Cpath%20d%3D%22M0%20-10C1.500%20-6%202.500%20-4%203.300%20-3.800C5%20-3.500%207%20-3.500%209.500%20-3.100C7%20-.5%205.800%20.8%205.300%202C5.500%204%206%206%206%208.200C3.500%207%201.800%206%200%205.500C-1.800%206%20-3.500%207%20-6%208.200C-6%206%20-5.500%204%20-5.300%202C-5.800%20.8%20-7%20-.5%20-9.500%20-3.100C-7%20-3.500%20-5%20-3.500%20-3.300%20-3.800C-2.500%20-4%20-1.500%20-6%200%20-10Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.200%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M0%20-10C1.500%20-6%202.500%20-4%203.300%20-3.800C5%20-3.500%207%20-3.500%209.500%20-3.100C7%20-.5%205.800%20.8%205.300%202C5.500%204%206%206%206%208.200C3.500%207%201.800%206%200%205.500C-1.800%206%20-3.500%207%20-6%208.200C-6%206%20-5.500%204%20-5.300%202C-5.800%20.8%20-7%20-.5%20-9.500%20-3.100C-7%20-3.500%20-5%20-3.500%20-3.300%20-3.800C-2.500%20-4%20-1.500%20-6%200%20-10Z%22%20fill%3D%22%23f6c343%22%20stroke%3D%22%237a5a12%22%20stroke-width%3D%22.75%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M-3.500%20-1C-3.300%20-2.200%20-2.500%20-2.600%20-1.800%20-2.700%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%22.9%22%20stroke-linecap%3D%22round%22/%3E%3C/g%3E%3C/svg%3E");
+  --top: url(/stickers/stars-top.svg);
 }
 .frame[data-frame="flowers"] {
-  border: 2px solid color-mix(in oklab, #e08aa9 65%, var(--line));
-  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20transform%3D%22translate%2832%2033%29%20scale%282%29%22%3E%3Cg%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223.200%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%280%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%2872%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28144%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28216%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28288%29%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23f09ab8%22%20stroke%3D%22%237d3a55%22%20stroke-width%3D%221%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%280%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%2872%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28144%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28216%29%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-7%22%20rx%3D%225.200%22%20ry%3D%227%22%20transform%3D%22rotate%28288%29%22/%3E%3C/g%3E%3Ccircle%20r%3D%224.800%22%20fill%3D%22%23f7cf4a%22%20stroke%3D%22%237d3a55%22%20stroke-width%3D%221%22/%3E%3C/g%3E%3C/svg%3E");
+  --top: url(/stickers/flowers-top.svg);
 }
 .frame[data-frame="glitter"] {
-  border: 3px solid #e58fc0;
-  border-radius: 0;
-  border-image: linear-gradient(
-      115deg,
-      #f2c230,
-      #ff8fc8 20%,
-      #b79aff 40%,
-      #6fc3ff 58%,
-      #6fe0b8 76%,
-      #f2c230
-    )
-    3;
-  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3CradialGradient%20id%3D%22g1%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff9bd2%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ff9bd2%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2837%2028%29%20scale%281.75%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g1%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%23ffb3dc%22%20stroke%3D%22%23b03a7e%22%20stroke-width%3D%220.69%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3CradialGradient%20id%3D%22g2%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238ccaff%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238ccaff%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2813%2013%29%20scale%280.78%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g2%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%23a9d8ff%22%20stroke%3D%22%232f6da8%22%20stroke-width%3D%221.54%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3CradialGradient%20id%3D%22g3%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffe066%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffe066%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2851%2052%29%20scale%280.82%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g3%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%23ffe066%22%20stroke%3D%22%239a7208%22%20stroke-width%3D%221.46%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3C/svg%3E");
-  --bottom: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3CradialGradient%20id%3D%22g1%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23b79aff%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b79aff%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2825%2039%29%20scale%281.35%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g1%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%23c8b0ff%22%20stroke%3D%22%235b3fa6%22%20stroke-width%3D%220.89%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3CradialGradient%20id%3D%22g2%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238aeac5%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238aeac5%22%20stop-opacity%3D%220%22/%3E%3C/radialGradient%3E%3Cg%20transform%3D%22translate%2849%2052%29%20scale%280.72%29%22%3E%3Ccircle%20r%3D%2212%22%20fill%3D%22url%28%23g2%29%22/%3E%3Cpath%20d%3D%22M0%20-14C1.400%20-4%204%20-1.400%2014%200C4%201.400%201.400%204%200%2014C-1.400%204%20-4%201.400%20-14%200C-4%20-1.400%20-1.400%20-4%200%20-14Z%22%20fill%3D%22%239ff0d0%22%20stroke%3D%22%231f7a5c%22%20stroke-width%3D%221.67%22%20stroke-linejoin%3D%22round%22/%3E%3C/g%3E%3C/svg%3E");
+  --top: url(/stickers/glitter-top.svg);
+  --bottom: url(/stickers/glitter-bottom.svg);
 }
 .frame:is(
     [data-frame="stars"],
@@ -1426,15 +1411,6 @@ body {
   bottom: -17px;
   left: -15px;
   background-image: var(--bottom);
-}
-.frame.frame-sample:is(
-    [data-frame="stars"],
-    [data-frame="flowers"],
-    [data-frame="glitter"]
-  ) {
-  inset: -3px !important;
-  border-width: 1.5px;
-  border-radius: 3px;
 }
 .frame.frame-sample:is(
     [data-frame="stars"],
@@ -1493,14 +1469,6 @@ body {
 @media (max-width: 1023px) {
   /* On the open todo the top corner is where the buttons are, so only the bottom sticker shows. */
   :is([data-testid="todo-screen"], [data-testid="todo-card"])
-    > .frame:is(
-      [data-frame="stars"],
-      [data-frame="flowers"],
-      [data-frame="glitter"]
-    ) {
-    inset: 3px;
-  }
-  :is([data-testid="todo-screen"], [data-testid="todo-card"])
     > .frame[data-frame="glitter"]::before {
     display: none;
   }
@@ -1532,24 +1500,9 @@ body {
   }
 }
 
-/* More frames. Each is a border, something stuck on, or both, and all of them keep clear of the checkbox. */
-.frame:is([data-kind="sticker"], [data-kind="tape"]) {
-  inset: -4px;
-  border-radius: 6px;
-}
-.frame[data-frame="fire"] {
-  border: 2px solid color-mix(in oklab, #f07a2c 65%, var(--line));
-  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M33%206C36%2018%2050%2024%2050%2040C50%2051%2042%2058%2032%2058C22%2058%2014%2051%2014%2040C14%2031%2020%2026%2022%2019C26%2023%2027%2027%2027%2031C31%2025%2034%2017%2033%206Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M33%206C36%2018%2050%2024%2050%2040C50%2051%2042%2058%2032%2058C22%2058%2014%2051%2014%2040C14%2031%2020%2026%2022%2019C26%2023%2027%2027%2027%2031C31%2025%2034%2017%2033%206Z%22%20fill%3D%22%23f5792a%22%20stroke%3D%22%238a3506%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M32%2030C37%2037%2042%2040%2042%2047C42%2053%2037%2056%2032%2056C27%2056%2022%2053%2022%2047C22%2040%2028%2038%2032%2030Z%22%20fill%3D%22%23fbcf3f%22/%3E%3C/svg%3E");
-}
-.frame[data-frame="heart"] {
-  border: 2px solid color-mix(in oklab, #e0526b 65%, var(--line));
-  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M32%2055C16%2043%208%2034%208%2024C8%2016%2014%2010%2022%2010C27%2010%2030%2013%2032%2018C34%2013%2037%2010%2042%2010C50%2010%2056%2016%2056%2024C56%2034%2048%2043%2032%2055Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M32%2055C16%2043%208%2034%208%2024C8%2016%2014%2010%2022%2010C27%2010%2030%2013%2032%2018C34%2013%2037%2010%2042%2010C50%2010%2056%2016%2056%2024C56%2034%2048%2043%2032%2055Z%22%20fill%3D%22%23ea5a6e%22%20stroke%3D%22%237f1d2c%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M16%2023C16%2019%2019%2017%2022%2017%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");
-}
-.frame[data-frame="seal"] {
-  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpolygon%20points%3D%2256.5%2032.0%2058.1%2039.0%2053.2%2044.2%2051.1%2051.1%2044.2%2053.2%2039.0%2058.1%2032.0%2056.5%2025.0%2058.1%2019.8%2053.2%2012.9%2051.1%2010.8%2044.2%205.9%2039.0%207.5%2032.0%205.9%2025.0%2010.8%2019.8%2012.9%2012.9%2019.7%2010.8%2025.0%205.9%2032.0%207.5%2039.0%205.9%2044.2%2010.8%2051.1%2012.9%2053.2%2019.7%2058.1%2025.0%22%20fill%3D%22%23b3202c%22%20stroke%3D%22%237a1019%22%20stroke-width%3D%222.500%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2217%22%20fill%3D%22none%22%20stroke%3D%22%238d1620%22%20stroke-width%3D%222.500%22/%3E%3Cpath%20d%3D%22M23%2033l7%207%2012-16%22%20fill%3D%22none%22%20stroke%3D%22%23f3c9c4%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E");
-}
+/* More frames: something stuck on, kept clear of the checkbox. */
 .frame[data-frame="paperclip"] {
-  --top: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2028%2064%22%3E%3Cpath%20d%3D%22M19%2018V46C19%2053%206%2053%206%2046V12C6%202%2023%202%2023%2012V49C23%2063%202%2063%202%2049V20%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225.500%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M19%2018V46C19%2053%206%2053%206%2046V12C6%202%2023%202%2023%2012V49C23%2063%202%2063%202%2049V20%22%20fill%3D%22none%22%20stroke%3D%22%237d8b99%22%20stroke-width%3D%222.800%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");
+  --top: url(/stickers/paperclip-top.svg);
 }
 .frame:is([data-kind="sticker"], [data-kind="tape"]):not(:where([data-frame="corners"]))::before {
   content: "";
@@ -1565,9 +1518,9 @@ body {
   filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.22));
 }
 .frame[data-frame="paperclip"]::before {
-  width: 20px;
-  height: 46px;
-  top: -17px;
+  width: 26px;
+  height: 56px;
+  top: -36px;
   right: 16px;
   transform: rotate(8deg);
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2));
@@ -1579,12 +1532,8 @@ body {
   top: -8px;
   left: 50%;
   transform: translateX(-50%) rotate(-3deg);
-  background: repeating-linear-gradient(
-    -45deg,
-    rgb(240 138 170 / 0.8) 0 8px,
-    rgb(255 228 237 / 0.85) 8px 16px
-  );
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+  background: url(/stickers/washi.svg) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.14));
 }
 .frame[data-frame="corners"] {
   --c: color-mix(in oklab, var(--note) 40%, #2a2118);
@@ -1606,11 +1555,6 @@ body {
   width: 38px;
   transform: rotate(45deg);
 }
-.frame.frame-sample:is([data-kind="sticker"], [data-kind="tape"]) {
-  inset: -3px !important;
-  border-width: 1.5px;
-  border-radius: 3px;
-}
 /* In a list of results the stickers are small, and only the one at the top corner is drawn: the second one, at the bottom, is left out. */
 .frame.frame-compact::after {
   display: none !important;
@@ -1631,9 +1575,9 @@ body {
   right: -9px;
 }
 .frame.frame-sample[data-frame="paperclip"]::before {
-  width: 12px;
-  height: 27px;
-  top: -8px;
+  width: 13px;
+  height: 30px;
+  top: -11px;
   right: 3px;
 }
 .frame.frame-sample[data-frame="washi"]::before {
@@ -1678,375 +1622,149 @@ body {
   }
 }
 
-/* Nine more frames: pushpin and binder clip (stuck on), ribbon, moon, sun, butterfly and sunflower (stickers), and stitched, stamp, rainbow and polaroid (borders). */
-.frame[data-frame="pushpin"] {
-  --top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 40'%3E%3Ccircle cx='14' cy='12' r='10' fill='%23e0453f'/%3E%3Cellipse cx='10.5' cy='8.5' rx='3' ry='2' fill='%23fff' fill-opacity='.5'/%3E%3Crect x='10' y='20' width='8' height='6' rx='1.5' fill='%23b8312c'/%3E%3Cpath d='M14 26V38' stroke='%238a8f98' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
-}
-.frame[data-frame="binder"] {
-  --top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 44'%3E%3Cpath d='M4 16H36L33 42H7Z' fill='%232b2b2e'/%3E%3Cpath d='M10 17V6a3 3 0 0 1 6 0V17M30 17V6a3 3 0 0 0-6 0V17' fill='none' stroke='%239aa0a8' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E");
-}
-.frame[data-frame="ribbon"] {
-  --top: url(/emoji/1F380.svg);
-}
-.frame[data-frame="moon"] {
-  --top: url(/emoji/1F319.svg);
-}
-.frame[data-frame="sun"] {
-  --top: url(/emoji/2600.svg);
-}
-.frame[data-frame="butterfly"] {
-  --top: url(/emoji/1F98B.svg);
-}
-.frame[data-frame="sunflower"] {
-  --top: url(/emoji/1F33B.svg);
-}
-/* Each sticker brings its own kind of border. */
-.frame[data-frame="seal"] {
-  border: 5px double color-mix(in oklab, #c4314b 70%, var(--line));
-}
-.frame[data-frame="butterfly"] {
-  inset: -4px;
-  border: 2px solid color-mix(in oklab, #c9a24a 75%, var(--line));
-  border-radius: 8px 3px 8px 3px;
-  box-shadow: 0 0 0 2px rgb(201 162 74 / 0.18);
-}
-.frame[data-frame="ribbon"] {
-  inset: -9px;
-  border: 3px dotted color-mix(in oklab, #e0526b 75%, var(--line));
-  border-radius: 14px;
-}
-.frame[data-frame="moon"] {
-  inset: -8px;
-  border: 2px solid color-mix(in oklab, #e6b422 70%, var(--line));
-  border-radius: 12px;
-  box-shadow: 0 0 10px 1px rgb(246 199 68 / 0.55);
-}
-.frame[data-frame="sun"] {
-  inset: -10px;
-  border: 3px dashed color-mix(in oklab, #f2972c 75%, var(--line));
-  border-radius: 16px;
-  box-shadow: 0 0 12px 2px rgb(247 183 49 / 0.45);
-}
-.frame[data-frame="sunflower"] {
-  inset: -6px;
-  border: 5px solid #eab308;
-  border-radius: 10px;
-  outline: 2px solid #7a4a12;
-}
-/* Stickers for what the todos are about: a vacation, a flight, a trip, a wedding, a game, shopping, a gift, a birthday, a party, school and work. */
-.frame[data-frame="vacation"] {
-  /* a crystal sea blue border, and two palm trees on the top right corner */
-  --top: url(/emoji/1F334.svg);
-  inset: -13px;
-  border: 12px solid transparent;
-  border-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='30'%20height='30'%20viewBox='0%200%2030%2030'%3E%3Cpath%20d='M5%2020%20L5.00%2020.00%20L4.44%2019.50%20L3.94%2019.00%20L3.54%2018.50%20L3.29%2018.00%20L3.20%2017.50%20L3.29%2017.00%20L3.54%2016.50%20L3.94%2016.00%20L4.44%2015.50%20L5.00%2015.00%20L5.56%2014.50%20L6.06%2014.00%20L6.46%2013.50%20L6.71%2013.00%20L6.80%2012.50%20L6.71%2012.00%20L6.46%2011.50%20L6.06%2011.00%20L5.56%2010.50%20L5.00%2010.00%20A5%205%200%200%201%2010%205%20L10.00%205.00%20L10.50%205.56%20L11.00%206.06%20L11.50%206.46%20L12.00%206.71%20L12.50%206.80%20L13.00%206.71%20L13.50%206.46%20L14.00%206.06%20L14.50%205.56%20L15.00%205.00%20L15.50%204.44%20L16.00%203.94%20L16.50%203.54%20L17.00%203.29%20L17.50%203.20%20L18.00%203.29%20L18.50%203.54%20L19.00%203.94%20L19.50%204.44%20L20.00%205.00%20A5%205%200%200%201%2025%2010%20L25.00%2010.00%20L25.56%2010.50%20L26.06%2011.00%20L26.46%2011.50%20L26.71%2012.00%20L26.80%2012.50%20L26.71%2013.00%20L26.46%2013.50%20L26.06%2014.00%20L25.56%2014.50%20L25.00%2015.00%20L24.44%2015.50%20L23.94%2016.00%20L23.54%2016.50%20L23.29%2017.00%20L23.20%2017.50%20L23.29%2018.00%20L23.54%2018.50%20L23.94%2019.00%20L24.44%2019.50%20L25.00%2020.00%20A5%205%200%200%201%2020%2025%20L20.00%2025.00%20L19.50%2024.44%20L19.00%2023.94%20L18.50%2023.54%20L18.00%2023.29%20L17.50%2023.20%20L17.00%2023.29%20L16.50%2023.54%20L16.00%2023.94%20L15.50%2024.44%20L15.00%2025.00%20L14.50%2025.56%20L14.00%2026.06%20L13.50%2026.46%20L13.00%2026.71%20L12.50%2026.80%20L12.00%2026.71%20L11.50%2026.46%20L11.00%2026.06%20L10.50%2025.56%20L10.00%2025.00%20A5%205%200%200%201%205%2020Z'%20fill='none'%20stroke='%231fb8d3'%20stroke-width='2.4'%20stroke-linejoin='round'/%3E%3C/svg%3E") 10 / 12px round;
-}
-.frame[data-frame="flight"] {
-  --top: url(/emoji/2708.svg);
-  inset: -7px;
-  border: 3px dashed color-mix(in oklab, #3d8fe0 75%, var(--line));
-  border-radius: 14px;
-  box-shadow: 0 0 10px 1px rgb(61 143 224 / 0.3);
-}
-.frame[data-frame="trip"] {
-  --top: url(/emoji/1F9F3.svg);
-  inset: -7px;
-  border: 3px dotted color-mix(in oklab, #a8693a 75%, var(--line));
-  border-radius: 8px;
-  box-shadow: 0 0 0 2px rgb(168 105 58 / 0.15);
-}
-.frame[data-frame="wedding"] {
-  /* two wedding rings, linked, one with a diamond */
-  --top: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2056'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='1'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23fff1b8'/%3E%3Cstop%20offset='.45'%20stop-color='%23f2c94c'/%3E%3Cstop%20offset='1'%20stop-color='%23b8860b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle%20cx='40'%20cy='34'%20r='14'%20fill='none'%20stroke='%237a5a10'%20stroke-width='7.4'/%3E%3Ccircle%20cx='40'%20cy='34'%20r='14'%20fill='none'%20stroke='url%28%23g%29'%20stroke-width='5'/%3E%3Ccircle%20cx='24'%20cy='36'%20r='14'%20fill='none'%20stroke='%237a5a10'%20stroke-width='7.4'/%3E%3Ccircle%20cx='24'%20cy='36'%20r='14'%20fill='none'%20stroke='url%28%23g%29'%20stroke-width='5'/%3E%3Cpath%20d='M35%2021A14%2014%200%200%201%2037.5%2020.2'%20fill='none'%20stroke='%237a5a10'%20stroke-width='7.4'/%3E%3Cpath%20d='M30%2048.6A14%2014%200%200%200%2033%2047'%20fill='none'%20stroke='%237a5a10'%20stroke-width='7.4'/%3E%3Cpath%20d='M27.6%2049.5A14%2014%200%200%200%2033.4%2046.6'%20fill='none'%20stroke='url%28%23g%29'%20stroke-width='5'/%3E%3Cpath%20d='M18%2026A10%2010%200%200%201%2026%2023'%20fill='none'%20stroke='%23fff'%20stroke-opacity='.8'%20stroke-width='1.4'%20stroke-linecap='round'/%3E%3Cpath%20d='M34%2024A10%2010%200%200%201%2042%2021'%20fill='none'%20stroke='%23fff'%20stroke-opacity='.8'%20stroke-width='1.4'%20stroke-linecap='round'/%3E%3Cpath%20d='M18%2015L22%2010H30L34%2015L26%2024Z'%20fill='%23cdeffd'%20stroke='%234a90c0'%20stroke-width='1.1'%20stroke-linejoin='round'/%3E%3Cpath%20d='M18%2015H34M22%2010L24.5%2015L26%2024L27.5%2015L30%2010'%20fill='none'%20stroke='%234a90c0'%20stroke-width='.8'/%3E%3Cpath%20d='M21%2013L23%2011'%20stroke='%23fff'%20stroke-width='1.2'%20stroke-linecap='round'/%3E%3Cg%20fill='%23fff'%3E%3Cpath%20d='M50%208l1%203%203%201-3%201-1%203-1-3-3-1%203-1z'/%3E%3Cpath%20d='M8%2014l.7%202%202%20.7-2%20.7-.7%202-.7-2-2-.7%202-.7z'/%3E%3C/g%3E%3C/svg%3E");
-  inset: -7px;
-  border: 5px double color-mix(in oklab, #d4a73c 70%, var(--line));
-  border-radius: 14px;
-  box-shadow: 0 0 10px 1px rgb(255 255 255 / 0.55);
-}
-.frame[data-frame="sport"] {
-  --top: url(/emoji/26BD.svg);
-  inset: -7px;
-  border: 4px solid #3c9a4a;
-  border-radius: 6px;
-  outline: 2px dashed #fff;
-  outline-offset: -7px;
-}
-.frame[data-frame="shopping"] {
-  --top: url(/emoji/1F6D2.svg);
-  inset: -7px;
-  border: 3px solid color-mix(in oklab, #e0457b 75%, var(--line));
-  border-radius: 4px 16px 4px 16px;
-  box-shadow: 0 0 0 3px rgb(224 69 123 / 0.16);
-}
-.frame[data-frame="gift"] {
-  --top: url(/emoji/1F381.svg);
-  inset: -7px;
-  border: 5px double color-mix(in oklab, #d63b3b 70%, var(--line));
-  border-radius: 6px;
-  box-shadow: 0 0 0 2px rgb(244 211 94 / 0.5);
-}
-.frame[data-frame="birthday"] {
-  --top: url(/emoji/1F382.svg);
-  inset: -7px;
-  border: 4px dotted color-mix(in oklab, #ec6fa6 75%, var(--line));
-  border-radius: 18px;
-  box-shadow: 0 0 0 3px rgb(255 220 120 / 0.3);
-}
-.frame[data-frame="party"] {
-  --top: url(/emoji/1F389.svg);
-  inset: -7px;
-  border: 3px dashed color-mix(in oklab, #8f5fd8 75%, var(--line));
-  border-radius: 12px;
-  box-shadow: 0 0 0 3px rgb(244 114 182 / 0.2);
-}
-.frame[data-frame="school"] {
-  --top: url(/emoji/1F393.svg);
-  inset: -7px;
-  border: 4px solid color-mix(in oklab, #2f4a8f 70%, var(--line));
-  border-radius: 4px;
-  box-shadow: 0 0 0 2px rgb(244 197 66 / 0.5);
-}
-.frame[data-frame="work"] {
-  --top: url(/emoji/1F4BC.svg);
-  inset: -7px;
-  border: 2px solid color-mix(in oklab, #6b4f3a 75%, var(--line));
-  border-radius: 3px;
-  box-shadow: 0 0 0 3px rgb(107 79 58 / 0.14);
-}
-.frame[data-frame="urgent"] {
-  --top: url(/emoji/2757.svg);
-  inset: -7px;
-  border: 4px solid color-mix(in oklab, #d62f2f 80%, var(--line));
-  border-radius: 5px;
-  box-shadow: 0 0 0 3px rgb(214 47 47 / 0.18);
-}
-.frame[data-frame="idea"] {
-  --top: url(/emoji/1F4A1.svg);
-  inset: -7px;
-  border: 3px solid color-mix(in oklab, #e8b100 80%, var(--line));
-  border-radius: 10px;
-  box-shadow: 0 0 0 4px rgb(255 214 64 / 0.3);
-}
-.frame[data-frame="done"] {
-  --top: url(/emoji/2705.svg);
-  inset: -7px;
-  border: 4px solid color-mix(in oklab, #2e9e4f 75%, var(--line));
-  border-radius: 5px;
-  box-shadow: 0 0 0 3px rgb(46 158 79 / 0.18);
-}
-.frame[data-frame="deadline"] {
-  --top: url(/emoji/23F0.svg);
-  inset: -7px;
-  border: 3px dashed color-mix(in oklab, #3a6fb5 75%, var(--line));
-  border-radius: 6px;
-  box-shadow: 0 0 0 3px rgb(58 111 181 / 0.16);
-}
-/* The butterfly brings its own place: a meadow corner. */
-.frame:is([data-frame="butterfly"])::after {
+/* A sticker frame is only its sticker: no line around the card. Some bring a second sticker that sits mostly outside the bottom left corner, clear of the text. */
+.frame[data-frame="fire"] { --top: url(/stickers/fire-top.svg); }
+.frame[data-frame="heart"] { --top: url(/stickers/heart-top.svg); }
+.frame[data-frame="seal"] { --top: url(/stickers/seal-top.svg); }
+.frame[data-frame="ribbon"] { --top: url(/stickers/ribbon-top.svg); }
+.frame[data-frame="moon"] { --top: url(/stickers/moon-top.svg); --extra: url(/frames/moon-stars.svg); }
+.frame[data-frame="sun"] { --top: url(/stickers/sun-top.svg); }
+.frame[data-frame="butterfly"] { --top: url(/stickers/butterfly-top.svg); --extra: url(/stickers/butterfly-background-after.svg); --extra-w: 96px; --extra-h: 80px; --extra-y: -12px; --extra-x: -14px; --extra-turn: none; }
+.frame[data-frame="sunflower"] { --top: url(/stickers/sunflower-top.svg); }
+.frame[data-frame="vacation"] { --top: url(/frames/vacation-gulls.svg); --extra: url(/frames/vacation-palms.svg); --extra-w: 46px; --extra-h: 66px; --extra-y: -20px; --extra-x: -26px; --extra-turn: rotate(-10deg); }
+.frame[data-frame="flight"] { --top: url(/frames/flight-top.svg); --extra: url(/stickers/flight-background-after.svg); }
+.frame[data-frame="trip"] { --top: url(/stickers/trip-top.svg); }
+.frame[data-frame="wedding"] { --top: url(/stickers/wedding-top.svg); }
+.frame[data-frame="sport"] { --top: url(/stickers/sport-top.svg); }
+.frame[data-frame="shopping"] { --top: url(/stickers/shopping-top.svg); }
+.frame[data-frame="gift"] { --top: url(/stickers/gift-top.svg); }
+.frame[data-frame="birthday"] { --top: url(/stickers/birthday-top.svg); --extra: url(/frames/birthday-hat.svg); }
+.frame[data-frame="party"] { --top: url(/stickers/party-top.svg); --extra: url(/frames/party-balloon.svg); }
+.frame[data-frame="school"] { --top: url(/frames/school-top.svg); --extra: url(/frames/school-diploma.svg); }
+.frame[data-frame="work"] { --top: url(/stickers/work-top.svg); }
+.frame[data-frame="urgent"] { --top: url(/stickers/urgent-top.svg); }
+.frame[data-frame="idea"] { --top: url(/stickers/idea-top.svg); }
+.frame[data-frame="done"] { --top: url(/stickers/done-top.svg); }
+.frame[data-frame="deadline"] { --top: url(/stickers/deadline-top.svg); }
+.frame[data-frame="home"] { --top: url(/stickers/home-top.svg); }
+.frame[data-frame="cleaning"] { --top: url(/stickers/cleaning-top.svg); }
+.frame[data-frame="plant"] { --top: url(/stickers/plant-top.svg); }
+.frame[data-frame="key"] { --top: url(/stickers/key-top.svg); }
+.frame[data-frame="paw"] { --top: url(/stickers/paw-top.svg); --extra: url(/frames/paw-bone.svg); --extra-turn: rotate(82deg); }
+.frame[data-frame="cat"] { --top: url(/stickers/cat-top.svg); --extra: url(/frames/cat-yarn.svg); }
+.frame[data-frame="piggy"] { --top: url(/stickers/piggy-top.svg); }
+.frame[data-frame="health"] { --top: url(/stickers/health-top.svg); }
+.frame[data-frame="gym"] { --top: url(/stickers/gym-top.svg); }
+.frame[data-frame="coffee"] { --top: url(/stickers/coffee-top.svg); --extra: url(/frames/coffee-medialuna.svg); }
+.frame[data-frame="pizza"] { --top: url(/stickers/pizza-top.svg); }
+.frame[data-frame="calendar"] { --top: url(/stickers/calendar-top.svg); }
+.frame[data-frame="call"] { --top: url(/stickers/call-top.svg); }
+.frame[data-frame="mail"] { --top: url(/stickers/mail-top.svg); }
+.frame[data-frame="place"] { --top: url(/stickers/place-top.svg); }
+.frame[data-frame="car"] { --top: url(/stickers/car-top.svg); }
+.frame[data-frame="shopping-cart"] { --top: url(/stickers/shopping-cart-top.svg); }
+.frame[data-frame="book"] { --top: url(/stickers/book-top.svg); }
+.frame[data-frame="movie"] { --top: url(/stickers/movie-top.svg); }
+.frame[data-frame="music"] { --top: url(/stickers/music-top.svg); --extra: url(/frames/music-record.svg); }
+.frame[data-frame="camera"] { --top: url(/stickers/camera-top.svg); }
+.frame[data-frame="trophy"] { --top: url(/stickers/trophy-top.svg); }
+.frame[data-frame="rocket"] { --top: url(/stickers/rocket-top.svg); --extra: url(/frames/rocket-planet.svg); }
+.frame[data-frame="christmas"] { --top: url(/stickers/christmas-top.svg); --extra: url(/frames/christmas-holly.svg); }
+.frame[data-frame="snow"] { --top: url(/stickers/snow-top.svg); }
+.frame[data-frame="rain"] { --top: url(/stickers/rain-top.svg); --extra: url(/frames/rain-boot.svg); }
+.frame[data-frame="rainbow-sticker"] { --top: url(/stickers/rainbow-sticker-top.svg); }
+.frame[data-kind="sticker"]:not([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
   content: "";
   position: absolute;
-  left: 2px;
-  right: 2px;
-  bottom: -22px;
-  height: 46px;
+  width: var(--extra-w, 48px);
+  height: var(--extra-h, 48px);
+  bottom: var(--extra-y, -20px);
+  left: var(--extra-x, -22px);
+  background: var(--extra, none) center / contain no-repeat;
+  transform: var(--extra-turn, rotate(-8deg));
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.22));
 }
-.frame[data-frame="flight"]::after {
-  /* postage stamps, one over the other, postmarked, hanging off the bottom left corner so they stay clear of the text */
-  content: "";
-  position: absolute;
-  left: -18px;
-  bottom: -16px;
-  width: 52px;
-  height: 40px;
-  background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2076%2058'%3E%3Cg%20transform='rotate%287%2052%2030%29'%3E%3Crect%20x='38'%20y='6'%20width='30'%20height='36'%20fill='%23fff'%20stroke='%23fff'%20stroke-width='3'%20stroke-dasharray='3%202.2'/%3E%3Crect%20x='42'%20y='10'%20width='22'%20height='28'%20fill='%23f7d56b'%20stroke='%23b4741f'%20stroke-width='1'/%3E%3Ccircle%20cx='53'%20cy='22'%20r='6'%20fill='%23e0573b'/%3E%3Cpath%20d='M42%2033H64V38H42Z'%20fill='%23b4741f'/%3E%3Ctext%20x='53'%20y='36.5'%20font-size='4.2'%20text-anchor='middle'%20fill='%23fff'%20font-family='serif'%3E1ST%3C/text%3E%3C/g%3E%3Cg%20transform='translate%2815%20-3%29%20rotate%28-9%2024%2036%29'%3E%3Crect%20x='6'%20y='14'%20width='32'%20height='38'%20fill='%23fff'%20stroke='%23fff'%20stroke-width='3'%20stroke-dasharray='3%202.2'/%3E%3Crect%20x='10'%20y='18'%20width='24'%20height='30'%20fill='%23bfe3f7'%20stroke='%232f6fa8'%20stroke-width='1'/%3E%3Cpath%20d='M10%2040Q22%2030%2034%2038V48H10Z'%20fill='%236bb26b'/%3E%3Cpath%20d='M16%2028L28%2024L24%2028L28%2031Z'%20fill='%23fff'%20stroke='%232f6fa8'%20stroke-width='.8'/%3E%3Ctext%20x='22'%20y='46'%20font-size='5'%20text-anchor='middle'%20fill='%232f4a6b'%20font-family='serif'%3EAIR%3C/text%3E%3C/g%3E%3Cg%20fill='none'%20stroke='%235b3a2a'%20stroke-opacity='.65'%20stroke-width='1'%3E%3Ccircle%20cx='46'%20cy='30'%20r='9'/%3E%3Cpath%20d='M34%2028Q40%2025%2046%2028T58%2028M34%2033Q40%2030%2046%2033T58%2033'/%3E%3C/g%3E%3C/svg%3E")
-    center / contain no-repeat;
-  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.3));
-}
-.frame.frame-sample[data-frame="flight"]::after {
-  left: -9px;
-  bottom: -9px;
-  width: 30px;
-  height: 23px;
-}
-/* The plane and the palm tree are cut-out paper stickers: a white edge all round and a soft shadow. */
-.frame:is([data-frame="flight"], [data-frame="vacation"])::before {
-  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff)
-    drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)
-    drop-shadow(0 2px 2.5px rgb(0 0 0 / 0.35));
-  transform: rotate(8deg);
-}
-.frame.frame-sample:is([data-frame="flight"], [data-frame="vacation"])::before {
-  filter: drop-shadow(0.8px 0 0 #fff) drop-shadow(-0.8px 0 0 #fff)
-    drop-shadow(0 0.8px 0 #fff) drop-shadow(0 -0.8px 0 #fff)
-    drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
-}
-.frame[data-frame="vacation"]::before {
-  /* two palm trees on the top right corner */
-  top: -14px;
-  right: -7px;
-  left: auto;
-  bottom: auto;
-  width: 31px;
-  height: 59px;
-  background: url(/stickers/vacation.svg) center / contain no-repeat;
-  filter: drop-shadow(1px 0 0 #262420) drop-shadow(-1px 0 0 #262420) drop-shadow(0 1px 0 #262420) drop-shadow(0 -1px 0 #262420) drop-shadow(0 2px 2.5px rgb(0 0 0 / 0.3));
-  transform: rotate(-12deg);
-}
-.frame.frame-sample[data-frame="vacation"]::before {
-  width: 11px;
-  height: 20px;
-  top: -6px;
-  right: -3px;
-}
-.frame[data-frame="butterfly"]::after {
-  /* an old-fashioned corner ornament: roses, buds and leaves in ink and soft color, hugging the bottom left corner */
-  right: auto;
-  left: -6px;
-  bottom: -9px;
-  width: 104px;
-  height: 86px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 108'%3E%3Cg fill='none' stroke='%234a3322' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M30 88C52 94 72 92 100 88'/%3E%3Cpath d='M17 70C9 54 12 36 19 20'/%3E%3C/g%3E%3Cg transform='translate(44 91) rotate(14)'%3E%3Cpath d='M0 0C5.5 -8.5 16.5 -8.5 22 0C16.5 8.5 5.5 8.5 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L20.9 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M6.2 0L8.8 -4.5M6.2 0L8.8 4.5'/%3E%3Cpath d='M11.0 0L13.6 -4.5M11.0 0L13.6 4.5'/%3E%3Cpath d='M15.8 0L18.5 -4.5M15.8 0L18.5 4.5'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(60 86) rotate(-24)'%3E%3Cpath d='M0 0C5.0 -7.8 15.0 -7.8 20 0C15.0 7.8 5.0 7.8 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L19.0 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M5.6 0L8.0 -4.2M5.6 0L8.0 4.2'/%3E%3Cpath d='M10.0 0L12.4 -4.2M10.0 0L12.4 4.2'/%3E%3Cpath d='M14.4 0L16.8 -4.2M14.4 0L16.8 4.2'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(78 92) rotate(16)'%3E%3Cpath d='M0 0C5.0 -7.8 15.0 -7.8 20 0C15.0 7.8 5.0 7.8 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L19.0 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M5.6 0L8.0 -4.2M5.6 0L8.0 4.2'/%3E%3Cpath d='M10.0 0L12.4 -4.2M10.0 0L12.4 4.2'/%3E%3Cpath d='M14.4 0L16.8 -4.2M14.4 0L16.8 4.2'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(94 86) rotate(-18)'%3E%3Cpath d='M0 0C4.5 -7.2 13.5 -7.2 18 0C13.5 7.2 4.5 7.2 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L17.1 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M5.0 0L7.2 -3.8M5.0 0L7.2 3.8'/%3E%3Cpath d='M9.0 0L11.2 -3.8M9.0 0L11.2 3.8'/%3E%3Cpath d='M13.0 0L15.1 -3.8M13.0 0L15.1 3.8'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(11 60) rotate(-128)'%3E%3Cpath d='M0 0C5.0 -7.8 15.0 -7.8 20 0C15.0 7.8 5.0 7.8 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L19.0 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M5.6 0L8.0 -4.2M5.6 0L8.0 4.2'/%3E%3Cpath d='M10.0 0L12.4 -4.2M10.0 0L12.4 4.2'/%3E%3Cpath d='M14.4 0L16.8 -4.2M14.4 0L16.8 4.2'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(14 44) rotate(-52)'%3E%3Cpath d='M0 0C4.5 -7.2 13.5 -7.2 18 0C13.5 7.2 4.5 7.2 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L17.1 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M5.0 0L7.2 -3.8M5.0 0L7.2 3.8'/%3E%3Cpath d='M9.0 0L11.2 -3.8M9.0 0L11.2 3.8'/%3E%3Cpath d='M13.0 0L15.1 -3.8M13.0 0L15.1 3.8'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(11 30) rotate(-130)'%3E%3Cpath d='M0 0C4.0 -6.5 12.0 -6.5 16 0C12.0 6.5 4.0 6.5 0 0Z' fill='%239dbb84' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 0L15.2 0' stroke='%234a3322' stroke-width='.8' fill='none'/%3E%3Cg stroke='%234a3322' stroke-width='.55' fill='none'%3E%3Cpath d='M4.5 0L6.4 -3.5M4.5 0L6.4 3.5'/%3E%3Cpath d='M8.0 0L9.9 -3.5M8.0 0L9.9 3.5'/%3E%3Cpath d='M11.5 0L13.4 -3.5M11.5 0L13.4 3.5'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(112 89) rotate(90)'%3E%3Cpath d='M0 0C-7 -4 -6 -13 0 -17C6 -13 7 -4 0 0Z' fill='%23d96a7f' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 -17C-2 -11 -2 -6 0 0M0 -17C2 -11 2 -6 0 0' fill='none' stroke='%234a3322' stroke-width='.6'/%3E%3Cpath d='M-6 -3C-10 -9 -5 -11 0 -6M6 -3C10 -9 5 -11 0 -6' fill='%239dbb84' stroke='%234a3322' stroke-width='.8'/%3E%3C/g%3E%3Cg transform='translate(20 19) rotate(0)'%3E%3Cpath d='M0 0C-7 -4 -6 -13 0 -17C6 -13 7 -4 0 0Z' fill='%23e8a0b0' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 -17C-2 -11 -2 -6 0 0M0 -17C2 -11 2 -6 0 0' fill='none' stroke='%234a3322' stroke-width='.6'/%3E%3Cpath d='M-6 -3C-10 -9 -5 -11 0 -6M6 -3C10 -9 5 -11 0 -6' fill='%239dbb84' stroke='%234a3322' stroke-width='.8'/%3E%3C/g%3E%3Cpath transform='translate(120 98) rotate(10) scale(0.9)' d='M0 0C8 -2 14 -9 9 -14C5 -17 0 -13 3 -9C5 -7 8 -9 7 -11' fill='none' stroke='%234a3322' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath transform='translate(8 16) rotate(-30) scale(0.9)' d='M0 0C8 -2 14 -9 9 -14C5 -17 0 -13 3 -9C5 -7 8 -9 7 -11' fill='none' stroke='%234a3322' stroke-width='1.2' stroke-linecap='round'/%3E%3Cg transform='translate(70 98)'%3E%3Cg fill='%23a9c8ec' stroke='%234a3322' stroke-width='.6'%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(0)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(72)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(144)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(216)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='1.1' fill='%23f2c04a'/%3E%3C/g%3E%3Cg transform='translate(6 50)'%3E%3Cg fill='%23a9c8ec' stroke='%234a3322' stroke-width='.6'%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(0)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(72)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(144)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(216)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='1.1' fill='%23f2c04a'/%3E%3C/g%3E%3Cg transform='translate(34 104)'%3E%3Cg fill='%23a9c8ec' stroke='%234a3322' stroke-width='.6'%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(0)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(72)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(144)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(216)'/%3E%3Ccircle cx='0' cy='-2.6' r='2' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='1.1' fill='%23f2c04a'/%3E%3C/g%3E%3Cg transform='translate(20 86)'%3E%3Cg fill='%23e49aa8' stroke='%234a3322' stroke-width='.9'%3E%3Ccircle cx='0.0' cy='-11.8' r='9.5'/%3E%3Ccircle cx='10.2' cy='-5.9' r='9.5'/%3E%3Ccircle cx='10.2' cy='5.9' r='9.5'/%3E%3Ccircle cx='0.0' cy='11.8' r='9.5'/%3E%3Ccircle cx='-10.2' cy='5.9' r='9.5'/%3E%3Ccircle cx='-10.2' cy='-5.9' r='9.5'/%3E%3C/g%3E%3Ccircle r='11.8' fill='%23d1566d' stroke='%234a3322' stroke-width='.9'/%3E%3Cpath d='M0 -1.2C2.4 -4.8 7.1 -2.4 5.9 2.4C4.8 8.3 -3.6 8.3 -7.1 2.4C-9.5 -4.8 -2.4 -10.7 4.8 -9.5' fill='none' stroke='%234a3322' stroke-width='1.1' stroke-linecap='round'/%3E%3Ccircle r='3.8' fill='%23f3c9d0' stroke='%234a3322' stroke-width='.7'/%3E%3Cpath d='M-10.5 -1.9q3.8 9.5 10.5 13.3M5.7 -10.5q9.5 3.8 10.5 9.5' fill='none' stroke='%234a3322' stroke-width='.6' opacity='.7'/%3E%3C/g%3E%3Cg fill='%234a3322'%3E%3Ccircle cx='40' cy='76' r='.9'/%3E%3Ccircle cx='47' cy='73' r='.9'/%3E%3Ccircle cx='28' cy='66' r='.9'/%3E%3Ccircle cx='34' cy='70' r='.9'/%3E%3C/g%3E%3C/svg%3E")
-    left bottom / 104px 86px no-repeat;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.15));
-}
-.frame.frame-sample[data-frame="butterfly"]::after {
-  width: 34px;
-  height: 28px;
-  left: -5px;
-  bottom: -5px;
-  background-size: 34px 28px;
+.frame.frame-sample::after {
+  display: none;
 }
 @media (max-width: 1023px) {
+  /* the second sticker sits next to the first one, in the bottom left */
   :is([data-testid="todo-screen"], [data-testid="todo-card"])
-    > .frame[data-frame="flight"]::after {
-    /* the stamps next to the plane */
-    left: 48px;
-    bottom: 2px;
-  }
-  /* the butterfly itself goes beside the corner ornament */
-  :is([data-testid="todo-screen"], [data-testid="todo-card"])
-    > .frame[data-frame="butterfly"]::before {
-    left: 12px;
-    bottom: 18px;
-  }
-  :is([data-testid="todo-screen"], [data-testid="todo-card"])
-    > .frame[data-frame="vacation"]::before {
-    top: auto;
-    right: auto;
+    > .frame[data-kind="sticker"]:not([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
+    width: 48px;
+    height: 48px;
     bottom: 5px;
-    left: 8px;
-    width: 30px;
-    height: 58px;
-  }
-  :is([data-testid="todo-screen"], [data-testid="todo-card"])
-    > .frame[data-frame="butterfly"]::after {
-    bottom: -4px;
-    left: -10px;
-    width: 104px;
-    height: 86px;
-    background-size: 104px 86px;
+    left: 58px;
+    transform: none;
   }
 }
+.frame[data-frame="pushpin"] {
+  --top: url(/stickers/pushpin-top.svg);
+}
+.frame[data-frame="binder"] {
+  --top: url(/stickers/binder-top.svg);
+}
 .frame[data-frame="pushpin"]::before {
-  width: 24px;
-  height: 34px;
-  top: -12px;
-  right: 30px;
+  width: 32px;
+  height: 46px;
+  top: -30px;
+  right: 26px;
   transform: rotate(14deg);
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25));
 }
 .frame[data-frame="binder"]::before {
-  width: 36px;
-  height: 40px;
-  top: -15px;
-  right: 20px;
+  width: 46px;
+  height: 51px;
+  top: -34px;
+  right: 18px;
   filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
 }
+/* The plain borders are one clean line each. */
 .frame[data-frame="stitched"] {
-  inset: -6px;
   border: 2px dashed color-mix(in oklab, #d9534f 50%, var(--line));
-  border-radius: 10px;
+  border-radius: 8px;
 }
 .frame[data-frame="stamp"] {
-  inset: -10px;
-  border: 8px solid #fffdf6;
-  outline: 3px dotted var(--line);
+  border: 3px dotted var(--line);
   border-radius: 2px;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
 }
 .frame[data-frame="rainbow"] {
-  inset: -6px;
-  border: 3px solid transparent;
-  border-radius: 8px;
-  background: linear-gradient(
-      135deg,
-      #e8505b,
-      #f59a3d,
-      #f2d04a,
-      #5fb35f,
-      #4a90d9,
-      #9a6fd0
-    )
-    border-box;
-  -webkit-mask:
-    linear-gradient(#000 0 0) padding-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) padding-box exclude,
-    linear-gradient(#000 0 0);
+  border: 2px solid;
+  border-image: linear-gradient(135deg, #e8505b, #f59a3d, #f2d04a, #5fb35f, #4a90d9, #9a6fd0) 1;
 }
 .frame[data-frame="polaroid"] {
-  inset: -10px -10px -24px;
-  border: 10px solid #fffdf6;
-  border-bottom-width: 24px;
+  border: 5px solid #fffdf6;
+  border-bottom-width: 13px;
   border-radius: 2px;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
-}
-.frame.frame-sample[data-frame="stitched"] {
-  border-width: 1.5px;
-  border-radius: 4px;
+  outline: 1px solid color-mix(in oklab, var(--line) 50%, transparent);
 }
 .frame.frame-sample[data-frame="stamp"] {
-  border-width: 3px;
-  outline-width: 1.5px;
-}
-.frame.frame-sample[data-frame="rainbow"] {
   border-width: 2px;
 }
 .frame.frame-sample[data-frame="polaroid"] {
-  inset: -3px -3px -8px !important;
-  border-width: 3px;
-  border-bottom-width: 8px;
+  inset: -3px -3px -7px !important;
+  border-width: 2px;
+  border-bottom-width: 6px;
 }
 .frame.frame-sample[data-frame="pushpin"]::before {
-  width: 12px;
-  height: 17px;
-  top: -9px;
-  right: 6px;
+  width: 15px;
+  height: 21px;
+  top: -11px;
+  right: 5px;
 }
 .frame.frame-sample[data-frame="binder"]::before {
-  width: 18px;
-  height: 20px;
-  top: -11px;
-  right: 4px;
+  width: 21px;
+  height: 23px;
+  top: -12px;
+  right: 3px;
 }
-@media (max-width: 1023px) {
-  /* On the open todo the frame is just inside the edges, so these borders are thinner there. */
-  :is([data-testid="todo-screen"], [data-testid="todo-card"])
-    > .frame:is([data-frame="stamp"], [data-frame="polaroid"]) {
-    inset: 0;
-    border-width: 5px;
-    outline: 0;
-  }
-  :is([data-testid="todo-screen"], [data-testid="todo-card"])
-    > .frame[data-frame="polaroid"] {
-    border-bottom-width: 12px;
-  }
-  :is([data-testid="todo-screen"], [data-testid="todo-card"])
-    > .frame:is([data-frame="stitched"], [data-frame="rainbow"]) {
-    inset: 3px;
-  }
+
+/* Every frame but tape sits just inside the card: a plain border is a line there, and a sticker frame draws no line at all. */
+.frame:not([data-kind="tape"]):not(.frame-sample) {
+  inset: 2px;
+}
+.frame[data-frame="polaroid"]:not(.frame-sample) {
+  border-bottom-width: 9px;
 }
 
 /* Stickers may hang over the edge of the screen. That is not something to scroll to. */
@@ -2786,4 +2504,27 @@ dialog:has(.board-card) .close-chip:active {
 }
 @media (prefers-reduced-motion: reduce) {
   .sync-glitter::before, .sync-star, .sync-cue-glass, .sync-cue-sand { animation: none; }
+}
+
+/* The look on the new-note button is tiny, so a sticker frame shows only its sticker, small and on top of the note: no border, no extras. */
+.frame.frame-preview[data-kind="sticker"] {
+  border: none !important;
+  border-image: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  filter: none !important;
+}
+.frame.frame-preview[data-kind="sticker"]::after {
+  display: none !important;
+}
+.frame.frame-preview[data-kind="sticker"]::before {
+  z-index: 1;
+  width: 18px !important;
+  height: 18px !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) rotate(-6deg) !important;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25)) !important;
 }

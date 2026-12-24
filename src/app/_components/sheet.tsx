@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { iconButton } from "./buttons";
+import { CloseGlyph } from "./glyphs";
 import { Rich } from "./rich";
 
 import { useLayoutEffect, useRef, useState } from "react";
@@ -82,7 +83,7 @@ export function SheetCloseButton({ onClose, className = "", drawn = false }: { o
   return (
     <button type="button" onClick={onClose} aria-label={t("close")} data-tooltip={t("close")} className={`${iconButton} ${className}`}>
       {drawn ? (
-        <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+        <CloseGlyph className="size-5" />
       ) : "✕"}
     </button>
   );

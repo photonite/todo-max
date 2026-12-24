@@ -1,13 +1,1 @@
-<svg id="emoji" viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
-  <g id="color">
-    <circle cx="36.0928" cy="58.8419" r="3" fill="#D22F27" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/>
-    <path fill="#D22F27" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M35.9873,49.3729c-1.3809,0-2.5-1.1191-2.5-2.5V11.6636c0-1.3809,1.1191-2.5,2.5-2.5s2.5,1.1191,2.5,2.5v35.2093 C38.4873,48.2538,37.3682,49.3729,35.9873,49.3729z"/>
-  </g>
-  <g id="hair"/>
-  <g id="skin"/>
-  <g id="skin-shadow"/>
-  <g id="line">
-    <circle cx="36.0928" cy="58.8419" r="3" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/>
-    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M35.9873,49.3729c-1.3809,0-2.5-1.1191-2.5-2.5V11.6636c0-1.3809,1.1191-2.5,2.5-2.5s2.5,1.1191,2.5,2.5v35.2093 C38.4873,48.2538,37.3682,49.3729,35.9873,49.3729z"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72"><g transform="translate(0 2.4)" fill="#2a2540" stroke="#2a2540" stroke-linejoin="round"><path d="M27.3 10Q27.3 6.89 30.34 5.15Q32.7 3.8 36 3.8Q39.3 3.8 41.66 5.15Q44.7 6.89 44.7 10Q44.7 10.08 44.69 10.15L41.69 43.15Q41.69 43.18 41.69 43.21Q41.13 47.7 36 47.7Q30.87 47.7 30.31 43.21Q30.31 43.18 30.31 43.15L27.31 10.15Q27.3 10.08 27.3 10ZM28.1 58.5Q28.1 55.23 30.41 52.91Q32.73 50.6 36 50.6Q39.27 50.6 41.59 52.91Q43.9 55.23 43.9 58.5Q43.9 61.77 41.59 64.09Q39.27 66.4 36 66.4Q32.73 66.4 30.41 64.09Q28.1 61.77 28.1 58.5Z" stroke-width="6" opacity="0.05"/><path d="M27.3 10Q27.3 6.89 30.34 5.15Q32.7 3.8 36 3.8Q39.3 3.8 41.66 5.15Q44.7 6.89 44.7 10Q44.7 10.08 44.69 10.15L41.69 43.15Q41.69 43.18 41.69 43.21Q41.13 47.7 36 47.7Q30.87 47.7 30.31 43.21Q30.31 43.18 30.31 43.15L27.31 10.15Q27.3 10.08 27.3 10ZM28.1 58.5Q28.1 55.23 30.41 52.91Q32.73 50.6 36 50.6Q39.27 50.6 41.59 52.91Q43.9 55.23 43.9 58.5Q43.9 61.77 41.59 64.09Q39.27 66.4 36 66.4Q32.73 66.4 30.41 64.09Q28.1 61.77 28.1 58.5Z" stroke-width="2.6" opacity="0.07"/><path d="M27.3 10Q27.3 6.89 30.34 5.15Q32.7 3.8 36 3.8Q39.3 3.8 41.66 5.15Q44.7 6.89 44.7 10Q44.7 10.08 44.69 10.15L41.69 43.15Q41.69 43.18 41.69 43.21Q41.13 47.7 36 47.7Q30.87 47.7 30.31 43.21Q30.31 43.18 30.31 43.15L27.31 10.15Q27.3 10.08 27.3 10ZM28.1 58.5Q28.1 55.23 30.41 52.91Q32.73 50.6 36 50.6Q39.27 50.6 41.59 52.91Q43.9 55.23 43.9 58.5Q43.9 61.77 41.59 64.09Q39.27 66.4 36 66.4Q32.73 66.4 30.41 64.09Q28.1 61.77 28.1 58.5Z" stroke-width="0" opacity="0.1"/></g><path d="M29 10c0-6 14-6 14 0l-3 33c-.5 4-7.5 4-8 0z" fill="#f0837a" stroke="#262420" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M29.8 58.5a6.2 6.2 0 1 1 12.4 0a6.2 6.2 0 1 1 -12.4 0z" fill="#f0837a" stroke="#262420" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/></svg>

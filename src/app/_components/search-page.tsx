@@ -2,18 +2,16 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { isActive, matches, none, NOBODY, STATUS_GROUPS, type Selection, type StatusGroup } from "@/lib/todos/filters";
+import { isActive, matches, none, NOBODY, STATUS_GROUPS, type Selection } from "@/lib/todos/filters";
 import { searchCards, type SearchBoard, type SearchCard } from "@/lib/todos/search";
 import type { Person } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
-import { Faces, OwnerMark, StatusMark, TargetMark } from "./filters";
+import { Faces, OwnerMark, StatusMark, StatusIcon, TargetMark } from "./filters";
 import { iconButton } from "./buttons";
 import { AllBoardsGlyph, OneBoardGlyph, SearchGlyph } from "./glyphs";
-import { Icon, type IconName } from "./icon";
 import { SearchResult } from "./search-result";
 import { BoardBar } from "./skeleton";
 
-const STATUS_ICON: Record<StatusGroup, IconName> = { todo: "🗒️", doing: "✍️", done: "✅", note: "📝" };
 const flip = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 const choice = "relative flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 motion-safe:transition hover:bg-foreground/[0.07] aria-pressed:bg-foreground/[0.09] aria-pressed:ring-2 aria-pressed:ring-current/60";
 
@@ -131,7 +129,7 @@ export function SearchPage({ back, actions, cards, boards, owners, assignees, in
               <div role="group" aria-label={t("statusGroup")} className="flex items-center">
                 {STATUS_GROUPS.map((g) => (
                   <button key={g} type="button" aria-pressed={selection.status.includes(g)} aria-label={g === "note" ? t("note") : tf(g)} data-tooltip={g === "note" ? t("note") : tf(g)} data-testid={`search-status-${g}`} onClick={() => toggle("status", g)} className={choice}>
-                    <Icon e={STATUS_ICON[g]} className="size-6" />
+                    <StatusIcon group={g} className="size-6" />
                   </button>
                 ))}
               </div>

@@ -4,7 +4,6 @@ import { isBoardId } from "@/lib/todos/boards";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { iconButton } from "../_components/buttons";
-import { BackGlyph } from "../_components/glyphs";
 import { AccountMenu } from "../_components/account-menu";
 import { Footer } from "../_components/footer";
 import { LiveRefresh } from "../_components/live-refresh";
@@ -12,6 +11,7 @@ import { NotificationsBell } from "../_components/notifications-bell";
 import { SearchPage } from "../_components/search-page";
 import { buildNotices } from "./notices";
 import { loadSearchData } from "./search-data";
+import * as LineArt from "../_components/art/line";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 /** A board as written in the address: "default" or an id. Anything else is no board. */
@@ -47,7 +47,7 @@ export async function SearchView({ params }: { params: Promise<{ q?: string | st
       <SearchPage
         back={
           <Link href={board && board !== "default" ? `/b/${board}` : "/"} aria-label={t("back")} data-tooltip={t("back")} data-testid="search-back" className={iconButton}>
-            <BackGlyph className="size-6" />
+            <LineArt.BackGlyph className="size-6 rtl:-scale-x-100" />
           </Link>
         }
         actions={
