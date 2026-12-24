@@ -65,25 +65,6 @@ function Placeholder({ note }: { note: NoteSpec }) {
 
 const circle = "skeleton-bar size-10 shrink-0 rounded-full bg-foreground/10";
 
-/** Shown while the search page loads: the bar with a blank field and filters, and the empty board the results will be pinned to. */
-export function SearchSkeleton() {
-  const t = useTranslations("loading");
-  return (
-    <div role="status" aria-busy="true" aria-label={t("search")} data-testid="search-skeleton"><Fetching />
-      <BoardBar wrap>
-        <span aria-hidden className="skeleton-late block size-10 shrink-0 rounded-full bg-foreground/10" />
-        <span aria-hidden className="skeleton-late block h-12 min-w-[11rem] flex-1 rounded-sm bg-foreground/10 max-sm:order-2 max-sm:basis-full sm:max-w-md" />
-        <span aria-hidden className="skeleton-late block h-12 w-40 rounded-sm bg-foreground/10 max-sm:order-3 max-sm:basis-full" />
-        <div aria-hidden className="skeleton-late ms-auto flex items-center gap-1 max-sm:order-1">
-          <span className={circle} />
-          <span className={circle} />
-        </div>
-      </BoardBar>
-      <div aria-hidden className="skeleton-late mx-auto mt-6 min-h-[calc(100dvh-11rem)] w-full max-w-6xl rounded-[4px] border-[9px] border-[#8a5a2c]/60 bg-foreground/[0.04]" />
-    </div>
-  );
-}
-
 /** Blank notes in the board's grid, for when the header is already real and only the notes are on their way. */
 export function NotesSkeleton({ immediate = false, colors }: { immediate?: boolean; colors?: readonly string[] }) {
   const list = colors ? colors.slice(0, 16).map((color, i) => ({ ...NOTES[i % NOTES.length], color })) : NOTES;

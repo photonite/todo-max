@@ -47,7 +47,7 @@ The system SHALL let a user show only the notes of todos assigned to the people 
 - **THEN** only notes with no assignee on the todo or anything under it are shown
 
 ### Requirement: Combining and clearing
-Selections within one filter SHALL widen it and different filters SHALL narrow each other. While any filter is on, the system SHALL show one control that clears them all, and SHALL say so when nothing matches.
+Selections within one filter SHALL widen it and different filters SHALL narrow each other, and the board search text SHALL narrow them all. While any filter is on, the system SHALL show one control that clears the filters, leaving the search text as it is, and SHALL say so when nothing matches.
 
 #### Scenario: Two filters
 - **WHEN** a user selects doing and Sam as owner
@@ -57,24 +57,44 @@ Selections within one filter SHALL widen it and different filters SHALL narrow e
 - **WHEN** a user selects Sam and Mia as owners
 - **THEN** todos owned by either are shown
 
+#### Scenario: Filters and text
+- **WHEN** a user selects Sam as owner and types "tent"
+- **THEN** only Sam's notes that match "tent" are shown
+
+#### Scenario: Clearing keeps the text
+- **WHEN** a user searching for "tent" with the doing filter on clears the filters
+- **THEN** every note matching "tent" is shown, and the field still holds "tent"
+
 #### Scenario: Nothing matches
 - **WHEN** no note matches the filters
 - **THEN** the board says nothing matches and offers to clear the filters
 
 ### Requirement: Where filters live
-The filters SHALL be inside the search panel opened by one header button, which SHALL carry a mark while any filter is on. Each filter SHALL open its choices in place, show what is chosen in its icon, and close when focus leaves it. They SHALL last for the browser tab and SHALL NOT affect anyone else. The search page SHALL offer its own filters without changing the board's.
+The filters SHALL sit in the header beside the search field while the search is open, and the search button SHALL carry a mark while any filter is on. On a wide screen each filter SHALL be its own button and popup; on a phone, one filters button. They SHALL last for the browser tab and SHALL NOT affect anyone else. Searching every board SHALL use the same filters, so a choice carries between this board and every board.
 
 #### Scenario: Back from a todo
 - **WHEN** a user filters to doing, opens a note and goes back
 - **THEN** the board is still filtered to doing
 
+#### Scenario: Beside the field
+- **WHEN** a user opens the search on a wide screen
+- **THEN** the status, owner and for filters are in the header to the right of the search field
+
+#### Scenario: One filter's choices
+- **WHEN** a user on a wide screen presses the status filter button
+- **THEN** a popup opens with only the status choices, and choosing one narrows the board at once
+
 #### Scenario: On a phone
 - **WHEN** a filter is on at 375 pixels wide
-- **THEN** the header shows one search and filter button marked as active, and the page does not scroll horizontally
+- **THEN** the closed header shows the search button marked as active, the open search shows one filters button marked as active, and the page does not scroll horizontally
+
+#### Scenario: Closed with a filter on
+- **WHEN** a user turns on the doing filter and closes the search
+- **THEN** the board stays filtered to doing and the search button carries the mark
 
 #### Scenario: Search filters are separate
-- **WHEN** a person filters the search page to done and goes back to a board
-- **THEN** the board keeps the filters it had before
+- **WHEN** a person filters a board to to-do, switches the search to every board, and back
+- **THEN** they are not separate any more: every board's matches are filtered to to-do, and back on the board it still is
 
 ### Requirement: Notes packed like bricks
 Notes on the board SHALL each sit directly under the one above, whatever the height of their neighbours, with room between them, and a later note MAY move up to fill a space a wider one left.

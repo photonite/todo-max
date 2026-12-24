@@ -91,14 +91,9 @@ test("tracked saves verify bearer tokens and never refresh cookies", async ({ re
     });
     expect(await sort.json()).toEqual({});
     expect(sort.headers()["set-cookie"]).toBeUndefined();
-    const pins = await request.post("/api/form-saves/boards/drop-pins", {
-      headers, multipart: { mode: "pin" },
-    });
-    expect(await pins.json()).toEqual({});
-    expect(pins.headers()["set-cookie"]).toBeUndefined();
-    const preferences = await admin.from("board_preferences").select("sort, drop_pins").eq("user_id", ids[0]).single();
+    const preferences = await admin.from("board_preferences").select("sort").eq("user_id", ids[0]).single();
     if (preferences.error) throw preferences.error;
-    expect(preferences.data).toMatchObject({ sort: "title", drop_pins: "pin" });
+    expect(preferences.data).toMatchObject({ sort: "title" });
     const invalidSort = await request.post("/api/form-saves/boards/sort", {
       headers, multipart: { sort: "invalid", board: "", guest: "false" },
     });

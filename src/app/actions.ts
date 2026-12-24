@@ -10,7 +10,7 @@ import { isLocale, LOCALE_COOKIE } from "@/i18n/locales";
 import type { InviteEmailOutcome } from "@/lib/sharing/invite-email";
 import { createTodoMutation } from "@/lib/todos/create-mutation";
 import { updateDescriptionMutation, updateTodoMutation } from "@/lib/todos/edit-mutations";
-import { addBoardMutation, arrangeBoardsMutation, recolorBoardMutation, renameBoardMutation, setBoardSortMutation, setBoardSurfaceMutation, setBoardTintMutation, setDropPinsMutation } from "@/lib/todos/board-mutations";
+import { addBoardMutation, arrangeBoardsMutation, recolorBoardMutation, renameBoardMutation, setBoardSortMutation, setBoardSurfaceMutation, setBoardTintMutation } from "@/lib/todos/board-mutations";
 import { addAttachmentMutation, addCommentMutation, addSubtaskMutation, deleteCommentMutation, deleteSubtaskMutation, editCommentMutation, removeAttachmentMutation, setKindMutation, setStatusMutation, undoCompleteMutation } from "@/lib/todos/activity-mutations";
 import { inviteAndAssignMutation, invitePeopleMutation, setAssignedMutation, setInviteAssignedMutation } from "@/lib/todos/invite-mutations";
 import { acceptShareMutation, rejectShareMutation } from "@/lib/todos/invitation-response-mutations";
@@ -179,11 +179,6 @@ export async function rememberLocale(locale: string) {
 /** How the viewer sorts their board. Choosing custom shows the arrangement they made, which sorting another way never touches. */
 export async function setBoardSort(sort: string, board: string | null = null, guest = false) {
   return setBoardSortMutation(sort, board, guest, await requireUser());
-}
-
-/** What dropping a note across the pinned line does: nothing, or pin and unpin it. */
-export async function setDropPins(mode: string) {
-  return setDropPinsMutation(mode, await requireUser());
 }
 
 /**

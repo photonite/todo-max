@@ -23,13 +23,6 @@ export async function setBoardSortMutation(sort: string, board: string | null, g
   revalidatePath("/", "layout");
 }
 
-export async function setDropPinsMutation(mode: string, { supabase, user }: Actor) {
-  if (mode !== "block" && mode !== "pin") throw new Error("That isn't a choice.");
-  const { error } = await supabase.from("board_preferences").upsert({ user_id: user.id, drop_pins: mode }, { onConflict: "user_id" });
-  if (error) throw new Error("Couldn't change that.");
-  revalidatePath("/", "layout");
-}
-
 async function boardNames(supabase: Actor["supabase"], exceptId: string | null, boardsText: Translate) {
   const [boards, preference] = await Promise.all([
     supabase.from("boards").select("id, name, color, position").order("position"),

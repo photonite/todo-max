@@ -59,15 +59,6 @@
     "title": "Title",
     "custom": "My order"
   },
-  "pinMode": {
-    "label": "Dropping a note across the pinned ones",
-    "trigger": "Dropping across pinned notes: {mode}",
-    "tooltip": "Pinning by dropping",
-    "blocked": "not allowed",
-    "pins": "pins or unpins",
-    "blockedChoice": "Not allowed",
-    "pinsChoice": "Pins or unpins it"
-  },
   "newTodo": {
     "label": "New card",
     "submit": "Stick it"
@@ -83,7 +74,6 @@
     "doing": "Doing",
     "done": "Done",
     "note": "Notes",
-    "clear": "Clear",
     "clearAll": "Clear filters",
     "status": "Filter by status",
     "statusTip": "Status",
@@ -99,7 +89,8 @@
     "assigneeGroup": "Assignee",
     "forHeading": "For",
     "nobody": "Nobody",
-    "nothing": "Nothing matches"
+    "nothing": "Nothing matches",
+    "searchAll": "Search all boards"
   },
   "footer": {
     "privacy": "Privacy",
@@ -157,7 +148,6 @@
     "pinned": "Pinned “{title}”.",
     "unpinned": "Unpinned “{title}”.",
     "leftBoard": "It left the board.",
-    "blocked": "Pinned notes stay first, so it can’t go here.",
     "dropPin": "Drop here to pin this note.",
     "dropUnpin": "Drop here to unpin this note.",
     "dropLeave": "Drop here to unpin this subtask. It will leave the board.",
@@ -894,28 +884,21 @@
     "placeholder": "Search all cards",
     "placeholderBoard": "Search in “{board}”",
     "field": "Search words",
-    "scopeAll": "Searching all boards. Search only in “{board}”",
-    "scopeBoard": "Searching only in “{board}”. Search all boards",
     "hint": "Type to search every card on every board.",
-    "looking": "Looking…",
     "none": "Nothing matches “{query}”.",
-    "widen": "Search all boards",
-    "seeAll": "See all {count} results",
     "results": "{count, plural, one {# result} other {# results}}",
     "inNote": "in {note}",
     "done": "Done",
     "note": "Note",
-    "errorLoad": "Couldn't load the search. Try again.",
     "back": "Back to the board",
     "groupCount": "{count, plural, one {# card} other {# cards}}",
     "nothingFiltered": "The filters hide every result.",
     "clearFilters": "Clear filters",
-    "statusGroup": "Status",
-    "ownerGroup": "Owner",
-    "assigneeGroup": "Assigned to",
-    "nobody": "Nobody",
     "sharedBoard": "Shared board",
-    "thisBoard": "this board"
+    "close": "Close the search",
+    "clear": "Clear the words",
+    "scopeAll": "Searching all boards. Search only this board",
+    "scopeBoard": "Searching this board. Search all boards"
   },
   "cardChoice": {
     "ask": "What should happen to your {count, plural, one {# card} other {# cards}} on this board?",

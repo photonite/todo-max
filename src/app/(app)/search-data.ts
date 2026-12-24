@@ -3,7 +3,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { buildBoards, buildPlacements, buildSharedBoards, placesOf, UNSORTED, unsortedBoard } from "@/lib/todos/boards";
 import { factsOf } from "@/lib/todos/filters";
 import { TODO_COLUMNS } from "@/lib/todos/query";
-import type { SearchBoard, SearchCard } from "@/lib/todos/search";
+import { SEARCHED, type SearchBoard, type SearchCard } from "@/lib/todos/search";
 import { toProfiles, toTodos, type OverviewRow, type Person, type TodoRow } from "@/lib/todos/view";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -62,7 +62,7 @@ export async function loadSearchData(supabase: Supabase, userId: string) {
       id: todo.id,
       kind: todo.kind,
       title: todo.title,
-      description: todo.description ? todo.description.slice(0, 2000) : null,
+      description: todo.description ? todo.description.slice(0, SEARCHED) : null,
       color: todo.color,
       paper: todo.paper,
       frame: todo.frame,

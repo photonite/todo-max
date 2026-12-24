@@ -65,8 +65,8 @@ test("creates and changes notes, and filters notes", async ({ browser, baseURL }
     // While the board streams in, its loading header is still on the page beside the real one.
     await expect(page.getByTestId("search-open")).toHaveCount(1);
     await page.getByTestId("search-open").click();
-    await page.getByTestId("filter-tab-status").click();
-    await page.getByRole("button", { name: "Notes", exact: true }).click();
+    await page.getByTestId("filter-status").click();
+    await page.getByTestId("filter-status-menu").getByRole("button", { name: "Notes", exact: true }).click();
     await expect(page.getByText("Browser note", { exact: true })).toBeVisible();
   });
 });
@@ -100,6 +100,38 @@ test("adds mixed subcards and comments on a note", async ({ browser, baseURL }, 
     await page.getByRole("textbox", { name: "Write a comment" }).fill("A browser comment");
     await page.getByRole("button", { name: "Send" }).click();
     await expect(page.getByText("A browser comment")).toBeVisible();
+  });
+});
+
+test("dropping a note among the pinned ones pins it, with Undo", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(120_000);
+  await withLocalUser(browser, baseURL, async (page) => {
+    for (const title of ["Loose note", "Pinned note"]) {
+      await page.getByTestId("pad").click();
+      await page.getByRole("textbox", { name: "Title" }).fill(title);
+      await page.getByRole("button", { name: "Stick it" }).click();
+      await expect(page.getByTestId("todo").filter({ hasText: title })).toBeVisible();
+    }
+    const pinned = page.getByTestId("todo").filter({ hasText: "Pinned note" });
+    const loose = page.getByTestId("todo").filter({ hasText: "Loose note" });
+    await pinned.hover();
+    await pinned.getByTestId("pin").click();
+    await expect(pinned).toHaveAttribute("data-pinned", "true");
+    await expect(page.getByTestId("pin-mode")).toHaveCount(0);
+
+    const from = (await loose.boundingBox())!;
+    const to = (await pinned.boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2 + 10, to.y + to.height / 2 + 10, { steps: 15 });
+    await expect(page.getByTestId("crossing-banner")).toHaveAttribute("data-kind", "pin");
+    const saved = page.waitForResponse((r) => r.url().includes("/form-saves/boards/arrange"));
+    await page.mouse.up();
+    await expect(loose).toHaveAttribute("data-pinned", "true");
+    // shortcut: Undo is pressed once the drop is saved; pressing it while that save is still out is a known race.
+    await saved;
+    await page.getByTestId("drop-toast").getByRole("button", { name: "Undo" }).click();
+    await expect(loose).toHaveAttribute("data-pinned", "false", { timeout: 15_000 });
   });
 });
 

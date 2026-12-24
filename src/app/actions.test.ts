@@ -32,7 +32,7 @@ vi.mock("next/navigation", () => ({
 import {
   acceptShare, createTodo, deleteTodo, invitePeople, leaveTodo, removeMember, replaceLink, turnOffLink, withdrawInvite, markAllNotificationsRead, removeSuggestion,
   rejectShare, undoComplete,
-  setFrame, setSize, setLook, setPinned, setBoardSort, setDropPins, arrangeNotes, setStatus, updateDescription, updateTodo,
+  setFrame, setSize, setLook, setPinned, setBoardSort, arrangeNotes, setStatus, updateDescription, updateTodo,
   addComment, deleteComment, editComment,
   addSubtask, setAssigned, addAttachment, removeAttachment,
 } from "./actions";
@@ -529,14 +529,6 @@ describe("board order", () => {
 
   test("a change to a note that is not in the order is refused", async () => {
     await expect(arrangeNotes([ids[0]], { id: ids[1], pinned: true })).rejects.toThrow();
-    expect(upsert).not.toHaveBeenCalled();
-  });
-
-  test("what dropping across the pins does is saved, and only the two choices", async () => {
-    await setDropPins("pin");
-    expect(upsert).toHaveBeenCalledWith({ user_id: "user-a", drop_pins: "pin" }, { onConflict: "user_id" });
-    upsert.mockClear();
-    await expect(setDropPins("both")).rejects.toThrow();
     expect(upsert).not.toHaveBeenCalled();
   });
 

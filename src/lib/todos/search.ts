@@ -169,3 +169,39 @@ export function pieces(text: string, ranges: Range[]): { text: string; hit: bool
   if (at < text.length) out.push({ text: text.slice(at), hit: false });
   return out;
 }
+
+/** How much of a description is searched, as on the search page. */
+export const SEARCHED = 2000;
+
+/** A card on the open board as the board's search sees it: a note, or a subtask under one at any depth, with its title and description folded once. */
+export type BoardCard = { id: string; noteId: string; title: string; text: string };
+
+export const boardCard = (card: { id: string; title: string; description: string | null }, noteId: string): BoardCard => ({
+  id: card.id, noteId, title: card.title, text: normalize(`${card.title}\n${card.description?.slice(0, SEARCHED) ?? ""}`),
+});
+
+/** For each note the query is in: whether the note itself has it, and the subtasks under it that do. `null` when there is no query. */
+export type BoardHits = Map<string, { self: boolean; subtasks: { id: string; title: string }[] }>;
+
+/** The notes on the board that every word of the query is in, through the note itself or a subtask under it. */
+export function searchBoard(cards: readonly BoardCard[], query: string): BoardHits | null {
+  const wanted = words(query);
+  if (!wanted.length) return null;
+  const hits: BoardHits = new Map();
+  for (const card of cards) {
+    if (!wanted.every((w) => card.text.includes(w))) continue;
+    const hit = hits.get(card.noteId) ?? { self: false, subtasks: [] };
+    if (card.id === card.noteId) hit.self = true;
+    else hit.subtasks.push({ id: card.id, title: card.title });
+    hits.set(card.noteId, hit);
+  }
+  return hits;
+}
+
+/** Where every word of the query is in the text, as ranges of the original text, matched the way search matches. */
+export function matchRanges(text: string, query: string): Range[] {
+  const wanted = words(query);
+  if (!wanted.length) return [];
+  const source = fold(text);
+  return merge(wanted.flatMap((w) => find(source, w).map((m) => m.range)));
+}

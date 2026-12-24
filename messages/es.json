@@ -59,15 +59,6 @@
     "title": "Título",
     "custom": "Mi orden"
   },
-  "pinMode": {
-    "label": "Soltar un papelito sobre los fijados",
-    "trigger": "Soltar sobre papelitos fijados: {mode}",
-    "tooltip": "Fijar al soltar",
-    "blocked": "no permitido",
-    "pins": "fija o desfija",
-    "blockedChoice": "No permitido",
-    "pinsChoice": "La fija o desfija"
-  },
   "newTodo": {
     "label": "Nuevo papelito",
     "submit": "Pegarla"
@@ -83,7 +74,6 @@
     "doing": "En curso",
     "done": "Hechas",
     "note": "Notas",
-    "clear": "Quitar",
     "clearAll": "Quitar filtros",
     "status": "Filtrar por estado",
     "statusTip": "Estado",
@@ -99,7 +89,8 @@
     "assigneeGroup": "Asignada a",
     "forHeading": "Para",
     "nobody": "Nadie",
-    "nothing": "Nada coincide"
+    "nothing": "Nada coincide",
+    "searchAll": "Buscar en todos los tableros"
   },
   "footer": {
     "privacy": "Privacidad",
@@ -157,7 +148,6 @@
     "pinned": "Fijaste “{title}”.",
     "unpinned": "Desfijaste “{title}”.",
     "leftBoard": "Salió del tablero.",
-    "blocked": "Los papelitos fijados van primero, así que no puede ir acá.",
     "dropPin": "Soltá acá para fijar este papelito.",
     "dropUnpin": "Soltá acá para desfijar este papelito.",
     "dropLeave": "Soltá acá para desfijar esta subtarea. Saldrá del tablero.",
@@ -894,28 +884,21 @@
     "placeholder": "Buscar en todos los papelitos",
     "placeholderBoard": "Buscar en «{board}»",
     "field": "Palabras a buscar",
-    "scopeAll": "Buscando en todos los tableros. Buscar solo en «{board}»",
-    "scopeBoard": "Buscando solo en «{board}». Buscar en todos los tableros",
     "hint": "Escribí para buscar en todos los papelitos de todos los tableros.",
-    "looking": "Buscando…",
     "none": "Nada coincide con «{query}».",
-    "widen": "Buscar en todos los tableros",
-    "seeAll": "Ver los {count} resultados",
     "results": "{count, plural, one {# resultado} other {# resultados}}",
     "inNote": "en {note}",
     "done": "Hecho",
     "note": "Nota",
-    "errorLoad": "No se pudo cargar la búsqueda. Intentalo de nuevo.",
     "back": "Volver al tablero",
     "groupCount": "{count, plural, one {# papelito} other {# papelitos}}",
     "nothingFiltered": "Los filtros ocultan todos los resultados.",
     "clearFilters": "Quitar filtros",
-    "statusGroup": "Estado",
-    "ownerGroup": "Dueño",
-    "assigneeGroup": "Asignado a",
-    "nobody": "Nadie",
     "sharedBoard": "Tablero compartido",
-    "thisBoard": "este tablero"
+    "close": "Cerrar la búsqueda",
+    "clear": "Borrar las palabras",
+    "scopeAll": "Buscando en todos los tableros. Buscar solo en este",
+    "scopeBoard": "Buscando en este tablero. Buscar en todos"
   },
   "cardChoice": {
     "ask": "¿Qué querés hacer con {count, plural, one {tu # papelito} other {tus # papelitos}} de este tablero?",
