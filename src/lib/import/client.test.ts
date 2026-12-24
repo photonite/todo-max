@@ -34,6 +34,15 @@ describe("asking the server", () => {
     expect(await runImport("x", answer(413, { error: "tooLarge" }))).toEqual({ ok: false, problem: { key: "tooLarge" } });
     expect(await runImport("x", answer(500, { error: "failed", incomplete: true }))).toEqual({ ok: false, problem: { key: "failed", incomplete: true } });
     expect(await runImport("x", answer(401, { error: "authRequired" }))).toEqual({ ok: false, problem: { key: "failed" } });
-    expect(await runImport("x", vi.fn(async () => { throw new TypeError("offline"); }) as unknown as typeof fetch)).toEqual({ ok: false, problem: { key: "network" } });
+    expect(await previewImport("x", vi.fn(async () => { throw new TypeError("offline"); }) as unknown as typeof fetch)).toEqual({ ok: false, problem: { key: "network" } });
+  });
+
+  test("a confirmation with no answer, or a 5xx the server did not write, may have made cards", async () => {
+    const offline = vi.fn(async () => { throw new TypeError("offline"); }) as unknown as typeof fetch;
+    const gateway = vi.fn(async () => new Response("<html>Bad gateway</html>", { status: 502 })) as unknown as typeof fetch;
+    expect(await runImport("x", offline)).toEqual({ ok: false, problem: { key: "failed", incomplete: true } });
+    expect(await runImport("x", gateway)).toEqual({ ok: false, problem: { key: "failed", incomplete: true } });
+    expect(await runImport("x", answer(500, { error: "failed" }))).toEqual({ ok: false, problem: { key: "failed" } });
+    expect(await previewImport("x", gateway)).toEqual({ ok: false, problem: { key: "failed" } });
   });
 });

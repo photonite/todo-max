@@ -8,7 +8,7 @@ export type Place = "unsorted" | "focus" | { board: string; shared: boolean };
 export type Writer = {
   /** The names a new board must not take (the person's boards and the default one) and how many boards of their own they have. */
   boards(): Promise<{ names: string[]; count: number }>;
-  /** `id` is chosen by the caller, so a board whose answer was lost can still be deleted. */
+  /** `id` is chosen by the caller, so a board whose answer was lost can still be deleted. A create that throws with `uncertain: true` may still land after the rollback. */
   createBoard(board: ImportBoard & { name: string }, id: string): Promise<void>;
   /** Set once the board is made. */
   sortBoard(id: string, sort: ImportBoard["sort"]): Promise<void>;
@@ -90,7 +90,8 @@ export async function writePlan(writer: Writer, plan: ImportPlan, into: Place = 
     return { ok: true, board: plan.scope === "board" ? only : null };
   } catch (error) {
     console.error(`Import failed: ${error instanceof Error ? error.message : error}`);
-    let incomplete = false;
+    // A create that may still land could do so after it was deleted below, so the outcome cannot be called undone.
+    let incomplete = (error as { uncertain?: boolean } | null)?.uncertain === true;
     for (const id of roots.reverse()) await writer.deleteCard(id).catch(() => { incomplete = true; });
     // A board goes after its cards, which it would otherwise leave behind in Unsorted.
     for (const id of boards.reverse()) await writer.deleteBoard(id).catch(() => { incomplete = true; });

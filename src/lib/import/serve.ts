@@ -75,6 +75,7 @@ export async function serveImport(request: Request): Promise<Response> {
     return reply(200, { where: whereTo(parsed.plan.scope, made.board, place) });
   } catch (error) {
     console.error(`Import failed: ${error instanceof Error ? error.message : error}`);
-    return reply(500, { error: "failed" });
+    // Past the preview, writes may have been made before this was thrown.
+    return reply(500, { error: "failed", ...(params.get("preview") !== "1" && { incomplete: true }) });
   }
 }

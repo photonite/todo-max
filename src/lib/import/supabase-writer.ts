@@ -1,12 +1,16 @@
 import type { requireUser } from "@/lib/auth";
 import { addBoardMutation, saveSort } from "@/lib/todos/board-mutations";
+import { isUncertainMutationStatus } from "@/lib/form-operations/mutation-outcome";
 import { deleteBoardMutation } from "@/lib/todos/departure-mutations";
 import { hasDue } from "@/lib/todos/kinds";
 import { randomColor } from "@/lib/todos/notes";
 import type { Writer } from "./write";
 
 type Actor = Awaited<ReturnType<typeof requireUser>>;
-const fail = (what: string, error: unknown): never => { throw new Error(`${what}: ${error instanceof Error ? error.message : JSON.stringify(error)}`); };
+/** `uncertain`: the write may still have been made, so a rollback that ran before it landed may leave it behind. */
+const fail = (what: string, error: unknown, uncertain = false): never => {
+  throw Object.assign(new Error(`${what}: ${error instanceof Error ? error.message : JSON.stringify(error)}`), { uncertain });
+};
 
 /**
  * The writes import makes, through the person's own session and the same functions the app saves with, so row-level security and
@@ -25,7 +29,7 @@ export function supabaseWriter(actor: Actor, defaultName: string): Writer {
     },
     async createBoard(board, id) {
       const made = await addBoardMutation(board.name, { color: board.color ?? undefined, surface: board.surface, tint: board.tint }, actor, (key) => key, () => defaultName, id);
-      if (made.error || !made.id) fail("create board", made.error ?? "no id");
+      if (made.error || !made.id) fail("create board", made.error ?? "no id", !!made.uncertain);
     },
     async sortBoard(id, sort) {
       const { error } = await saveSort(supabase, user.id, id, sort);
@@ -41,7 +45,7 @@ export function supabaseWriter(actor: Actor, defaultName: string): Writer {
       const color = card.look.color ?? randomColor();
       const paper = card.look.paper ?? "plain";
       // A card on a board shared with others is made the way the app makes one there, so it is the board's as well as theirs.
-      const { error } = typeof place === "object" && place.shared
+      const { error, status } = typeof place === "object" && place.shared
         ? await supabase.rpc("create_board_card", {
           p_board_id: place.board, p_title: card.title, p_description: card.description, p_due_date: due, p_color: color, p_paper: paper,
           p_kind: card.kind, p_frame: card.look.frame, p_size: card.look.size ?? undefined, p_id: id,
@@ -50,7 +54,7 @@ export function supabaseWriter(actor: Actor, defaultName: string): Writer {
           p_title: card.title, p_description: card.description, p_due_date: due, p_color: color, p_paper: paper, p_kind: card.kind,
           p_frame: card.look.frame, p_size: card.look.size, p_board_id: typeof place === "object" ? place.board : null, p_id: id,
         });
-      if (error) fail("create card", error);
+      if (error) fail("create card", error, isUncertainMutationStatus(status));
     },
     async unsort(id) {
       // The database puts a card with no board on Focus; an import goes to Unsorted, which is the absence of any place.

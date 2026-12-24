@@ -8,13 +8,13 @@ const card = (title: string, over: Partial<ImportCard> = {}): ImportCard => ({
 const board = { name: "Home", color: "blue" as const, sort: "newest" as const, surface: "dots" as const, tint: "natural" as const };
 
 /** A writer that notes every call, and fails on the call number `failAt` (counting from 1). */
-function fake(over: { names?: string[]; count?: number; failAt?: number; failDelete?: string } = {}) {
+function fake(over: { names?: string[]; count?: number; failAt?: number; failDelete?: string; uncertain?: boolean } = {}) {
   const calls: string[] = [];
   let n = 0;
   const alive = new Set<string>();
   const step = (call: string) => {
     calls.push(call);
-    if (++n === over.failAt) throw new Error("boom");
+    if (++n === over.failAt) throw Object.assign(new Error("boom"), { uncertain: !!over.uncertain });
   };
   // The ids are chosen by the caller, so each is known here by a name made from what it holds.
   const alias = new Map<string, string>();
@@ -161,5 +161,11 @@ describe("a failure part-way", () => {
     expect(await writePlan(writer, plan)).toEqual({ ok: false, reason: "failed", incomplete: true });
     expect(calls).toContain("delete id-board Home");
     expect(calls).toContain("delete id-a");
+  });
+
+  test("a create whose answer was lost may land after the undoing, so it says some may be left", async () => {
+    const { writer, alive } = fake({ failAt: 1, uncertain: true });
+    expect(await writePlan(writer, plan)).toEqual({ ok: false, reason: "failed", incomplete: true });
+    expect(alive.size).toBe(0);
   });
 });

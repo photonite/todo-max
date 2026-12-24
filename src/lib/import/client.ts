@@ -22,9 +22,12 @@ async function send(text: string, preview: boolean, ask: typeof fetch, into: Pla
   }
 }
 
-/** What the server said was wrong, as a problem the person's language can say. Anything it did not say is just a failure. */
-function problemOf(answer: { status: number; body: Record<string, unknown> } | null): Problem {
-  if (!answer) return { key: "network" };
+/**
+ * What the server said was wrong, as a problem the person's language can say. Anything it did not say is just a failure. When `writing`,
+ * only the server's own "failed" says nothing was kept: no answer, or a 5xx from something in between, may follow writes that were made.
+ */
+function problemOf(answer: { status: number; body: Record<string, unknown> } | null, writing = false): Problem {
+  if (!answer) return writing ? { key: "failed", incomplete: true } : { key: "network" };
   const { status, body } = answer;
   const key = String(body.key ?? body.error ?? "");
   if (status === 413) return { key: "tooLarge" };
@@ -32,7 +35,8 @@ function problemOf(answer: { status: number; body: Record<string, unknown> } | n
   if (status === 400 && ["notJson", "notExport", "newerVersion", "tooLarge", "tooMany", "tooDeep", "invalid", "unfinishedParts"].includes(key)) {
     return { key: key as Problem["key"], card: typeof body.card === "string" ? body.card : undefined, field: typeof body.field === "string" ? body.field : undefined };
   }
-  return { key: "failed", ...(body.incomplete === true && { incomplete: true }) };
+  const unknown = writing && status >= 500 && body.error !== "failed";
+  return { key: "failed", ...((body.incomplete === true || unknown) && { incomplete: true }) };
 }
 
 /** Asks what a file holds. Nothing is made. */
@@ -44,5 +48,5 @@ export async function previewImport(text: string, ask: typeof fetch = fetch, int
 /** Makes what the file holds, and says where to go to see it. A card file's cards go to `into`. */
 export async function runImport(text: string, ask: typeof fetch = fetch, into: Place = "unsorted"): Promise<Made> {
   const answer = await send(text, false, ask, into);
-  return answer?.status === 200 && typeof answer.body.where === "string" ? { ok: true, where: answer.body.where } : { ok: false, problem: problemOf(answer) };
+  return answer?.status === 200 && typeof answer.body.where === "string" ? { ok: true, where: answer.body.where } : { ok: false, problem: problemOf(answer, true) };
 }

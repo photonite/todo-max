@@ -104,4 +104,11 @@ describe("pickAll", () => {
     expect(ids(picked.unsorted)).toEqual(expect.arrayContaining(["newer", "done"]));
     expect(ids(picked.unsorted)).not.toContain("older");
   });
+
+  test("Unsorted keeps the order the person chose for it", () => {
+    const base = rows();
+    const picked = pickAll(todos, { ...base, preference: { ...base.preference, unsorted_sort: "oldest" } }, "Focus", true);
+    expect(picked.unsorted.board.sort).toBe("oldest");
+    expect(pickAll(todos, base, "Focus", true).unsorted.board.sort).toBe("newest");
+  });
 });

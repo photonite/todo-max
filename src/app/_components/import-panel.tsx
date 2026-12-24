@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { previewImport, runImport, type Problem } from "@/lib/import/client";
-import type { Summary } from "@/lib/import/parse";
+import { MAX_BYTES, type Summary } from "@/lib/import/parse";
 import type { Place } from "@/lib/import/write";
 import { iconButton } from "./buttons";
 import { Icon } from "./icon";
@@ -89,6 +89,8 @@ export function ImportButton({ panel, into = "unsorted", className = "", row = f
     const mine = ++pick.current;
     // Cleared now that the file is in hand, so the same file can be chosen again whatever becomes of this check.
     if (input.current) input.current.value = "";
+    // Refused before it is read, so a huge file is never loaded or sent.
+    if (file.size > MAX_BYTES) return setState({ step: "problem", problem: { key: "tooLarge" } });
     setState({ step: "checking" });
     const read = await file.text().catch(() => "");
     const checked = await previewImport(read, fetch, into);
