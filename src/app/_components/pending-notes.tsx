@@ -1,5 +1,6 @@
 "use client";
 
+import * as PaperArt from "./art/paper";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Kind } from "@/lib/todos/kinds";
@@ -187,9 +188,7 @@ export function SyncGlitter() {
   return (
     <span aria-hidden className="sync-glitter">
       {SPARKLES.map((s, i) => (
-        <svg key={i} viewBox="0 0 24 24" className="sync-star" style={{ top: s.top, left: s.left, width: s.size, height: s.size, animationDelay: s.delay }}>
-          <path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6Z" fill="currentColor" />
-        </svg>
+        <PaperArt.Sparkle key={i} className="sync-star" style={{ top: s.top, left: s.left, width: s.size, height: s.size, animationDelay: s.delay }} />
       ))}
     </span>
   );
@@ -199,10 +198,7 @@ export function SyncGlitter() {
 export function SyncCue() {
   return (
     <span aria-hidden data-testid="sync-cue" className="sync-cue">
-      <svg viewBox="0 0 24 24" className="sync-cue-glass" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M6 3h12M6 21h12M7.5 3c0 4.5 2.5 6.5 4.5 9-2 2.5-4.5 4.5-4.5 9M16.5 3c0 4.5-2.5 6.5-4.5 9 2 2.5 4.5 4.5 4.5 9" />
-        <path className="sync-cue-sand" d="M9.8 19.5h4.4M10 7h4" fill="currentColor" />
-      </svg>
+      <PaperArt.SyncGlass className="sync-cue-glass" />
     </span>
   );
 }

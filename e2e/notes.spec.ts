@@ -62,6 +62,8 @@ test("creates and changes notes, and filters notes", async ({ browser, baseURL }
     await expect(screen.getByRole("checkbox", { name: /Mark.*Browser note/i })).toHaveCount(0);
 
     await page.goto("/");
+    // While the board streams in, its loading header is still on the page beside the real one.
+    await expect(page.getByTestId("search-open")).toHaveCount(1);
     await page.getByTestId("search-open").click();
     await page.getByTestId("filter-tab-status").click();
     await page.getByRole("button", { name: "Notes", exact: true }).click();

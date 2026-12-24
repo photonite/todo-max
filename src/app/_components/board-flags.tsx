@@ -36,6 +36,7 @@ import { Rich } from "./rich";
 import { EmojiPicker } from "./emoji-picker";
 import { Picker } from "./picker";
 import { useOperationOwner, useOperations } from "./operation-provider";
+import * as LineArt from "./art/line";
 
 /** The pickers for a board's paper color, surface pattern and surface color, on labels, shared by adding and editing. */
 function StyleFields({ color, surface, tint, onColor, onSurface, onTint }: {
@@ -563,7 +564,7 @@ export function BoardName({ id: pageId, name: pageName, color: pageColor, shared
         {/* The underline is under the name alone: the icon after it is clear of it. */}
         <span aria-hidden className="board-title-tape" style={editable ? { insetInlineEnd: "1.875rem" } : undefined} />
         <span dir="auto" className="min-w-0 truncate max-sm:whitespace-normal max-sm:break-words max-sm:[display:-webkit-box] max-sm:[-webkit-box-orient:vertical] max-sm:[-webkit-line-clamp:2] max-sm:!my-0 max-sm:!py-0"><Rich text={name} /></span>
-        {editable && <span data-edit data-testid="board-title-edit" aria-hidden className="board-title-edit ms-1.5 grid size-6 shrink-0 place-items-center"><ManageGlyph className="size-6" /></span>}
+        {editable && <span data-edit data-testid="board-title-edit" aria-hidden className="board-title-edit ms-1.5 grid size-6 shrink-0 place-items-center"><LineArt.ManageGlyph className="size-6" /></span>}
       </button>
     </span>
   );

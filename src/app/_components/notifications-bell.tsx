@@ -18,6 +18,7 @@ import { Avatar } from "./avatar";
 import { Rich } from "./rich";
 import { ago, groupByDay } from "@/lib/notifications/group";
 import { useTrackedAction } from "./use-tracked-action";
+import * as HeaderArt from "./art/header";
 
 function Body({ notification: n, unread, action }: { notification: Notification; unread: boolean; action?: React.ReactNode }) {
   const t = useTranslations("notifications");
@@ -236,10 +237,7 @@ export function NotificationsBell({
         data-tooltip={t("bell")}
         className={`${iconButton} relative`}
       >
-        <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-        </svg>
+        <HeaderArt.Bell className="size-6" />
         {shownUnread > 0 && (
           <span data-testid="unread" className="absolute -top-0.5 -end-0.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs font-medium text-white">
             {shownUnread}

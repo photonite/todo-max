@@ -1,16 +1,1 @@
-<svg id="emoji" viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
-  <g id="color">
-    <ellipse cx="35.75" cy="36.4282" rx="34.8096" ry="20.4282" fill="#FFFFFF" stroke="none"/>
-    <ellipse cx="35.75" cy="36.4282" rx="34.8096" ry="20.4282" fill="#FFFFFF" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/>
-    <circle cx="36" cy="35.9583" r="15.484" fill="#a57939" stroke="none"/>
-  </g>
-  <g id="hair"/>
-  <g id="skin"/>
-  <g id="skin-shadow"/>
-  <g id="line">
-    <ellipse cx="35.75" cy="36.4282" rx="34.8096" ry="20.4282" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/>
-    <circle cx="36" cy="35.9583" r="8.4416" fill="#000000" stroke="none"/>
-    <circle cx="36" cy="35.9583" r="8.4416" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/>
-    <circle cx="36" cy="35.9583" r="15.484" fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72"><g transform="translate(0 2.4)" fill="#2a2540" stroke="#2a2540" stroke-linejoin="round"><path d="M2.73 33.68Q14.78 12.59 36 12.59Q57.21 12.59 69.26 33.68Q69.73 34.5 69.26 35.31Q57.21 56.4 36 56.4Q14.78 56.4 2.73 35.31Q2.27 34.5 2.73 33.68Z" stroke-width="6" opacity="0.05"/><path d="M2.73 33.68Q14.78 12.59 36 12.59Q57.21 12.59 69.26 33.68Q69.73 34.5 69.26 35.31Q57.21 56.4 36 56.4Q14.78 56.4 2.73 35.31Q2.27 34.5 2.73 33.68Z" stroke-width="2.6" opacity="0.07"/><path d="M2.73 33.68Q14.78 12.59 36 12.59Q57.21 12.59 69.26 33.68Q69.73 34.5 69.26 35.31Q57.21 56.4 36 56.4Q14.78 56.4 2.73 35.31Q2.27 34.5 2.73 33.68Z" stroke-width="0" opacity="0.1"/></g><g transform="translate(1.26 -0.24) scale(0.9649)"><path d="M3 36c8-14 20-21 33-21s25 7 33 21c-8 14-20 21-33 21S11 50 3 36z" fill="#fffaf0" stroke="#262420" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M21 36a15 15 0 1 1 30 0a15 15 0 1 1 -30 0z" fill="#a5d0f6" stroke="#262420" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M28.5 36a7.5 7.5 0 1 1 15 0a7.5 7.5 0 1 1 -15 0z" fill="#262420"/><path d="M37.2 31.5a2.8 2.8 0 1 1 5.6 0a2.8 2.8 0 1 1 -5.6 0z" fill="#ffffff"/></g></svg>

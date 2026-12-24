@@ -5,8 +5,9 @@ import { isActive, matches, none, NOBODY, STATUS_GROUPS, type Facts, type Select
 import type { Person } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
 import { iconButton, quiet } from "./buttons";
-import { Icon, type IconName } from "./icon";
 import { useTranslations } from "next-intl";
+import * as LineArt from "./art/line";
+import * as PaperArt from "./art/paper";
 
 // The selection belongs to the tab: it survives opening a todo and reloading, and a new visit starts unfiltered.
 const KEY = "todo-max:filters";
@@ -59,24 +60,28 @@ function usable(selected: Selection, owners: Person[], assignees: Person[]): Sel
   };
 }
 
-const statuses: Record<StatusGroup, { icon: IconName }> = {
-  todo: { icon: "🗒️" },
-  doing: { icon: "✍️" },
-  done: { icon: "✅" },
-  note: { icon: "📝" },
+const statusIcons = {
+  todo: PaperArt.StatusTodo,
+  doing: PaperArt.StatusDoing,
+  done: PaperArt.StatusDone,
+  note: PaperArt.StatusNote,
+};
+export const StatusIcon = ({ group, className }: { group: StatusGroup; className: string }) => {
+  const Mark = statusIcons[group];
+  return <Mark className={className} />;
 };
 
 const flip = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 const choice = "relative flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 motion-safe:transition hover:bg-foreground/[0.07] aria-pressed:bg-foreground/[0.09] aria-pressed:ring-2 aria-pressed:ring-current/60";
-/** The statuses chosen, drawn small enough to fit side by side; the plain note when none is chosen. */
+/** The statuses chosen, drawn small enough to fit side by side; the status icon when none is chosen. */
 export function StatusMark({ groups }: { groups: StatusGroup[] }) {
-  if (!groups.length) return <Icon e="🗒️" className="text-2xl" />;
-  return <span className="flex">{groups.map((g) => <Icon key={g} e={statuses[g].icon} className={groups.length >= 3 ? "!text-sm" : groups.length === 2 ? "!text-lg" : "text-2xl"} />)}</span>;
+  if (!groups.length) return <PaperArt.Status className="size-6" />;
+  return <span className="flex">{groups.map((g) => <StatusIcon key={g} group={g} className={groups.length >= 3 ? "size-3.5" : groups.length === 2 ? "size-4.5" : "size-6"} />)}</span>;
 }
 
 /** Who made it, and who it is for: the same two drawings on the buttons and over their choices. */
-export const OwnerMark = () => <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><circle cx="12" cy="8" r="3.75" /><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500" /></svg>;
-export const TargetMark = () => <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><circle cx="12" cy="12" r="8.500" /><circle cx="12" cy="12" r="4.500" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>;
+export const OwnerMark = ({ line = false }: { line?: boolean }) => (line ? <LineArt.Owner className="size-6" /> : <PaperArt.Owner className="size-6" />);
+export const TargetMark = ({ line = false }: { line?: boolean }) => (line ? <LineArt.Target className="size-6" /> : <PaperArt.Target className="size-6" />);
 const Nobody = () => <span aria-hidden className="block size-7 rounded-full border-2 border-dashed border-current/50" />;
 
 export function Faces({ ids, people }: { ids: string[]; people: Person[] }) {
@@ -112,23 +117,23 @@ export function Filters({ facts, owners, assignees, embedded }: { facts: Facts[]
       )}
       <button type="button" popoverTarget="filters-menu" aria-label={t("status")} data-tooltip={t("statusTip")} className={`${trigger} ${selected.status.length ? set : ""}`}>
         {selected.status.length ? (
-          <span className="flex text-xl">{selected.status.map((g) => <Icon key={g} e={statuses[g].icon} className={selected.status.length === 3 ? "!text-sm" : selected.status.length === 2 ? "!text-base" : ""} />)}</span>
+          <span className="flex">{selected.status.map((g) => <StatusIcon key={g} group={g} className={selected.status.length >= 3 ? "size-3.5" : selected.status.length === 2 ? "size-4" : "size-5"} />)}</span>
         ) : (
-          <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="4" width="16" height="16" rx="3.500" /><path d="M8.500 12.500l2.500 2.500 4.500-5" /></svg>
+          <LineArt.Status className="size-6" />
         )}
       </button>
       <button type="button" popoverTarget="filters-menu" aria-label={t("owner")} data-tooltip={t("ownerTip")} className={`${trigger} ${selected.owners.length ? set : ""}`}>
         {selected.owners.length ? <Faces ids={selected.owners} people={owners} /> : (
-          <OwnerMark />
+          <OwnerMark line />
         )}
       </button>
       <button type="button" popoverTarget="filters-menu" aria-label={t("for")} data-tooltip={t("forTip")} className={`${trigger} ${selected.assignees.length ? set : ""}`}>
         {selected.assignees.length ? <Faces ids={selected.assignees} people={assignees} /> : (
-          <TargetMark />
+          <TargetMark line />
         )}
       </button>
       <button type="button" popoverTarget="filters-menu" aria-label={active ? t("allOn") : t("all")} data-tooltip={t("all")} data-testid="filters-phone" className={`${iconButton} sm:!hidden ${active ? set : ""}`}>
-        <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round"><path d="M4 5h16l-6 7.500V19l-4-2v-4.500Z" /></svg>
+        {active ? <LineArt.FilterOn className="size-6" /> : <LineArt.FilterOff className="size-6" />}
       </button>
         </>
       )}
@@ -152,7 +157,7 @@ export function Filters({ facts, owners, assignees, embedded }: { facts: Facts[]
           <div role="group" aria-label={t("statusGroup")} className="flex flex-wrap justify-end">
             {STATUS_GROUPS.map((g) => (
               <button key={g} type="button" className={choice} aria-pressed={selected.status.includes(g)} aria-label={t(g)} data-tooltip={t(g)} onClick={() => write({ ...selected, status: flip(selected.status, g) })}>
-                <Icon e={statuses[g].icon} className="text-2xl" />
+                <StatusIcon group={g} className="size-6" />
                 <span className="tabular-nums" data-testid={`count-${g}`}>{facts.filter((f) => f.status === g).length}</span>
               </button>
             ))}

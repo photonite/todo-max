@@ -5,23 +5,15 @@ import { useState } from "react";
 import { SORTS, type Sort } from "@/lib/todos/order";
 import { useTranslations } from "next-intl";
 import { iconButton } from "./buttons";
+import * as HeaderArt from "./art/header";
+import * as PaperArt from "./art/paper";
 import { useTrackedAction } from "./use-tracked-action";
 
 
-/** One small drawing for each way to sort: a clock, a clock looking back, a calendar, the letters, and a grip. */
+/** One small drawing for each way to sort: a clock, a clock looking back, a calendar, the letters, and a grip. The same outline on the header's button and in the menus. */
 function SortIcon({ sort, className = "size-6" }: { sort: Sort; className?: string }) {
-  const draw = {
-    newest: <><circle cx="12" cy="12" r="8.500" /><path d="M12 7.500V12l3 2" /></>,
-    oldest: <><path d="M3.500 12a8.500 8.500 0 1 0 2.600-6.100L3.500 8.500M3.500 4v4.500H8" /><path d="M12 8v4l3 2" /></>,
-    due: <><rect x="4" y="5.500" width="16" height="14.500" rx="2.500" /><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4" /></>,
-    title: <><path d="M3.500 18 8 6.500 12.500 18M5 14h6" /><path d="M14.500 7h5.500l-5.500 10h5.500" /></>,
-    custom: <>{[7, 12, 17].flatMap((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.400" fill="currentColor" />))}</>,
-  }[sort];
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      {draw}
-    </svg>
-  );
+  const Drawing = { newest: PaperArt.SortNewest, oldest: PaperArt.SortOldest, due: PaperArt.SortDue, title: PaperArt.SortTitle, custom: PaperArt.SortCustom }[sort];
+  return <Drawing className={className} />;
 }
 
 /** The sort being shown, and choosing another. It follows the server, which also changes it when a note is dragged. */
@@ -103,13 +95,10 @@ export function ViewOptions({ sort, dropPins, board, guest = false }: { sort: So
   );
 }
 
-function PinIcon({ slashed }: { slashed: boolean }) {
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M8 3h8l-1.500 7 3.500 3.500H6L9.500 10 8 3ZM12 13.500V21" />
-      {slashed && <path d="M4 4l16 16" />}
-    </svg>
-  );
+function PinIcon({ slashed, line = false }: { slashed: boolean; line?: boolean }) {
+  const art = line ? HeaderArt : PaperArt;
+  const Drawing = slashed ? art.PinSlashed : art.Pin;
+  return <Drawing className="size-6" />;
 }
 
 /** What dropping a note across the pinned line does, as a button of its own beside Sort. */
@@ -163,7 +152,7 @@ export function PinMode({ dropPins }: { dropPins: boolean }) {
   return (
     <>
       <button type="button" popoverTarget="pin-menu" onClick={(e) => place(e.currentTarget)} aria-label={t("trigger", { mode: drop ? t("pins") : t("blocked") })} data-tooltip={t("tooltip")} data-testid="pin-mode" className={`${iconButton} max-sm:!hidden ${drop ? "before:bg-foreground/10" : ""}`}>
-        <PinIcon slashed={!drop} />
+        <PinIcon slashed={!drop} line />
       </button>
       <div id="pin-menu" popover="auto" data-testid="pin-menu" className="note paper menu p-2">
         <PinChoices drop={drop} choose={choose} />

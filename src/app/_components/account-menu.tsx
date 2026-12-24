@@ -7,12 +7,12 @@ import { useTranslations } from "next-intl";
 import { signOut } from "../actions";
 import { forgetDriveAccess } from "@/lib/google-drive/picker";
 import { Avatar } from "./avatar";
-import { LeaveGlyph } from "./glyphs";
 import { clearFilters } from "./filters";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
 import { Rich } from "./rich";
 import { AccountTransitionForm } from "./account-transition-form";
+import * as LineArt from "./art/line";
 
 export function AccountMenu({ name, email, avatar }: { name: string; email: string; avatar: string | null }) {
   const t = useTranslations("account");
@@ -55,7 +55,7 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
           className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start hover:bg-foreground/[0.07]"
           onSuccess={() => { forgetDriveAccess(); clearFilters(); }}
         >
-            <LeaveGlyph />
+            <LineArt.LeaveGlyph className="size-5" />
             {t("signOut")}
         </AccountTransitionForm>
       </div>

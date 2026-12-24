@@ -6,6 +6,8 @@ describe("inkPieces", () => {
   test("picker choices have distinct colored drawings", () => {
     expect(new Set(INK_EMOJI.map(([, code]) => code)).size).toBe(INK_EMOJI.length);
     for (const [, code] of INK_EMOJI) expect(existsSync(`node_modules/openmoji/color/svg/${code}.svg`), code).toBe(true);
+    // Every emoji the picker offers is drawn by the app's own set.
+    for (const [, code] of INK_EMOJI) expect(existsSync(`public/emoji/${code}.svg`), code).toBe(true);
   });
   test("an emoji among text", () => {
     expect(inkPieces("pack for ✈️ today")).toEqual([{ text: "pack for " }, { text: "✈️", code: "2708" }, { text: " today" }]);

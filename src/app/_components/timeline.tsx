@@ -1,5 +1,6 @@
 "use client";
 
+import * as PaperArt from "./art/paper";
 import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { IntlMessageFormat } from "intl-messageformat";
 import { useLocale, useTranslations } from "next-intl";
@@ -401,7 +402,7 @@ export function Timeline({
           {([[false, "✨", t("allActivity")], [true, "💬", t("commentsOnly")]] as const).map(([value, icon, label]) => (
             <button key={label} type="button" className={`${smallIconButton} max-sm:!size-11 max-sm:before:!inset-1.5 ${only === value ? "before:bg-foreground/10" : "opacity-50"}`} aria-label={label} aria-pressed={only === value} data-tooltip={label} onClick={() => setOnly(value)}>
               {value ? <Icon e={icon} className="text-base" /> : (
-                <svg aria-hidden viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.500 12a8.500 8.500 0 1 1 2.500 6M3.500 12 1.800 9.800M3.500 12l2.400-1.500M12 7.500V12l3 2" /></svg>
+                <PaperArt.History className="size-[18px]" />
               )}
             </button>
           ))}
