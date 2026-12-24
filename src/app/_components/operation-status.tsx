@@ -1,5 +1,6 @@
 "use client";
 
+import * as PaperArt from "./art/paper";
 import { useTracked, useTrackedRouter } from "./fetch-activity";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -104,7 +105,7 @@ export function OperationStatus() {
           title={t("loadingLabel")}
           className={`save-note load-note fixed bottom-[4.5rem] z-40 ${chip ? "left-[5.25rem]" : "left-4"}`}
         >
-          <svg aria-hidden viewBox="0 0 24 24" className="load-glass" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12M6 21h12M7.5 3c0 4.5 2.5 6.5 4.5 9-2 2.5-4.5 4.5-4.5 9M16.5 3c0 4.5-2.5 6.5-4.5 9 2 2.5 4.5 4.5 4.5 9" /><path className="load-sand" d="M9.8 19.5h4.4M10 7h4" fill="currentColor" /></svg>
+          <PaperArt.Hourglass className="load-glass" />
         </div>
       )}
       <span className="sr-only">{[chip ? chipLabel : "", loading ? t("loadingLabel") : ""].filter(Boolean).join(". ")}</span>

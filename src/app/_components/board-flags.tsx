@@ -28,7 +28,7 @@ import { BoardSharingPanel, LeaveBoard, type BoardSharingInfo } from "./board-sh
 import { BoardExport } from "./export-panel";
 import { CardChoicePicker, choiceReady, startingChoice, type ChoiceValue } from "./card-choice";
 import { Avatar } from "./avatar";
-import { BrushGlyph, ManageGlyph } from "./glyphs";
+import { BrushGlyph, CrownGlyph, InfoGlyph, ManageGlyph, NoteGlyph, PeopleGlyph } from "./glyphs";
 import { inlineField } from "./form-field-styles";
 import { AddPeopleButton, PersonTag } from "./person-tag";
 import { Icon } from "./icon";
@@ -36,6 +36,7 @@ import { Rich } from "./rich";
 import { EmojiPicker } from "./emoji-picker";
 import { Picker } from "./picker";
 import { useOperationOwner, useOperations } from "./operation-provider";
+import * as LineArt from "./art/line";
 
 /** The pickers for a board's paper color, surface pattern and surface color, on labels, shared by adding and editing. */
 function StyleFields({ color, surface, tint, onColor, onSurface, onTint }: {
@@ -284,8 +285,8 @@ export function AddBoardDialog({ taken, initial, onClose, onSaved = () => {} }: 
 function BoardRail({ tab, sharing, color, onTab }: { tab: "info" | "sharing"; sharing: boolean; color: Board["color"]; onTab: (tab: "info" | "sharing") => void }) {
   const t = useTranslations("boards");
   const list = [
-    { id: "info" as const, label: t("tabInfo"), icon: <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.6v.2" /></svg> },
-    ...(sharing ? [{ id: "sharing" as const, label: t("tabSharing"), icon: <PeopleIcon className="size-5" /> }] : []),
+    { id: "info" as const, label: t("tabInfo"), icon: <InfoGlyph /> },
+    ...(sharing ? [{ id: "sharing" as const, label: t("tabSharing"), icon: <PeopleGlyph /> }] : []),
   ];
   if (list.length < 2) return null;
   return (
@@ -455,7 +456,7 @@ function BoardEditor({ board, look, members, ownCards = 0, choices = [], canCrea
       </div>
       {!editing && (
         <dl className="board-chip grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 text-base" data-testid="board-info">
-          <dt className="grid size-6 place-items-center text-foreground/70" aria-label={t("infoOwner")} data-tooltip={t("infoOwner")} role="img"><svg aria-hidden viewBox="0 0 24 24" className="size-5 text-amber-500" fill="currentColor" stroke="#7a5a00" strokeWidth="1.2" strokeLinejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" /></svg></dt>
+          <dt className="grid size-6 place-items-center text-foreground/70" aria-label={t("infoOwner")} data-tooltip={t("infoOwner")} role="img"><CrownGlyph /></dt>
           <dd className="flex min-w-0 items-center gap-2">
             {(() => {
               const owner = members.find((m) => m.role === "owner");
@@ -465,11 +466,11 @@ function BoardEditor({ board, look, members, ownCards = 0, choices = [], canCrea
           </dd>
           {board.isShared && (
             <>
-              <dt className="grid size-6 place-items-center text-foreground/70" aria-label={t("infoPeople")} data-tooltip={t("infoPeople")} role="img"><PeopleIcon className="size-5" /></dt>
+              <dt className="grid size-6 place-items-center text-foreground/70" aria-label={t("infoPeople")} data-tooltip={t("infoPeople")} role="img"><PeopleGlyph /></dt>
               <dd>{members.length}</dd>
             </>
           )}
-          <dt className="grid size-6 place-items-center text-foreground/70" aria-label={t("infoCards")} data-tooltip={t("infoCards")} role="img"><svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 5.5A1.5 1.5 0 0 1 6.5 4h11A1.5 1.5 0 0 1 19 5.5V14l-5 6H6.5A1.5 1.5 0 0 1 5 18.5z" /><path d="M19 14h-4a1 1 0 0 0-1 1v5M8.5 9h7M8.5 12.5h4" /></svg></dt>
+          <dt className="grid size-6 place-items-center text-foreground/70" aria-label={t("infoCards")} data-tooltip={t("infoCards")} role="img"><NoteGlyph /></dt>
           <dd>{look?.total ?? 0}{look?.done ? <span className="text-foreground/60"> · {t("infoDone", { n: look.done })}</span> : null}</dd>
         </dl>
       )}
@@ -563,17 +564,9 @@ export function BoardName({ id: pageId, name: pageName, color: pageColor, shared
         {/* The underline is under the name alone: the icon after it is clear of it. */}
         <span aria-hidden className="board-title-tape" style={editable ? { insetInlineEnd: "1.875rem" } : undefined} />
         <span dir="auto" className="min-w-0 truncate max-sm:whitespace-normal max-sm:break-words max-sm:[display:-webkit-box] max-sm:[-webkit-box-orient:vertical] max-sm:[-webkit-line-clamp:2] max-sm:!my-0 max-sm:!py-0"><Rich text={name} /></span>
-        {editable && <span data-edit data-testid="board-title-edit" aria-hidden className="board-title-edit ms-1.5 grid size-6 shrink-0 place-items-center"><ManageGlyph className="size-6" /></span>}
+        {editable && <span data-edit data-testid="board-title-edit" aria-hidden className="board-title-edit ms-1.5 grid size-6 shrink-0 place-items-center"><LineArt.ManageGlyph className="size-6" /></span>}
       </button>
     </span>
-  );
-}
-
-function PeopleIcon({ className }: { className: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="9" cy="8" r="3" /><path d="M3.5 19c.6-3.5 2.4-5 5.5-5s4.9 1.5 5.5 5M16 5.2a3 3 0 0 1 0 5.6M17 14.2c2.1.4 3.2 1.9 3.5 4.8" />
-    </svg>
   );
 }
 

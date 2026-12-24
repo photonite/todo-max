@@ -63,3 +63,85 @@ test("styling an open note shows each choice at once and keeps the last one", as
     await admin.auth.admin.deleteUser(userId);
   }
 });
+
+test("an everyday sticker frame is drawn and kept", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(180_000);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !publicKey || !secret || !["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+    throw new Error("A local Supabase URL and keys are required.");
+  }
+  if (!baseURL) throw new Error("Playwright's baseURL is required.");
+  const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
+  const email = `paw-${randomUUID().slice(0, 8)}-lena@example.test`;
+  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Lena" } });
+  if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
+  const userId = created.data.user.id;
+  const context = await browser.newContext();
+  try {
+    const cookies = await localSessionCookies(url, publicKey, userId, email);
+    await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
+    const todo = await admin.from("todos").insert({ owner_id: userId, title: "Vet at 5", kind: "todo", color: "yellow" }).select("id").single();
+    if (todo.error) throw new Error("Could not create a test note.");
+    await admin.from("todo_focus").insert({ user_id: userId, todo_id: todo.data.id });
+    const page = await context.newPage();
+    await page.goto(`/t/${todo.data.id}`);
+    await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(2500);
+    await page.getByRole("button", { name: "Style", exact: true }).click();
+    const panel = page.getByTestId("style");
+    await expect(panel).toBeVisible();
+    await page.waitForTimeout(600);
+    await panel.getByRole("button", { name: "paw", exact: true }).click();
+    await expect(page.getByTestId("todo-screen").getByTestId("frame")).toHaveAttribute("data-frame", "paw");
+    await expect.poll(async () => (await admin.from("todo_frames").select("frame").eq("todo_id", todo.data.id).maybeSingle()).data?.frame, { timeout: 30_000 }).toBe("paw");
+    await page.reload();
+    await expect(page.getByTestId("todo-screen").getByTestId("frame")).toHaveAttribute("data-frame", "paw", { timeout: 30_000 });
+    // The sticker is the app's own drawing, and it loads.
+    const art = await page.request.get("/stickers/paw-top.svg");
+    expect(art.ok()).toBe(true);
+  } finally {
+    await context.close();
+    await admin.auth.admin.deleteUser(userId);
+  }
+});
+
+test("on a phone every frame and paper is in reach without scrolling sideways", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(120_000);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !publicKey || !secret || !["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+    throw new Error("A local Supabase URL and keys are required.");
+  }
+  if (!baseURL) throw new Error("Playwright's baseURL is required.");
+  const admin = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
+  const email = `phone-${randomUUID().slice(0, 8)}-sam@example.test`;
+  const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Sam" } });
+  if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
+  const userId = created.data.user.id;
+  const context = await browser.newContext({ viewport: { width: 375, height: 700 }, isMobile: true });
+  try {
+    const cookies = await localSessionCookies(url, publicKey, userId, email);
+    await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: baseURL })));
+    const todo = await admin.from("todos").insert({ owner_id: userId, title: "Pack", kind: "todo", color: "blue" }).select("id").single();
+    if (todo.error) throw new Error("Could not create a test note.");
+    const page = await context.newPage();
+    await page.goto(`/t/${todo.data.id}`);
+    await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Style", exact: true }).click();
+    const panel = page.getByTestId("style");
+    await expect(panel.getByRole("button", { name: "paw", exact: true })).toBeVisible();
+    const fit = await panel.evaluate((root) => {
+      const choices = [...root.querySelectorAll("button[aria-pressed]")].map((b) => b.getBoundingClientRect());
+      const sideways = [...root.querySelectorAll("*")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== "visible").length;
+      return { choices: choices.length, outside: choices.filter((b) => b.left < 0 || b.right > innerWidth).length, sideways };
+    });
+    expect(fit.choices).toBeGreaterThan(66);
+    expect(fit).toMatchObject({ outside: 0, sideways: 0 });
+  } finally {
+    await context.close();
+    await admin.auth.admin.deleteUser(userId);
+  }
+});

@@ -1,5 +1,6 @@
 "use client";
 
+import * as PaperArt from "./art/paper";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -162,7 +163,7 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
       {/* The same rows as the loaded note, so what is already known stays put and only the rest arrives. */}
       {seen?.parent && (up ? (
         <Link href={`/t/${seen.parent.id}`} scroll={false} onClick={() => { document.documentElement.dataset.nav = "up"; }} aria-label={`Back to ${seen.parent.title}`} className="-mx-1 -mb-6 mt-2 flex min-h-10 max-w-full items-center gap-1.5 self-start rounded-full py-1 pe-3 ps-2 text-sm note-muted motion-safe:transition hover:bg-foreground/[0.08]">
-          <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4 4 9l5 5" /><path d="M4 9h10a6 6 0 0 1 6 6v5" /></svg>
+          <PaperArt.UpTo className="size-5 shrink-0 rtl:-scale-x-100" />
           <span dir="auto" className="min-w-0 truncate"><Rich text={seen.parent.title} /></span>
         </Link>
       ) : (
@@ -174,7 +175,7 @@ export function TodoSkeleton({ id }: { id?: string } = {}) {
       <div className="-mx-2 flex items-start gap-1 pt-2">
         {!up && (
           <Link href="/" scroll={false} className={iconButton} aria-label={todo("backAll")} data-tooltip={todo("back")}>
-            <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
+            <PaperArt.BackChevron className="size-6" />
           </Link>
         )}
         {seen?.kind !== "note" && (

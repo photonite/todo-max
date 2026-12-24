@@ -10,7 +10,7 @@ Anyone with access to a todo or subtask, including through a board, SHALL be abl
 
 #### Scenario: The choices
 - **WHEN** Lena opens the frame picker
-- **THEN** it offers marker, dashed, double, photo corners, stitched, postage stamp, rainbow and polaroid borders; stars, flowers, glitter, heart, fire, wax seal, ribbon, moon, sun, butterfly, sunflower, vacation, flight, trip, wedding, sport (soccer), shopping, gift, birthday, party, school and work stickers; and tape, washi tape, paperclip, push pin and binder clip tapes
+- **THEN** it offers marker, dashed, double, photo corners, stitched, postage stamp, rainbow and polaroid borders; stars, flowers, glitter, heart, fire, wax seal, ribbon, moon, sun, butterfly, sunflower, vacation, flight, trip, wedding, sport (soccer), shopping, gift, birthday, party, school and work stickers; urgent, idea, done and deadline stickers; home, cleaning, plant, key, paw, cat, piggy bank, health, gym, coffee, pizza, calendar, call, mail, place, car, shopping cart, book, movie, music, camera, trophy, rocket, christmas, snow, rain and rainbow stickers; and tape, washi tape, paperclip, push pin and binder clip tapes
 
 #### Scenario: Marking a todo
 - **WHEN** Lena selects the marker frame on "book venue" while shared styling is off
@@ -75,19 +75,28 @@ A frame MUST NOT cover a note's text or controls, and a framed note SHALL name i
 - **THEN** the tape does not cover its title
 
 ### Requirement: Frame picker
-The frame picker SHALL show the frames in groups of borders, stickers and tapes, each drawn large enough to tell it from the others, with the option for no frame first.
+The frame picker SHALL show every frame together in one compact grid, with the option for no frame first and the rest in the order of their groups: borders, stickers, for your plans, what it means, everyday, out and about, fun, seasons and weather, and tapes. It SHALL draw each frame large enough to tell it from the others, with no headings or dividers between the groups.
 
 #### Scenario: Choosing
 - **WHEN** a user opens the frame choices
-- **THEN** each frame is shown in its group, and the photo corners and wax seal are easy to tell apart
+- **THEN** every frame is shown in one grid, in group order with no separation, and the photo corners and wax seal are easy to tell apart
 
 #### Scenario: On a phone
 - **WHEN** the frame choices are shown on a 375 pixel wide screen
-- **THEN** every frame can be reached without scrolling sideways
+- **THEN** the frames and papers wrap into rows, and every one can be reached without scrolling sideways
 
 #### Scenario: Stickers have a border too
 - **WHEN** a note has any sticker frame
-- **THEN** a border runs around the note as well, in the sticker's own colors and character (a double border for the seal, a glow for the moon), two palm trees on the top right corner for the vacation; two linked rings for the wedding, and the butterfly brings its own place (an old-fashioned ink and color corner ornament of roses, buds and leaves in the bottom left)
+- **THEN** the frame is only its sticker on the top right corner, with no line, glow or shaped edge around the note
+- **AND** where a frame needs more it brings a second sticker, mostly outside the bottom left corner and clear of the text, that adds to the first rather than repeating it: two palm trees for the vacation, postage stamps for the flight, a rose for the butterfly, holly for Christmas, a diploma for school, a balloon for the party, a party hat for the birthday, yarn for the cat, a bone for the paw, a rain boot for the rain, a planet for the rocket, a record for music, stars for the moon and a medialuna for coffee
+
+#### Scenario: Plain borders are one clean line
+- **WHEN** a note has the marker, dashed, double, stitched, stamp, rainbow or polaroid frame
+- **THEN** it is a single thin line just inside the note's edge (the polaroid keeps a narrow white mat with a deeper bottom), with no shadow or extra outline
+
+#### Scenario: Rainbow border and rainbow sticker
+- **WHEN** a user looks at the rainbow border and the rainbow sticker in the picker
+- **THEN** they sit in different groups, have different names in every language, and are easy to tell apart
 
 ### Requirement: A new note keeps its look on a shared board
 The system SHALL give a note made on a shared board the frame it was made with. When shared styling is enabled on the board, that frame SHALL be the board's for every member; otherwise it SHALL be the maker's own.
@@ -122,3 +131,41 @@ The system SHALL offer four sticker frames that carry a meaning: urgent (a red e
 #### Scenario: Names
 - **WHEN** the language is Spanish or Arabic
 - **THEN** the four frames have names in that language
+
+### Requirement: Everyday sticker frames
+The system SHALL offer 27 more sticker frames, grouped as follows. Everyday: home, cleaning, plant, key, paw, cat, piggy bank, health, gym, coffee and pizza. Out and about: calendar, call, mail, place, car, shopping cart and book. Fun: movie, music, camera, trophy and rocket. Seasons and weather: christmas, snow, rain and rainbow. They SHALL behave like the other sticker frames.
+
+#### Scenario: Choosing one
+- **WHEN** Lena chooses the paw frame on "vet at 5" while shared styling is off
+- **THEN** the note shows the paw sticker on its corner and a border in the sticker's colors, and only Lena sees it
+
+#### Scenario: Saved
+- **WHEN** Lena reloads the board after choosing the rocket frame
+- **THEN** the note still has the rocket frame
+
+#### Scenario: On a shared board
+- **WHEN** the board shares styling and Lena chooses the christmas frame
+- **THEN** everyone viewing the board sees it
+
+#### Scenario: Names
+- **WHEN** the language is Spanish or Arabic
+- **THEN** each new frame and each new group has a name in that language
+
+#### Scenario: Readable
+- **WHEN** a note has any of the new frames, in light or dark mode
+- **THEN** its title and controls stay visible and the sticker stands out from the note
+
+### Requirement: Sticker drawings
+Every sticker and tape frame SHALL be drawn with its Papelito paper drawing, on the note and in the picker, and the drawing SHALL stay sharp at every note size.
+
+#### Scenario: Existing sticker
+- **WHEN** a note has the gift frame
+- **THEN** its corner shows the Papelito gift drawing, not the OpenMoji one
+
+#### Scenario: Tape
+- **WHEN** a note has the washi tape frame
+- **THEN** the tape is the Papelito washi drawing
+
+#### Scenario: Picker sample
+- **WHEN** a user opens the frame picker
+- **THEN** each sticker sample shows the same drawing its note will show

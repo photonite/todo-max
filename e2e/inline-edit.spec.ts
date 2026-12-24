@@ -50,8 +50,8 @@ async function openCard(page: Page, title: string, description = "") {
   const form = page.getByTestId("note-preview");
   await form.getByRole("textbox", { name: "Title" }).fill(title);
   if (description) await form.getByRole("textbox", { name: "Description" }).fill(description);
-  await form.getByRole("button", { name: "Stick it" }).click();
-  // Creating a card opens its own screen.
+  await form.getByTestId("stick-open").click();
+  // Sticking it to be opened opens its own screen.
   const screen = page.getByTestId("todo-screen");
   await expect(screen).toBeVisible();
   await expect(page).toHaveURL(/\/t\//);
@@ -141,11 +141,11 @@ localTest("editing in place keeps the same lines and puts the caret where it was
   }
 });
 
-localTest("a draft says what comes after creating, is not created by tabbing out, and creates nothing when dismissed", async ({ testContext: { page, admin, userId } }) => {
+localTest("a draft is not created by tabbing out, and creates nothing when dismissed", async ({ testContext: { page, admin, userId } }) => {
   const count = async () => (await admin.from("todos").select("id").eq("owner_id", userId)).data?.length ?? 0;
   await page.getByTestId("pad").click();
   const form = page.getByTestId("note-preview");
-  await expect(form.getByTestId("after-create-hint")).toBeVisible();
+  await expect(form.getByTestId("after-create-hint")).toHaveCount(0);
 
   // Moving from the title to the description does not create the card.
   await form.getByRole("textbox", { name: "Title" }).fill("Tab out");
@@ -172,10 +172,94 @@ localTest("a draft says what comes after creating, is not created by tabbing out
   await form.getByRole("textbox", { name: "Description" }).fill("Written first");
   await form.getByRole("textbox", { name: "Title" }).fill("Title last");
   await form.getByRole("textbox", { name: "Title" }).press("Enter");
+  // Enter sticks it and stays on the board.
+  await expect(form).toBeHidden();
+  await expect(page).not.toHaveURL(/\/t\//);
+  await expect.poll(async () => (await admin.from("todos").select("title, description, kind").eq("owner_id", userId).single()).data, { timeout: 20_000 })
+    .toEqual({ title: "Title last", description: "Written first", kind: "note" });
+  await expect(page.getByTestId("todo").filter({ hasText: "Title last" })).toBeVisible();
+});
+
+localTest("Enter sticks a card and stays on the board, Ctrl+Enter writes another on the same sheet, and the open control opens it", async ({ testContext: { page, admin, userId } }) => {
+  const made = async () => ((await admin.from("todos").select("title, kind").eq("owner_id", userId)).data ?? []).map((todo) => `${todo.kind}:${todo.title}`).sort();
+  await page.getByTestId("pad").click();
+  const form = page.getByTestId("note-preview");
+  // The bottom row is four drawn icons, named and with no words, and the old hint is gone.
+  for (const name of ["Cancel", "Open it once stuck", "Write another once stuck", "Stick it"]) {
+    await expect(form.getByRole("button", { name, exact: true })).toBeVisible();
+    await expect(form.getByRole("button", { name, exact: true })).toHaveText(/^$/);
+    await expect(form.getByRole("button", { name, exact: true }).locator("svg")).toBeVisible();
+  }
+  await expect(form.getByTestId("after-create-hint")).toHaveCount(0);
+
+  await form.getByTestId("kind-note").click();
+  const title = form.getByRole("textbox", { name: "Title" });
+  await title.fill("First");
+  await title.press("Control+Enter");
+  // The same sheet, a fresh draft: empty, the kind kept, the title focused.
+  await expect(title).toHaveValue("");
+  await expect(title).toBeFocused();
+  await expect(form.getByTestId("kind-note")).toHaveAttribute("aria-pressed", "true");
+  await title.fill("Second");
+  await form.getByRole("textbox", { name: "Description" }).fill("Written second");
+  await form.getByRole("textbox", { name: "Description" }).press("Control+Enter");
+  await expect(title).toHaveValue("");
+  await expect(form.getByRole("textbox", { name: "Description" })).toHaveValue("");
+  // Enter in the title sticks the last one and goes back to the board.
+  await title.fill("Third");
+  await title.press("Enter");
+  await expect(form).toBeHidden();
+  await expect(page).not.toHaveURL(/\/t\//);
+  await expect.poll(made, { timeout: 20_000 }).toEqual(["note:First", "note:Second", "note:Third"]);
+  for (const text of ["First", "Second", "Third"]) await expect(page.getByTestId("todo").filter({ hasText: text })).toBeVisible();
+
+  // The open control opens the new card.
+  await page.getByTestId("pad").click();
+  await title.fill("Open me");
+  await form.getByTestId("stick-open").click();
   await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId("todo-screen").getByRole("button", { name: "Attach" })).toBeVisible();
-  const made = await admin.from("todos").select("title, description, kind").eq("owner_id", userId).single();
-  expect(made.data).toEqual({ title: "Title last", description: "Written first", kind: "note" });
+  await expect(page).toHaveURL(/\/t\//);
+});
+
+localTest("a fresh draft is left alone when an earlier card's save lands, and closes without asking when empty", async ({ testContext: { page, admin, userId } }) => {
+  const count = async () => (await admin.from("todos").select("id").eq("owner_id", userId)).data?.length ?? 0;
+  await page.route("**/api/form-saves/todos", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    return route.continue();
+  });
+  await page.getByTestId("pad").click();
+  const form = page.getByTestId("note-preview");
+  const title = form.getByRole("textbox", { name: "Title" });
+  await title.fill("Slow one");
+  await title.press("Control+Enter");
+  await title.fill("Half typed");
+  await expect.poll(count, { timeout: 20_000 }).toBe(1);
+  await page.waitForTimeout(500);
+  await expect(form).toBeVisible();
+  await expect(title).toHaveValue("Half typed");
+  await title.fill("");
+  await page.keyboard.press("Escape");
+  await expect(form).toBeHidden();
+  expect(await count()).toBe(1);
+});
+
+localTest("a fresh draft is left alone when an earlier card's save fails, and the failure offers Recover draft", async ({ testContext: { page } }) => {
+  let failed = false;
+  await page.route("**/api/form-saves/todos", async (route) => {
+    if (route.request().method() !== "POST" || failed) return route.continue();
+    failed = true;
+    return route.fulfill({ status: 400, contentType: "application/json", body: "{}" });
+  });
+  await page.getByTestId("pad").click();
+  const form = page.getByTestId("note-preview");
+  const title = form.getByRole("textbox", { name: "Title" });
+  await title.fill("Doomed one");
+  await title.press("Control+Enter");
+  await title.fill("Second try");
+  await expect(page.getByTestId("save-entry")).toBeVisible({ timeout: 20_000 });
+  await expect(form).toBeVisible();
+  await expect(title).toHaveValue("Second try");
 });
 
 localTest("a new card opens at once from what was written, with no loading skeleton", async ({ testContext: { page } }) => {
@@ -188,7 +272,7 @@ localTest("a new card opens at once from what was written, with no loading skele
   const form = page.getByTestId("note-preview");
   await form.getByRole("textbox", { name: "Title" }).fill("Opens at once");
   await form.getByRole("textbox", { name: "Description" }).fill("Written before it was saved");
-  await form.getByRole("textbox", { name: "Title" }).press("Enter");
+  await form.getByTestId("stick-open").click();
   const card = page.getByTestId("todo-card");
   await expect(card).toContainText("Opens at once", { timeout: 1500 });
   await expect(card).toContainText("Written before it was saved");

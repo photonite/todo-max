@@ -1,5 +1,6 @@
 "use client";
 
+import * as PaperArt from "./art/paper";
 import { LinkPending } from "./fetch-activity";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -145,7 +146,7 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
         {!isDragging && !isCrossing && (asking ? (
           <span role="group" aria-label={t(departure === "delete" ? "deleteAsk" : "leaveAsk", { title: todo.title })} data-testid="delete-confirm" {...stopDrag} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") setAsking(false); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAsking(false); }} className="absolute inset-0 z-20 flex items-center justify-center gap-2 rounded-[inherit] bg-black/25 text-[#2b2b2b] backdrop-blur-[1px]">
             <button type="button" autoFocus data-testid="delete-yes" aria-label={t(departure === "delete" ? "deleteYes" : "leaveYes")} data-tooltip={t(departure === "delete" ? "deleteYes" : "leaveYes")} onClick={() => { setAsking(false); deletion.remove({ id: todo.id, title: todo.title }, departure); }} className="grid size-11 place-items-center rounded-full bg-[#f6a6a1] shadow-md ring-2 ring-white/80 motion-safe:transition hover:scale-110 hover:bg-[#f2918b] active:scale-95"><Icon e={departure === "delete" ? "🗑️" : "👋"} className="text-2xl" /></button>
-            <button type="button" data-testid="delete-no" aria-label={t("deleteNo")} data-tooltip={t("deleteNo")} onClick={() => setAsking(false)} className="grid size-11 place-items-center rounded-full bg-white shadow-md ring-2 ring-white/80 motion-safe:transition hover:scale-110 active:scale-95"><svg aria-hidden viewBox="0 0 24 24" className="size-6 text-[#2b2b2b]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg></button>
+            <button type="button" data-testid="delete-no" aria-label={t("deleteNo")} data-tooltip={t("deleteNo")} onClick={() => setAsking(false)} className="grid size-11 place-items-center rounded-full bg-white shadow-md ring-2 ring-white/80 motion-safe:transition hover:scale-110 active:scale-95"><PaperArt.Undo className="size-6" /></button>
           </span>
         ) : null)}
         <div className="flex items-start">

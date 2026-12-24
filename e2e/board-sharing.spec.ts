@@ -86,9 +86,6 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     expect(await title.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd])).toEqual([23, 23]);
     await form.getByRole("textbox", { name: "Description" }).fill("Relax 🏠");
     await owner.getByRole("button", { name: "Stick it", exact: true }).click();
-    await expect(owner).toHaveURL(/\/t\//);
-    await owner.keyboard.press("Escape");
-    await expect(owner).not.toHaveURL(/\/t\//);
     const card = owner.getByTestId("todo").filter({ hasText: "Existing shared card" });
     await expect(card).toBeVisible();
     const displayedTitle = card.getByTestId("note-title");

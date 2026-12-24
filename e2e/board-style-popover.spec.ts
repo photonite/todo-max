@@ -341,9 +341,6 @@ for (const item of [
       const form = page.getByTestId("note-preview");
       await form.getByRole("textbox", { name: "Title" }).fill(`Parent ${item.mode}`);
       await form.getByRole("button", { name: "Stick it" }).click();
-      await expect(page).toHaveURL(/\/t\//);
-      await page.keyboard.press("Escape");
-      await expect(page).not.toHaveURL(/\/t\//);
       await page.getByTestId("todo").filter({ hasText: `Parent ${item.mode}` }).getByTestId("note-link").click();
       const screen = page.getByTestId("todo-screen");
       if (item.mode === "todo") await screen.getByRole("button", { name: "Subtask", exact: true }).click();
@@ -389,9 +386,6 @@ localTest("recovers both fields of a failed attachment after leaving", async ({ 
     const form = page.getByTestId("note-preview");
     await form.getByRole("textbox", { name: "Title" }).fill("Attachment parent");
     await form.getByRole("button", { name: "Stick it" }).click();
-    await expect(page).toHaveURL(/\/t\//);
-    await page.keyboard.press("Escape");
-    await expect(page).not.toHaveURL(/\/t\//);
     await page.getByTestId("todo").filter({ hasText: "Attachment parent" }).getByTestId("note-link").click();
     const screen = page.getByTestId("todo-screen");
     await screen.getByRole("button", { name: "Attach", exact: true }).click();
@@ -553,9 +547,6 @@ localTest("outside clicks dismiss existing-note style and board pickers", async 
   const form = page.getByTestId("note-preview");
   await form.getByRole("textbox", { name: "Title" }).fill("Picker test");
   await form.getByRole("button", { name: "Stick it" }).click();
-  await expect(page).toHaveURL(/\/t\//);
-  await page.keyboard.press("Escape");
-  await expect(page).not.toHaveURL(/\/t\//);
   const card = page.getByTestId("todo").filter({ hasText: "Picker test" });
   await card.getByTestId("note-link").click();
   const screen = page.getByTestId("todo-screen");
@@ -575,9 +566,6 @@ localTest("keeps the original description version while editing a note", async (
   await form.getByRole("textbox", { name: "Title" }).fill("Versioned note");
   await form.getByRole("textbox", { name: "Description" }).fill("Original");
   await form.getByRole("button", { name: "Stick it" }).click();
-  await expect(page).toHaveURL(/\/t\//);
-  await page.keyboard.press("Escape");
-  await expect(page).not.toHaveURL(/\/t\//);
   const card = page.getByTestId("todo").filter({ hasText: "Versioned note" });
   await card.getByTestId("note-link").click();
   const screen = page.getByTestId("todo-screen");
@@ -621,9 +609,6 @@ localTest("recovers every new-note field after leaving a failed save", async ({ 
     await look.getByRole("button", { name: "marker", exact: true }).click();
     await page.keyboard.press("Escape");
     await form.getByRole("button", { name: "Stick it" }).click();
-    await expect(page).toHaveURL(/\/t\//);
-    await page.keyboard.press("Escape");
-    await expect(page).not.toHaveURL(/\/t\//);
     await expect(form).toBeHidden();
     release();
     const status = page.getByRole("complementary", { name: "Save activity" });
@@ -641,9 +626,6 @@ localTest("recovers every new-note field after leaving a failed save", async ({ 
     await page.keyboard.press("Escape");
     expect(requests).toBe(1);
     await form.getByRole("button", { name: "Stick it" }).click();
-    await expect(page).toHaveURL(/\/t\//);
-    await page.keyboard.press("Escape");
-    await expect(page).not.toHaveURL(/\/t\//);
     await expect(page.getByTestId("todo").filter({ hasText: "Recoverable note" })).toBeVisible();
     expect(requests).toBe(2);
   } finally {
@@ -657,9 +639,6 @@ localTest("recovers a failed note edit after confirming mixed pending and draft 
   await create.getByRole("textbox", { name: "Title" }).fill("Original note");
   await create.getByRole("textbox", { name: "Description" }).fill("Original description");
   await create.getByRole("button", { name: "Stick it" }).click();
-  await expect(page).toHaveURL(/\/t\//);
-  await page.keyboard.press("Escape");
-  await expect(page).not.toHaveURL(/\/t\//);
   await page.getByTestId("todo").filter({ hasText: "Original note" }).getByTestId("note-link").click();
   const screen = page.getByTestId("todo-screen");
   await screen.getByRole("textbox", { name: "Write a comment" }).fill("Unsubmitted comment");
@@ -719,9 +698,6 @@ localTest("continues a note save independently after departure without duplicate
     const form = page.getByTestId("note-preview");
     await form.getByRole("textbox", { name: "Title" }).fill("Background note");
     await form.getByRole("button", { name: "Stick it" }).click();
-    await expect(page).toHaveURL(/\/t\//);
-    await page.keyboard.press("Escape");
-    await expect(page).not.toHaveURL(/\/t\//);
     await started;
     await page.getByTestId("board-title").hover();
     await page.getByTestId("board-add").click();
@@ -756,9 +732,6 @@ localTest("keeps a rejected note editable and recovers its kind without resubmit
   expect(requests).toBe(0);
   await form.getByRole("textbox", { name: "Title" }).fill("Rejected note");
   await form.getByRole("button", { name: "Stick it" }).click();
-  await expect(page).toHaveURL(/\/t\//);
-  await page.keyboard.press("Escape");
-  await expect(page).not.toHaveURL(/\/t\//);
   const status = page.getByRole("complementary", { name: "Save activity" });
   await status.getByRole("button", { name: /Recover draft for Stick it:/ }).click();
   await expect(form.getByTestId("kind-note")).toHaveAttribute("aria-pressed", "true");
@@ -766,9 +739,6 @@ localTest("keeps a rejected note editable and recovers its kind without resubmit
   expect(requests).toBe(1);
   await form.getByRole("textbox", { name: "Title" }).fill("Recovered note");
   await form.getByRole("button", { name: "Stick it" }).click();
-  await expect(page).toHaveURL(/\/t\//);
-  await page.keyboard.press("Escape");
-  await expect(page).not.toHaveURL(/\/t\//);
   await expect(page.getByTestId("todo").filter({ hasText: "Recovered note" })).toBeVisible();
   expect(requests).toBe(2);
 });
@@ -778,9 +748,6 @@ localTest("keeps the note screen open when an edit completes after leaving the f
   const create = page.getByTestId("note-preview");
   await create.getByRole("textbox", { name: "Title" }).fill("Before edit");
   await create.getByRole("button", { name: "Stick it" }).click();
-  await expect(page).toHaveURL(/\/t\//);
-  await page.keyboard.press("Escape");
-  await expect(page).not.toHaveURL(/\/t\//);
   await page.getByTestId("todo").filter({ hasText: "Before edit" }).getByTestId("note-link").click();
   const screen = page.getByTestId("todo-screen");
   await expect(page).toHaveURL(/\/t\//);
@@ -822,9 +789,6 @@ localTest("does not interrupt a closing note when its edit finishes during the a
   const create = page.getByTestId("note-preview");
   await create.getByRole("textbox", { name: "Title" }).fill("Closing note");
   await create.getByRole("button", { name: "Stick it" }).click();
-  await expect(page).toHaveURL(/\/t\//);
-  await page.keyboard.press("Escape");
-  await expect(page).not.toHaveURL(/\/t\//);
   await page.getByTestId("todo").filter({ hasText: "Closing note" }).getByTestId("note-link").click();
   await expect(page).toHaveURL(/\/t\//);
   const screen = page.getByTestId("todo-screen");

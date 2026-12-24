@@ -1,5 +1,6 @@
 "use client";
 
+import * as PaperArt from "./art/paper";
 import { useTrackedRouter } from "./fetch-activity";
 import Link from "next/link";
 import { useCardLook } from "./todo-shell";
@@ -29,7 +30,7 @@ import { textDirection } from "@/lib/text-direction";
 import type { Profiles, Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { LookNote } from "./frame";
-import { BrushGlyph, CheckGlyph, MinusGlyph, PlusGlyph } from "./glyphs";
+import { BrushGlyph, CheckGlyph, MinusGlyph, PlusGlyph, UserPlusGlyph } from "./glyphs";
 import { LookPanel } from "./look-panel";
 import { Rich } from "./rich";
 import { Timeline } from "./timeline";
@@ -629,7 +630,7 @@ function OpenTodo({
       {parent && destination !== "/" ? (
         // On a subtask the way back is up, and says where to.
         <Link href={destination} scroll={false} onNavigate={(e) => { e.preventDefault(); closeTodo(); }} data-testid="parent" aria-label={t("backTo", { title: parent.title })} className="-mx-1 -mb-6 mt-2 flex min-h-10 max-w-full items-center gap-1.5 self-start rounded-full py-1 pe-3 ps-2 text-sm note-muted motion-safe:transition hover:bg-foreground/[0.08]">
-          <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4 4 9l5 5" /><path d="M4 9h10a6 6 0 0 1 6 6v5" /></svg>
+          <PaperArt.UpTo className="size-5 shrink-0 rtl:-scale-x-100" />
           <span dir="auto" className="min-w-0 truncate"><Rich text={parent.title} /></span>
         </Link>
       ) : parent && (
@@ -641,7 +642,7 @@ function OpenTodo({
       <div className="-mx-2 flex items-start gap-1 pt-2">
         {destination === "/" && (
           <Link href="/" scroll={false} onNavigate={(e) => { e.preventDefault(); closeTodo(); }} className={iconButton} aria-label={t("backAll")} data-tooltip={t("back")}>
-            <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
+            <PaperArt.BackChevron className="size-6" />
           </Link>
         )}
         {hasStatus(todo.kind) && (
@@ -752,10 +753,7 @@ function OpenTodo({
             </ul>
             {manages && (
               <button type="button" className={iconButton} aria-label={t("share")} aria-expanded={people} data-tooltip={t("share")} onClick={() => setPeople(!people)}>
-                <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="10" cy="8" r="3.6" />
-                  <path d="M3.5 20c.4-3.6 3-5.6 6.5-5.6s6.1 2 6.500 5.600M19 7.500v6M16 10.500h6" />
-                </svg>
+                <UserPlusGlyph className="size-6" />
               </button>
             )}
             </div>

@@ -9,7 +9,7 @@ import { DateField } from "./date-field";
 import { EmojiPicker } from "./emoji-picker";
 import { FrameMark, LookNote } from "./frame";
 import { LookPanel } from "./look-panel";
-import { BrushGlyph } from "./glyphs";
+import { AnotherGlyph, BrushGlyph, CancelGlyph, OpenGlyph, StickGlyph } from "./glyphs";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
 import { useUnsaved } from "./unsaved";
@@ -21,6 +21,14 @@ import { validateTodo } from "@/lib/todos/validation";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { useOperationOwner } from "./operation-provider";
 
+/** How a new card is stuck: back to the board, to write another on the same sheet, or to open its screen. */
+export type SubmitMode = "stay" | "again" | "open";
+/** The submit button that was pressed names the mode. Enter in a field presses the first one, which is "stay". */
+export const submitModeOf = (submitter: { dataset?: DOMStringMap } | null | undefined): SubmitMode => {
+  const mode = submitter?.dataset?.mode;
+  return mode === "again" || mode === "open" ? mode : "stay";
+};
+
 type Values = { title: string; description: string; dueDate: string; color?: Color; paper?: Paper; frame?: Frame | null; size?: Size | null; kind?: Kind; baseDescription?: string };
 export type EditConflict = { version: number; description: string; error: string; values: { title: string; description: string; dueDate: string; color: Color; paper: Paper; frame: Frame | null; size: Size | null; kind: Kind } };
 type Tracked = {
@@ -31,7 +39,7 @@ type Tracked = {
    * The form is done once it is submitted: the save carries on without it. The parent closes it and shows what was
    * submitted until the save finishes. A save that does not succeed is left to the save activity note and its Recover draft.
    */
-  onSubmitted: (submitted: { operation: number; /** The new card's id, chosen here so it can open before it is saved. */ id?: string; values: { title: string; description: string; dueDate: string; color: Color; paper: Paper; frame: Frame | null; size: Size | null; kind: Kind } }) => void;
+  onSubmitted: (submitted: { operation: number; mode: SubmitMode; /** The new card's id, chosen here so it can open before it is saved. */ id?: string; values: { title: string; description: string; dueDate: string; color: Color; paper: Paper; frame: Frame | null; size: Size | null; kind: Kind } }) => void;
   /** The save succeeded. Without this the form refreshes the page itself. */
   /** `id` is the new card's id, when the save created one. */
   onSucceeded?: (operation: number, id?: string) => void;
@@ -47,6 +55,7 @@ export function TodoForm({
   kind: fixedKind,
   chooseKind = false,
   submitLabel,
+  focusTitle = false,
   onCancel,
   tracked,
 }: {
@@ -61,6 +70,8 @@ export function TodoForm({
   /** A new card is a todo or a note, chosen on the form. */
   chooseKind?: boolean;
   submitLabel: string;
+  /** Takes focus on the title when the form appears, for a fresh draft in a sheet that is already open. */
+  focusTitle?: boolean;
   onCancel?: () => void;
   tracked: Tracked;
 }) {
@@ -86,6 +97,7 @@ export function TodoForm({
   const values = opened;
   const base = conflict ?? { version: opened.version, description: opened.baseDescription ?? opened.description };
 
+  const creating = tracked.type === "create";
   const form = useRef<HTMLFormElement>(null);
   const title = useRef<HTMLInputElement>(null);
   const description = useRef<HTMLTextAreaElement>(null);
@@ -98,6 +110,11 @@ export function TodoForm({
     return !descriptionOnly && (now("title") !== opened.title || now("dueDate") !== opened.dueDate);
   });
 
+  useLayoutEffect(() => {
+    if (focusTitle) title.current?.focus();
+  }, [focusTitle]);
+  const again = useRef<HTMLButtonElement>(null);
+
   useLayoutEffect(() => owner.subscribe(() => {
     if (submitted.current !== null && !owner.getSnapshot().some((operation) => operation.id === submitted.current)) onCancel?.();
   }), [owner, onCancel]);
@@ -105,6 +122,7 @@ export function TodoForm({
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current) return;
+    const mode = submitModeOf((event.nativeEvent as SubmitEvent).submitter);
     if (!owner.hasToken()) {
       setTrackedError(operationsText("authenticationError"));
       return;
@@ -176,7 +194,7 @@ export function TodoForm({
         tracked.onFailed?.(operation.id, editConflict);
       }
     });
-    tracked.onSubmitted({ operation: operation.id, id: todoId, values: submittedValues });
+    tracked.onSubmitted({ operation: operation.id, mode, id: todoId, values: submittedValues });
   }
 
   function cancel() {
@@ -187,6 +205,12 @@ export function TodoForm({
     <form
       ref={form}
       onSubmit={submit}
+      // Cmd or Ctrl and Enter sticks the card and makes room for another, from any field.
+      onKeyDown={tracked.type === "create" ? (e) => {
+        if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey) || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        if (!pending && again.current) e.currentTarget.requestSubmit(again.current);
+      } : undefined}
       noValidate
       // A new todo is written on the note it will become.
       {...(pickers && !descriptionOnly && { "data-testid": "note-preview", "data-color": color, "data-paper": paper, "data-framed": frame ? "" : undefined })}
@@ -274,18 +298,38 @@ export function TodoForm({
         </div>
       )}
       </fieldset>
-      {tracked.type === "create" && !trackedError && <p data-testid="after-create-hint" className="note-muted text-sm">{t("afterCreateHint")}</p>}
       {(trackedError ?? conflict?.error) && <p role="alert" className="text-sm text-danger">{trackedError ?? conflict?.error}</p>}
       {pending && !trackedError && <p role="status" className="text-sm">{operationsText("pending")}</p>}
-      <div className={`flex gap-2 ${pickers && !descriptionOnly ? "flex-row-reverse" : ""}`}>
-        <button disabled={pending} className={primary}>
-          {submitLabel}
-        </button>
-        {onCancel && (
+      <div className={`flex gap-2 ${pickers && !descriptionOnly ? "flex-row-reverse" : ""} ${creating ? "items-center" : ""}`}>
+        {creating ? (
+          <button disabled={pending} data-mode="stay" data-testid="stick" aria-label={submitLabel} data-tooltip={submitLabel} className={`${iconButton} !size-12`}>
+            <StickGlyph className="size-11" />
+          </button>
+        ) : (
+          <button disabled={pending} data-mode="stay" className={primary}>
+            {submitLabel}
+          </button>
+        )}
+        {/* After the primary button in the page, so Enter in a field still presses that one. */}
+        {creating && (
+          <>
+            <button ref={again} disabled={pending} data-mode="again" data-testid="stick-again" aria-label={t("stickAgain")} data-tooltip={t("stickAgain")} className={iconButton}>
+              <AnotherGlyph />
+            </button>
+            <button disabled={pending} data-mode="open" data-testid="stick-open" aria-label={t("stickOpen")} data-tooltip={t("stickOpen")} className={iconButton}>
+              <OpenGlyph />
+            </button>
+          </>
+        )}
+        {onCancel && (creating ? (
+          <button type="button" onClick={cancel} data-testid="cancel" aria-label={c("cancel")} data-tooltip={c("cancel")} className={iconButton}>
+            <CancelGlyph />
+          </button>
+        ) : (
           <button type="button" onClick={cancel} className={pickers && !descriptionOnly ? quiet : secondary}>
             {c("cancel")}
           </button>
-        )}
+        ))}
       </div>
     </form>
   );

@@ -1,0 +1,170 @@
+// Brings the designer's art into the app:
+//   node scripts/import-art.mjs ~/Downloads/papelito-art ~/Downloads/papelito-emoji ~/Downloads/papelito-header-icons ["~/Downloads/papelito-art 2/paper/inline-icons"]
+// The optional last folder redraws the inline icons in the header's thin outline, for the paper set and the header's menus alike; the todo checkbox stays the paper one.
+// Writes the drawn components (src/app/_components/art/{paper,line,header}.tsx), the emoji, stickers and papers under public/,
+// the avatars, and the list of emoji the set does not draw. Rerun it whenever new art arrives.
+import fs from "node:fs";
+import path from "node:path";
+
+const [from, emojiFrom, headerFrom, inlineFrom] = process.argv.slice(2);
+if (!from || !fs.existsSync(path.join(from, "paper")) || !emojiFrom || !fs.existsSync(path.join(emojiFrom, "paper")) || !headerFrom || !fs.existsSync(headerFrom)) {
+  console.error("usage: node scripts/import-art.mjs <papelito-art folder> <papelito-emoji folder> <papelito-header-icons folder>");
+  process.exit(1);
+}
+const root = path.resolve(import.meta.dirname, "..");
+const missing = [];
+const svgs = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".svg") && !/ \d+\.svg$/.test(f)) : []);
+const need = (file) => {
+  if (fs.existsSync(file)) return file;
+  // A copy the Finder made ("pin 2.svg") stands in for a file that is missing.
+  const copy = file.replace(/\.svg$/, " 2.svg");
+  if (fs.existsSync(copy)) return copy;
+  missing.push(path.relative(from, file));
+  return null;
+};
+
+// SVG to JSX: camelCase attributes, decorative, sized by the caller.
+const camel = (s) => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+function jsx(svg) {
+  return svg
+    .trim()
+    .replace(/<\?xml[^>]*>/, "")
+    // Only the root's size goes (the caller sizes it); a rect inside keeps its own width and height.
+    .replace(/^<svg[^>]*>/, (tag) => tag.replace(/\s(?:width|height)="[^"]*"/g, ""))
+    .replace(/\sxmlns(?::\w+)?="[^"]*"/g, "")
+    .replace(/\s([a-z]+(?:-[a-z]+)+)=/g, (_, a) => ` ${camel(a)}=`)
+    .replace(/^<svg/, '<svg aria-hidden className="size-6"')
+    .replace(/<svg([^>]*)>/, "<svg$1 {...props}>");
+}
+if (!jsx('<svg width="9"><rect width="2"/></svg>').includes('<rect width="2"/>')) throw new Error("jsx() must keep a rect's own size");
+const pascal = (s) => s.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase());
+
+// What each inline drawing is, by the file name the export gave it.
+const names = {
+  "checkbox-0": "Checkbox", "filters-0": "Owner", "filters-1": "Target", "filters-2": "Status", "filter-off": "FilterOff", "filter-on": "FilterOn",
+  "footer-0": "GitHub", "footer-1": "LinkedIn", "notifications-bell-0": "Bell",
+  "operation-status-0": "Hourglass", "pending-notes-0": "Sparkle", "pending-notes-1": "SyncGlass", pin: "Pin", "pin-slashed": "PinSlashed",
+  "todo-screen-0": "UpTo", "todo-screen-1": "BackChevron", "sort-newest": "SortNewest", "sort-oldest": "SortOldest", "sort-due": "SortDue",
+  "sort-title": "SortTitle", "sort-custom": "SortCustom", "theme-system": "ThemeSystem", "theme-light": "ThemeLight", "theme-dark": "ThemeDark",
+  "timeline-0": "History", "todo-row-0": "Undo",
+  // The status choices, chosen in the app (scripts/art-inline).
+  "status-todo": "StatusTodo", "status-doing": "StatusDoing", "status-done": "StatusDone", "status-note": "StatusNote",
+};
+const chrome = new Set(["filters-0", "filters-1", "filters-2", "filter-off", "filter-on", "notifications-bell-0", "pin", "pin-slashed",
+  "sort-newest", "sort-oldest", "sort-due", "sort-title", "sort-custom", "theme-system", "theme-light", "theme-dark"]);
+// The skeleton draws the same two arrows as the todo screen.
+// The new-note pad keeps its own ink plus.
+const skip = new Set(["skeleton-0", "skeleton-1", "find", "people", "mark", "new-todo-0"]);
+
+// Hooks the app's CSS needs: the checkbox shows its tick (and its shadow) only when checked.
+const tags = {
+  "paper/Checkbox": (s) => s
+    .replace("<g ", '<g className="check-shadow" ')
+    .replace(/<path d="([^"]*)" fill="#a3dc9a"/, '<path className="box" d="$1" fill="#a3dc9a"')
+    .replace(/<path(?![\s\S]*<path)/, '<path className="tick"'),
+  // The sand pulses while the save is pending.
+  "paper/SyncGlass": (s) => (s.includes('fill="#ffdf80"')
+    ? s.replace(/<path d="([^"]*)" fill="#ffdf80"/g, '<path className="sync-cue-sand" d="$1" fill="#ffdf80"')
+    // An outline hourglass has no sand of its own, so the whole glass pulses.
+    : s.replace("<path ", '<path className="sync-cue-sand" ')),
+};
+
+// Icons chosen in the app itself (scripts/art-inline) win over the delivered ones.
+const ownInline = path.join(root, "scripts/art-inline");
+const inlineDir = (style, file) => (file && fs.existsSync(path.join(ownInline, `${file}.svg`)) ? ownInline : inlineFrom && file !== "checkbox-0" ? inlineFrom : path.join(from, style, "inline-icons"));
+function components(style) {
+  const out = [`// Generated by scripts/import-art.mjs from the papelito-art "${style}" set. Do not edit: rerun the script.`, `import type { SVGProps } from "react";`, ""];
+  const emit = (name, file) => {
+    let body = jsx(fs.readFileSync(file, "utf8"));
+    const tag = tags[`${style}/${name}`];
+    if (tag) {
+      const before = body;
+      body = tag(body);
+      if (body === before) missing.push(`${style}/${name}: the path to tag was not found`);
+    }
+    out.push(`export const ${name} = (props: SVGProps<SVGSVGElement>) => (\n  ${body}\n);`);
+  };
+  for (const [file, name] of Object.entries(names)) {
+    const want = path.join(inlineDir(style, file), `${file}.svg`);
+    // The line set only has to cover the chrome: the header and the profile menu.
+    if (style === "line" && !chrome.has(file) && (inlineFrom || !fs.existsSync(want))) continue;
+    const f = need(want);
+    if (f) emit(name, f);
+  }
+  if (style === "line") for (const f of svgs(path.join(from, "line/glyphs"))) emit(`${pascal(f.slice(0, -4))}Glyph`, path.join(from, "line/glyphs", f));
+  if (style === "paper" || !inlineFrom) for (const f of svgs(inlineDir(style))) {
+    const n = f.slice(0, -4);
+    if (!(n in names) && !skip.has(n)) console.warn(`not used: ${style}/inline-icons/${f}`);
+  }
+  return out.join("\n") + "\n";
+}
+
+// The header's own icons: thin outlines for the controls in the bar itself (its menus use the line and paper sets).
+const headerNames = { find: "Find", "notifications-bell-0": "Bell", pin: "Pin", "pin-slashed": "PinSlashed", "timeline-0": "Clock" };
+function headerComponents() {
+  const out = ['// Generated by scripts/import-art.mjs from the papelito header icons. Do not edit: rerun the script.', 'import type { SVGProps } from "react";', ""];
+  for (const [file, name] of Object.entries(headerNames)) {
+    const f = path.join(headerFrom, `${file}.svg`);
+    if (!fs.existsSync(f)) { missing.push(`header icons/${file}.svg`); continue; }
+    out.push(`export const ${name} = (props: SVGProps<SVGSVGElement>) => (\n  ${jsx(fs.readFileSync(f, "utf8"))}\n);`);
+  }
+  for (const f of svgs(headerFrom)) if (!(f.slice(0, -4) in headerNames)) console.warn(`not used: header icons/${f}`);
+  return out.join("\n") + "\n";
+}
+
+const write = (rel, data) => {
+  fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+  fs.writeFileSync(path.join(root, rel), data);
+};
+const copyDir = (src, dest, rename = (f) => f) => {
+  for (const f of svgs(path.join(from, src))) write(path.join(dest, rename(f)), fs.readFileSync(path.join(from, src, f)));
+};
+
+const paper = components("paper");
+const line = components("line");
+const header = headerComponents();
+// The paper glyphs are the app's own drawings: they must already match, since the set was drawn from them.
+for (const f of svgs(path.join(from, "paper/glyphs"))) need(path.join(root, "src/app/_components/glyph", f.replace(/\.svg$/, ".tsx")));
+
+if (missing.length) {
+  console.error(`missing:\n  ${missing.join("\n  ")}`);
+  process.exit(1);
+}
+
+write("src/app/_components/art/paper.tsx", paper);
+write("src/app/_components/art/line.tsx", line);
+write("src/app/_components/art/header.tsx", header);
+
+// Emoji: the set replaces every emoji it draws; the rest keep coming from OpenMoji. The app is told which those are,
+// a much shorter list than the drawn ones.
+for (const f of fs.readdirSync(path.join(root, "public/emoji"))) if (f.endsWith(".svg")) fs.rmSync(path.join(root, "public/emoji", f));
+const emojiFiles = svgs(path.join(emojiFrom, "paper"));
+for (const f of emojiFiles) write(path.join("public/emoji", f), fs.readFileSync(path.join(emojiFrom, "paper", f)));
+write("public/emoji/CREDITS.txt", fs.readFileSync(path.join(emojiFrom, "CREDITS.txt")));
+const codes = emojiFiles.map((f) => f.slice(0, -4));
+const drawn = new Set(codes);
+const openMoji = JSON.parse(fs.readFileSync(path.join(root, "src/lib/openmoji-codes.json"), "utf8"));
+write("src/lib/openmoji-fallback.json", JSON.stringify(openMoji.filter((c) => !drawn.has(c))) + "\n");
+fs.rmSync(path.join(root, "src/lib/papelito-emoji.json"), { force: true });
+
+// Stickers and tapes, by frame; the rainbow sticker is not the rainbow border.
+for (const f of fs.readdirSync(path.join(root, "public/stickers"))) fs.rmSync(path.join(root, "public/stickers", f));
+copyDir("paper/stickers", "public/stickers", (f) => f.replace(/^rainbow-top/, "rainbow-sticker-top"));
+// Photo corners stay drawn by the CSS, in a shade of the note's own color; the vacation's wave edge is not drawn (a sticker frame draws no line).
+// The vacation, flight and school stickers and the palms are replaced by the ones drawn or retouched in public/frames.
+for (const f of ["corners.svg", "vacation-border-image.svg", "vacation-palms.svg", "vacation-top.svg", "flight-top.svg", "school-top.svg"]) fs.rmSync(path.join(root, "public/stickers", f), { force: true });
+copyDir("paper/paper-patterns", "public/papers", (f) => f.replace("-background-image", ""));
+copyDir("paper/avatars", "public/avatars");
+// The logo and the site icons stay the app's own: the set's mark is not used.
+
+// The app's own emoji must all be in the set.
+const own = new Set();
+for (const f of ["src/lib/emoji.ts", "src/app/_components/icon.tsx"]) {
+  for (const m of fs.readFileSync(path.join(root, f), "utf8").matchAll(/"([0-9A-F]{4,5}(?:-[0-9A-F]{4,5})*)"/g)) own.add(m[1]);
+}
+const lost = [...own].filter((c) => !drawn.has(c));
+if (lost.length) {
+  console.error(`emoji the app offers but the set does not draw: ${lost.join(", ")}`);
+  process.exit(1);
+}
+console.log(`imported ${codes.length} emoji, ${svgs(path.join(from, "paper/stickers")).length} stickers, paper and line components`);
