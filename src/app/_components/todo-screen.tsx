@@ -33,6 +33,7 @@ import { LookNote } from "./frame";
 import { BrushGlyph, CheckGlyph, MinusGlyph, PlusGlyph, UserPlusGlyph } from "./glyphs";
 import { LookPanel } from "./look-panel";
 import { Rich } from "./rich";
+import { BoardChoice } from "./board-choice";
 import { Timeline } from "./timeline";
 import type { CommentRow } from "@/lib/todos/timeline";
 import { Avatar } from "./avatar";
@@ -795,11 +796,8 @@ function OpenTodo({
                         const here = shownPlaceIds.includes(b.id ?? "focus");
                         // The menu stays open, so a card can be put on several boards in one go.
                         return (
-                          <button key={b.id ?? "default"} type="button" aria-pressed={here} data-testid="board-choice" className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${here ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => placeOn(b.id ?? "focus", !here)}>
-                            <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
-                            <span dir="auto" className="min-w-0 flex-1 truncate"><Rich text={b.name} /></span>
-                            <span role="img" aria-label={boardT(here ? "takeOff" : "add")} data-tooltip={boardT(here ? "takeOff" : "add")} className="grid size-6 shrink-0 place-items-center">{here ? <MinusGlyph className="size-4" /> : <PlusGlyph className="size-4" />}</span>
-                          </button>
+                          <BoardChoice key={b.id ?? "default"} color={b.color} name={b.name} aria-pressed={here} data-testid="board-choice" className={here ? "bg-foreground/10 ring-1 ring-current/30" : ""} onClick={() => placeOn(b.id ?? "focus", !here)}
+                            end={<span role="img" aria-label={boardT(here ? "takeOff" : "add")} data-tooltip={boardT(here ? "takeOff" : "add")} className="grid size-6 shrink-0 place-items-center">{here ? <MinusGlyph className="size-4" /> : <PlusGlyph className="size-4" />}</span>} />
                         );
                       })}
                       {sharedBoards.length > 0 && <p className="px-2 pt-2 pb-1 font-hand text-base note-muted">{boardT("sharedBoards")}</p>}
@@ -807,11 +805,8 @@ function OpenTodo({
                         const onBoard = b.id !== null && shownSharedIds.includes(b.id);
                         const canRemove = owner || !b.guest || b.canManage;
                         return (
-                          <button key={b.id} type="button" disabled={onBoard && !canRemove} aria-pressed={onBoard} data-testid="shared-board-choice" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] disabled:opacity-60" onClick={() => changeBoardCard(b, onBoard ? "remove" : "add")}>
-                            <span aria-hidden data-color={b.color} className="block size-4 shrink-0 rounded-[3px] border border-current/30 bg-[var(--note)]" />
-                            <span dir="auto" className="min-w-0 flex-1 truncate"><Rich text={b.name} /></span>
-                            <span role="img" aria-label={onBoard ? (canRemove ? boardT("removeCard") : boardT("onBoard")) : boardT("add")} data-tooltip={onBoard ? (canRemove ? boardT("removeCard") : boardT("onBoard")) : boardT("add")} className="grid size-6 shrink-0 place-items-center">{onBoard ? (canRemove ? <MinusGlyph className="size-4" /> : <CheckGlyph className="size-4" />) : <PlusGlyph className="size-4" />}</span>
-                          </button>
+                          <BoardChoice key={b.id} color={b.color} name={b.name} disabled={onBoard && !canRemove} aria-pressed={onBoard} data-testid="shared-board-choice" onClick={() => changeBoardCard(b, onBoard ? "remove" : "add")}
+                            end={<span role="img" aria-label={onBoard ? (canRemove ? boardT("removeCard") : boardT("onBoard")) : boardT("add")} data-tooltip={onBoard ? (canRemove ? boardT("removeCard") : boardT("onBoard")) : boardT("add")} className="grid size-6 shrink-0 place-items-center">{onBoard ? (canRemove ? <MinusGlyph className="size-4" /> : <CheckGlyph className="size-4" />) : <PlusGlyph className="size-4" />}</span>} />
                         );
                       })}
                     </Picker>

@@ -11,15 +11,18 @@ import { Rich } from "./rich";
 /** How long a deleted note can still be taken back. */
 export const UNDO_MS = 6000;
 
-type Item = { id: string; title: string };
+/** `batch` ties together the notes deleted in one go from the selection bar, so they share one toast and one Undo. */
+type Item = { id: string; title: string; batch?: string };
 type Deletion = {
   /** Notes taken off the board, whether still to be deleted or already on their way. */
   hidden: ReadonlySet<string>;
   /** A delete waits for the undo window; leaving a note that is someone else's has nothing to undo and goes at once. */
   remove: (todo: Item, kind: Departure) => void;
+  /** Deletes or leaves many notes at once, with one toast and one Undo for the deletes. */
+  removeMany: (todos: (Item & { kind: Departure })[]) => void;
 };
 
-const Context = createContext<Deletion>({ hidden: new Set(), remove: () => {} });
+const Context = createContext<Deletion>({ hidden: new Set(), remove: () => {}, removeMany: () => {} });
 export const useBoardDeletion = () => useContext(Context);
 
 /**
@@ -72,12 +75,19 @@ export function BoardDeletionProvider({ children }: { children: React.ReactNode 
     timers.current.set(todo.id, setTimeout(() => commit(todo.id), UNDO_MS));
   }, [commit, send]);
 
-  function undo(id: string) {
-    clearTimeout(timers.current.get(id));
-    timers.current.delete(id);
-    items.current.delete(id);
-    setWaiting((current) => current.filter((entry) => entry.id !== id));
-    show(id);
+  const removeMany = useCallback((todos: (Item & { kind: Departure })[]) => {
+    const batch = crypto.randomUUID();
+    for (const { kind, ...todo } of todos) remove({ ...todo, batch }, kind);
+  }, [remove]);
+
+  function undo(ids: string[]) {
+    for (const id of ids) {
+      clearTimeout(timers.current.get(id));
+      timers.current.delete(id);
+      items.current.delete(id);
+      show(id);
+    }
+    setWaiting((current) => current.filter((entry) => !ids.includes(entry.id)));
   }
 
   // A page that is closing or put away finishes what was deleted, so a note does not come back.
@@ -89,15 +99,16 @@ export function BoardDeletionProvider({ children }: { children: React.ReactNode 
     return () => { window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", onVisibility); };
   }, [commit]);
 
-  const value = useMemo(() => ({ hidden, remove }), [hidden, remove]);
+  const value = useMemo(() => ({ hidden, remove, removeMany }), [hidden, remove, removeMany]);
   const last = waiting[waiting.length - 1];
+  const together = last?.batch ? waiting.filter((entry) => entry.batch === last.batch) : last ? [last] : [];
   return (
     <Context.Provider value={value}>
       {children}
       {last && (
         <div role="status" data-testid="delete-toast" className="fixed bottom-5 start-4 z-40 flex min-h-12 max-w-[calc(100vw-6.5rem)] items-center gap-2 rounded-xl bg-foreground py-1 pe-1 ps-4 text-sm text-background shadow-lg">
-          <span className="min-w-0 truncate"><Rich text={t("note.deleted", { title: last.title })} /></span>
-          <button type="button" data-testid="delete-undo" onClick={() => undo(last.id)} className={`${quiet} !min-h-11 underline`}>{t("common.undo")}</button>
+          <span className="min-w-0 truncate"><Rich text={together.length > 1 ? t("selection.deleted", { count: together.length }) : t("note.deleted", { title: last.title })} /></span>
+          <button type="button" data-testid="delete-undo" onClick={() => undo(together.map((entry) => entry.id))} className={`${quiet} !min-h-11 underline`}>{t("common.undo")}</button>
         </div>
       )}
     </Context.Provider>

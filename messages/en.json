@@ -141,7 +141,8 @@
     "forWho": "For {names}",
     "ownerTip": "{name} (owner)",
     "inParent": "in",
-    "more": "+{count} more"
+    "more": "+{count} more",
+    "select": "Select “{title}”"
   },
   "board": {
     "arranging": "Arranging notes",
@@ -948,5 +949,55 @@
     "edited": "edited",
     "fallbackCard": "card",
     "fallbackBoard": "board"
+  },
+  "selection": {
+    "start": "Select cards",
+    "stop": "Stop selecting",
+    "bar": "Selected cards",
+    "count": "{count, plural, one {# selected} other {# selected}}",
+    "all": "Select all shown",
+    "clear": "Clear selection",
+    "act": {
+      "move": "Move to a board",
+      "add": "Add to a board",
+      "takeOff": "Take off this board",
+      "delete": "Delete or leave"
+    },
+    "moveTo": "Move to",
+    "addTo": "Add to",
+    "newBoard": "New board",
+    "newBoardName": "Board name",
+    "create": "Make the board",
+    "confirm": "Before going ahead",
+    "cancel": "Cancel",
+    "willDelete": "{count, plural, one {Delete # card} other {Delete # cards}}",
+    "willLeave": "{count, plural, one {leave # card} other {leave # cards}}",
+    "willTakeOff": "{count, plural, one {Take # card off this board?} other {Take # cards off this board?}} A card on no other board goes to Unsorted.",
+    "skip": {
+      "notYours": "{count, plural, one {# isn't yours to remove} other {# aren't yours to remove}}",
+      "subtask": "{count, plural, one {# is a subtask and follows its parent} other {# are subtasks and follow their parent}}"
+    },
+    "go": {
+      "move": "{count, plural, one {Move # card} other {Move # cards}}",
+      "add": "{count, plural, one {Add # card} other {Add # cards}}",
+      "takeOff": "{count, plural, one {Take off # card} other {Take off # cards}}",
+      "delete": "{count, plural, one {Go ahead with # card} other {Go ahead with # cards}}"
+    },
+    "did": {
+      "move": "{count, plural, =0 {Nothing moved} one {Moved # card} other {Moved # cards}}",
+      "add": "{count, plural, =0 {Nothing added} one {Added # card} other {Added # cards}}",
+      "takeOff": "{count, plural, =0 {Nothing taken off} one {Took off # card} other {Took off # cards}}",
+      "delete": "{count, plural, one {Deleted # card} other {Deleted # cards}}"
+    },
+    "doing": {
+      "move": "{count, plural, one {Moving # card} other {Moving # cards}}",
+      "add": "{count, plural, one {Adding # card} other {Adding # cards}}",
+      "takeOff": "{count, plural, one {Taking off # card} other {Taking off # cards}}",
+      "delete": "{count, plural, one {Deleting # card} other {Deleting # cards}}"
+    },
+    "undoing": "Putting the cards back",
+    "skipped": "{count, plural, one {# skipped} other {# skipped}}",
+    "deleted": "{count, plural, one {Deleted # card} other {Deleted # cards}}",
+    "failed": "Couldn't move the cards."
   }
 }

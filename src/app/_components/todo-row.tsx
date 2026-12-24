@@ -15,6 +15,7 @@ import { seedOf } from "./seed";
 import { Checkbox } from "./checkbox";
 import { useCompletion } from "./completion";
 import { useBoardDeletion } from "./board-deletion";
+import { useBoardSelection } from "./board-selection";
 import { SyncCue, SyncGlitter, usePendingNotes } from "./pending-notes";
 import { DueDate } from "./due-date";
 import { FrameMark } from "./frame";
@@ -56,6 +57,9 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
   const over = useCrossing();
   const pin = usePin();
   const deletion = useBoardDeletion();
+  const selection = useBoardSelection();
+  const selecting = selection.selecting;
+  const chosen = selection.selected.has(rawTodo.id);
   const [asking, setAsking] = useState(false);
   const dropKind = over?.id === todo.id ? over.kind : null;
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: todo.id, disabled: !arranging });
@@ -85,10 +89,10 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
   // The owner deletes; anyone else on the note leaves it.
   const departure = todo.role === "owner" ? "delete" : "leave";
   const departureButton = (inFooter: boolean) => (
-    <button type="button" data-testid="delete" aria-label={t(departure === "delete" ? "delete" : "leave", { title: todo.title })} data-tooltip={t(departure === "delete" ? "deleteTip" : "leaveTip")} onClick={() => setAsking(true)} {...stopDrag} className={`${inFooter ? `relative -mx-1 shrink-0 ${todo.due_date ? "" : "ms-auto"}` : "absolute bottom-0 right-0 z-10"} grid size-8 place-items-center rounded-full opacity-0 motion-safe:transition hover:scale-110 focus-visible:opacity-100 group-hover/note:opacity-80 [@media(hover:none)]:opacity-70`}><Icon e={departure === "delete" ? "🗑️" : "👋"} className="text-base drop-shadow-sm" /></button>
+    <button type="button" data-testid="delete" aria-label={t(departure === "delete" ? "delete" : "leave", { title: todo.title })} data-tooltip={t(departure === "delete" ? "deleteTip" : "leaveTip")} onClick={() => setAsking(true)} {...stopDrag} className={`${inFooter ? `relative -mx-1 shrink-0 ${todo.due_date ? "" : "ms-auto"} ${selecting ? "invisible" : ""}` : "absolute bottom-0 right-0 z-10"} grid size-8 place-items-center rounded-full opacity-0 motion-safe:transition hover:scale-110 focus-visible:opacity-100 group-hover/note:opacity-80 [@media(hover:none)]:opacity-70`}><Icon e={departure === "delete" ? "🗑️" : "👋"} className="text-base drop-shadow-sm" /></button>
   );
   // A note taken off the board (waiting for its Undo, or on its way out) is not drawn.
-  if (deletion.hidden.has(todo.id)) return null;
+  if (deletion.hidden.has(todo.id) || selection.hidden.has(todo.id)) return null;
 
   return (
     <li ref={(el) => { item.current = el; setNodeRef(el); }} {...pointer} style={{ transform: isDragging ? undefined : CSS.Translate.toString(transform), transition: isDragging ? undefined : transition }} data-testid="todo" data-pinned={todo.pinned ? "true" : "false"} data-id={todo.id} data-seed={JSON.stringify(seedOf(todo, subtasks, userId, todo.parentId && parentTitle ? { id: todo.parentId, title: parentTitle } : null))} data-size={todo.size ?? undefined} className={`group/note ${isCrossing ? "note-crossing" : ""} ${large ? "col-span-2" : ""} ${isDragging ? "relative z-30" : ""}`}>
@@ -98,10 +102,14 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
         data-status={todo.status}
         data-dirty={patch ? "true" : undefined}
         data-testid="note"
-        className={`note tilt lifts relative flex min-h-16 flex-col ${isDragging ? "brightness-0 opacity-40 dark:opacity-30 dark:invert" : ""}`}
+        className={`note tilt lifts relative flex min-h-16 flex-col ${isDragging ? "brightness-0 opacity-40 dark:opacity-30 dark:invert" : ""} ${chosen ? "outline-3 outline-offset-4 outline-foreground/70" : ""}`}
         style={{ "--tilt": `${tilt(todo.id)}deg` } as React.CSSProperties}
       >
         <FrameMark frame={todo.frame} />
+        {/* In select mode the whole note is one switch: nothing under it opens, ticks, pins or deletes. */}
+        {selecting && (
+          <button type="button" data-testid="note-select" aria-pressed={chosen} aria-label={t("select", { title: todo.title })} onClick={() => selection.toggle(todo.id)} className="absolute inset-0 z-30 cursor-pointer rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-4" />
+        )}
         {patch && <SyncGlitter />}
         {dropKind && (
           <span aria-hidden data-testid="crossing" data-kind={dropKind} className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-0.5 rounded-[inherit] text-center text-xs font-semibold outline-2 [outline-offset:3px] ${dropKind === "leave" ? "bg-amber-500/15 outline-amber-500/60" : "bg-emerald-500/15 outline-emerald-500/60"}`}>
@@ -127,7 +135,7 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
           </button>
         )}
         {/* The pin sits at the center of the top border: pressing it pins or unpins, and never opens the note or starts a drag. */}
-        {todo.pinned ? (
+        {selecting ? null : todo.pinned ? (
           <>
             <button type="button" data-testid="pushpin" aria-label={t("unpin", { title: todo.title })} data-tooltip={t("unpinTip")} onClick={() => pin(todo, false)} {...stopDrag} className="group/pin absolute -top-[36px] left-1/2 z-10 flex size-10 -translate-x-1/2 cursor-pointer items-center justify-center">
               <span aria-hidden className="-rotate-12 text-[28px] drop-shadow motion-safe:transition motion-safe:duration-200 group-hover/pin:-translate-y-2 group-hover/pin:rotate-6 group-hover/pin:scale-110 group-focus-visible/pin:-translate-y-2 group-focus-visible/pin:rotate-6"><Icon e="📌" /></span>
@@ -144,13 +152,14 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
           )
         )}
         {/* Delete (or Leave) sits low on the right: pressing it asks once, in place, and never opens the note or starts a drag. */}
-        {!isDragging && !isCrossing && (asking ? (
+        {!isDragging && !isCrossing && !selecting && (asking ? (
           <span role="group" aria-label={t(departure === "delete" ? "deleteAsk" : "leaveAsk", { title: todo.title })} data-testid="delete-confirm" {...stopDrag} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") setAsking(false); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAsking(false); }} className="absolute inset-0 z-20 flex items-center justify-center gap-2 rounded-[inherit] bg-black/25 text-[#2b2b2b] backdrop-blur-[1px]">
             <button type="button" autoFocus data-testid="delete-yes" aria-label={t(departure === "delete" ? "deleteYes" : "leaveYes")} data-tooltip={t(departure === "delete" ? "deleteYes" : "leaveYes")} onClick={() => { setAsking(false); deletion.remove({ id: todo.id, title: todo.title }, departure); }} className="grid size-11 place-items-center rounded-full bg-[#f6a6a1] shadow-md ring-2 ring-white/80 motion-safe:transition hover:scale-110 hover:bg-[#f2918b] active:scale-95"><Icon e={departure === "delete" ? "🗑️" : "👋"} className="text-2xl" /></button>
             <button type="button" data-testid="delete-no" aria-label={t("deleteNo")} data-tooltip={t("deleteNo")} onClick={() => setAsking(false)} className="grid size-11 place-items-center rounded-full bg-white shadow-md ring-2 ring-white/80 motion-safe:transition hover:scale-110 active:scale-95"><PaperArt.Undo className="size-6" /></button>
           </span>
         ) : null)}
-        <div className="flex items-start">
+        {/* Under the select switch nothing can be reached by keyboard either. */}
+        <div inert={selecting} className="flex items-start">
           {hasStatus(todo.kind) && (
             <label data-testid="complete" className="mt-1 flex size-11 shrink-0 cursor-pointer items-center justify-center">
               <Checkbox
@@ -160,7 +169,7 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
               />
             </label>
           )}
-          <Link href={href} scroll={false} data-testid="note-link" className={`flex min-h-13 min-w-0 flex-1 flex-col justify-center gap-1 pb-2 pe-3 break-words ${hasStatus(todo.kind) ? "" : "ps-4"} ${todo.pinned && parentTitle ? "pt-4" : "pt-2"}`}><LinkPending />
+          <Link href={href} scroll={false} data-testid="note-link" onClick={(e) => { if (e.shiftKey || e.metaKey || e.ctrlKey) { e.preventDefault(); selection.start(todo.id); } }} className={`flex min-h-13 min-w-0 flex-1 flex-col justify-center gap-1 pb-2 pe-3 break-words ${hasStatus(todo.kind) ? "" : "ps-4"} ${todo.pinned && parentTitle ? "pt-4" : "pt-2"}`}><LinkPending />
             {parentTitle && <span dir="auto" data-testid="note-parent" className="note-muted truncate text-xs">{t("inParent")} <Rich text={parentTitle} /></span>}
             <Fit text={todo.title} dir="auto" data-testid="note-title" className={`min-w-0 font-hand ${large ? "text-2xl leading-8" : small ? "text-lg leading-6" : "text-xl leading-7"} break-words ${struck ? "line-through decoration-2" : ""}`}><Rich text={todo.title} /></Fit>
             <SearchLine noteId={todo.id} listed={small ? [] : subtasks.slice(0, 4).map((s) => s.id)} />
@@ -186,7 +195,7 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
           </Link>
         </div>
         {!small && subtasks.length > 0 && (
-          <ul data-testid="note-subtasks" className="flex flex-col pe-1 pb-1 ps-5">
+          <ul inert={selecting} data-testid="note-subtasks" className="flex flex-col pe-1 pb-1 ps-5">
             {subtasks.slice(0, 4).map((sub) => {
               const ticked = (sub.status === "done" && !reopening.has(sub.id)) || crossing.has(sub.id);
               const theirs = sub.assignees.length > 0 && !sub.assignees.some((p) => p.id === userId);
@@ -209,9 +218,9 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
         {/* Who it's from or shared with is said by the faces. A label without an icon is for screen readers only. */}
         {label && !labelIcon && <span className="sr-only">{label}</span>}
         {/* The bin sits in the footer row, after the due date, so it lines up with the faces and icons. Without a footer it sits at the corner. */}
-        {!isDragging && !isCrossing && !asking && !hasFooter && departureButton(false)}
+        {!isDragging && !isCrossing && !asking && !selecting && !hasFooter && departureButton(false)}
         {hasFooter && (
-          <div data-testid="note-footer" className="flex min-h-9 flex-wrap items-center gap-1 pe-3 pb-2 ps-3">
+          <div inert={selecting} data-testid="note-footer" className="flex min-h-9 flex-wrap items-center gap-1 pe-3 pb-2 ps-3">
             {theirOwner && (
               <span data-testid="note-owner" className="flex shrink-0" data-tooltip={t("ownerTip", { name: todo.owner.name })}>
                 <Avatar name={todo.owner.name} url={todo.owner.avatar} size={26} />
@@ -230,6 +239,7 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
                 <DueDate date={todo.due_date} status={todo.status} compact />
               </span>
             )}
+            {/* In select mode the bin stays in the row, unseen, so the footer keeps its height. */}
             {!isDragging && !isCrossing && !asking && departureButton(true)}
           </div>
         )}
