@@ -174,14 +174,12 @@ test("searching narrows the board as you type, and the search belongs to its boa
     await expect(page).toHaveURL(/\/search\?q=boots/);
     await expect(page.getByTestId("search-field")).toHaveValue("boots");
     await expect(page.getByTestId("search-result").filter({ hasText: "Pack the bags" })).toHaveCount(1);
-    // Every board's search that names its board has a way back to it, keeping the words.
+    // Every board's search that names its board has a way back to it, which clears and closes the search.
     await page.getByTestId("search-back").click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByTestId("search-field")).toHaveValue("boots");
+    await expect(page.getByTestId("search-field")).toBeHidden();
     await expect(page.getByTestId("search-back")).toBeHidden();
-    await page.getByTestId("filter-status").click();
-    await todo().click();
-    await page.keyboard.press("Escape");
+    await expect(card(page, "Buy gas")).toBeVisible();
     await page.goto(`/b/${other}`);
     await expect(page.getByTestId("search-open")).toBeVisible();
     await expect(page.getByTestId("search-field")).toBeHidden();

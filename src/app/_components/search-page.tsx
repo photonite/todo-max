@@ -51,7 +51,7 @@ function Everywhere({ data }: { data: AllBoards }) {
     <main className="flex w-full flex-col gap-4 pt-4" data-testid="search-page">
       <h2 className="sr-only">{t("title")}</h2>
       <div aria-live="polite" className="flex flex-col gap-4">
-        <section aria-label={t("title")} data-testid="search-board" className="min-h-[calc(100dvh-11rem)]">
+        <section aria-label={t("title")} data-testid="search-board">
           {!typed ? (
             <div data-color="yellow" data-testid="search-page-hint" className="note mx-auto mt-6 flex w-60 -rotate-2 flex-col gap-2 p-6 text-center"><p className="font-hand text-2xl">{t("hint")}</p></div>
           ) : found.length === 0 ? (

@@ -59,9 +59,12 @@ export function SearchBox({ name, filters }: { name: string; filters?: React.Rea
     if (!open) forgetAllBoards();
   }, [open]);
   useEffect(() => forgetAllBoards(), []);
-  // While every board is searched, the address holds the words, so a reload or a shared link searches them again.
+  // While every board is searched, the address holds the words, so a reload or a shared link searches them again. Not while
+  // closing, which clears them: that would write over the way back to the board.
+  const leaving = useRef(false);
   useEffect(() => {
-    if (!everywhere) return;
+    if (!everywhere) leaving.current = false;
+    if (!everywhere || leaving.current) return;
     const url = new URL(window.location.href);
     if (url.searchParams.get("q") === text.trim()) return;
     url.searchParams.set("q", text.trim());
@@ -69,7 +72,10 @@ export function SearchBox({ name, filters }: { name: string; filters?: React.Rea
   }, [everywhere, text]);
 
   const close = () => {
-    if (everywhere) switchEverywhere(false, "", board ?? "default");
+    if (everywhere) {
+      leaving.current = true;
+      switchEverywhere(false, "", board ?? "default");
+    }
     setText("");
     setOpened(false);
   };
@@ -86,9 +92,9 @@ export function SearchBox({ name, filters }: { name: string; filters?: React.Rea
           {filtering && <span aria-hidden className="absolute end-1.5 top-1.5 size-2.5 rounded-full bg-[var(--note-pink)] ring-1 ring-black/30" />}
         </button>
       )}
-      {/* Searching every board from a board, back goes to that board's search; otherwise, on a phone, it closes the search. */}
+      {/* Searching every board from a board, back clears the search and closes it on that board; otherwise, on a phone, it closes the search. */}
       {everywhere && from !== null ? (
-        <button type="button" onClick={() => switchEverywhere(false, text, from)} aria-label={t("back")} data-tooltip={t("back")} data-testid="search-back" className={iconButton}>
+        <button type="button" onClick={close} aria-label={t("back")} data-tooltip={t("back")} data-testid="search-back" className={iconButton}>
           <BackGlyph className="size-6 rtl:-scale-x-100" />
         </button>
       ) : open && (

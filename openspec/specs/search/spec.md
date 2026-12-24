@@ -60,7 +60,7 @@ Searching every board SHALL search every card the person can see on any board, d
 - **THEN** the same words are searched across all cards
 
 ### Requirement: Search page
-Every board's search SHALL be the board's page with every board on, at the search page's address holding the words and the board it came from, so it can be bookmarked, reloaded or shared. Its matches SHALL lie on the board's surface like notes, each tagged with its board, with their count, or say that nothing matches. When the address names a board, a back button SHALL return to that board's search.
+Every board's search SHALL be the board's page with every board on, at the search page's address holding the words and the board it came from, so it can be bookmarked, reloaded or shared. Its matches SHALL lie on the board's surface like notes, each tagged with its board, with their count, or say that nothing matches. When the address names a board, a back button SHALL return to that board with the search cleared and closed.
 
 #### Scenario: A bookmarked search
 - **WHEN** a person opens a saved address for every board's search for "boots"
@@ -72,7 +72,7 @@ Every board's search SHALL be the board's page with every board on, at the searc
 
 #### Scenario: Back to the board
 - **WHEN** a person on every board's search opened from a board presses the back button in the bar
-- **THEN** that board's notes show, narrowed by the same words, and the back button is gone
+- **THEN** that board's notes show, all of them, and the search is cleared and closed
 
 ### Requirement: What a result shows
 Each result SHALL show the card's colour, its title with the matching words marked, the board it is on as a tag in the board's colour, and, for a subtask, the note it belongs to. A match inside a description SHALL show the start of the matching text. Titles and text SHALL be shown in the direction of their own script.
