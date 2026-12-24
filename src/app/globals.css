@@ -2185,6 +2185,30 @@ html[lang="ar"] .font-hand:not(h1) {
 [data-board-bar] {
   view-transition-name: board-bar;
 }
+/* While the board is searched the field takes the place of the name and the sort, and on a phone of all but the filters. */
+[data-board-bar]:has([data-search-open]) [data-search-group] {
+  flex: 1;
+  min-width: 0;
+}
+[data-board-bar]:has([data-search-open]) [data-searching-hide] {
+  display: none;
+}
+@media (max-width: 39.99rem) {
+  [data-board-bar]:has([data-search-open]) [data-searching-hide-phone] {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-search-open] {
+    animation: search-open 160ms ease-out;
+  }
+}
+@keyframes search-open {
+  from {
+    opacity: 0;
+    transform: translateX(0.75rem);
+  }
+}
 /* Notes scroll under the fixed header: they are blurred there, fading out at its lower edge, so they don't show through its icons.
    It is a layer of its own, not part of the header, which is named for the view transitions and so can't blur what is behind it. */
 .board-bar-veil {
@@ -2508,3 +2532,6 @@ dialog:has(.board-card) .close-chip:active {
   transform: translate(-50%, -50%) rotate(-6deg) !important;
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25)) !important;
 }
+
+/* The words the board's search found, on its notes: a marker that shows on every paper, yellow included. */
+::highlight(board-search) { background-color: rgb(249 115 22 / 0.35); color: inherit; }

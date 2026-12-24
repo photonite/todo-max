@@ -15,8 +15,11 @@ import { Filters, NoMatch } from "../_components/filters";
 import { BoardName, BoardPeople } from "../_components/board-flags";
 import { BoardBody, BoardSurface } from "../_components/board-switch-view";
 import { Footer } from "../_components/footer";
-import { PinMode, SortMenu, ViewOptions } from "../_components/sort-menu";
+import { SortMenu } from "../_components/sort-menu";
 import { factsOf } from "@/lib/todos/filters";
+import { boardCard, type BoardCard } from "@/lib/todos/search";
+import { BoardSearchProvider } from "../_components/board-search";
+import { EverywhereSwap } from "../_components/search-page";
 import { ScrollTop } from "../_components/scroll-top";
 import { LeaveEmptyUnsorted } from "../_components/leave-empty-unsorted";
 import { LiveRefresh } from "../_components/live-refresh";
@@ -46,7 +49,7 @@ export async function BoardList({ board }: { board: string | null }) {
       .limit(30),
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     supabase.from("todo_positions").select("todo_id, position"),
-    supabase.from("board_preferences").select("sort, unsorted_sort, drop_pins, default_name, default_color, default_surface, default_surface_tint").maybeSingle(),
+    supabase.from("board_preferences").select("sort, unsorted_sort, default_name, default_color, default_surface, default_surface_tint").maybeSingle(),
     supabase.from("user_settings").select("locale").maybeSingle(),
     supabase.from("boards").select("id, name, color, sort, surface, surface_tint, is_shared, share_order, share_styling").order("position"),
     supabase.from("todo_boards").select("todo_id, board_id"),
@@ -101,7 +104,6 @@ export async function BoardList({ board }: { board: string | null }) {
   // Unsorted keeps its own sort in the person's preferences, and no custom order: there is nothing to drag cards into.
   const sort = (current!.unsorted ? preference.data?.unsorted_sort : current!.sort) as NonNullable<typeof current>["sort"] ?? "newest";
   const sortBoard = board;
-  const dropPins = preference.data?.drop_pins === "pin";
   // When the members of a shared board keep its order together, the pins and places are the board's. The same for frames and sizes.
   const cards = new Map((sharedCards.data ?? []).filter((p) => p.board_id === board).map((p) => [p.todo_id, p]));
   const togetherOrder = !!current!.isShared && !!current!.shareOrder;
@@ -136,9 +138,16 @@ export async function BoardList({ board }: { board: string | null }) {
   const assigneeIds = new Set(facts.flatMap((f) => f.assignees));
   const assignees = present(todos.flatMap((t) => t.assignees).filter((p) => assigneeIds.has(p.id)));
   const filters = { facts, owners, assignees };
+  // What the board's search looks through: each note, and every subtask under it at any depth.
+  const searchable: BoardCard[] = notes.flatMap((note) => {
+    const found = [boardCard(note, note.id)];
+    const visit = (id: string) => { for (const sub of under(id)) { found.push(boardCard(sub, note.id)); visit(sub.id); } };
+    visit(note.id);
+    return found;
+  });
 
   return (
-    <>
+    <BoardSearchProvider board={board} cards={searchable}>
       <LiveRefresh />
       {emptyUnsorted && <LeaveEmptyUnsorted />}
       <ScrollTop board={board} />
@@ -147,22 +156,23 @@ export async function BoardList({ board }: { board: string | null }) {
           layer that changes in place: a layer only the new page has would be stacked over the header and footer. */}
       <BoardSurface surface={current!.surface} tint={current!.tint} shared={current!.isShared} />
       <BoardBar named>
-        <NewTodo board={board === UNSORTED ? null : board} shared={current!.isShared} logo />
-        <div dir="ltr" className="flex min-w-0 items-center gap-1">
+        {/* While searching, the field takes the place of the new-note button, the name and the sort, and on a phone of all but the filters. */}
+        <span data-searching-hide className="contents"><NewTodo board={board === UNSORTED ? null : board} shared={current!.isShared} logo /></span>
+        <div data-searching-hide dir="ltr" className="flex min-w-0 items-center gap-1">
           <BoardName id={current!.id} name={current!.name} color={current!.color} shared={current!.isShared} editable={!current!.unsorted && (!current!.guest || current!.canManage)} />
         </div>
-        <div className="ms-auto flex shrink-0 items-center gap-1">
-          <PinMode dropPins={dropPins} />
-          {/* On a phone the order is chosen in the search panel, to leave the header room for the name. */}
-          <span className="contents max-sm:hidden"><SortMenu sort={sort} dropPins={dropPins} board={sortBoard} guest={current!.guest} /></span>
-          {/* Finding things is one button: the words and the filters share its panel. */}
-          <SearchBox board={board} filters={<Filters {...filters} embedded />} view={<ViewOptions sort={sort} dropPins={dropPins} board={sortBoard} guest={current!.guest} />} />
-          <span aria-hidden className="mx-1 h-6 w-px bg-foreground/15 max-sm:hidden" />
-          <NotificationsBell userId={user.id} unread={unread.count ?? 0} notifications={notices} />
-          <AccountMenu name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />
+        <div data-search-group className="ms-auto flex shrink-0 items-center gap-1">
+          <SearchBox name={current!.name} filters={<Filters {...filters} />} />
+          <span data-searching-hide className="contents"><SortMenu sort={sort} board={sortBoard} guest={current!.guest} /></span>
+          <span data-searching-hide-phone className="contents">
+            <span aria-hidden className="mx-1 h-6 w-px bg-foreground/15 max-sm:hidden" />
+            <NotificationsBell userId={user.id} unread={unread.count ?? 0} notifications={notices} />
+            <AccountMenu name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />
+          </span>
         </div>
       </BoardBar>
       <BoardBody>
+      <EverywhereSwap>
       <ViewTransition key={board ?? "default"} default="none" enter="board-swap" exit="board-swap">
         <>
         {current!.isShared && current!.id && <BoardPeople boardId={current!.id} people={boardPeople} />}
@@ -192,7 +202,6 @@ export async function BoardList({ board }: { board: string | null }) {
               pinned={active.filter((t) => t.pinned).map((t) => t.id)}
               // A subtask is on the board only while pinned, so unpinning it takes it off.
               leaves={active.filter((t) => t.pinned && t.parentId).map((t) => t.id)}
-              dropPins={dropPins}
               items={notes.map((todo) => ({ id: todo.id, title: todo.title, node: <TodoNote key={todo.id} todo={todo} origin={current!.isShared ? null : board ?? "focus"} subtasks={under(todo.id)} comments={commentCounts.get(todo.id) ?? 0} parentTitle={todos.find((t) => t.id === todo.parentId)?.title} userId={user.id} sharedBoard={current!.isShared ? board : null} viewingBoard={board} /> }))}
             />
           </>
@@ -200,9 +209,10 @@ export async function BoardList({ board }: { board: string | null }) {
         </>
       </ViewTransition>
       <NoMatch {...filters} />
+      </EverywhereSwap>
       </BoardBody>
       <Footer />
-    </>
+    </BoardSearchProvider>
   );
 }
 

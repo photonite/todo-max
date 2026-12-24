@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { normalize, pieces, searchCards, words, type SearchCard } from "./search";
+import { boardCard, matchRanges, normalize, pieces, searchBoard, searchCards, SEARCHED, words, type SearchCard } from "./search";
 
 const card = (id: string, title: string, over: Partial<SearchCard> = {}): SearchCard => ({
   id, kind: "todo", title, description: null, color: "yellow", paper: "plain", frame: null, size: null, status: "open", parentId: null, noteId: id, noteTitle: title,
@@ -103,5 +103,46 @@ describe("scope", () => {
   });
   test("a board the person left contributes nothing: its cards carry no board for them", () => {
     expect(ids([card("gone", "Budget", { boards: [] })], "budget", { board: "left" })).toEqual([]);
+  });
+});
+
+describe("searching the board", () => {
+  const cards = [
+    boardCard({ id: "bags", title: "Pack the bags", description: null }, "bags"),
+    boardCard({ id: "tent", title: "Tent", description: null }, "bags"),
+    boardCard({ id: "pegs", title: "Pegs", description: "the long ones for the tent" }, "bags"),
+    boardCard({ id: "cafe", title: "Café budget", description: "Ask Mia" }, "cafe"),
+    boardCard({ id: "school", title: "مدرسة", description: null }, "school"),
+  ];
+  test("no words, no search", () => {
+    expect(searchBoard(cards, "  ")).toBeNull();
+  });
+  test("a note through itself, words in any order, with accents", () => {
+    const hits = searchBoard(cards, "mia CAFE")!;
+    expect([...hits.keys()]).toEqual(["cafe"]);
+    expect(hits.get("cafe")).toEqual({ self: true, subtasks: [] });
+  });
+  test("a note only through its subtasks, by title or by description", () => {
+    expect(searchBoard(cards, "tent")!.get("bags")).toEqual({ self: false, subtasks: [{ id: "tent", title: "Tent" }, { id: "pegs", title: "Pegs" }] });
+    expect(searchBoard(cards, "long")!.get("bags")).toEqual({ self: false, subtasks: [{ id: "pegs", title: "Pegs" }] });
+  });
+  test("Arabic variants", () => {
+    expect(searchBoard(cards, "مدرسه")!.has("school")).toBe(true);
+  });
+  test("every word has to be in the same card", () => {
+    expect(searchBoard(cards, "bags tent")!.size).toBe(0);
+  });
+  test("only the start of a long description is searched", () => {
+    const long = boardCard({ id: "long", title: "Long", description: `${"a ".repeat(SEARCHED)}needle` }, "long");
+    expect(searchBoard([long], "needle")!.size).toBe(0);
+  });
+});
+
+describe("where the words are", () => {
+  test("in the original text, with accents and in any order", () => {
+    expect(matchRanges("Presupuesto del Café", "cafe del")).toEqual([[12, 15], [16, 20]]);
+  });
+  test("nothing for no words", () => {
+    expect(matchRanges("Tent", " ")).toEqual([]);
   });
 });

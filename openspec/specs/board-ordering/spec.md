@@ -73,27 +73,28 @@ The system SHALL, when a note is dragged while the board is sorted another way, 
 - **WHEN** a user sorts by title and drags one note
 - **THEN** the board shows custom order, which is the title order with that note moved
 
-### Requirement: Dragging stays on its side of the line
-The system SHALL, by default, not let a pinned note be placed after an unpinned note, or an unpinned note before a pinned one. While a note is dragged over the other side of the line, no note SHALL move to make room, a banner and the dragged note SHALL show that it cannot go there, and letting go SHALL put it back where it was.
-
-#### Scenario: An unpinned note over a pinned one
-- **WHEN** a user drags an unpinned note over a pinned note
-- **THEN** no other note moves, the dragged note shows it cannot go there, and letting go leaves the order as it was
-
 ### Requirement: Pin and unpin by dropping
-The system SHALL let a user choose, with a pin button next to the sort button (in the sort menu on a phone), that dropping a note across the pinned line pins or unpins it instead, and SHALL remember the choice for them. While a note is dragged over the other side of the line a banner SHALL say that dropping will pin or unpin it. A subtask that is on the board only because it is pinned SHALL say that it will leave the board.
+The system SHALL pin or unpin a note when it is dropped across the pinned line, for every user, with no choice to turn it off. While a note is dragged over the other side of the line a banner SHALL say that dropping will pin or unpin it. A subtask that is on the board only because it is pinned SHALL say that it will leave the board.
 
 #### Scenario: Dropped among the pinned
-- **WHEN** a user who chose this drags an unpinned note over a pinned one and lets go
+- **WHEN** a user drags an unpinned note over a pinned one and lets go
 - **THEN** the note is pinned and sits among the pinned notes
 
 #### Scenario: Dropped among the rest
-- **WHEN** a user who chose this drags a pinned note over an unpinned one and lets go
+- **WHEN** a user drags a pinned note over an unpinned one and lets go
 - **THEN** the note is unpinned and sits among the unpinned notes
 
 #### Scenario: A subtask leaving the board
-- **WHEN** a user who chose this drags a pinned subtask over an unpinned note
+- **WHEN** a user drags a pinned subtask over an unpinned note
 - **THEN** it says it will leave the board, and dropping unpins it
+
+#### Scenario: No pin button
+- **WHEN** a user looks at the header or the sort menu, on any screen size
+- **THEN** there is no button or choice for what dropping across the pinned line does
+
+#### Scenario: A user who had chosen to block
+- **WHEN** a user who had earlier chosen that dropping across the line is blocked drags an unpinned note over a pinned one and lets go
+- **THEN** the note is pinned
 
 ### Requirement: Undo a pin made by dropping
 The system SHALL say when a drop pinned or unpinned a note, offer Undo and a way to close the message, and SHALL remove the message when another drag begins. Undo SHALL put back both the pin and the order.
@@ -121,11 +122,15 @@ The system SHALL, while a note is dragged, take it out of its place so the other
 - **THEN** the order is unchanged
 
 ### Requirement: Dragging only without filters
-The system SHALL allow dragging only while no filter is on, so that no note moves relative to notes the user cannot see.
+The system SHALL allow dragging only while no filter is on and no search text is typed, so that no note moves relative to notes the user cannot see.
 
 #### Scenario: A filter is on
 - **WHEN** a user has a filter on
 - **THEN** notes cannot be dragged, and the sort menu is still available
+
+#### Scenario: Searching
+- **WHEN** a user has typed text in the board search
+- **THEN** notes cannot be dragged
 
 ### Requirement: Order is private
 When shared ordering is off, the system SHALL let a user read and change only their own custom order and sort choice. When shared ordering is on, every member SHALL be able to read and change the common order and pin state, but SHALL NOT be able to read or change another member's personal settings, including sort choice.

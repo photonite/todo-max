@@ -56,6 +56,12 @@ describe("matching", () => {
     expect(matches(done, pick({ owners: ["sam"] }))).toBe(false);
     expect(matches(done, pick({ status: ["done"] }))).toBe(true);
   });
+  test("while searching a done note is shown, unless a status says otherwise", () => {
+    const done: Facts = { ...facts, status: "done" };
+    expect(matches(done, none, true)).toBe(true);
+    expect(matches(done, pick({ status: ["doing"] }), true)).toBe(false);
+    expect(matches(done, pick({ owners: ["mia"] }), true)).toBe(false);
+  });
   test("nobody matches a note with no assignees", () => {
     expect(matches({ ...facts, assignees: [] }, pick({ assignees: [NOBODY] }))).toBe(true);
     expect(matches({ ...facts, assignees: [] }, pick({ assignees: ["lena"] }))).toBe(false);

@@ -6,8 +6,10 @@ import type { Person } from "@/lib/todos/view";
 import { Avatar } from "./avatar";
 import { iconButton, quiet } from "./buttons";
 import { useTranslations } from "next-intl";
-import * as LineArt from "./art/line";
 import * as PaperArt from "./art/paper";
+import { useBoardSearch } from "./board-search";
+import { useAllBoards, useEverywhere, useSwitchEverywhere } from "./search-handoff";
+import { useEverywhereFound } from "./search-page";
 
 // The selection belongs to the tab: it survives opening a todo and reloading, and a new visit starts unfiltered.
 const KEY = "todo-max:filters";
@@ -47,9 +49,18 @@ function subscribe(onChange: () => void) {
 }
 
 export const clearFilters = () => write(none);
-const useSelection = () => useSyncExternalStore(subscribe, read, () => none);
-/** Whether any filter is on, so a note could be hiding. */
+/** The filters chosen, the same on every board and on the search page, so they carry between them. */
+export const chooseFilters = write;
+export const useSelection = () => useSyncExternalStore(subscribe, read, () => none);
+/** Whether any filter is on. */
 export const useFiltering = () => isActive(useSelection());
+/** Whether a filter or the search could be hiding a note, so nothing may be dragged past it. */
+export function useNarrowed() {
+  const filtering = useFiltering();
+  return useBoardSearch().hits !== null || filtering;
+}
+/** Whether a note is shown: it passes the filters, and while searching the search found it. */
+const shows = (f: Facts, selected: Selection, hits: ReturnType<typeof useBoardSearch>["hits"]) => matches(f, selected, hits !== null) && (hits === null || hits.has(f.id));
 
 /** The selection, without anyone who is no longer on the board: they could not be unselected. */
 function usable(selected: Selection, owners: Person[], assignees: Person[]): Selection {
@@ -80,8 +91,8 @@ export function StatusMark({ groups }: { groups: StatusGroup[] }) {
 }
 
 /** Who made it, and who it is for: the same two drawings on the buttons and over their choices. */
-export const OwnerMark = ({ line = false }: { line?: boolean }) => (line ? <LineArt.Owner className="size-6" /> : <PaperArt.Owner className="size-6" />);
-export const TargetMark = ({ line = false }: { line?: boolean }) => (line ? <LineArt.Target className="size-6" /> : <PaperArt.Target className="size-6" />);
+export const OwnerMark = () => <PaperArt.Owner className="size-6" />;
+export const TargetMark = () => <PaperArt.Target className="size-6" />;
 const Nobody = () => <span aria-hidden className="block size-7 rounded-full border-2 border-dashed border-current/50" />;
 
 export function Faces({ ids, people }: { ids: string[]; people: Person[] }) {
@@ -95,116 +106,151 @@ export function Faces({ ids, people }: { ids: string[]; people: Person[] }) {
   );
 }
 
-/** `embedded` draws only the panel, to sit inside another popover; the buttons that opened it are the other control's. */
-export function Filters({ facts, owners, assignees, embedded }: { facts: Facts[]; owners: Person[]; assignees: Person[]; embedded?: boolean }) {
-  const t = useTranslations("filters");
-  const [shown, setShown] = useState<"status" | "owners" | "assignees" | null>(null);
+type FilterName = "status" | "owners" | "assignees";
+
+/** A header menu hangs under its own button on a wide screen; on a phone it is a sheet at the bottom. */
+function placeUnder(menu: string, button: HTMLElement) {
+  const el = document.getElementById(menu);
+  if (!el) return;
+  const box = button.getBoundingClientRect();
+  el.style.insetInlineEnd = window.innerWidth >= 640 ? `${Math.max(8, document.documentElement.dir === "rtl" ? box.left : window.innerWidth - box.right)}px` : "";
+}
+
+/**
+ * The board's filters, in its header. They also hide the notes that don't match, so they are mounted whenever the board is.
+ */
+export function Filters({ facts, owners: boardOwners, assignees: boardAssignees }: { facts: Facts[]; owners: Person[]; assignees: Person[] }) {
+  // While every board is searched, the choices and counts are every board's matches'.
+  const all = useAllBoards();
+  const everywhere = useEverywhere() && all !== null;
+  const { found: everywhereFound } = useEverywhereFound(everywhere ? all : null);
+  const owners = everywhere ? all.owners : boardOwners;
+  const assignees = everywhere ? all.assignees : boardAssignees;
   const selected = usable(useSelection(), owners, assignees);
+  const { hits } = useBoardSearch();
   const active = isActive(selected);
-  const hidden = facts.filter((f) => !matches(f, selected));
+  const hidden = facts.filter((f) => !shows(f, selected, hits));
+  // The subtasks the search found are marked where their note lists them.
+  const found = hits ? [...hits.values()].flatMap((h) => h.subtasks.map((s) => s.id)) : [];
   if (!facts.length) return null;
-  const trigger = `${iconButton} max-sm:!hidden`;
-  const set = "before:bg-foreground/10";
   return (
     <>
-      {hidden.length > 0 && (
-        <style>{`${hidden.map((f) => `[data-testid=todo][data-id="${f.id}"]`).join(",")}{display:none}${active ? "[data-testid=all-done]{display:none}" : ""}`}</style>
+      {(hidden.length > 0 || found.length > 0) && (
+        <style>{`${hidden.length ? `${hidden.map((f) => `[data-testid=todo][data-id="${f.id}"]`).join(",")}{display:none}` : ""}${active || hits ? "[data-testid=all-done]{display:none}" : ""}${found.length ? `${found.map((id) => `[data-testid=note-subtasks] [data-sub-id="${id}"]`).join(",")}{background:rgb(255 255 255/.6);border-radius:4px;font-weight:600}` : ""}`}</style>
       )}
-      {!embedded && (
-        <>
+      <FilterControls selected={selected} choose={write} facts={everywhere ? everywhereFound.map((h) => h.card.facts) : facts} owners={owners} assignees={assignees} />
+    </>
+  );
+}
+
+/**
+ * Status, owner and for, as the board's header and the search page draw them: on a wide screen each filter is a button that
+ * opens its own choices, and on a phone one button opens all three. `facts` are what the status counts are counted from.
+ */
+export function FilterControls({ selected, choose, facts, owners, assignees }: { selected: Selection; choose: (next: Selection) => void; facts: Facts[]; owners: Person[]; assignees: Person[] }) {
+  const t = useTranslations("filters");
+  const [shown, setShown] = useState<FilterName | null>(null);
+  const active = isActive(selected);
+  const write = choose;
+  const clearFilters = () => choose(none);
+  const set = "before:bg-foreground/10";
+  const choices: Record<FilterName, React.ReactNode> = {
+    status: (
+      <div role="group" aria-label={t("statusGroup")} className="flex flex-wrap justify-end">
+        {STATUS_GROUPS.map((g) => (
+          <button key={g} type="button" className={choice} aria-pressed={selected.status.includes(g)} aria-label={t(g)} data-tooltip={t(g)} onClick={() => write({ ...selected, status: flip(selected.status, g) })}>
+            <StatusIcon group={g} className="size-6" />
+            <span className="tabular-nums" data-testid={`count-${g}`}>{facts.filter((f) => f.status === g).length}</span>
+          </button>
+        ))}
+      </div>
+    ),
+    owners: (
+      <div role="group" aria-label={t("ownerGroup")} className="flex flex-wrap justify-end">
+        {owners.map((p) => (
+          <button key={p.id} type="button" className={choice} aria-pressed={selected.owners.includes(p.id)} aria-label={p.name} data-tooltip={p.name} onClick={() => write({ ...selected, owners: flip(selected.owners, p.id) })}>
+            <Avatar name={p.name} url={p.avatar} size={28} />
+          </button>
+        ))}
+      </div>
+    ),
+    assignees: (
+      <div role="group" aria-label={t("assigneeGroup")} className="flex flex-wrap justify-end">
+        {assignees.map((p) => (
+          <button key={p.id} type="button" className={choice} aria-pressed={selected.assignees.includes(p.id)} aria-label={p.name} data-tooltip={p.name} onClick={() => write({ ...selected, assignees: flip(selected.assignees, p.id) })}>
+            <Avatar name={p.name} url={p.avatar} size={28} />
+          </button>
+        ))}
+        <button type="button" className={choice} aria-pressed={selected.assignees.includes(NOBODY)} aria-label={t("nobody")} data-tooltip={t("nobody")} onClick={() => write({ ...selected, assignees: flip(selected.assignees, NOBODY) })}>
+          <Nobody />
+        </button>
+      </div>
+    ),
+  };
+  const buttons = [
+    ["status", t("status"), t("statusTip"), selected.status.length ? (
+      <span className="flex">{selected.status.map((g) => <StatusIcon key={g} group={g} className={selected.status.length >= 3 ? "size-3.5" : selected.status.length === 2 ? "size-4" : "size-5"} />)}</span>
+    ) : <PaperArt.Status className="size-6" />, selected.status.length],
+    ["owners", t("owner"), t("ownerTip"), selected.owners.length ? <Faces ids={selected.owners} people={owners} /> : <OwnerMark />, selected.owners.length],
+    ["assignees", t("for"), t("forTip"), selected.assignees.length ? <Faces ids={selected.assignees} people={assignees} /> : <TargetMark />, selected.assignees.length],
+  ] as const;
+  return (
+    <>
       {active && (
         <button type="button" onClick={clearFilters} aria-label={t("clearAll")} data-tooltip={t("clearAll")} className={`${iconButton} !text-base max-sm:!hidden`}>✕</button>
       )}
-      <button type="button" popoverTarget="filters-menu" aria-label={t("status")} data-tooltip={t("statusTip")} className={`${trigger} ${selected.status.length ? set : ""}`}>
-        {selected.status.length ? (
-          <span className="flex">{selected.status.map((g) => <StatusIcon key={g} group={g} className={selected.status.length >= 3 ? "size-3.5" : selected.status.length === 2 ? "size-4" : "size-5"} />)}</span>
-        ) : (
-          <LineArt.Status className="size-6" />
-        )}
-      </button>
-      <button type="button" popoverTarget="filters-menu" aria-label={t("owner")} data-tooltip={t("ownerTip")} className={`${trigger} ${selected.owners.length ? set : ""}`}>
-        {selected.owners.length ? <Faces ids={selected.owners} people={owners} /> : (
-          <OwnerMark line />
-        )}
-      </button>
-      <button type="button" popoverTarget="filters-menu" aria-label={t("for")} data-tooltip={t("forTip")} className={`${trigger} ${selected.assignees.length ? set : ""}`}>
-        {selected.assignees.length ? <Faces ids={selected.assignees} people={assignees} /> : (
-          <TargetMark line />
-        )}
-      </button>
+      {buttons.map(([name, label, tip, mark, count]) => (
+        <span key={name} className="contents max-sm:hidden">
+          <button type="button" popoverTarget={`filter-${name}-menu`} onClick={(e) => placeUnder(`filter-${name}-menu`, e.currentTarget)} aria-label={label} data-tooltip={tip} data-testid={`filter-${name}`} className={`${iconButton} ${count ? set : ""}`}>
+            {mark}
+          </button>
+          <div id={`filter-${name}-menu`} popover="auto" data-testid={`filter-${name}-menu`} className="note paper menu p-2 text-sm">
+            {choices[name]}
+          </div>
+        </span>
+      ))}
       <button type="button" popoverTarget="filters-menu" aria-label={active ? t("allOn") : t("all")} data-tooltip={t("all")} data-testid="filters-phone" className={`${iconButton} sm:!hidden ${active ? set : ""}`}>
-        {active ? <LineArt.FilterOn className="size-6" /> : <LineArt.FilterOff className="size-6" />}
+        {active ? <PaperArt.FilterOn className="size-6" /> : <PaperArt.FilterOff className="size-6" />}
       </button>
-        </>
-      )}
-      <div {...(!embedded && { id: "filters-menu", popover: "auto" })} data-testid="filters" className={embedded ? "p-1 text-sm" : "note paper menu w-72 p-3 text-sm"}>
-        {/* One row of three buttons. Each opens its choices in place, under the row, and pressing it again closes them; all are closed at first. A dot says which have something chosen. */}
+      <div id="filters-menu" popover="auto" data-testid="filters" className="note paper menu w-72 p-3 text-sm">
+        {/* One row of three buttons. Each opens its choices in place, under the row, and pressing it again closes them; all are closed at first. */}
         <div className="flex items-center gap-2" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setShown(null); }}>
-        <div role="tablist" aria-label={t("status")} className="flex shrink-0 rounded-full bg-foreground/[0.08] p-0.5">
-          {([
-            ["status", t("statusGroup"), <StatusMark key="s" groups={selected.status} />, selected.status.length],
-            ["owners", t("ownerGroup"), selected.owners.length ? <Faces key="o" ids={selected.owners} people={owners} /> : <OwnerMark key="o" />, selected.owners.length],
-            ["assignees", t("assigneeGroup"), selected.assignees.length ? <Faces key="a" ids={selected.assignees} people={assignees} /> : <TargetMark key="a" />, selected.assignees.length],
-          ] as const).map(([name, label, mark]) => (
-            <button key={name} type="button" role="tab" aria-selected={shown === name} aria-label={label} data-tooltip={label} data-testid={`filter-tab-${name}`} onClick={() => setShown(shown === name ? null : name)} className={`${choice} ${shown === name ? "!bg-[#fffdf5] text-[#262420] shadow-sm" : ""}`}>
-              {mark}
-            </button>
-          ))}
-        </div>
-        {/* What is chosen from sits beside the buttons, so the panel is one row. */}
-        <div className="flex min-w-0 flex-1 justify-end">
-        {shown === "status" && (
-          <div role="group" aria-label={t("statusGroup")} className="flex flex-wrap justify-end">
-            {STATUS_GROUPS.map((g) => (
-              <button key={g} type="button" className={choice} aria-pressed={selected.status.includes(g)} aria-label={t(g)} data-tooltip={t(g)} onClick={() => write({ ...selected, status: flip(selected.status, g) })}>
-                <StatusIcon group={g} className="size-6" />
-                <span className="tabular-nums" data-testid={`count-${g}`}>{facts.filter((f) => f.status === g).length}</span>
+          <div role="tablist" aria-label={t("status")} className="flex shrink-0 rounded-full bg-foreground/[0.08] p-0.5">
+            {([
+              ["status", t("statusGroup"), <StatusMark key="s" groups={selected.status} />],
+              ["owners", t("ownerGroup"), selected.owners.length ? <Faces key="o" ids={selected.owners} people={owners} /> : <OwnerMark key="o" />],
+              ["assignees", t("assigneeGroup"), selected.assignees.length ? <Faces key="a" ids={selected.assignees} people={assignees} /> : <TargetMark key="a" />],
+            ] as const).map(([name, label, mark]) => (
+              <button key={name} type="button" role="tab" aria-selected={shown === name} aria-label={label} data-tooltip={label} data-testid={`filter-tab-${name}`} onClick={() => setShown(shown === name ? null : name)} className={`${choice} ${shown === name ? "!bg-[#fffdf5] text-[#262420] shadow-sm" : ""}`}>
+                {mark}
               </button>
             ))}
           </div>
-        )}
-        {shown === "owners" && (
-          <div role="group" aria-label={t("ownerGroup")} className="flex flex-wrap justify-end">
-            {owners.map((p) => (
-              <button key={p.id} type="button" className={choice} aria-pressed={selected.owners.includes(p.id)} aria-label={p.name} data-tooltip={p.name} onClick={() => write({ ...selected, owners: flip(selected.owners, p.id) })}>
-                <Avatar name={p.name} url={p.avatar} size={28} />
-              </button>
-            ))}
-          </div>
-        )}
-        {shown === "assignees" && (
-          <div role="group" aria-label={t("assigneeGroup")} className="flex flex-wrap justify-end">
-            {assignees.map((p) => (
-              <button key={p.id} type="button" className={choice} aria-pressed={selected.assignees.includes(p.id)} aria-label={p.name} data-tooltip={p.name} onClick={() => write({ ...selected, assignees: flip(selected.assignees, p.id) })}>
-                <Avatar name={p.name} url={p.avatar} size={28} />
-              </button>
-            ))}
-            <button type="button" className={choice} aria-pressed={selected.assignees.includes(NOBODY)} aria-label={t("nobody")} data-tooltip={t("nobody")} onClick={() => write({ ...selected, assignees: flip(selected.assignees, NOBODY) })}>
-              <Nobody />
-            </button>
-          </div>
-        )}
+          {/* What is chosen from sits beside the buttons, so the panel is one row. */}
+          <div className="flex min-w-0 flex-1 justify-end">{shown && choices[shown]}</div>
+          {active && (
+            <button type="button" onClick={clearFilters} aria-label={t("clearAll")} data-tooltip={t("clearAll")} data-testid="filters-clear" className={`${iconButton} shrink-0 !text-base`}>✕</button>
+          )}
         </div>
-        </div>
-        {active && (
-          <div className="mt-2 flex justify-end">
-            <button type="button" className={quiet} onClick={clearFilters}>{t("clear")}</button>
-          </div>
-        )}
       </div>
     </>
   );
 }
 
-/** Shown on the board when the filters leave nothing on it. */
+/** Shown on the board when the filters or the search leave nothing on it. While searching it offers every board. */
 export function NoMatch({ facts, owners, assignees }: { facts: Facts[]; owners: Person[]; assignees: Person[] }) {
   const t = useTranslations("filters");
   const selected = usable(useSelection(), owners, assignees);
-  if (!isActive(selected) || facts.some((f) => matches(f, selected))) return null;
+  const { board, text, hits } = useBoardSearch();
+  const switchEverywhere = useSwitchEverywhere();
+  const active = isActive(selected);
+  if ((!active && !hits) || facts.some((f) => shows(f, selected, hits))) return null;
   return (
     <div data-testid="no-match" data-color="blue" className="note mx-auto mt-10 flex w-56 -rotate-1 flex-col items-center gap-2 p-6 text-center">
       <p className="font-hand text-2xl">{t("nothing")}</p>
-      <button type="button" className={quiet} onClick={clearFilters}>{t("clearAll")}</button>
+      {active && <button type="button" className={quiet} onClick={clearFilters}>{t("clearAll")}</button>}
+      {hits && <button type="button" onClick={() => switchEverywhere(true, text, board ?? "default")} data-testid="no-match-all" className={`${quiet} underline`}>{t("searchAll")}</button>}
     </div>
   );
 }
+
