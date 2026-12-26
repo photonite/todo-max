@@ -17,6 +17,23 @@ A board, Unsorted included, SHALL have a select toggle in its header, shown as a
 - **WHEN** a person on a phone opens the header's "more" menu and chooses Select notes
 - **THEN** the menu closes, the board is in select mode with no card selected, and the action bar is shown
 
+### Requirement: Leaving select mode
+Select mode SHALL end, clearing the selection, when the person presses the toggle again, presses Escape when no confirmation is open, finishes an action, unselects the last selected card, or switches to another board. A selection SHALL NOT carry over to another board. Escape while the confirmation is open SHALL close the confirmation and keep the selection.
+
+#### Scenario: Escape closes the confirmation first
+- **WHEN** the confirmation is open and the person presses Escape
+- **THEN** the confirmation closes and the cards stay selected
+- **AND WHEN** they press Escape again
+- **THEN** select mode ends
+
+#### Scenario: Switching boards clears the selection
+- **WHEN** a person with two cards selected switches to another board
+- **THEN** that board is not in select mode and nothing is selected
+
+#### Scenario: Unselecting the last card
+- **WHEN** a person in select mode with one card selected presses that card again
+- **THEN** select mode ends, the action bar goes away, and the keyboard focus stays on that card
+
 ## ADDED Requirements
 
 ### Requirement: A long press selects on a touch screen

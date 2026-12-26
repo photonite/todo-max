@@ -48,3 +48,11 @@ test("select mode starts empty or with the note clicked, toggles notes, and ends
   expect(selectionReducer(s, { type: "start", id: "c" }).selected).toEqual(["c"]);
   expect(selectionReducer(s, { type: "set", ids: ["x", "y"] }).selected).toEqual(["x", "y"]);
 });
+
+test("unselecting the last card ends select mode", () => {
+  let s = selectionReducer({ board: "b1", selecting: false, selected: [] }, { type: "start", id: "a" });
+  s = selectionReducer(s, { type: "toggle", id: "b" });
+  s = selectionReducer(s, { type: "toggle", id: "a" });
+  expect(s).toEqual({ board: "b1", selecting: true, selected: ["b"] });
+  expect(selectionReducer(s, { type: "toggle", id: "b" })).toEqual({ board: "b1", selecting: false, selected: [] });
+});

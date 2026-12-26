@@ -273,6 +273,16 @@ test("on a wide screen every tool keeps its own button and there is no more menu
     for (const id of ["search-open", "select-toggle", "sort"]) await expect(header.getByTestId(id)).toBeVisible();
     await expect(header.locator('[popovertarget="notifications-menu"]')).toBeVisible();
     await expect(header.getByTestId("more")).toBeHidden();
+
+    // From the keyboard, unselecting the only selected card ends select mode and leaves the focus on that card.
+    await header.getByTestId("select-toggle").click();
+    const choose = card(page, "Buy gas").getByTestId("note-select");
+    await choose.focus();
+    await page.keyboard.press("Space");
+    await expect(choose).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Space");
+    await expect(page.getByTestId("selection-bar")).toBeHidden();
+    await expect(card(page, "Buy gas").getByTestId("note-link")).toBeFocused();
   });
 });
 
@@ -340,8 +350,10 @@ test("on a phone a finger held still on a note selects it, a tap opens it, and a
     await expect(page.getByTestId("selection-count")).toContainText("1");
     await page.waitForTimeout(400);
     expect(page.url()).toBe(at);
-    await page.keyboard.press("Escape");
+    // Unselecting the only selected card ends select mode.
+    await card(page, "Buy gas").getByTestId("note-select").tap();
     await expect(page.getByTestId("selection-bar")).toBeHidden();
+    expect(page.url()).toBe(at);
 
     // Held on the done checkbox: selected, and still not done.
     const box = card(page, "Buy gas").getByRole("checkbox");

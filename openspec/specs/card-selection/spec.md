@@ -134,7 +134,7 @@ After an action, the system SHALL show a toast that says how many cards were act
 - **THEN** the three cards are back on the board and are not deleted
 
 ### Requirement: Leaving select mode
-Select mode SHALL end, clearing the selection, when the person presses the toggle again, presses Escape when no confirmation is open, finishes an action, or switches to another board. A selection SHALL NOT carry over to another board. Escape while the confirmation is open SHALL close the confirmation and keep the selection.
+Select mode SHALL end, clearing the selection, when the person presses the toggle again, presses Escape when no confirmation is open, finishes an action, unselects the last selected card, or switches to another board. A selection SHALL NOT carry over to another board. Escape while the confirmation is open SHALL close the confirmation and keep the selection.
 
 #### Scenario: Escape closes the confirmation first
 - **WHEN** the confirmation is open and the person presses Escape
@@ -145,6 +145,10 @@ Select mode SHALL end, clearing the selection, when the person presses the toggl
 #### Scenario: Switching boards clears the selection
 - **WHEN** a person with two cards selected switches to another board
 - **THEN** that board is not in select mode and nothing is selected
+
+#### Scenario: Unselecting the last card
+- **WHEN** a person in select mode with one card selected presses that card again
+- **THEN** select mode ends, the action bar goes away, and the keyboard focus stays on that card
 
 ### Requirement: Select mode in every language and on touch
 The select toggle, the bar and the confirmation SHALL be translated into every supported language, SHALL read right to left in a right-to-left language, and SHALL be usable by touch on phones, with the bar staying on screen while the board scrolls.

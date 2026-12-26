@@ -26,6 +26,7 @@
 - [x] 4.2 Show the note being picked up when the hold completes (lift and shadow, `navigator.vibrate(10)` where it exists, no motion under reduced motion); verify on a 375px viewport with a screenshot taken mid-hold
 - [x] 4.3 Make the still hold work where notes are not dragged (another sort, or a filter on), with the detector not depending on the drag sensor (design decision 6); verify with a browser test on a board sorted by newest
 - [x] 4.4 Verify that a hold and move still drags on a board in custom order, that a short tap still opens a note, and that `e2e/batch-card-actions.spec.ts` passes
+- [x] 4.5 End select mode when the last selected card is unselected (`selectionReducer`), with the keyboard focus moved to that card; verify with a unit test in `src/lib/todos/selection.test.ts` and browser checks by touch and keyboard in `e2e/board-search.spec.ts`
 
 ## 5. Integration
 

@@ -12,6 +12,7 @@ On a phone the board header holds the new-note pad, the board name and five tool
 - Choosing Select notes starts select mode and closes the menu. Choosing Sort shows the sort choices in place of the menu. Choosing Notifications opens the notification list.
 - On a phone, a shared board no longer shows its row of people tags above the notes. The "more" menu gains a People row (a few photos and the count) that opens the board panel's sharing tab, and the board name carries a small shared mark. Each note still shows its own people.
 - On a touch screen, holding a note still starts select mode with that note selected. Holding and moving a note still drags it, as today.
+- Unselecting the last selected card ends select mode, on every screen, as the toggle would.
 - A wide screen keeps today's header: every tool stays in the row.
 - The stale `boards` scenario that says the phone header has no sort button, and that sort lives in the search panel, is replaced.
 
@@ -24,7 +25,7 @@ None.
 ### Modified Capabilities
 
 - `boards`: the phone header's layout changes (name, search, "more" menu, account), the people on a shared board move into the "more" menu on a phone, and the stale sort-on-a-phone scenario is replaced.
-- `card-selection`: select mode can also start from a long press on a note on a touch screen, and on a phone its toggle lives in the "more" menu.
+- `card-selection`: select mode can also start from a long press on a note on a touch screen, on a phone its toggle lives in the "more" menu, and unselecting the last card ends select mode.
 
 ## Impact
 
