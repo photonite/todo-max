@@ -12,7 +12,7 @@ import { AccountMenu } from "../_components/account-menu";
 import { Bricks } from "../_components/bricks";
 import { SearchBox } from "../_components/search-box";
 import { Filters, NoMatch } from "../_components/filters";
-import { BoardName, BoardPeople } from "../_components/board-flags";
+import { BoardName, BoardPeople } from "../_components/board-name";
 import { BoardBody, BoardSurface } from "../_components/board-switch-view";
 import { Footer } from "../_components/footer";
 import { SortMenu } from "../_components/sort-menu";

@@ -1,0 +1,137 @@
+/* Every color is defined once, for both modes. `color-scheme` picks the side. */
+:root {
+  color-scheme: light dark;
+
+  --background: light-dark(#ece6d8, #1c1b19);
+  --foreground: light-dark(#262420, #ece8df);
+  --surface: light-dark(#fffdf8, #282622);
+  --danger: light-dark(#7a0e2a, #ffb3ad);
+
+  /* What is written on paper. Paper is light in both modes (see .note), so only the light side shows. */
+  --ink: #262420;
+  --ink-muted: #3d382f;
+  --note-yellow: #fdf0a0;
+  --note-pink: #fbd0df;
+  --note-blue: #cde5f7;
+  --note-green: #d5edc4;
+  --note-orange: #fcd9b6;
+  --note-lilac: #e4daf5;
+  --note-paper: #fffdf4;
+  /* One scale for every paper: dots are the lightest mark, then the ruled lines. Lines are two pixels, which stay whole on a tilted note. */
+  --paper-line: rgb(0 0 0 / 0.12);
+  --paper-rule: rgb(0 0 0 / 0.1);
+  /* The page behind the paper. Plain values, because notes need it and have a color scheme of their own. */
+  --page: #ece6d8;
+  --page-dot: rgb(60 50 30 / 0.09);
+  --page-edge: rgb(90 70 30 / 0.07);
+}
+/* At night the paper is the same paper with the lamp turned down. */
+:root[data-theme="dark"] {
+  --note-yellow: #dac862;
+  --note-pink: #dd98b0;
+  --note-blue: #7bb0d5;
+  --note-green: #98c577;
+  --note-orange: #dda46e;
+  --note-lilac: #b8a4da;
+  --note-paper: #d9d3c3;
+  --page: #1c1b19;
+  --page-dot: rgb(255 255 255 / 0.055);
+  --page-edge: rgb(0 0 0 / 0.35);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --note-yellow: #dac862;
+    --note-pink: #dd98b0;
+    --note-blue: #7bb0d5;
+    --note-green: #98c577;
+    --note-orange: #dda46e;
+    --note-lilac: #b8a4da;
+    --note-paper: #d9d3c3;
+    --page: #1c1b19;
+    --page-dot: rgb(255 255 255 / 0.055);
+    --page-edge: rgb(0 0 0 / 0.35);
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-danger: var(--danger);
+  --font-hand: var(--hand-face);
+}
+
+:root {
+  --hand-face: var(--font-kalam), ui-rounded, cursive;
+}
+
+/* The board: a faint dot grid, a little darker toward the edges. Fixed, so anything that repeats it lines up. */
+body,
+.board {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(var(--page-dot) 1px, transparent 1.3px),
+    radial-gradient(120% 90% at 50% 30%, transparent 55%, var(--page-edge));
+  background-size:
+    22px 22px,
+    100% 100%;
+  background-attachment: fixed;
+}
+/* Scrollbars are slim and rounded: a soft thumb that is clearer when pointed at, with no arrows or track. Browsers without the WebKit pieces get the standard thin one. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 38%, transparent) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--foreground) 60%, transparent) padding-box;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--foreground) 45%, transparent) transparent;
+  }
+}
+body {
+  color: var(--foreground);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * A board's surface: the backdrop behind its notes, drawn by a fixed layer. The page around it, where the header and footer are,
+ * takes its text colors from the theme's tokens, so a surface that is dark in both modes (chalkboard) switches that part of the
+ * page to the dark side, and the others keep their light or dark side in step with the theme. Dots is the page itself.
+ */
+
+.surface-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  view-transition-name: board-surface;
+}
+/* A shared board has a strip of washi tape along the top of the page, so it is told from one's own at a glance. */
+.surface-layer[data-shared]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  background: repeating-linear-gradient(-45deg, #e58a8a 0 8px, #f6e3b4 8px 16px, #7fb7a8 16px 24px, #f6e3b4 24px 32px);
+  opacity: 0.85;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+}

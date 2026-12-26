@@ -1,0 +1,8 @@
+/* Kalam has no Arabic letters: Arabic text takes a handwritten Arabic face, and Latin letters stay in Kalam. */
+html[lang="ar"] {
+  --hand-face: var(--font-kalam), var(--font-arabic-hand), ui-rounded, cursive;
+}
+/* That face is drawn bigger than Kalam at the same size: scaled down so switching language does not make the page grow. */
+html[lang="ar"] .font-hand:not(h1) {
+  zoom: 0.88;
+}

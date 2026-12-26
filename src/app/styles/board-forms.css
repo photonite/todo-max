@@ -1,0 +1,143 @@
+/* The forms for a board look like boards: a wooden frame round the surface, and what is asked on paper labels pinned to it. */
+.board-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  border: 9px solid #8a5a2c;
+  border-radius: 4px;
+  outline: 1px solid rgb(0 0 0 / 0.3);
+  background-color: var(--tint, #dcb784);
+  color: var(--foreground);
+  box-shadow: inset 2px 2px 6px rgb(0 0 0 / 0.4), 0 10px 30px rgb(0 0 0 / 0.35);
+}
+.board-chip {
+  padding: 0.5rem 0.75rem;
+  border-radius: 2px;
+  background: #fffdf5;
+  color: #262420;
+  color-scheme: light;
+  box-shadow: 1px 2px 4px rgb(0 0 0 / 0.3);
+}
+/* The labels stay paper-light, but the surfaces and colors shown on them follow the theme. */
+.board-chip :is(.surface-swatch, .mini) { color-scheme: light dark; }
+:root[data-theme="light"] .board-chip :is(.surface-swatch, .mini) { color-scheme: light; }
+:root[data-theme="dark"] .board-chip :is(.surface-swatch, .mini) { color-scheme: dark; }
+.board-chip:nth-of-type(odd) {
+  rotate: -0.6deg;
+}
+.board-chip:nth-of-type(even) {
+  rotate: 0.5deg;
+}
+
+/* The search is a small pinboard: cork in a wooden frame, a paper slip to write on and a paper sheet for what is found. Shown only while open, so the popover can hide itself. */
+.search-board { display: none; }
+.search-board:popover-open { display: flex; gap: 0.6rem; padding: 0.75rem; border-width: 7px; }
+.search-board .board-chip { rotate: 0deg; }
+.search-board .board-chip:first-child { rotate: -0.4deg; }
+
+
+/* The preview of a board in its editor: the same little board, larger, with notes that have something on them. */
+.mini.mini-lg {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: none;
+  grid-auto-rows: 1fr;
+  width: 100%;
+  max-width: 17rem;
+  height: 6.5rem;
+  padding: 10px 12px;
+  gap: 10px;
+}
+.mini-lg .mini-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 7px 6px;
+}
+.mini-lg .mini-note::after {
+  width: 5px;
+  height: 5px;
+  top: 2px;
+}
+.mini-box {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid rgb(0 0 0 / 0.5);
+  border-radius: 2px;
+}
+.mini-line {
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(0 0 0 / 0.32);
+}
+.mini-short {
+  width: 60%;
+}
+/* The pencil that edits a board without opening it. */
+.flag-item {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+}
+.flag-edit {
+  position: absolute;
+  top: -9px;
+  inset-inline-end: -9px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: #fffdf5;
+  color: #262420;
+  font-size: 0.9rem;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  opacity: 0;
+  color-scheme: light;
+}
+/* Room for a finger around it. */
+.flag-edit::after {
+  content: "";
+  position: absolute;
+  inset: -0.7rem;
+}
+.flag-item:hover .flag-edit,
+.flag-item:focus-within .flag-edit,
+.board-title-wrap:hover .flag-edit,
+.board-title-wrap:focus-within .flag-edit,
+.flag-edit:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .flag-edit {
+    opacity: 1;
+  }
+}
+.flag-edit svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.board-title-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.board-people-list {
+  scrollbar-width: none;
+}
+.board-people-list::-webkit-scrollbar {
+  display: none;
+}
+.board-title-wrap .title-edit {
+  position: relative;
+  top: auto;
+  inset-inline-end: auto;
+  margin-inline-start: 0.15rem;
+  background: none;
+  box-shadow: none;
+  color: var(--foreground);
+}

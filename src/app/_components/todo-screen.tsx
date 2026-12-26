@@ -1,10 +1,9 @@
 "use client";
 
 import * as PaperArt from "./art/paper";
-import { useTrackedRouter } from "./fetch-activity";
 import Link from "next/link";
 import { useCardLook } from "./todo-shell";
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CloseTo, CloseTodo, HomeTo, RESET_TODO, SETTLE_TODO } from "./close-todo";
 import { boardHref, todoHref, type Board } from "@/lib/todos/boards";
@@ -12,16 +11,7 @@ import { PeopleList } from "./assign";
 import { Attachments } from "./attachments";
 import { Subtasks } from "./subtasks";
 import { hasUnsaved } from "./unsaved";
-import { useBackgroundSave } from "./use-background-save";
-import { pinScope, sendPin } from "@/lib/form-operations/todo-pin-client";
-import { sendStatus, statusScope } from "@/lib/form-operations/todo-status-client";
-import { departureScope, sendDepartureDestination, type Departure } from "@/lib/form-operations/todo-departure-client";
-import { boardCardScope, kindScope, moveBoardScope, sendBoardCard, sendKind, sendPlace } from "@/lib/form-operations/todo-screen-client";
-import { arrangeOrder } from "@/lib/form-operations/board-arrange-client";
-import { noteLookOrder, saveNoteLook, type NoteLookSetting } from "@/lib/form-operations/note-look-client";
-import type { Kind } from "@/lib/todos/kinds";
 import { hasDue, hasStatus } from "@/lib/todos/kinds";
-import type { Color, Frame, Paper, Size } from "@/lib/todos/notes";
 import { hasEarlierText, sharingWarning, type ActivityRow } from "@/lib/todos/activity";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -29,11 +19,8 @@ import { directionOf } from "@/i18n/locales";
 import { textDirection } from "@/lib/text-direction";
 import type { Profiles, Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
-import { LookNote } from "./frame";
-import { BrushGlyph, CheckGlyph, MinusGlyph, PlusGlyph, UserPlusGlyph } from "./glyphs";
-import { LookPanel } from "./look-panel";
+import { UserPlusGlyph } from "./glyphs";
 import { Rich } from "./rich";
-import { BoardChoice } from "./board-choice";
 import { Timeline } from "./timeline";
 import type { CommentRow } from "@/lib/todos/timeline";
 import { Avatar } from "./avatar";
@@ -45,15 +32,17 @@ import { useSheet } from "./sheet";
 import { InlineText } from "./inline-field";
 import { freshSeeds } from "./seed";
 import { DateField } from "./date-field";
-import { saveTodoEdit, type DescriptionConflict } from "@/lib/form-operations/todo-edit-client";
-import { validateTodo } from "@/lib/todos/validation";
-import { useUnsaved } from "./unsaved";
 import { usePendingNotes } from "./pending-notes";
 import { Fit } from "./fit-title";
 import { Icon } from "./icon";
-import { Picker } from "./picker";
 import { ExportButton } from "./export-panel";
-import { useOperationOwner, useOperations } from "./operation-provider";
+import { useOperationOwner } from "./operation-provider";
+import { useOptimisticCard } from "./use-optimistic-card";
+import { useNoteLook } from "./use-note-look";
+import { useFieldEditing } from "./use-field-editing";
+import { useCardActions } from "./use-card-actions";
+import { BoardMenu, CardDeparture, StyleMenu } from "./card-tools";
+import { toolDivider } from "./class-names";
 
 // Narrower than it is tall, so all ten choices and the delete button share a line on a phone.
 
@@ -128,203 +117,34 @@ function OpenTodo({
 }) {
   const t = useTranslations("todo");
   const dir = directionOf(useLocale());
-  // Optimistic note state (edit, pin, start, kind, board moves) shows at once and clears when the server catches up or a save fails.
-  const [edited, setEdited] = useState<{ title: string; description: string; due_date: string | null } | null>(null);
-  const [optimistic, setOptimistic] = useState<{ pinned?: boolean; status?: Todo["status"]; kind?: Kind; places?: Record<string, boolean>; shared?: Record<string, boolean> }>({});
-  const attemptSeq = useRef(0);
-  const latestAction = useRef<Record<string, number>>({});
-  const [landedMeta, setLandedMeta] = useState<Record<string, number>>({});
-  const [metaRefreshing, startMetaRefresh] = useTransition();
-  const [wasMetaRefreshing, setWasMetaRefreshing] = useState(false);
-  if (wasMetaRefreshing !== metaRefreshing) {
-    setWasMetaRefreshing(metaRefreshing);
-    if (!metaRefreshing && Object.keys(landedMeta).length > 0) {
-      const done = landedMeta;
-      setLandedMeta({});
-      setOptimistic((cur) => {
-        let changed = false;
-        const next = { ...cur };
-        if (done.status && latestAction.current.status === done.status && next.status !== undefined) { delete next.status; changed = true; }
-        if (next.places) {
-          const places = { ...next.places };
-          let placesChanged = false;
-          for (const id of Object.keys(places)) {
-            const key = `place:${id}`;
-            if (done[key] && latestAction.current[key] === done[key]) { delete places[id]; placesChanged = true; }
-          }
-          if (placesChanged) {
-            changed = true;
-            if (Object.keys(places).length) next.places = places;
-            else delete next.places;
-          }
-        }
-        if (next.shared) {
-          const shared = { ...next.shared };
-          let sharedChanged = false;
-          for (const id of Object.keys(shared)) {
-            const key = `shared:${id}`;
-            if (done[key] && latestAction.current[key] === done[key]) { delete shared[id]; sharedChanged = true; }
-          }
-          if (sharedChanged) {
-            changed = true;
-            if (Object.keys(shared).length) next.shared = shared;
-            else delete next.shared;
-          }
-        }
-        return changed ? next : cur;
-      });
-    }
-  }
-  const [seen, setSeen] = useState(`${baseTodo.title}\n${baseTodo.description}\n${baseTodo.due_date}\n${baseTodo.descriptionVersion}`);
-  const now = `${baseTodo.title}\n${baseTodo.description}\n${baseTodo.due_date}\n${baseTodo.descriptionVersion}`;
-  if (seen !== now) {
-    setSeen(now);
-    if (edited) setEdited(null);
-  }
-  const metaKey = `${baseTodo.pinned}|${baseTodo.status}|${baseTodo.kind}|${placeIds.join(",")}|${sharedIds.join(",")}`;
-  const [seenMeta, setSeenMeta] = useState(metaKey);
-  if (seenMeta !== metaKey) {
-    const prevStatus = seenMeta.split("|")[1];
-    setSeenMeta(metaKey);
-    const next = { ...optimistic };
-    if (next.pinned === baseTodo.pinned) delete next.pinned;
-    if (next.status !== undefined && baseTodo.status !== prevStatus) delete next.status;
-    if (next.kind === baseTodo.kind) delete next.kind;
-    if (next.places) {
-      const remaining: Record<string, boolean> = {};
-      for (const [id, on] of Object.entries(next.places)) if (placeIds.includes(id) !== on) remaining[id] = on;
-      if (Object.keys(remaining).length) next.places = remaining;
-      else delete next.places;
-    }
-    if (next.shared) {
-      const remaining: Record<string, boolean> = {};
-      for (const [id, on] of Object.entries(next.shared)) if (sharedIds.includes(id) !== on) remaining[id] = on;
-      if (Object.keys(remaining).length) next.shared = remaining;
-      else delete next.shared;
-    }
-    setOptimistic(next);
-  }
-  const pendingNotes = usePendingNotes();
-  const dirty = pendingNotes.dirtyOf(baseTodo.id, viewingBoard);
-  const todo = {
-    ...baseTodo,
-    ...(dirty ?? {}),
-    ...(edited ?? {}),
-    ...(optimistic.pinned !== undefined && { pinned: optimistic.pinned }),
-    ...(optimistic.status !== undefined && { status: optimistic.status }),
-    ...(optimistic.kind !== undefined && { kind: optimistic.kind }),
-  };
-  const shownPlaceIds = optimistic.places
-    ? [...new Set([...placeIds.filter((id) => optimistic.places?.[id] !== false), ...Object.entries(optimistic.places).filter(([, on]) => on).map(([id]) => id)])]
-    : placeIds;
-  const shownSharedIds = optimistic.shared
-    ? [...new Set([...sharedIds.filter((id) => optimistic.shared?.[id] !== false), ...Object.entries(optimistic.shared).filter(([, on]) => on).map(([id]) => id)])]
-    : sharedIds;
-  const c = useTranslations("common");
-  const look = useTranslations("look");
-  const statusT = useTranslations("status");
-  const activityT = useTranslations("activity");
-  const operationOwner = useOperationOwner();
-  const operations = useOperations();
-  const save = useBackgroundSave();
-  // A style choice shows at once and saves in the background; a key leaves the draft when the server shows it or its save fails.
-  const locale = useLocale();
-  const router = useTrackedRouter();
-  const formText = useTranslations("formOperations");
-  const [styled, setStyled] = useState<{ color?: Color; paper?: Paper; size?: Size | null; frame?: Frame | null }>({});
-  const latest = useRef<Record<string, string | null>>({});
-  const lookScope = `todo-look:${todo.id}`;
-  const styleSaving = operations.some((operation) => operation.scope === lookScope && operation.status === "pending");
-  const shown = {
-    color: styled.color ?? todo.color,
-    paper: styled.paper ?? todo.paper,
-    size: "size" in styled ? styled.size! : todo.size,
-    frame: "frame" in styled ? styled.frame! : todo.frame,
-  };
-  // When the server shows a choice, the draft for it is done.
-  const [served, setServed] = useState({ color: todo.color, paper: todo.paper, size: todo.size, frame: todo.frame });
-  if (served.color !== todo.color || served.paper !== todo.paper || served.size !== todo.size || served.frame !== todo.frame) {
-    setServed({ color: todo.color, paper: todo.paper, size: todo.size, frame: todo.frame });
-    const next = { ...styled };
-    if (next.color === todo.color) delete next.color;
-    if (next.paper === todo.paper) delete next.paper;
-    if ("size" in next && next.size === todo.size) delete next.size;
-    if ("frame" in next && next.frame === todo.frame) delete next.frame;
-    setStyled(next);
-  }
-  function chooseLook(setting: NoteLookSetting, value: string | null) {
-    if (!operationOwner.getAccountId()) {
-      setError(formText("authenticationError"));
-      return;
-    }
-    setError(undefined);
-    latest.current[setting] = value;
-    setStyled((draft) => ({ ...draft, [setting]: value }));
-    const draft = { todo: todo.id, setting, value: value ?? "", board: viewingBoard ?? "" };
-    const operation = operationOwner.start({
-      scope: lookScope,
-      label: `${todo.title} · ${look("style")}`,
-      authenticationError: formText("authenticationError"),
-      order: noteLookOrder(draft),
-      send: (token) => saveNoteLook(draft, token, locale, { authentication: formText("authenticationError"), rejected: t("error") }),
-    });
-    pendingNotes.patch(todo.id, operation.id, { [setting]: value }, setting === "frame" || setting === "size" ? viewingBoard : undefined);
-    void operation.settled.then((result) => {
-      if (result.status === "succeeded") {
-        // One refresh once the last style save of this note is done, not one per click.
-        const last = !operationOwner.getSnapshot().some((o) => o.scope === lookScope && o.status === "pending");
-        pendingNotes.landDirty(operation.id, last);
-        return;
-      }
-      pendingNotes.dropDirty(operation.id);
-      if (result.status === "account-changed") return;
-      // Only the newest choice of a setting goes back; an older failure leaves the newer one showing.
-      if (latest.current[setting] === value) setStyled((d) => { const next = { ...d }; delete next[setting]; return next; });
-      setError(result.status === "failed" ? result.error : formText("unknown"));
-    });
-  }
-  const [mode, setMode] = useState<"view" | "delete" | "leave" | "kind">("view");
-  // A card opened as it was written has its own screen now: forget the seed, and the mark that asked the page to wait for the save.
-  useEffect(() => {
-    freshSeeds.delete(baseTodo.id);
-    document.cookie = "fresh-card=; path=/; max-age=0";
-  }, [baseTodo.id]);
-  const formT = useTranslations("form");
-  const errorsText = useTranslations("errors");
-  type Field = "title" | "description" | "dueDate";
-  const [fieldError, setFieldError] = useState<{ field: Field; message: string; typed: string; n: number; conflict?: DescriptionConflict } | null>(null);
-  // A description is not editable again until its save has landed and the refresh has brought its new version.
-  const [descriptionSaving, setDescriptionSaving] = useState(false);
-  const [descriptionLanded, setDescriptionLanded] = useState(false);
-  if (descriptionSaving && descriptionLanded && !dirty) {
-    setDescriptionSaving(false);
-    setDescriptionLanded(false);
-  }
-  // Should the refresh never bring the new version, the description does not stay shut for good.
-  useEffect(() => {
-    if (!descriptionLanded) return;
-    const timer = setTimeout(() => { setDescriptionSaving(false); setDescriptionLanded(false); }, 8000);
-    return () => clearTimeout(timer);
-  }, [descriptionLanded]);
-  // What the description was when its editing began, so a collaborator's newer one arriving meanwhile is a conflict, not overwritten.
-  const descriptionBase = useRef<{ version: number; description: string } | null>(null);
-  // The newest save of each field: an older one that fails afterwards must not reopen the field over it.
-  const newestEdit = useRef<Partial<Record<Field, number>>>({});
-  const typing = useRef(0);
-  useUnsaved(() => typing.current > 0);
-  const typingIn = useCallback((on: boolean) => { typing.current = Math.max(0, typing.current + (on ? 1 : -1)); }, []);
-  const [people, setPeople] = useSheet();
   const [error, setError] = useState<string>();
   const mounted = useRef(true);
   useLayoutEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
+  const [mode, setMode] = useState<"view" | "delete" | "leave" | "kind">("view");
+  const pendingNotes = usePendingNotes();
+  const dirty = pendingNotes.dirtyOf(baseTodo.id, viewingBoard);
+  const card = useOptimisticCard({ baseTodo, placeIds, sharedIds, dirty });
+  const { todo, shownPlaceIds, shownSharedIds, optimistic, setOptimistic } = card;
+  const { shown, styleSaving, chooseLook } = useNoteLook({ todo, viewingBoard, pendingNotes, setError });
+  const { fieldError, descriptionSaving, editingDescription, typingIn, commitField } = useFieldEditing({ todo, baseTodo, dirty, pendingNotes, card });
+  const { departing, togglePin, startTodo, changeKind, placeOn, changeBoardCard, departTodo } = useCardActions({ todo, viewingBoard, boardId, pendingNotes, card, setError, setMode, mounted });
+  const statusT = useTranslations("status");
+  const activityT = useTranslations("activity");
+  const operationOwner = useOperationOwner();
+  // A card opened as it was written has its own screen now: forget the seed, and the mark that asked the page to wait for the save.
+  useEffect(() => {
+    freshSeeds.delete(baseTodo.id);
+    document.cookie = "fresh-card=; path=/; max-age=0";
+  }, [baseTodo.id]);
+  const formT = useTranslations("form");
+  const [people, setPeople] = useSheet();
   const { crossing, reopening, toggle } = useCompletion();
   const closeTodo = useContext(CloseTodo);
   const setDestination = useContext(CloseTo);
   const setHome = useContext(HomeTo);
-  const boardT = useTranslations("boards");
   // A pinned subtask opened from its own note closes back to the board.
   const search = useSearchParams();
   const fromBoard = search.get("from") === "board";
@@ -357,47 +177,6 @@ function OpenTodo({
     return () => setHome("/");
   }, [boardId, viewingBoard, setHome]);
   const close = useCallback(() => setMode("view"), [setMode]);
-  // Each field saves where it is edited. The other two go along as they are shown, and the description only counts as changed when it is.
-  function commitField(field: Field, next: string) {
-    const values = { title: todo.title, description: todo.description ?? "", dueDate: todo.due_date ?? "", [field]: next };
-    const conflict = fieldError?.conflict;
-    const fail = (message: string, found?: DescriptionConflict) => setFieldError({ field, message, typed: next, n: ++attemptSeq.current, conflict: found ?? conflict });
-    if (!operationOwner.hasToken()) return fail(formText("authenticationError"));
-    const check = validateTodo(values, errorsText);
-    if (!check.ok) return fail(check.error);
-    setFieldError(null);
-    const base = conflict ?? (field === "description" ? descriptionBase.current : null) ?? { version: baseTodo.descriptionVersion, description: baseTodo.description ?? "" };
-    if (field === "description") descriptionBase.current = null;
-    const attempt = (newestEdit.current[field] = (newestEdit.current[field] ?? 0) + 1);
-    const sent = { ...values, description: field === "description" ? values.description : base.description };
-    const patch = { title: values.title.trim(), description: values.description, due_date: values.dueDate || null };
-    if (field === "description") setDescriptionSaving(true);
-    let found: DescriptionConflict | undefined;
-    const operation = operationOwner.start({
-      scope: `todo:${todo.id}`,
-      order: `todo-edit:${todo.id}`,
-      label: `${t("save")}: ${patch.title}`,
-      // What Recover draft reopens if this save fails after the card is left.
-      snapshot: { ...values, _recovery: "note-edit", id: todo.id, color: todo.color, paper: todo.paper, kind: todo.kind, baseVersion: String(base.version), baseDescription: base.description },
-      authenticationError: formText("authenticationError"),
-      send: (token) => saveTodoEdit(todo.id, { ...sent, baseVersion: base.version, baseDescription: base.description, only: field }, token, locale,
-        { authentication: formText("authenticationError"), rejected: formText("saveError") }, (c) => { found = c; }),
-    });
-    setEdited(patch);
-    pendingNotes.patch(todo.id, operation.id, patch);
-    void operation.settled.then((result) => {
-      if (result.status === "succeeded") {
-        if (field === "description") setDescriptionLanded(true);
-        pendingNotes.landDirty(operation.id);
-        return;
-      }
-      if (field === "description") { setDescriptionSaving(false); setDescriptionLanded(false); }
-      setEdited(null);
-      pendingNotes.dropDirty(operation.id);
-      if (result.status === "account-changed" || newestEdit.current[field] !== attempt) return;
-      fail(result.status === "failed" ? result.error : formText("unknown"), found);
-    });
-  }
   const personalBoards = boards.filter((b) => !b.isShared);
   const sharedBoards = boards.filter((b) => b.isShared && b.id);
   const movable = !parent;
@@ -415,195 +194,6 @@ function OpenTodo({
     return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [people, closePeople]);
 
-  // All note actions go as tracked saves, updating the UI at once so the screen stays responsive.
-  const departing = operations.some((operation) => (operation.scope === departureScope("delete", todo.id) || operation.scope === departureScope("leave", todo.id)) && operation.status === "pending");
-  const saveErrors = () => ({ authentication: formText("authenticationError"), rejected: t("error") });
-  function failNotice(result: { status: string; error?: string }, revert?: () => void) {
-    if (!mounted.current) return;
-    if (result.status === "failed" || result.status === "unknown") {
-      revert?.();
-      setError(result.status === "failed" ? result.error : formText("unknown"));
-    }
-  }
-  function togglePin() {
-    const next = !todo.pinned;
-    const attempt = ++attemptSeq.current;
-    latestAction.current.pinned = attempt;
-    setOptimistic((cur) => ({ ...cur, pinned: next }));
-    const errors = saveErrors();
-    const scope = pinScope(todo.id);
-    const op = save({
-      scope,
-      label: `${todo.title} · ${t(next ? "pin" : "unpin")}`,
-      authenticationError: errors.authentication,
-      order: arrangeOrder(viewingBoard ?? boardId),
-      repeatable: true,
-      refresh: false,
-      send: (token) => sendPin(todo.id, next, viewingBoard, token, locale, errors),
-      after: (result) => {
-        if (result.status === "succeeded") {
-          pendingNotes.landDirty(op.id, !operationOwner.getSnapshot().some((o) => o.scope === scope && o.status === "pending"));
-          if (mounted.current && latestAction.current.pinned === attempt) setOptimistic((cur) => { const copy = { ...cur }; delete copy.pinned; return copy; });
-          return;
-        }
-        pendingNotes.dropDirty(op.id);
-        failNotice(result, () => {
-          if (latestAction.current.pinned === attempt) setOptimistic((cur) => { const copy = { ...cur }; delete copy.pinned; return copy; });
-        });
-      },
-    });
-    pendingNotes.patch(todo.id, op.id, { pinned: next }, viewingBoard);
-  }
-  function startTodo() {
-    setError(undefined);
-    const attempt = ++attemptSeq.current;
-    latestAction.current.status = attempt;
-    setOptimistic((cur) => ({ ...cur, status: "in_progress" }));
-    const errors = saveErrors();
-    save({
-      scope: statusScope(todo.id),
-      label: `${todo.title} · ${t("start")}`,
-      authenticationError: errors.authentication,
-      order: statusScope(todo.id),
-      repeatable: true,
-      refresh: false,
-      send: (token) => sendStatus(todo.id, "in_progress", token, locale, errors),
-      after: (result) => {
-        if (result.status === "succeeded") {
-          if (mounted.current && latestAction.current.status === attempt) setLandedMeta((cur) => ({ ...cur, status: attempt }));
-          startMetaRefresh(() => router.refresh());
-          return;
-        }
-        failNotice(result, () => {
-          if (latestAction.current.status === attempt) setOptimistic((cur) => { const copy = { ...cur }; delete copy.status; return copy; });
-        });
-      },
-    });
-  }
-  function changeKind(kind: Kind) {
-    setError(undefined);
-    setMode("view");
-    const attempt = ++attemptSeq.current;
-    latestAction.current.kind = attempt;
-    setOptimistic((cur) => ({ ...cur, kind }));
-    const errors = saveErrors();
-    const scope = kindScope(todo.id);
-    const op = save({
-      scope,
-      label: `${todo.title} · ${t(kind === "note" ? "makeNote" : "makeTodo")}`,
-      authenticationError: errors.authentication,
-      order: scope,
-      repeatable: true,
-      refresh: false,
-      send: (token) => sendKind(todo.id, kind, token, locale, errors),
-      after: (result) => {
-        if (result.status === "succeeded") {
-          pendingNotes.landDirty(op.id, !operationOwner.getSnapshot().some((o) => o.scope === scope && o.status === "pending"));
-          if (mounted.current && latestAction.current.kind === attempt) setOptimistic((cur) => { const copy = { ...cur }; delete copy.kind; return copy; });
-          return;
-        }
-        pendingNotes.dropDirty(op.id);
-        failNotice(result, () => {
-          if (latestAction.current.kind === attempt) setOptimistic((cur) => { const copy = { ...cur }; delete copy.kind; return copy; });
-        });
-      },
-    });
-    pendingNotes.patch(todo.id, op.id, { kind });
-  }
-  // Puts the card on one of the viewer's boards (or Focus) or takes it off; it stays on the others.
-  function placeOn(place: string, on: boolean) {
-    setError(undefined);
-    const key = `place:${place}`;
-    const attempt = ++attemptSeq.current;
-    latestAction.current[key] = attempt;
-    setOptimistic((cur) => ({ ...cur, places: { ...cur.places, [place]: on } }));
-    const errors = saveErrors();
-    save({
-      scope: moveBoardScope(todo.id, place),
-      label: `${todo.title} · ${boardT("move")}`,
-      authenticationError: errors.authentication,
-      order: moveBoardScope(todo.id, place),
-      repeatable: true,
-      refresh: false,
-      send: (token) => sendPlace(todo.id, on ? null : place, on ? place : null, token, locale, errors),
-      after: (result) => {
-        if (result.status === "succeeded") {
-          if (mounted.current && latestAction.current[key] === attempt) setLandedMeta((cur) => ({ ...cur, [key]: attempt }));
-          startMetaRefresh(() => router.refresh());
-          return;
-        }
-        failNotice(result, () => {
-          if (latestAction.current[key] === attempt) {
-            setOptimistic((cur) => {
-              if (!cur.places) return cur;
-              const places = { ...cur.places };
-              delete places[place];
-              const copy = { ...cur };
-              if (Object.keys(places).length) copy.places = places;
-              else delete copy.places;
-              return copy;
-            });
-          }
-        });
-      },
-    });
-  }
-  function changeBoardCard(board: Board, action: "add" | "remove") {
-    if (!board.id) { setError(t("error")); return; }
-    const id = board.id;
-    const on = action === "add";
-    const key = `shared:${id}`;
-    setError(undefined);
-    const attempt = ++attemptSeq.current;
-    latestAction.current[key] = attempt;
-    setOptimistic((cur) => ({ ...cur, shared: { ...cur.shared, [id]: on } }));
-    const errors = saveErrors();
-    save({
-      scope: boardCardScope(id, todo.id),
-      label: `${todo.title} · ${boardT(on ? "addCard" : "removeCard")}`,
-      authenticationError: errors.authentication,
-      order: boardCardScope(id, todo.id),
-      repeatable: on,
-      refresh: false,
-      send: (token) => sendBoardCard(id, todo.id, action, token, locale, errors),
-      after: (result) => {
-        if (result.status === "succeeded") {
-          if (mounted.current && latestAction.current[key] === attempt) setLandedMeta((cur) => ({ ...cur, [key]: attempt }));
-          startMetaRefresh(() => router.refresh());
-          return;
-        }
-        failNotice(result, () => {
-          if (latestAction.current[key] === attempt) {
-            setOptimistic((cur) => {
-              if (!cur.shared) return cur;
-              const shared = { ...cur.shared };
-              delete shared[id];
-              const copy = { ...cur };
-              if (Object.keys(shared).length) copy.shared = shared;
-              else delete copy.shared;
-              return copy;
-            });
-          }
-        });
-      },
-    });
-  }
-  function departTodo(kind: Departure) {
-    setError(undefined);
-    setMode("view");
-    const errors = saveErrors();
-    save({
-      scope: departureScope(kind, todo.id),
-      label: `${todo.title} · ${t(kind === "delete" ? "deleteTodo" : "leaveTodo")}`,
-      authenticationError: errors.authentication,
-      repeatable: kind === "delete",
-      send: (token) => sendDepartureDestination(kind, todo.id, token, locale, errors),
-      after: (result) => {
-        if (result.status === "succeeded" && mounted.current) router.push(result.value);
-        else failNotice(result);
-      },
-    });
-  }
 
   const done = todo.status === "done";
   const struck = (done && !reopening.has(todo.id)) || crossing.has(todo.id);
@@ -708,7 +298,7 @@ function OpenTodo({
             value={todo.description ?? ""} editable={!descriptionSaving} multiline label={formT("description")} placeholder={formT("descriptionPlaceholder")}
             startEditing={fieldError?.field === "description"} typed={fieldError?.field === "description" ? fieldError.typed : undefined}
             onCommit={(text) => commitField("description", text)}
-            onEditing={(on) => { if (on) descriptionBase.current = { version: baseTodo.descriptionVersion, description: baseTodo.description ?? "" }; typingIn(on); }}
+            onEditing={editingDescription}
             className="pt-2 text-xl leading-8 break-words whitespace-pre-wrap"
           >
             {todo.description ? <p dir="auto" data-testid="description" className="pt-2 text-xl leading-8 break-words whitespace-pre-wrap"><Rich text={todo.description} /></p> : null}
@@ -786,77 +376,22 @@ function OpenTodo({
             {mode === "view" && (
               <>
                 {movable && (
-                  <>
-                    <button type="button" popoverTarget={`board-${todo.id}`} className={`${iconButton} ms-auto`} aria-label={boardT("move")} data-tooltip={boardT("move")} data-testid="board-button">
-                      <Icon e="📌" />
-                    </button>
-                    <Picker id={`board-${todo.id}`} data-testid="board-menu" className="style-menu note paper min-w-[15rem] p-2">
-                      <p className="px-2 pb-1 font-hand text-base note-muted">{sharedBoards.length ? boardT("personalBoards") : boardT("moveTo")}</p>
-                      {personalBoards.map((b) => {
-                        const here = shownPlaceIds.includes(b.id ?? "focus");
-                        // The menu stays open, so a card can be put on several boards in one go.
-                        return (
-                          <BoardChoice key={b.id ?? "default"} color={b.color} name={b.name} aria-pressed={here} data-testid="board-choice" className={here ? "bg-foreground/10 ring-1 ring-current/30" : ""} onClick={() => placeOn(b.id ?? "focus", !here)}
-                            end={<span role="img" aria-label={boardT(here ? "takeOff" : "add")} data-tooltip={boardT(here ? "takeOff" : "add")} className="grid size-6 shrink-0 place-items-center">{here ? <MinusGlyph className="size-4" /> : <PlusGlyph className="size-4" />}</span>} />
-                        );
-                      })}
-                      {sharedBoards.length > 0 && <p className="px-2 pt-2 pb-1 font-hand text-base note-muted">{boardT("sharedBoards")}</p>}
-                      {sharedBoards.map((b) => {
-                        const onBoard = b.id !== null && shownSharedIds.includes(b.id);
-                        const canRemove = owner || !b.guest || b.canManage;
-                        return (
-                          <BoardChoice key={b.id} color={b.color} name={b.name} disabled={onBoard && !canRemove} aria-pressed={onBoard} data-testid="shared-board-choice" onClick={() => changeBoardCard(b, onBoard ? "remove" : "add")}
-                            end={<span role="img" aria-label={onBoard ? (canRemove ? boardT("removeCard") : boardT("onBoard")) : boardT("add")} data-tooltip={onBoard ? (canRemove ? boardT("removeCard") : boardT("onBoard")) : boardT("add")} className="grid size-6 shrink-0 place-items-center">{onBoard ? (canRemove ? <MinusGlyph className="size-4" /> : <CheckGlyph className="size-4" />) : <PlusGlyph className="size-4" />}</span>} />
-                        );
-                      })}
-                    </Picker>
-                  </>
+                  <BoardMenu todoId={todo.id} personalBoards={personalBoards} sharedBoards={sharedBoards} shownPlaceIds={shownPlaceIds} shownSharedIds={shownSharedIds} owner={owner} placeOn={placeOn} changeBoardCard={changeBoardCard} />
                 )}
                 {manages && (
                   <button type="button" className={`${iconButton} ${movable ? "" : "ms-auto"}`} aria-label={hasStatus(todo.kind) ? t("makeNote") : t("makeTodo")} data-tooltip={hasStatus(todo.kind) ? t("makeNote") : t("makeTodo")} data-testid="kind-button" onClick={() => (hasStatus(todo.kind) ? setMode("kind") : changeKind("todo"))}>
                     <Icon e={hasStatus(todo.kind) ? "📝" : "☑️"} />
                   </button>
                 )}
-                {manages && <span aria-hidden className="mx-1.5 h-5 w-px bg-current/25" />}
-                <button type="button" popoverTarget={`style-${todo.id}`} className={`relative flex h-11 items-center gap-0.5 rounded-xl px-2 hover:bg-foreground/[0.07] ${movable || manages ? "" : "ms-auto"}`} aria-label={look("style")} data-tooltip={look("style")}>
-                  <LookNote color={shown.color} paper={shown.paper} size={shown.size} frame={shown.frame} />
-                  <BrushGlyph className="relative -ms-3 size-7 shrink-0 translate-y-2" />
-                  {styleSaving && <span aria-hidden data-testid="style-saving" className="absolute end-1 top-1 size-2 rounded-full bg-foreground/60 motion-safe:animate-pulse" />}
-                </button>
-                <Picker id={`style-${todo.id}`} data-testid="style" className="style-menu min-w-[19rem] rounded-xl bg-white p-2 text-[#262420] shadow-xl ring-1 ring-black/10 [color-scheme:light]">
-                  <div className="flex flex-col gap-1.5">
-                    <LookPanel
-                      color={shown.color}
-                      paper={shown.paper}
-                      size={shown.size}
-                      frame={shown.frame}
-                      {...(owner && !parent && { onColor: (col: Color) => chooseLook("color", col), onPaper: (p: Paper) => chooseLook("paper", p) })}
-                      onSize={(z) => chooseLook("size", z)}
-                      onFrame={(f) => chooseLook("frame", f)}
-                    />
-                  </div>
-                </Picker>
+                {manages && <span aria-hidden className={toolDivider} />}
+                <StyleMenu todoId={todo.id} shown={shown} styleSaving={styleSaving} first={!(movable || manages)} recolor={owner && !parent} chooseLook={chooseLook} />
                 {/* Exporting is not editing the card: it is kept apart from the tools that do. */}
-                <span aria-hidden className="mx-1.5 h-5 w-px bg-current/25" />
+                <span aria-hidden className={toolDivider} />
                 <ExportButton scope="card" id={todo.id} board={viewingBoard} panel={`export-${todo.id}`} />
               </>
             )}
             <div className={mode === "view" ? "" : "ms-auto"}>
-            {mode === "delete" || mode === "leave" || mode === "kind" ? (
-              <div className="flex flex-wrap items-center justify-end gap-3">
-                <span className="text-sm">{mode === "kind" ? t("kindWarn") : mode === "leave" ? t("leaveAsk") : below ? t("deleteSubs", { count: below }) : t("deletePerm")}</span>
-                <button type="button" className={iconButton} disabled={mode !== "kind" && departing} aria-label={c("confirm")} data-tooltip={mode === "kind" ? t("yesNote") : mode === "delete" ? t("yesDelete") : t("yesLeave")} onClick={() => (mode === "kind" ? changeKind("note") : departTodo(mode))}>
-                  <Icon e="✅" />
-                </button>
-                <button type="button" className={iconButton} aria-label={c("cancel")} data-tooltip={c("cancel")} onClick={close}>
-                  <Icon e="✖️" />
-                </button>
-              </div>
-            ) : deletableIds.includes(todo.id) || member ? (
-              <button type="button" className={iconButton} disabled={departing} aria-label={deletableIds.includes(todo.id) ? t("deleteTodo") : t("leaveTodo")} data-tooltip={deletableIds.includes(todo.id) ? t("deleteTodo") : t("leaveTodo")} onClick={() => setMode(deletableIds.includes(todo.id) ? "delete" : "leave")}>
-                <Icon e={deletableIds.includes(todo.id) ? "🗑️" : "👋"} />
-              </button>
-            ) : null}
+            <CardDeparture mode={mode} below={below} departing={departing} deletable={deletableIds.includes(todo.id)} member={member} setMode={setMode} close={close} changeKind={changeKind} departTodo={departTodo} />
             </div>
           </div>
 

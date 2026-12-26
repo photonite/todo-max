@@ -15,6 +15,7 @@ import { inlineField } from "./form-field-styles";
 import { CancelGlyph, CheckGlyph, PlusGlyph } from "./glyphs";
 import { Icon } from "./icon";
 import { useBackgroundSave } from "./use-background-save";
+import { menuHeading } from "./class-names";
 
 type Toast = { text: string; undo?: () => void };
 type Value = {
@@ -218,7 +219,7 @@ export function SelectionBar({ here, cards, targets, canCreate }: { here: Here; 
     <div dir={directionOf(locale)} data-testid="selection-bar" role="toolbar" aria-label={t("bar")} className="fixed inset-x-3 bottom-5 z-40 mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] flex-col gap-1 rounded-2xl bg-[light-dark(#fff,var(--background))] p-1.5 text-[light-dark(#2b2b2b,var(--foreground))] shadow-xl ring-1 ring-foreground/15">
       {picking && (
         <div data-testid="selection-targets" className="flex max-h-[50dvh] flex-col overflow-y-auto p-1">
-          <p className="px-2 pb-1 font-hand text-base note-muted">{t(picking === "move" ? "moveTo" : "addTo")}</p>
+          <p className={menuHeading}>{t(picking === "move" ? "moveTo" : "addTo")}</p>
           {targets.map((b) => (
             <BoardChoice key={b.place} color={b.color} name={b.name} data-testid="selection-target" onClick={() => ask(picking, b.place)} />
           ))}

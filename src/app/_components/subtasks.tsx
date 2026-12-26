@@ -17,6 +17,7 @@ import { Rich } from "./rich";
 import { seedOf, type Seed } from "./seed";
 import { Icon } from "./icon";
 import { useTrackedAction } from "./use-tracked-action";
+import { smallCount } from "./class-names";
 
 /** How many of a todo's direct subtasks are done. Nothing for a todo without any. */
 export function Count({ subtasks }: { subtasks: Todo["subtasks"] }) {
@@ -24,7 +25,7 @@ export function Count({ subtasks }: { subtasks: Todo["subtasks"] }) {
   if (!subtasks.total) return null;
   const label = t("count", { done: subtasks.done, total: subtasks.total });
   return (
-    <span data-testid="subtask-count" className="shrink-0 text-xs whitespace-nowrap tabular-nums" data-tooltip={label}>
+    <span data-testid="subtask-count" className={smallCount} data-tooltip={label}>
       <span aria-hidden><Icon e="☑️" /> {subtasks.done}/{subtasks.total}</span>
       <span className="sr-only">{label}</span>
     </span>

@@ -1,7 +1,9 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { FRAMES, STICKER_FRAMES, TAPE_FRAMES } from "@/lib/todos/notes";
 import { frameGroups } from "./frame";
+
+const allStyles = () => readdirSync("src/app/styles").map((f) => readFileSync(`src/app/styles/${f}`, "utf8")).join("\n");
 
 test("the picker offers every frame once", () => {
   const offered = frameGroups.flatMap((g) => g.frames).filter((f) => f !== null);
@@ -9,7 +11,7 @@ test("the picker offers every frame once", () => {
 });
 
 test("every sticker and tape that draws its own art has its drawing", () => {
-  const css = readFileSync("src/app/globals.css", "utf8");
+  const css = allStyles();
   for (const frame of [...STICKER_FRAMES, ...TAPE_FRAMES].filter((f) => f !== "washi" && f !== "corners")) {
     const file = css.match(new RegExp(`\\[data-frame="${frame}"\\] \\{\\s*--top: url\\(([^)]+)\\)`))?.[1];
     expect(file, frame).toBeTruthy();
@@ -18,7 +20,7 @@ test("every sticker and tape that draws its own art has its drawing", () => {
 });
 
 test("the second stickers of a frame are there", () => {
-  const css = readFileSync("src/app/globals.css", "utf8");
+  const css = allStyles();
   for (const [, file] of css.matchAll(/url\((\/(?:frames|stickers)\/[^)]+)\)/g)) expect(existsSync(`public${file}`), file).toBe(true);
 });
 

@@ -19,6 +19,7 @@ Most changes to the app land in two files that have grown too big to change safe
   - the board name heading (`BoardName`, `BoardPeople`),
   - the switcher (`Tile`, `BoardFlags`).
   The five importers point at the new files.
+- `globals.css` (79K) is split by feature into files under `src/app/styles/`, imported from `globals.css` in their current order, so the built CSS stays the same.
 - Class strings repeated three or more times become named constants, in the same style as the existing `buttons.ts` (`iconButton`, `smallIconButton`).
 - Nothing changes in behaviour, look or text.
 
@@ -36,6 +37,7 @@ None. This is a refactor: no requirement changes, so this change declares no spe
 
 - `src/app/_components/todo-screen.tsx`, plus new hook files beside it.
 - `src/app/_components/board-flags.tsx`, plus new component files, and its importers: `(app)/flags.tsx`, `(app)/board-list.tsx`, `board-switch-view.tsx`, `operation-status.tsx`, `login/demo-board.tsx`.
+- `src/app/globals.css`, plus new files in `src/app/styles/`, and the unit tests that read it (`frame.test.tsx`, `notes.test.ts`).
 - `buttons.ts`, or a sibling, for the shared class strings.
 - Overlap: the `batch-card-actions` branch (not yet merged) also edits `todo-screen.tsx`, `todo-row.tsx` and `board-list.tsx`. This change starts after that branch is merged into main.
 - Depends on `reliable-cheap-tests`, so each step can be checked by a fast, trustworthy full run.

@@ -11,7 +11,7 @@ import { attachmentDraft } from "@/lib/form-operations/attachment-client";
 import { boardInvitationDraft } from "@/lib/form-operations/board-invitation-client";
 import { editNoteDraft, newNoteDraft } from "@/lib/form-operations/note-draft";
 import { todoComposerDraft } from "@/lib/form-operations/todo-composer-client";
-import { AddBoardDialog, boardDraft } from "./board-flags";
+import { AddBoardDialog, boardDraft } from "./add-board";
 import { AttachmentRecovery } from "./attachment-recovery";
 import { BoardInvitationRecovery } from "./board-invitation-recovery";
 import { EditNoteRecovery } from "./edit-note-recovery";
