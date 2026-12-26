@@ -1,91 +1,70 @@
 import { describe, expect, test } from "vitest";
+import { COLORS } from "@/lib/todos/notes";
 import type { ImportCard, ImportPlan } from "./parse";
-import { uniqueName, writePlan, type Writer } from "./write";
+import { importPayload, uniqueName, type Existing } from "./write";
 
 const card = (title: string, over: Partial<ImportCard> = {}): ImportCard => ({
   kind: "todo", title, description: null, dueDate: null, status: "open", attachments: [], look: { frame: null, size: null }, cards: [], ...over,
 });
 const board = { name: "Home", color: "blue" as const, sort: "newest" as const, surface: "dots" as const, tint: "natural" as const };
+/** `count` boards of the person's own, at positions 1024, 2048…, and the default board, called Focus. */
+const existing = (count = 0, names: string[] = []): Existing => ({
+  names: [...names, ...Array.from({ length: count - names.length }, (_, i) => `Board ${i}`), "Focus"],
+  colors: ["yellow"],
+  positions: Array.from({ length: count }, (_, i) => (i + 1) * 1024),
+});
+const payload = (plan: ImportPlan, have = existing(), into?: Parameters<typeof importPayload>[2]) => {
+  const planned = importPayload(plan, have, into);
+  if (!planned.ok) throw new Error(planned.reason);
+  return planned.payload;
+};
 
-/** A writer that notes every call, and fails on the call number `failAt` (counting from 1). */
-function fake(over: { names?: string[]; count?: number; failAt?: number; failDelete?: string; uncertain?: boolean } = {}) {
-  const calls: string[] = [];
-  let n = 0;
-  const alive = new Set<string>();
-  const step = (call: string) => {
-    calls.push(call);
-    if (++n === over.failAt) throw Object.assign(new Error("boom"), { uncertain: !!over.uncertain });
-  };
-  // The ids are chosen by the caller, so each is known here by a name made from what it holds.
-  const alias = new Map<string, string>();
-  const a = (id: string) => alias.get(id) ?? id;
-  const make = (label: string) => { const id = `id-${label}`; alive.add(id); return id; };
-  const made = (id: string, label: string) => { alias.set(id, `id-${label}`); alive.add(`id-${label}`); };
-  const writer: Writer = {
-    boards: async () => ({ names: over.names ?? [], count: over.count ?? 0 }),
-    // Made before the call can fail: a write whose answer is lost has still been made.
-    createBoard: async (b, id) => { made(id, `board ${b.name}`); step(`board ${b.name}`); },
-    sortBoard: async (id) => { step(`sort ${a(id)}`); },
-    deleteBoard: async (id) => { calls.push(`delete ${a(id)}`); if (a(id) === over.failDelete) throw new Error("no"); alive.delete(a(id)); },
-    createCard: async (c, b, id) => { made(id, c.title); step(`card ${c.title} ${typeof b === "string" ? b : a(b.board)}`); },
-    unsort: async (id) => { step(`unsort ${a(id)}`); },
-    addSubcard: async (p, c) => { step(`sub ${c.title} in ${a(p)}`); return make(c.title); },
-    describe: async (id) => { step(`describe ${a(id)}`); },
-    attach: async (id, at) => { step(`attach ${at.name} to ${a(id)}`); },
-    setStatus: async (id, status) => { step(`${status} ${a(id)}`); },
-    deleteCard: async (id) => { calls.push(`delete ${a(id)}`); if (a(id) === over.failDelete) throw new Error("no"); alive.delete(a(id)); },
-  };
-  return { writer, calls, alive };
-}
-
-describe("making the cards", () => {
-  test("a card goes to Unsorted, its parts inside it, and a done todo is finished after its parts", async () => {
-    const plan: ImportPlan = { scope: "card", cards: [card("trip", { status: "done", attachments: [{ name: "Map", url: "https://example.com/" }], cards: [card("flights", { status: "done", description: "d" }), card("ideas", { kind: "note" })] })] };
-    const { writer, calls } = fake();
-    expect(await writePlan(writer, plan)).toEqual({ ok: true, board: null });
-    expect(calls).toEqual([
-      "card trip focus", "unsort id-trip", "attach Map to id-trip", "sub flights in id-trip", "describe id-flights", "done id-flights", "sub ideas in id-trip", "done id-trip",
+describe("what is sent for a card file", () => {
+  test("a card goes to Unsorted with what is inside it, each with its status", () => {
+    const [group] = payload({ scope: "card", cards: [card("trip", { status: "done", attachments: [{ name: "Map", url: "https://example.com/" }], cards: [card("flights", { status: "done", description: "d" }), card("ideas", { kind: "note" })] })] }).groups;
+    expect(group.board).toBeNull();
+    expect(group.place).toEqual({ kind: "unsorted" });
+    expect(group.cards[0]).toMatchObject({ title: "trip", status: "done", attachments: [{ name: "Map", url: "https://example.com/" }] });
+    expect(group.cards[0].cards).toEqual([
+      { title: "flights", kind: "todo", description: "d", due_date: null, status: "done", attachments: [], cards: [] },
+      { title: "ideas", kind: "note", description: null, due_date: null, status: "open", attachments: [], cards: [] },
     ]);
   });
 
-  test("a card file goes where it is asked: onto a board, into Focus, or to Unsorted", async () => {
+  test("a card file goes where it is asked: onto a board, into Focus, or to Unsorted", () => {
     const plan: ImportPlan = { scope: "card", cards: [card("a")] };
-    const onto = fake();
-    await writePlan(onto.writer, plan, { board: "b-1", shared: true });
-    expect(onto.calls).toEqual(["card a b-1"]);
-    const focus = fake();
-    await writePlan(focus.writer, plan, "focus");
-    expect(focus.calls).toEqual(["card a focus"]);
-    const unsorted = fake();
-    await writePlan(unsorted.writer, plan);
-    expect(unsorted.calls).toEqual(["card a focus", "unsort id-a"]);
+    expect(payload(plan, existing(), { board: "b-1", shared: true }).groups[0].place).toEqual({ kind: "board", board: "b-1", shared: true });
+    expect(payload(plan, existing(), "focus").groups[0].place).toEqual({ kind: "focus" });
+    expect(payload(plan).groups[0].place).toEqual({ kind: "unsorted" });
   });
 
-  test("a card inside another is made with its title and kind only, and the root is given its own look", async () => {
-    const seen: ImportCard[] = [];
-    const { writer } = fake();
-    const spy: Writer = { ...writer, createCard: async (c, b, id) => { seen.push(c); return writer.createCard(c, b, id); }, addSubcard: async (p, c) => { seen.push(c); return writer.addSubcard(p, c); } };
-    await writePlan(spy, { scope: "card", cards: [card("t", { look: { color: "pink", paper: "kraft", frame: "tape", size: "large" }, cards: [card("s")] })] });
-    expect(seen[0].look.color).toBe("pink");
-    expect(seen[1].look).toEqual({ frame: null, size: null });
+  test("a card at the top keeps its look, or gets a colour and plain paper; a due date goes only with a kind that has one", () => {
+    const [kept, plain] = payload({ scope: "card", cards: [card("t", { look: { color: "pink", paper: "kraft", frame: "tape", size: "large" } })] }).groups[0].cards
+      .concat(payload({ scope: "card", cards: [card("n", { kind: "note", dueDate: "2027-01-01" })] }).groups[0].cards);
+    expect(kept).toMatchObject({ color: "pink", paper: "kraft", frame: "tape", size: "large" });
+    expect(COLORS).toContain(plain.color);
+    expect(plain).toMatchObject({ paper: "plain", frame: null, size: null, due_date: null });
   });
 });
 
-describe("making a board", () => {
-  test("the board is made first and its cards go onto it", async () => {
-    const { writer, calls } = fake();
-    const result = await writePlan(writer, { scope: "board", board, cards: [card("a"), card("b")] });
-    expect(result).toEqual({ ok: true, board: expect.any(String) });
-    expect(calls).toEqual(["board Home", "sort id-board Home", "card a id-board Home", "card b id-board Home"]);
+describe("what is sent for a board", () => {
+  test("the board comes with its look and sort, after the last of the person's boards, and its cards", () => {
+    const [group] = payload({ scope: "board", board, cards: [card("a"), card("b")] }, existing(2)).groups;
+    expect(group.board).toEqual({ name: "Home", color: "blue", surface: "dots", tint: "natural", sort: "newest", position: 3072 });
+    expect(group.cards.map((c) => c.title)).toEqual(["a", "b"]);
   });
 
-  test("a name that is taken, in any case, or is the default board's, gets a number", async () => {
+  test("a board with no colour gets one not in use", () => {
+    const [group] = payload({ scope: "board", board: { ...board, color: null }, cards: [] }, { names: ["Focus"], colors: COLORS.filter((c) => c !== "green"), positions: [] }).groups;
+    expect(group.board?.color).toBe("green");
+  });
+
+  test("a name that is taken, in any case, or is the default board's, gets a number", () => {
     expect(uniqueName("Home", ["Work"])).toBe("Home");
     expect(uniqueName("Home", ["home"])).toBe("Home (2)");
     expect(uniqueName("Home", ["Home", "HOME (2)"])).toBe("Home (3)");
-    const { writer, calls } = fake({ names: ["Home"] });
-    await writePlan(writer, { scope: "board", board, cards: [] });
-    expect(calls).toEqual(["board Home (2)", "sort id-board Home (2)"]);
+    expect(payload({ scope: "board", board, cards: [] }, existing(1, ["Home"])).groups[0].board?.name).toBe("Home (2)");
+    expect(payload({ scope: "board", board: { ...board, name: "focus" }, cards: [] }).groups[0].board?.name).toBe("focus (2)");
   });
 
   test("a long name is cut so the number still fits in 40 characters", () => {
@@ -96,76 +75,33 @@ describe("making a board", () => {
     expect([...uniqueName("😀".repeat(40), ["😀".repeat(40)])]).toHaveLength(40);
   });
 
-  test("at the most boards allowed, nothing is made", async () => {
-    const { writer, calls } = fake({ count: 11 });
-    expect(await writePlan(writer, { scope: "board", board, cards: [card("a")] })).toEqual({ ok: false, reason: "tooManyBoards" });
-    expect(calls).toEqual([]);
-    expect((await writePlan(fake({ count: 10 }).writer, { scope: "board", board, cards: [] })).ok).toBe(true);
+  test("at the most boards allowed, nothing is asked for", () => {
+    expect(importPayload({ scope: "board", board, cards: [card("a")] }, existing(11))).toEqual({ ok: false, reason: "tooManyBoards" });
+    expect(importPayload({ scope: "board", board, cards: [] }, existing(10)).ok).toBe(true);
+    // A card file makes no board, so it is not counted.
+    expect(importPayload({ scope: "card", cards: [card("a")] }, existing(11)).ok).toBe(true);
   });
 });
 
-describe("everything", () => {
+describe("what is sent for everything", () => {
   const all: ImportPlan = { scope: "all", boards: [{ board, cards: [card("a")] }, { board: { ...board, name: "Work" }, cards: [card("b")] }], cards: [card("loose")] };
 
-  test("each board is made with its cards, and the cards that were in Unsorted go there", async () => {
-    const { writer, calls } = fake();
-    expect(await writePlan(writer, all, { board: "ignored", shared: false })).toEqual({ ok: true, board: null });
-    expect(calls).toEqual(["board Home", "sort id-board Home", "card a id-board Home", "board Work", "sort id-board Work", "card b id-board Work", "card loose focus", "unsort id-loose"]);
+  test("each board with its cards, one after another, and the cards that were in Unsorted go there wherever it was started", () => {
+    const { groups } = payload(all, existing(1), { board: "ignored", shared: false });
+    expect(groups.map((g) => [g.board?.name ?? null, g.board?.position ?? null, g.place, g.cards.map((c) => c.title)])).toEqual([
+      ["Home", 2048, { kind: "unsorted" }, ["a"]],
+      ["Work", 3072, { kind: "unsorted" }, ["b"]],
+      [null, null, { kind: "unsorted" }, ["loose"]],
+    ]);
   });
 
-  test("two boards of one name, or one of a name already used, are told apart", async () => {
+  test("two boards of one name, or one of a name already used, are told apart", () => {
     const twice: ImportPlan = { scope: "all", boards: [{ board, cards: [] }, { board, cards: [] }], cards: [] };
-    const { writer, calls } = fake({ names: ["Home"] });
-    await writePlan(writer, twice);
-    expect(calls.filter((c) => c.startsWith("board"))).toEqual(["board Home (2)", "board Home (3)"]);
+    expect(payload(twice, existing(1, ["Home"])).groups.map((g) => g.board?.name)).toEqual(["Home (2)", "Home (3)", undefined]);
   });
 
-  test("boards that would pass the most allowed are refused before any is made", async () => {
-    const { writer, calls } = fake({ count: 10 });
-    expect(await writePlan(writer, all)).toEqual({ ok: false, reason: "tooManyBoards" });
-    expect(calls).toEqual([]);
-    expect((await writePlan(fake({ count: 9 }).writer, all)).ok).toBe(true);
-  });
-
-  test("a failure in the last of them deletes every board and card made", async () => {
-    const total = fake();
-    await writePlan(total.writer, all);
-    const { writer, alive } = fake({ failAt: total.calls.length - 1 });
-    expect(await writePlan(writer, all)).toEqual({ ok: false, reason: "failed" });
-    expect([...alive].filter((id) => /^id-(board|a$|b$|loose)/.test(id))).toEqual([]);
-  });
-});
-
-describe("a failure part-way", () => {
-  const plan: ImportPlan = { scope: "board", board, cards: [card("a", { cards: [card("a1"), card("a2")] }), card("b", { cards: [card("b1")] }), card("c")] };
-
-  test("whichever write fails, everything made is deleted", async () => {
-    const total = fake();
-    await writePlan(total.writer, plan);
-    for (let failAt = 1; failAt <= total.calls.length; failAt++) {
-      const { writer, alive } = fake({ failAt });
-      expect(await writePlan(writer, plan)).toEqual({ ok: false, reason: "failed" });
-      // Sub-cards go with their root, so only the boards and roots need deleting by hand.
-      expect([...alive].filter((id) => id === "id-board Home" || ["id-a", "id-b", "id-c"].includes(id))).toEqual([]);
-    }
-  });
-
-  test("the cards go before the board, newest first", async () => {
-    const { writer, calls } = fake({ failAt: 7 });
-    await writePlan(writer, plan);
-    expect(calls.filter((c) => c.startsWith("delete"))).toEqual(["delete id-b", "delete id-a", "delete id-board Home"]);
-  });
-
-  test("when the undoing fails too, it says some may be left, and still deletes the rest", async () => {
-    const { writer, calls } = fake({ failAt: 7, failDelete: "id-b" });
-    expect(await writePlan(writer, plan)).toEqual({ ok: false, reason: "failed", incomplete: true });
-    expect(calls).toContain("delete id-board Home");
-    expect(calls).toContain("delete id-a");
-  });
-
-  test("a create whose answer was lost may land after the undoing, so it says some may be left", async () => {
-    const { writer, alive } = fake({ failAt: 1, uncertain: true });
-    expect(await writePlan(writer, plan)).toEqual({ ok: false, reason: "failed", incomplete: true });
-    expect(alive.size).toBe(0);
+  test("boards that would pass the most allowed are refused before anything is asked", () => {
+    expect(importPayload(all, existing(10))).toEqual({ ok: false, reason: "tooManyBoards" });
+    expect(importPayload(all, existing(9)).ok).toBe(true);
   });
 });

@@ -983,7 +983,7 @@
     "unfinishedParts": "Nothing was imported. “{card}” is done but has unfinished tasks inside it.",
     "tooManyBoards": "You have too many boards to import another.",
     "failed": "The import didn't happen. Nothing was kept.",
-    "failedIncomplete": "The import failed and may be incomplete. Check your cards.",
+    "unknown": "The import may have been made. Check your cards before trying again.",
     "network": "Couldn't reach the server. Try again."
   },
   "selection": {

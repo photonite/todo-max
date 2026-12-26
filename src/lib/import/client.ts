@@ -1,7 +1,7 @@
 import type { ImportError, Summary } from "./parse";
 import type { Place } from "./write";
 
-export type Problem = { key: ImportError["key"] | "tooManyBoards" | "failed" | "network"; card?: string; field?: string; incomplete?: boolean };
+export type Problem = { key: ImportError["key"] | "tooManyBoards" | "failed" | "unknown" | "network"; card?: string; field?: string };
 export type Preview = { ok: true; summary: Summary } | { ok: false; problem: Problem };
 export type Made = { ok: true; where: string } | { ok: false; problem: Problem };
 
@@ -24,10 +24,11 @@ async function send(text: string, preview: boolean, ask: typeof fetch, into: Pla
 
 /**
  * What the server said was wrong, as a problem the person's language can say. Anything it did not say is just a failure. When `writing`,
- * only the server's own "failed" says nothing was kept: no answer, or a 5xx from something in between, may follow writes that were made.
+ * only the server's own "failed" says nothing was made: with no answer, or a 5xx from something in between, the import is whole or not
+ * there at all, and it is not known which.
  */
 function problemOf(answer: { status: number; body: Record<string, unknown> } | null, writing = false): Problem {
-  if (!answer) return writing ? { key: "failed", incomplete: true } : { key: "network" };
+  if (!answer) return writing ? { key: "unknown" } : { key: "network" };
   const { status, body } = answer;
   const key = String(body.key ?? body.error ?? "");
   if (status === 413) return { key: "tooLarge" };
@@ -35,8 +36,7 @@ function problemOf(answer: { status: number; body: Record<string, unknown> } | n
   if (status === 400 && ["notJson", "notExport", "newerVersion", "tooLarge", "tooMany", "tooDeep", "invalid", "unfinishedParts"].includes(key)) {
     return { key: key as Problem["key"], card: typeof body.card === "string" ? body.card : undefined, field: typeof body.field === "string" ? body.field : undefined };
   }
-  const unknown = writing && status >= 500 && body.error !== "failed";
-  return { key: "failed", ...((body.incomplete === true || unknown) && { incomplete: true }) };
+  return { key: writing && status >= 500 && body.error !== "failed" ? "unknown" : "failed" };
 }
 
 /** Asks what a file holds. Nothing is made. */

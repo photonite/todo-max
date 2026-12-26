@@ -983,7 +983,7 @@
     "unfinishedParts": "No se importó nada. “{card}” está hecho pero tiene subtareas sin terminar.",
     "tooManyBoards": "Tenés demasiados tableros para importar otro.",
     "failed": "No se importó. No se guardó nada.",
-    "failedIncomplete": "La importación falló y puede haber quedado incompleta. Revisá tus papelitos.",
+    "unknown": "Puede que la importación se haya hecho. Revisá tus papelitos antes de probar de nuevo.",
     "network": "No se pudo conectar con el servidor. Probá de nuevo."
   },
   "selection": {

@@ -49,7 +49,7 @@ test("each problem is said in its own words, names the card, and offers to choos
   expect(said({ step: "problem", problem: { key: "invalid", card: "trip" } })).toContain("invalid:");
   expect(said({ step: "problem", problem: { key: "invalid", card: "trip" } })).toContain("trip");
   expect(said({ step: "problem", problem: { key: "invalid" } })).toContain("invalidFile");
-  expect(said({ step: "problem", problem: { key: "failed", incomplete: true } })).toContain("failedIncomplete");
+  expect(said({ step: "problem", problem: { key: "unknown" } })).toContain("unknown");
   const html = said({ step: "problem", problem: { key: "tooManyBoards" } });
   expect(html).toContain('role="alert"');
   expect(html).toContain("tooManyBoards");

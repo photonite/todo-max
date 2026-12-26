@@ -126,6 +126,37 @@ test("a bad file creates nothing, and someone signed out is refused", async ({ b
   }
 });
 
+test("an import the database refuses keeps nothing, and one whose answer is lost says it may have been made", async ({ browser, baseURL }) => {
+  const { admin, person, ok, run, cleanup } = await setup(browser, baseURL);
+  try {
+    const sam = await person("Sam");
+    const lena = await person("Lena");
+    const count = async () => ok(await admin.from("todos").select("id").eq("owner_id", sam.id)).length;
+    const parts = [1, 2, 3].map((n) => ({ id: `p${n}`, kind: "todo", title: `Part ${n} ${run}`, description: null, status: "open", createdAt: "2026-01-01T00:00:00Z", cards: [] }));
+    const file = JSON.stringify({ version: 1, exportedAt: "2026-02-01T00:00:00Z", scope: "card", cards: [{ id: "a", kind: "todo", title: `Trip ${run}`, description: null, status: "open", createdAt: "2026-01-01T00:00:00Z", cards: parts }] });
+
+    // Lena's board is not Sam's to put a card on: the file is fine, so only the database refuses it, and nothing of it is kept.
+    const hers = ok(await admin.from("boards").insert({ user_id: lena.id, name: `Hers ${run}`, color: "pink", position: 1 }).select("id").single()).id;
+    const refused = await sam.page.request.post(`/api/import?board=${hers}`, { data: Buffer.from(file), headers: { "Content-Type": "application/json" } });
+    expect(refused.status()).toBe(500);
+    expect(await refused.json()).toEqual({ error: "failed" });
+    expect(await count()).toBe(0);
+
+    // The confirmation's answer never comes back: whether it was made is not known, and the person is told to look first.
+    await sam.page.goto("/");
+    await sam.page.locator('[popovertarget="account-menu"]').click();
+    await sam.page.locator("#account-menu").getByTestId("import-button").click();
+    const panel = sam.page.locator("#import-account");
+    await panel.getByTestId("import-file").setInputFiles({ name: "trip.json", mimeType: "application/json", buffer: Buffer.from(file) });
+    await expect(panel.getByTestId("import-summary")).toBeVisible();
+    await sam.page.route(/\/api\/import(?!\?preview)/, (route) => route.fulfill({ status: 504, body: "Gateway timeout" }));
+    await panel.getByTestId("import-confirm").click();
+    await expect(panel.getByTestId("import-problem")).toContainText("may have been made");
+  } finally {
+    await cleanup();
+  }
+});
+
 test("everything exported from the user menu is imported again from it, as new boards with their cards, and a card file goes to the board it is asked to", async ({ browser, baseURL }, testInfo) => {
   testInfo.setTimeout(240_000);
   const { admin, person, ok, run, copies, cleanup } = await setup(browser, baseURL);
