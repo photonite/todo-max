@@ -9,7 +9,7 @@ import { postTrackedSave } from "../../../lib/form-operations/client-request";
 import type { RecoverySnapshot } from "../../../lib/form-operations/operation-owner";
 import { primary } from "@/app/_components/ui/buttons";
 import { Sheet, SheetCloseButton } from "@/app/_components/ui/sheet";
-import { ImportButton } from "@/app/_components/import-panel";
+import { ImportButton } from "@/app/_components/transfer/import-panel";
 import { useOperationOwner } from "@/app/_components/saving/operation-provider";
 import { BoardNameInput, BoardStyleControl, PreviewNotes } from "./board-style-fields";
 

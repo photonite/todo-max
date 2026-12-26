@@ -11,8 +11,8 @@ import { clearFilters } from "@/app/_components/board/filters";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
 import { Rich } from "@/app/_components/ui/rich";
-import { ExportButton } from "@/app/_components/export-panel";
-import { ImportButton } from "@/app/_components/import-panel";
+import { ExportButton } from "@/app/_components/transfer/export-panel";
+import { ImportButton } from "@/app/_components/transfer/import-panel";
 import { AccountTransitionForm } from "./account-transition-form";
 import * as LineArt from "@/app/_components/art/line";
 

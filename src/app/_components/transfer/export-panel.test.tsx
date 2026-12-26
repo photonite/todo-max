@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { DEFAULT_CHOICES } from "@/lib/export/client";
+import { DEFAULT_CHOICES } from "../../../lib/export/client";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 

@@ -11,8 +11,8 @@ import { boardSettingOrder, saveBoardSetting, type BoardSettingDraft } from "../
 import { iconButton, primary, quiet, secondary } from "@/app/_components/ui/buttons";
 import { SheetCloseButton } from "@/app/_components/ui/sheet";
 import { LeaveBoard, type BoardSharingInfo } from "@/app/_components/sharing/board-sharing-panel";
-import { BoardExport } from "@/app/_components/export-panel";
-import { ImportButton } from "@/app/_components/import-panel";
+import { BoardExport } from "@/app/_components/transfer/export-panel";
+import { ImportButton } from "@/app/_components/transfer/import-panel";
 import { Picker } from "@/app/_components/ui/picker";
 import { CardChoicePicker, choiceReady, startingChoice, type ChoiceValue } from "./card-choice";
 import { Avatar } from "@/app/_components/ui/avatar";

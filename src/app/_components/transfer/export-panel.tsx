@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { browserStorage, exportUrl, readChoices, runExport, saveChoices, saveFile, type Outcome } from "@/lib/export/client";
-import { FORMATS, type Detail, type ExportOptions } from "@/lib/export/options";
+import { browserStorage, exportUrl, readChoices, runExport, saveChoices, saveFile, type Outcome } from "../../../lib/export/client";
+import { FORMATS, type Detail, type ExportOptions } from "../../../lib/export/options";
 import { iconButton } from "@/app/_components/ui/buttons";
 import { Checkbox } from "@/app/_components/ui/checkbox";
 import { Icon } from "@/app/_components/ui/icon";

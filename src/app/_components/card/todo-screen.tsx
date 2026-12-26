@@ -35,7 +35,7 @@ import { DateField } from "./date-field";
 import { usePendingNotes } from "./pending-notes";
 import { Fit } from "@/app/_components/board/fit-title";
 import { Icon } from "@/app/_components/ui/icon";
-import { ExportButton } from "@/app/_components/export-panel";
+import { ExportButton } from "@/app/_components/transfer/export-panel";
 import { useOperationOwner } from "@/app/_components/saving/operation-provider";
 import { useOptimisticCard } from "./use-optimistic-card";
 import { useNoteLook } from "./use-note-look";
