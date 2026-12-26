@@ -1,5 +1,5 @@
-import { inkPieces } from "@/lib/emoji";
-import { openMojiUrl } from "@/lib/openmoji";
+import { inkPieces } from "../../../lib/emoji";
+import { openMojiUrl } from "../../../lib/openmoji";
 
 /** Text as people wrote it, with OpenMoji drawings where available. */
 export function Rich({ text }: { text: string }) {

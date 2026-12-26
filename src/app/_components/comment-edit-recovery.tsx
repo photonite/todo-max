@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { primary, secondary } from "./buttons";
-import { Sheet } from "./sheet";
+import { primary, secondary } from "@/app/_components/ui/buttons";
+import { Sheet } from "@/app/_components/ui/sheet";
 import { useTrackedAction } from "./use-tracked-action";
 
 export type CommentEditDraft = { kind: "comment-edit"; comment: string; body: string };

@@ -4,7 +4,7 @@ import { UNSORTED } from "@/lib/todos/boards";
 import { useState } from "react";
 import { SORTS, type Sort } from "@/lib/todos/order";
 import { useTranslations } from "next-intl";
-import { iconButton } from "./buttons";
+import { iconButton } from "@/app/_components/ui/buttons";
 import * as PaperArt from "./art/paper";
 import { useTrackedAction } from "./use-tracked-action";
 

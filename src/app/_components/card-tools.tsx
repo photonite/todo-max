@@ -5,14 +5,14 @@ import type { Board } from "@/lib/todos/boards";
 import type { Color, Paper } from "@/lib/todos/notes";
 import type { Departure } from "@/lib/form-operations/todo-departure-client";
 import { LookNote } from "./frame";
-import { BrushGlyph, CheckGlyph, MinusGlyph, PlusGlyph } from "./glyphs";
+import { BrushGlyph, CheckGlyph, MinusGlyph, PlusGlyph } from "@/app/_components/ui/glyphs";
 import { LookPanel } from "./look-panel";
 import { BoardChoice } from "./board-choice";
-import { iconButton } from "./buttons";
-import { Icon } from "./icon";
-import { Picker } from "./picker";
+import { iconButton } from "@/app/_components/ui/buttons";
+import { Icon } from "@/app/_components/ui/icon";
+import { Picker } from "@/app/_components/ui/picker";
 import type { useNoteLook } from "./use-note-look";
-import { menuHeading } from "./class-names";
+import { menuHeading } from "@/app/_components/ui/class-names";
 
 type Mode = "view" | "delete" | "leave" | "kind";
 

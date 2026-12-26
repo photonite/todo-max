@@ -1,6 +1,6 @@
-import type { Frame } from "@/lib/todos/notes";
-import type { Kind } from "@/lib/todos/kinds";
-import type { Person, Status, Todo } from "@/lib/todos/view";
+import type { Frame } from "../../../lib/todos/notes";
+import type { Kind } from "../../../lib/todos/kinds";
+import type { Person, Status, Todo } from "../../../lib/todos/view";
 
 /** What the board already knows of a todo: enough to draw its card while the rest loads. */
 export type Seed = {

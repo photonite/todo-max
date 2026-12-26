@@ -3,10 +3,10 @@ import { getTranslations } from "next-intl/server";
 import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "@/i18n/locales";
 import { safeReturnPath } from "@/lib/sharing/return-path";
-import { Footer } from "../_components/footer";
+import { Footer } from "@/app/_components/ui/footer";
 import { GoogleButton } from "./google-button";
 import { Intro } from "./intro";
-import { Wordmark } from "../_components/wordmark";
+import { Wordmark } from "@/app/_components/ui/wordmark";
 
 type Params = Promise<{ error?: string; next?: string }>;
 

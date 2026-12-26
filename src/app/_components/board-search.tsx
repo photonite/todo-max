@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { createContext, useContext, useDeferredValue, useEffect, useMemo, useSyncExternalStore } from "react";
 import { matchRanges, searchBoard, type BoardCard, type BoardHits } from "@/lib/todos/search";
-import { Rich } from "./rich";
+import { Rich } from "@/app/_components/ui/rich";
 
 // The words typed belong to the board they were typed on, for the tab: they survive opening a note and reloading, not another board.
 const KEY = "todo-max:search";

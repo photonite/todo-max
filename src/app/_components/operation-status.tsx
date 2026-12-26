@@ -5,7 +5,7 @@ import { useTracked, useTrackedRouter } from "./fetch-activity";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useEffect, useState } from "react";
-import { Icon } from "./icon";
+import { Icon } from "@/app/_components/ui/icon";
 import { directionOf } from "@/i18n/locales";
 import { attachmentDraft } from "@/lib/form-operations/attachment-client";
 import { boardInvitationDraft } from "@/lib/form-operations/board-invitation-client";

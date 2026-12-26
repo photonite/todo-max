@@ -4,11 +4,11 @@ import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { clipName, SURFACES, TINTS, type Board } from "@/lib/todos/boards";
 import { COLORS } from "@/lib/todos/notes";
-import { iconButton } from "./buttons";
-import { BrushGlyph } from "./glyphs";
-import { inlineField } from "./form-field-styles";
+import { iconButton } from "@/app/_components/ui/buttons";
+import { BrushGlyph } from "@/app/_components/ui/glyphs";
+import { inlineField } from "@/app/_components/ui/form-field-styles";
 import { EmojiPicker } from "./emoji-picker";
-import { Picker } from "./picker";
+import { Picker } from "@/app/_components/ui/picker";
 
 /** The pickers for a board's paper color, surface pattern and surface color, on labels, shared by adding and editing. */
 function StyleFields({ color, surface, tint, onColor, onSurface, onTint }: {

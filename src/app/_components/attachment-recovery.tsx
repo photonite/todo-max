@@ -3,10 +3,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { AttachmentDraft } from "@/lib/form-operations/attachment-client";
-import { primary, secondary } from "./buttons";
-import { Sheet } from "./sheet";
+import { primary, secondary } from "@/app/_components/ui/buttons";
+import { Sheet } from "@/app/_components/ui/sheet";
 import { useAttachmentSave } from "./use-attachment-save";
-import { boxField } from "./form-field-styles";
+import { boxField } from "@/app/_components/ui/form-field-styles";
 
 export function AttachmentRecovery({ draft, onClose, onSaved }: {
   draft: AttachmentDraft; onClose: () => void; onSaved: () => void;

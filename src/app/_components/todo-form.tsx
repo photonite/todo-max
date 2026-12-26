@@ -4,23 +4,23 @@ import { useTrackedRouter } from "./fetch-activity";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { iconButton, primary, quiet, secondary } from "./buttons";
+import { iconButton, primary, quiet, secondary } from "@/app/_components/ui/buttons";
 import { DateField } from "./date-field";
 import { EmojiPicker } from "./emoji-picker";
 import { FrameMark, LookNote } from "./frame";
 import { LookPanel } from "./look-panel";
-import { AnotherGlyph, BrushGlyph, CancelGlyph, OpenGlyph, StickGlyph } from "./glyphs";
-import { Icon } from "./icon";
-import { Rich } from "./rich";
+import { AnotherGlyph, BrushGlyph, CancelGlyph, OpenGlyph, StickGlyph } from "@/app/_components/ui/glyphs";
+import { Icon } from "@/app/_components/ui/icon";
+import { Rich } from "@/app/_components/ui/rich";
 import { useUnsaved } from "./unsaved";
 import { hasDue, type Kind } from "@/lib/todos/kinds";
 import { randomColor, type Color, type Frame, type Paper, type Size } from "@/lib/todos/notes";
-import { inlineField } from "./form-field-styles";
-import { Picker } from "./picker";
+import { inlineField } from "@/app/_components/ui/form-field-styles";
+import { Picker } from "@/app/_components/ui/picker";
 import { validateTodo } from "@/lib/todos/validation";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { useOperationOwner } from "./operation-provider";
-import { toolDivider } from "./class-names";
+import { toolDivider } from "@/app/_components/ui/class-names";
 
 /** How a new card is stuck: back to the board, to write another on the same sheet, or to open its screen. */
 export type SubmitMode = "stay" | "again" | "open";

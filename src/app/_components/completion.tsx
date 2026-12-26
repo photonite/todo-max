@@ -5,8 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useBackgroundSave } from "./use-background-save";
 import { useOperationOwner } from "./operation-provider";
 import { sendStatus, sendUndoComplete, statusScope } from "@/lib/form-operations/todo-status-client";
-import { quiet } from "./buttons";
-import { Rich } from "./rich";
+import { quiet } from "@/app/_components/ui/buttons";
+import { Rich } from "@/app/_components/ui/rich";
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { reopenTarget, type Status, type Todo } from "@/lib/todos/view";

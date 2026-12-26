@@ -6,19 +6,19 @@ import { useTranslations } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useContext, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import { CloseTo } from "./close-todo";
-import { iconButton, smallIconButton } from "./buttons";
+import { iconButton, smallIconButton } from "@/app/_components/ui/buttons";
 import { Assignees, Count } from "./subtasks";
-import { Checkbox } from "./checkbox";
+import { Checkbox } from "@/app/_components/ui/checkbox";
 import { AttachmentMark } from "./attachments";
-import { Avatar } from "./avatar";
+import { Avatar } from "@/app/_components/ui/avatar";
 import { DueDate } from "./due-date";
 import { DateField } from "./date-field";
 import { hasDue } from "@/lib/todos/kinds";
-import { Icon } from "./icon";
-import { Rich } from "./rich";
-import { freshSeeds, type Seed } from "./seed";
+import { Icon } from "@/app/_components/ui/icon";
+import { Rich } from "@/app/_components/ui/rich";
+import { freshSeeds, type Seed } from "@/app/_components/ui/seed";
 import { APP_NAME } from "@/lib/brand";
-import { Mark } from "./wordmark";
+import { Mark } from "@/app/_components/ui/wordmark";
 import { Fetching } from "./fetch-activity";
 
 /** The board's bar, which stays on top while scrolling on a wide screen and scrolls away on a phone, where it is transparent and notes would run under it. The loaded page and its loading fallback both draw it, so nothing moves when the data arrives. */

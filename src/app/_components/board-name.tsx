@@ -4,7 +4,7 @@ import { useSwitchTarget } from "./board-switch";
 import { useTranslations } from "next-intl";
 import { type Board } from "@/lib/todos/boards";
 import { AddPeopleButton, PersonTag } from "./person-tag";
-import { Rich } from "./rich";
+import { Rich } from "@/app/_components/ui/rich";
 import * as LineArt from "./art/line";
 
 /** Tells the flags to come out, from the name of the board in the header. */

@@ -4,15 +4,15 @@ import { useCallback, useId, useLayoutEffect, useRef, useState, useSyncExternalS
 import { useTranslations } from "next-intl";
 import { randomColor, type Color } from "@/lib/todos/notes";
 import type { Kind } from "@/lib/todos/kinds";
-import { Sheet, useSheet } from "./sheet";
+import { Sheet, useSheet } from "@/app/_components/ui/sheet";
 import { clearFilters } from "./filters";
 import { TodoForm } from "./todo-form";
 import { useTrackedRouter } from "./fetch-activity";
 import { boardHref, todoHref } from "@/lib/todos/boards";
 import { usePendingNotes } from "./pending-notes";
-import { freshSeeds, OPEN_FRESH, type Seed } from "./seed";
+import { freshSeeds, OPEN_FRESH, type Seed } from "@/app/_components/ui/seed";
 import { useOperationOwner } from "./operation-provider";
-import { Mark } from "./wordmark";
+import { Mark } from "@/app/_components/ui/wordmark";
 import type { NewNoteDraft } from "@/lib/form-operations/note-draft";
 
 // The color of the sheet on top of the pad, which is the color of the next todo.

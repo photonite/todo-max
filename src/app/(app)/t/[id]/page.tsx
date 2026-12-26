@@ -12,7 +12,7 @@ import { countBelow, toProfiles, toTodos, type OverviewRow, type TodoRow } from 
 import { TodoScreen } from "../../../_components/todo-screen";
 import { boardOf, buildBoards, buildPlacements, buildSharedBoards, isBoardId, placesOf, UNSORTED } from "@/lib/todos/boards";
 import { getTranslations } from "next-intl/server";
-import { Icon } from "../../../_components/icon";
+import { Icon } from "@/app/_components/ui/icon";
 
 import { useTranslations } from "next-intl";
 

@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { isBoardId } from "@/lib/todos/boards";
 import { useTranslations } from "next-intl";
-import { iconButton } from "./buttons";
+import { iconButton } from "@/app/_components/ui/buttons";
 import { useFiltering } from "./filters";
 import { useBoardSearch } from "./board-search";
-import { AllBoardsGlyph, BackGlyph, CloseGlyph, OneBoardGlyph, SearchGlyph } from "./glyphs";
+import { AllBoardsGlyph, BackGlyph, CloseGlyph, OneBoardGlyph, SearchGlyph } from "@/app/_components/ui/glyphs";
 import * as HeaderArt from "./art/header";
 
 /**

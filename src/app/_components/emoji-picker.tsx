@@ -4,8 +4,8 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef } from "react";
 import { EMOJI_GROUPS } from "@/lib/emoji";
 import { openMojiUrl } from "@/lib/openmoji";
-import { iconButton } from "./buttons";
-import { Picker } from "./picker";
+import { iconButton } from "@/app/_components/ui/buttons";
+import { Picker } from "@/app/_components/ui/picker";
 
 /** A button that opens the drawn emoji and puts the chosen one in `input`, at the cursor. Without `onChange` the field is uncontrolled. */
 export function EmojiPicker({ input, onChange }: { input: React.RefObject<HTMLInputElement | HTMLTextAreaElement | null>; onChange?: (value: string) => void }) {

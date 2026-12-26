@@ -6,7 +6,7 @@ import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { useBackgroundSave } from "./use-background-save";
 import { AccessError, connect, hasAccess, searchContacts, type Contact } from "@/lib/google-contacts/client";
 import { mergeSuggestions, type Suggestion } from "@/lib/sharing/suggestions";
-import { Rich } from "./rich";
+import { Rich } from "@/app/_components/ui/rich";
 
 const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 

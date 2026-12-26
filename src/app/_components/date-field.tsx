@@ -1,6 +1,6 @@
 "use client";
 
-import { quiet, smallIconButton } from "./buttons";
+import { quiet, smallIconButton } from "@/app/_components/ui/buttons";
 
 const chip = `${quiet} max-sm:min-h-11`;
 const arrow = `${smallIconButton} max-sm:!size-11 max-sm:before:!inset-1.5 !text-lg rtl:rotate-180`;
@@ -11,8 +11,8 @@ import { dayTag } from "@/lib/todos/activity";
 import { isOverdue } from "@/lib/todos/order";
 import type { Status } from "@/lib/todos/view";
 import { intlTag } from "@/i18n/translate";
-import { Icon } from "./icon";
-import { Picker } from "./picker";
+import { Icon } from "@/app/_components/ui/icon";
+import { Picker } from "@/app/_components/ui/picker";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

@@ -3,10 +3,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { BoardInvitationDraft } from "@/lib/form-operations/board-invitation-client";
-import { primary, secondary } from "./buttons";
-import { Sheet } from "./sheet";
+import { primary, secondary } from "@/app/_components/ui/buttons";
+import { Sheet } from "@/app/_components/ui/sheet";
 import { useBoardInvitation } from "./use-board-invitation";
-import { boxField } from "./form-field-styles";
+import { boxField } from "@/app/_components/ui/form-field-styles";
 
 export function BoardInvitationRecovery({ draft, onClose, onSaved }: {
   draft: BoardInvitationDraft; onClose: () => void; onSaved: () => void;

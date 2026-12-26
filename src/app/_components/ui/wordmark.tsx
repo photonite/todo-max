@@ -1,4 +1,4 @@
-import { APP_NAME } from "@/lib/brand";
+import { APP_NAME } from "../../../lib/brand";
 
 /** The mark: a smiling yellow note, pinned, with two notes behind it. The same drawing as the site icon. */
 /** The app's mark. With `morph` its smile can be a plus sign instead: `plus` says which of the two is shown, and they turn into each other. */

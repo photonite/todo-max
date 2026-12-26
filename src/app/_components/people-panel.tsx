@@ -4,8 +4,8 @@ import { useTranslations } from "next-intl";
 import { useUnsaved } from "./unsaved";
 import type { Translate } from "@/i18n/translate";
 
-import { quiet, secondary, smallIconButton } from "./buttons";
-import { CheckGlyph, CloseGlyph, CopyGlyph, LinkGlyph, LinkOffGlyph, MailGlyph, RefreshGlyph, SendGlyph } from "./glyphs";
+import { quiet, secondary, smallIconButton } from "@/app/_components/ui/buttons";
+import { CheckGlyph, CloseGlyph, CopyGlyph, LinkGlyph, LinkOffGlyph, MailGlyph, RefreshGlyph, SendGlyph } from "@/app/_components/ui/glyphs";
 
 import { useState } from "react";
 import {
@@ -15,9 +15,9 @@ import type { Suggestion } from "@/lib/sharing/suggestions";
 import type { Todo } from "@/lib/todos/view";
 import { canAssign } from "@/lib/todos/kinds";
 import { PeopleList } from "./assign";
-import { Checkbox } from "./checkbox";
+import { Checkbox } from "@/app/_components/ui/checkbox";
 import { EmailCombobox } from "./email-combobox";
-import { Icon } from "./icon";
+import { Icon } from "@/app/_components/ui/icon";
 import { useTrackedAction } from "./use-tracked-action";
 
 // Small controls in a tight space: the plain font, and all the same height as the text fields.

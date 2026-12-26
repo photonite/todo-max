@@ -3,8 +3,8 @@
 import { useState, useSyncExternalStore } from "react";
 import { isActive, matches, none, NOBODY, STATUS_GROUPS, type Facts, type Selection, type StatusGroup } from "@/lib/todos/filters";
 import type { Person } from "@/lib/todos/view";
-import { Avatar } from "./avatar";
-import { iconButton, quiet } from "./buttons";
+import { Avatar } from "@/app/_components/ui/avatar";
+import { iconButton, quiet } from "@/app/_components/ui/buttons";
 import { useTranslations } from "next-intl";
 import * as PaperArt from "./art/paper";
 import { useBoardSearch } from "./board-search";

@@ -4,8 +4,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { TodoComposerDraft } from "@/lib/form-operations/todo-composer-client";
 import { isBlank } from "@/lib/todos/timeline";
-import { primary, secondary } from "./buttons";
-import { Sheet } from "./sheet";
+import { primary, secondary } from "@/app/_components/ui/buttons";
+import { Sheet } from "@/app/_components/ui/sheet";
 import { useTodoComposerSave } from "./use-todo-composer-save";
 
 export function TodoComposerRecovery({ draft, onClose, onSaved }: {

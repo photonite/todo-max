@@ -9,12 +9,12 @@ import type { Todo } from "@/lib/todos/view";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { EmailCombobox } from "./email-combobox";
-import { Avatar } from "./avatar";
-import { CheckGlyph, CloseGlyph, UserMinusGlyph } from "./glyphs";
-import { secondary, smallIconButton } from "./buttons";
-import { Checkbox } from "./checkbox";
-import { Icon } from "./icon";
-import { Rich } from "./rich";
+import { Avatar } from "@/app/_components/ui/avatar";
+import { CheckGlyph, CloseGlyph, UserMinusGlyph } from "@/app/_components/ui/glyphs";
+import { secondary, smallIconButton } from "@/app/_components/ui/buttons";
+import { Checkbox } from "@/app/_components/ui/checkbox";
+import { Icon } from "@/app/_components/ui/icon";
+import { Rich } from "@/app/_components/ui/rich";
 import { useBackgroundSave } from "./use-background-save";
 import { useTrackedAction } from "./use-tracked-action";
 

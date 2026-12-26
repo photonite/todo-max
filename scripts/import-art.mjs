@@ -159,7 +159,7 @@ copyDir("paper/avatars", "public/avatars");
 
 // The app's own emoji must all be in the set.
 const own = new Set();
-for (const f of ["src/lib/emoji.ts", "src/app/_components/icon.tsx"]) {
+for (const f of ["src/lib/emoji.ts", "src/app/_components/ui/icon.tsx"]) {
   for (const m of fs.readFileSync(path.join(root, f), "utf8").matchAll(/"([0-9A-F]{4,5}(?:-[0-9A-F]{4,5})*)"/g)) own.add(m[1]);
 }
 const lost = [...own].filter((c) => !drawn.has(c));

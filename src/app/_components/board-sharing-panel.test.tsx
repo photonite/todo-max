@@ -46,7 +46,7 @@ vi.mock("./use-board-sharing-action", () => ({
 }));
 
 import { BoardSharingPanel, Tool } from "./board-sharing-panel";
-import { Avatar } from "./avatar";
+import { Avatar } from "@/app/_components/ui/avatar";
 import { EmailCombobox } from "./email-combobox";
 
 type Props = {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { inlineField } from "./form-field-styles";
+import { inlineField } from "@/app/_components/ui/form-field-styles";
 
 /** What happens to a person's own cards on a shared board they are leaving or deleting. */
 export type CardChoice = "keep" | "unsorted" | "focus" | "board" | "delete";

@@ -8,16 +8,16 @@ import { useTranslations } from "next-intl";
 import { canAssign, hasStatus } from "@/lib/todos/kinds";
 import { todoHref } from "@/lib/todos/boards";
 import { type Todo } from "@/lib/todos/view";
-import { Avatar } from "./avatar";
-import { smallIconButton } from "./buttons";
-import { Checkbox } from "./checkbox";
+import { Avatar } from "@/app/_components/ui/avatar";
+import { smallIconButton } from "@/app/_components/ui/buttons";
+import { Checkbox } from "@/app/_components/ui/checkbox";
 import { useCompletion } from "./completion";
 import { DueDate } from "./due-date";
-import { Rich } from "./rich";
-import { seedOf, type Seed } from "./seed";
-import { Icon } from "./icon";
+import { Rich } from "@/app/_components/ui/rich";
+import { seedOf, type Seed } from "@/app/_components/ui/seed";
+import { Icon } from "@/app/_components/ui/icon";
 import { useTrackedAction } from "./use-tracked-action";
-import { smallCount } from "./class-names";
+import { smallCount } from "@/app/_components/ui/class-names";
 
 /** How many of a todo's direct subtasks are done. Nothing for a todo without any. */
 export function Count({ subtasks }: { subtasks: Todo["subtasks"] }) {

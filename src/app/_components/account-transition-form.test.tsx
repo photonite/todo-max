@@ -26,7 +26,7 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("./operation-provider", () => ({ useOperationOwner: () => mocks.owner }));
 
 import { AccountTransitionForm } from "./account-transition-form";
-import { ConfirmNote } from "./confirm-note";
+import { ConfirmNote } from "@/app/_components/ui/confirm-note";
 
 type Props = {
   children?: ReactNode;

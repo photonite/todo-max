@@ -6,14 +6,14 @@ import { directionOf } from "@/i18n/locales";
 import { pickFiles, pickerConfig, preparePicker } from "@/lib/google-drive/picker";
 import { googleFile } from "@/lib/todos/timeline";
 import type { Todo } from "@/lib/todos/view";
-import { iconButton, smallIconButton } from "./buttons";
-import { Icon, type IconName } from "./icon";
-import { Rich } from "./rich";
+import { iconButton, smallIconButton } from "@/app/_components/ui/buttons";
+import { Icon, type IconName } from "@/app/_components/ui/icon";
+import { Rich } from "@/app/_components/ui/rich";
 import { useUnsaved } from "./unsaved";
 import { RESET_TODO } from "./close-todo";
 import { useAttachmentSave } from "./use-attachment-save";
 import { useTrackedAction } from "./use-tracked-action";
-import { fieldError } from "./form-field-styles";
+import { fieldError } from "@/app/_components/ui/form-field-styles";
 
 // Google's own mark, so it is not redrawn like the app's icons.
 // eslint-disable-next-line @next/next/no-img-element

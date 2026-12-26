@@ -3,10 +3,10 @@
 import { useLocale, useTranslations } from "next-intl";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { departureScope, sendDeparture, type Departure } from "@/lib/form-operations/todo-departure-client";
-import { quiet } from "./buttons";
+import { quiet } from "@/app/_components/ui/buttons";
 import { useTrackedRouter } from "./fetch-activity";
 import { useOperationOwner } from "./operation-provider";
-import { Rich } from "./rich";
+import { Rich } from "@/app/_components/ui/rich";
 
 /** How long a deleted note can still be taken back. */
 export const UNDO_MS = 6000;

@@ -1,4 +1,4 @@
-import { openMojiUrl } from "@/lib/openmoji";
+import { openMojiUrl } from "../../../lib/openmoji";
 
 const codes = {
   "🗒️": "1F5D2", "✍️": "270D", "📌": "1F4CC", "✏️": "270F", "🎯": "1F3AF", "✅": "2705", "✖️": "2716", "🗑️": "1F5D1",

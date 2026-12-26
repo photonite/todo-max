@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { intlTag } from "@/i18n/translate";
 import { formatDueDate, isOverdue } from "@/lib/todos/order";
 import type { Status } from "@/lib/todos/view";
-import { Icon } from "./icon";
+import { Icon } from "@/app/_components/ui/icon";
 
 const subscribe = () => () => {};
 

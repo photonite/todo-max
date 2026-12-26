@@ -6,11 +6,11 @@ import { useTranslations } from "next-intl";
 import { previewImport, runImport, type Problem } from "@/lib/import/client";
 import { MAX_BYTES, type Summary } from "@/lib/import/parse";
 import type { Place } from "@/lib/import/write";
-import { iconButton } from "./buttons";
-import { Icon } from "./icon";
-import { ImportGlyph } from "./glyphs";
-import { anchoredTo, Hosted, opening, Picker, type OpenedFrom } from "./picker";
-import { menuRow } from "./class-names";
+import { iconButton } from "@/app/_components/ui/buttons";
+import { Icon } from "@/app/_components/ui/icon";
+import { ImportGlyph } from "@/app/_components/ui/glyphs";
+import { anchoredTo, Hosted, opening, Picker, type OpenedFrom } from "@/app/_components/ui/picker";
+import { menuRow } from "@/app/_components/ui/class-names";
 
 export type Step =
   | { step: "choose" }

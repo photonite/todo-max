@@ -1,4 +1,4 @@
-import { Rich } from "./rich";
+import { Rich } from "@/app/_components/ui/rich";
 
 /** One board in a list of boards to put cards on: its paper color, its name, and what pressing it does, after them. */
 export function BoardChoice({ color, name, end, className = "", ...button }: Omit<React.ComponentPropsWithoutRef<"button">, "type" | "children"> & { color: string; name: string; end?: React.ReactNode }) {

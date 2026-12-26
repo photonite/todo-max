@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { iconButton } from "./buttons";
+import { iconButton } from "@/app/_components/ui/buttons";
 import { useTranslations } from "next-intl";
 
 import { signOut } from "../actions";
 import { forgetDriveAccess } from "@/lib/google-drive/picker";
-import { Avatar } from "./avatar";
+import { Avatar } from "@/app/_components/ui/avatar";
 import { clearFilters } from "./filters";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
-import { Rich } from "./rich";
+import { Rich } from "@/app/_components/ui/rich";
 import { ExportButton } from "./export-panel";
 import { ImportButton } from "./import-panel";
 import { AccountTransitionForm } from "./account-transition-form";

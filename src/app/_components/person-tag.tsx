@@ -1,8 +1,8 @@
 "use client";
-import { PeopleGlyph } from "./glyphs";
+import { PeopleGlyph } from "@/app/_components/ui/glyphs";
 
-import { Avatar } from "./avatar";
-import { AdminBadge, CrownGlyph } from "./glyphs";
+import { Avatar } from "@/app/_components/ui/avatar";
+import { AdminBadge, CrownGlyph } from "@/app/_components/ui/glyphs";
 
 const PAPER = "#fffdf5";
 /** The viewer's own tag is a warmer paper, so they can find themselves. */

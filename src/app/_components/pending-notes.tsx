@@ -8,7 +8,7 @@ import type { Color, Frame, Paper, Size } from "@/lib/todos/notes";
 import { useTrackedTransition } from "./fetch-activity";
 import { useOperationOwner, useOperations } from "./operation-provider";
 import { FrameMark } from "./frame";
-import { Rich } from "./rich";
+import { Rich } from "@/app/_components/ui/rich";
 
 export type PendingNote = {
   /** The id of the save that will make it. */

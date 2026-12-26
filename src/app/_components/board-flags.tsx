@@ -14,13 +14,13 @@ import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordi
 import { useBackgroundSave } from "./use-background-save";
 import { boardOrderScope, sendBoardOrder } from "@/lib/form-operations/board-order-client";
 import { boardHref, type Board } from "@/lib/todos/boards";
-import { ConfirmNote } from "./confirm-note";
-import { Sheet, SheetCloseButton, useSheet } from "./sheet";
+import { ConfirmNote } from "@/app/_components/ui/confirm-note";
+import { Sheet, SheetCloseButton, useSheet } from "@/app/_components/ui/sheet";
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import { BoardSharingPanel, type BoardSharingInfo } from "./board-sharing-panel";
-import { Avatar } from "./avatar";
-import { ManageGlyph } from "./glyphs";
-import { Rich } from "./rich";
+import { Avatar } from "@/app/_components/ui/avatar";
+import { ManageGlyph } from "@/app/_components/ui/glyphs";
+import { Rich } from "@/app/_components/ui/rich";
 import { useOperationOwner } from "./operation-provider";
 import { AddBoardDialog } from "./add-board";
 import { BoardEditor, BoardRail, PanelTitle } from "./board-editor";

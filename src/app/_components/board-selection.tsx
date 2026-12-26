@@ -10,12 +10,12 @@ import { expectedSkips, selectionReducer, undoSteps, type BatchAction, type Here
 import { UNDO_MS, useBoardDeletion } from "./board-deletion";
 import { BoardChoice } from "./board-choice";
 import { BarGlyph } from "./glyph/bar";
-import { iconButton, quiet, smallIconButton } from "./buttons";
-import { inlineField } from "./form-field-styles";
-import { CancelGlyph, CheckGlyph, PlusGlyph } from "./glyphs";
-import { Icon } from "./icon";
+import { iconButton, quiet, smallIconButton } from "@/app/_components/ui/buttons";
+import { inlineField } from "@/app/_components/ui/form-field-styles";
+import { CancelGlyph, CheckGlyph, PlusGlyph } from "@/app/_components/ui/glyphs";
+import { Icon } from "@/app/_components/ui/icon";
 import { useBackgroundSave } from "./use-background-save";
-import { menuHeading } from "./class-names";
+import { menuHeading } from "@/app/_components/ui/class-names";
 
 type Toast = { text: string; undo?: () => void };
 type Value = {

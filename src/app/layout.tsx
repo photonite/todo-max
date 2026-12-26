@@ -6,7 +6,7 @@ import { IntlProvider } from "./_components/intl-provider";
 import { OperationProvider } from "./_components/operation-provider";
 import { OperationStatus } from "./_components/operation-status";
 import { PendingNotesProvider } from "./_components/pending-notes";
-import { Tooltips } from "./_components/tooltips";
+import { Tooltips } from "@/app/_components/ui/tooltips";
 import "./globals.css";
 import { APP_NAME } from "@/lib/brand";
 

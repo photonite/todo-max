@@ -4,12 +4,12 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { browserStorage, exportUrl, readChoices, runExport, saveChoices, saveFile, type Outcome } from "@/lib/export/client";
 import { FORMATS, type Detail, type ExportOptions } from "@/lib/export/options";
-import { iconButton } from "./buttons";
-import { Checkbox } from "./checkbox";
-import { Icon } from "./icon";
-import { ExportGlyph } from "./glyphs";
-import { anchoredTo, Hosted, opening, Picker, type OpenedFrom } from "./picker";
-import { menuHeading, menuRow } from "./class-names";
+import { iconButton } from "@/app/_components/ui/buttons";
+import { Checkbox } from "@/app/_components/ui/checkbox";
+import { Icon } from "@/app/_components/ui/icon";
+import { ExportGlyph } from "@/app/_components/ui/glyphs";
+import { anchoredTo, Hosted, opening, Picker, type OpenedFrom } from "@/app/_components/ui/picker";
+import { menuHeading, menuRow } from "@/app/_components/ui/class-names";
 
 
 /** What a person can leave out, by what they are exporting. Text has no way to hold how a card is arranged, so Markdown has no such choice. */

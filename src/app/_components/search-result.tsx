@@ -4,8 +4,8 @@ import { useTranslations } from "next-intl";
 import { todoHref } from "@/lib/todos/boards";
 import { tilt, type Frame } from "@/lib/todos/notes";
 import { pieces, type Hit, type Range, type SearchBoard } from "@/lib/todos/search";
-import { PeopleGlyph } from "./glyphs";
-import { Checkbox } from "./checkbox";
+import { PeopleGlyph } from "@/app/_components/ui/glyphs";
+import { Checkbox } from "@/app/_components/ui/checkbox";
 import { Fit } from "./fit-title";
 import { FrameMark } from "./frame";
 

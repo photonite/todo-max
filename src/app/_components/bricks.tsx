@@ -8,12 +8,12 @@ import { arrangeOrder, sendArrangement } from "@/lib/form-operations/board-arran
 import { useBackgroundSave } from "./use-background-save";
 import { sendPin, pinScope } from "@/lib/form-operations/todo-pin-client";
 import { moveNote } from "@/lib/todos/order";
-import { quiet, smallIconButton } from "./buttons";
+import { quiet, smallIconButton } from "@/app/_components/ui/buttons";
 import { useNarrowed } from "./filters";
 import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "@/i18n/locales";
-import { Icon } from "./icon";
-import { Rich } from "./rich";
+import { Icon } from "@/app/_components/ui/icon";
+import { Rich } from "@/app/_components/ui/rich";
 import { PendingNoteTiles, usePendingNotes } from "./pending-notes";
 import { useOperationOwner } from "./operation-provider";
 import { useBoardSelection } from "./board-selection";

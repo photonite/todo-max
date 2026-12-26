@@ -1,4 +1,4 @@
-import * as PaperArt from "./art/paper";
+import * as PaperArt from "@/app/_components/art/paper";
 
 /**
  * A hand-drawn square that gets a pen tick when checked. The native input stays underneath,

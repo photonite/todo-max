@@ -1,7 +1,7 @@
-import * as PaperArt from "./art/paper";
+import * as PaperArt from "@/app/_components/art/paper";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { APP_NAME } from "@/lib/brand";
+import { APP_NAME } from "../../../lib/brand";
 
 const GITHUB = "https://github.com/photonite";
 

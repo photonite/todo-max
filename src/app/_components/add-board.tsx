@@ -7,8 +7,8 @@ import { boardHref, isBoardId, isSurface, isTint, type Board } from "@/lib/todos
 import { COLORS, isColor } from "@/lib/todos/notes";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import type { RecoverySnapshot } from "@/lib/form-operations/operation-owner";
-import { primary } from "./buttons";
-import { Sheet, SheetCloseButton } from "./sheet";
+import { primary } from "@/app/_components/ui/buttons";
+import { Sheet, SheetCloseButton } from "@/app/_components/ui/sheet";
 import { ImportButton } from "./import-panel";
 import { useOperationOwner } from "./operation-provider";
 import { BoardNameInput, BoardStyleControl, PreviewNotes } from "./board-style-fields";

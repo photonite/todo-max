@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { EditNoteDraft } from "@/lib/form-operations/note-draft";
-import { Sheet } from "./sheet";
+import { Sheet } from "@/app/_components/ui/sheet";
 import { TodoForm, type EditConflict } from "./todo-form";
 import { useOperationOwner } from "./operation-provider";
 import { usePendingNotes } from "./pending-notes";
