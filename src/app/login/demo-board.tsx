@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { BoardPeople } from "@/app/_components/board/board-name";
-import { TodoNote } from "../_components/todo-row";
+import { TodoNote } from "@/app/_components/card/todo-row";
 import type { Todo } from "@/lib/todos/view";
 import { SURFACES, TINTS, type Surface, type Tint } from "@/lib/todos/boards";
 

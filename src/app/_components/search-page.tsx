@@ -8,7 +8,7 @@ import { chooseFilters, useSelection } from "@/app/_components/board/filters";
 import { useBoardSearch } from "./board-search";
 import { useAllBoards, useEverywhere, warmAllBoards, type AllBoards } from "./search-handoff";
 import { SearchResult } from "./search-result";
-import { NotesSkeleton } from "./skeleton";
+import { NotesSkeleton } from "@/app/_components/card/skeleton";
 
 /**
  * The board's notes, or, while its search looks through every board, every board's matches in their place. The header above

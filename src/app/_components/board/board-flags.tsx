@@ -1,7 +1,7 @@
 "use client";
 
 import { LinkPending } from "@/app/_components/saving/fetch-activity";
-import { SWITCH_BOARD } from "@/app/_components/close-todo";
+import { SWITCH_BOARD } from "@/app/_components/card/close-todo";
 import { useSwitchTarget } from "./board-switch";
 import { useTrackedRouter } from "@/app/_components/saving/fetch-activity";
 import Link from "next/link";

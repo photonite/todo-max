@@ -7,7 +7,7 @@ import { pieces, type Hit, type Range, type SearchBoard } from "@/lib/todos/sear
 import { PeopleGlyph } from "@/app/_components/ui/glyphs";
 import { Checkbox } from "@/app/_components/ui/checkbox";
 import { Fit } from "@/app/_components/board/fit-title";
-import { FrameMark } from "./frame";
+import { FrameMark } from "@/app/_components/card/frame";
 
 
 /** The board a card is opened on: the one the person is on if the card is there, else the first it is on. */

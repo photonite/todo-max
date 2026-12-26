@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { directionOf } from "@/i18n/locales";
 import { intlTag } from "@/i18n/translate";
-import { InviteSkeleton } from "../../_components/skeleton";
+import { InviteSkeleton } from "@/app/_components/card/skeleton";
 import { GoogleButton } from "@/app/login/google-button";
 import { switchAccount } from "@/app/actions";
 import { createClient } from "@/lib/supabase/server";

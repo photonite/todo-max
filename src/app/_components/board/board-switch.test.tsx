@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, test } from "vitest";
 import { getSwitchShown, getSwitchTarget, setSwitchShown, setSwitchTarget, type SwitchTarget } from "./board-switch";
 import { BoardBody, BoardSurface } from "./board-switch-view";
-import { NotesSkeleton } from "@/app/_components/skeleton";
+import { NotesSkeleton } from "@/app/_components/card/skeleton";
 
 const target: SwitchTarget = {
   id: "22222222-2222-4222-8222-222222222222",

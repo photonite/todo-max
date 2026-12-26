@@ -14,7 +14,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "../../../i18n/locales";
 import { Icon } from "@/app/_components/ui/icon";
 import { Rich } from "@/app/_components/ui/rich";
-import { PendingNoteTiles, usePendingNotes } from "@/app/_components/pending-notes";
+import { PendingNoteTiles, usePendingNotes } from "@/app/_components/card/pending-notes";
 import { useOperationOwner } from "@/app/_components/saving/operation-provider";
 import { useBoardSelection } from "./board-selection";
 

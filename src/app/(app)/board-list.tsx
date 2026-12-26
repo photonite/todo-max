@@ -24,11 +24,11 @@ import { ScrollTop } from "@/app/_components/ui/scroll-top";
 import { LeaveEmptyUnsorted } from "@/app/_components/board/leave-empty-unsorted";
 import { LiveRefresh } from "@/app/_components/saving/live-refresh";
 import { LocaleSync } from "../_components/locale-sync";
-import { NewTodo } from "../_components/new-todo";
-import { EmptyBoard } from "../_components/pending-notes";
+import { NewTodo } from "@/app/_components/card/new-todo";
+import { EmptyBoard } from "@/app/_components/card/pending-notes";
 import { NotificationsBell } from "../_components/notifications-bell";
-import { BoardBar } from "../_components/skeleton";
-import { TodoNote } from "../_components/todo-row";
+import { BoardBar } from "@/app/_components/card/skeleton";
+import { TodoNote } from "@/app/_components/card/todo-row";
 import { BoardSelectionProvider, SelectionBar, SelectToggle } from "@/app/_components/board/board-selection";
 
 /** The list of notes on one board: `null` is the default board. */

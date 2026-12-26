@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { AppFrame } from "../_components/app-frame";
-import { BoardSkeleton } from "../_components/skeleton";
+import { BoardSkeleton } from "@/app/_components/card/skeleton";
 import { JoinedToast } from "../_components/joined-toast";
 import { Flags } from "./flags";
 

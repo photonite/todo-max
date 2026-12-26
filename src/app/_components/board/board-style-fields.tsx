@@ -7,7 +7,7 @@ import { COLORS } from "../../../lib/todos/notes";
 import { iconButton } from "@/app/_components/ui/buttons";
 import { BrushGlyph } from "@/app/_components/ui/glyphs";
 import { inlineField } from "@/app/_components/ui/form-field-styles";
-import { EmojiPicker } from "@/app/_components/emoji-picker";
+import { EmojiPicker } from "@/app/_components/card/emoji-picker";
 import { Picker } from "@/app/_components/ui/picker";
 
 /** The pickers for a board's paper color, surface pattern and surface color, on labels, shared by adding and editing. */

@@ -14,7 +14,7 @@ import {
 import type { Suggestion } from "@/lib/sharing/suggestions";
 import type { Todo } from "@/lib/todos/view";
 import { canAssign } from "@/lib/todos/kinds";
-import { PeopleList } from "./assign";
+import { PeopleList } from "@/app/_components/card/assign";
 import { Checkbox } from "@/app/_components/ui/checkbox";
 import { EmailCombobox } from "./email-combobox";
 import { Icon } from "@/app/_components/ui/icon";

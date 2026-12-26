@@ -12,12 +12,12 @@ import { boardInvitationDraft } from "../../../lib/form-operations/board-invitat
 import { editNoteDraft, newNoteDraft } from "../../../lib/form-operations/note-draft";
 import { todoComposerDraft } from "../../../lib/form-operations/todo-composer-client";
 import { AddBoardDialog, boardDraft } from "@/app/_components/board/add-board";
-import { AttachmentRecovery } from "@/app/_components/attachment-recovery";
+import { AttachmentRecovery } from "@/app/_components/card/attachment-recovery";
 import { BoardInvitationRecovery } from "@/app/_components/board/board-invitation-recovery";
-import { EditNoteRecovery } from "@/app/_components/edit-note-recovery";
-import { NewTodoDialog } from "@/app/_components/new-todo";
-import { TodoComposerRecovery } from "@/app/_components/todo-composer-recovery";
-import { CommentEditRecovery, commentEditDraft } from "@/app/_components/comment-edit-recovery";
+import { EditNoteRecovery } from "@/app/_components/card/edit-note-recovery";
+import { NewTodoDialog } from "@/app/_components/card/new-todo";
+import { TodoComposerRecovery } from "@/app/_components/card/todo-composer-recovery";
+import { CommentEditRecovery, commentEditDraft } from "@/app/_components/card/comment-edit-recovery";
 import { useOperationOwner, useOperations } from "./operation-provider";
 
 export function OperationStatus() {
