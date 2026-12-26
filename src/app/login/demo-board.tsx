@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { BoardPeople } from "../_components/board-name";
-import { TodoNote } from "../_components/todo-row";
+import { BoardPeople } from "@/components/board/board-name";
+import { TodoNote } from "@/components/card/todo-row";
 import type { Todo } from "@/lib/todos/view";
 import { SURFACES, TINTS, type Surface, type Tint } from "@/lib/todos/boards";
 

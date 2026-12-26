@@ -1,18 +1,18 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
-import { TodoSkeleton } from "../../../_components/skeleton";
-import { FreshWait } from "../../../_components/fresh-wait";
-import { NoCard, TodoShell } from "../../../_components/todo-shell";
+import { TodoSkeleton } from "@/components/card/skeleton";
+import { FreshWait } from "@/components/saving/fresh-wait";
+import { NoCard, TodoShell } from "@/components/card/todo-shell";
 import { requireUser } from "@/lib/auth";
 import { ACTIVITY_COLUMNS, type ActivityRow } from "@/lib/todos/activity";
 import { TODO_COLUMNS } from "@/lib/todos/query";
 import { COMMENT_COLUMNS, type CommentRow } from "@/lib/todos/timeline";
 import { countBelow, toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos/view";
-import { TodoScreen } from "../../../_components/todo-screen";
+import { TodoScreen } from "@/components/card/todo-screen";
 import { boardOf, buildBoards, buildPlacements, buildSharedBoards, isBoardId, placesOf, UNSORTED } from "@/lib/todos/boards";
 import { getTranslations } from "next-intl/server";
-import { Icon } from "../../../_components/icon";
+import { Icon } from "@/components/ui/icon";
 
 import { useTranslations } from "next-intl";
 
