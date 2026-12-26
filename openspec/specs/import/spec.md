@@ -97,7 +97,7 @@ A board file SHALL create a board with the file's name, color, sort and surface.
 - **THEN** he is told he has too many boards and nothing is created
 
 ### Requirement: A bad file creates nothing
-The whole file SHALL be checked before anything is created. A file that is not an app export, is of a newer version than the app understands, is over the size limit or holds more than 500 cards, nests deeper than a card can, or holds data the app would not accept from a person (a title, a link, a date, a color) SHALL create nothing and SHALL say what was wrong. A failure part-way SHALL NOT leave part of the import behind.
+The whole file SHALL be checked before anything is created. A file that is not an app export, is of a newer version than the app understands, is over the size limit or holds more than 500 cards, nests deeper than a card can, or holds data the app would not accept from a person (a title, a link, a date, a color) SHALL create nothing and SHALL say what was wrong.
 
 #### Scenario: Not an export
 - **WHEN** Sam chooses a file that is not JSON, or JSON that is not an export
@@ -116,8 +116,8 @@ The whole file SHALL be checked before anything is created. A file that is not a
 - **THEN** nothing is created and he is told which card it was
 
 #### Scenario: Failure part-way
-- **WHEN** a write fails after some cards of an import were created
-- **THEN** those cards are removed and Sam is told the import did not happen
+- **WHEN** something fails after some of an import's boards and cards were made
+- **THEN** none of them is kept, and Sam is told the import did not happen
 
 ### Requirement: Signed in, own session
 An import SHALL be done only by a signed-in person, with their own access, and a request from another site SHALL be refused.
@@ -132,3 +132,14 @@ The control to import SHALL be in the user menu and in a "more actions" menu of 
 #### Scenario: In another language
 - **WHEN** Sam uses the app in Spanish
 - **THEN** the control, the preview and every message are in Spanish
+
+### Requirement: All of an import or none of it
+An import SHALL be made all at once or not at all. Something failing part-way, or the request being stopped before it ends, SHALL NOT leave any of its boards or cards behind, so importing the same file again makes one copy.
+
+#### Scenario: Stopped before the end
+- **WHEN** the request making an import is stopped part-way, by its time limit or because the server stops
+- **THEN** none of the import is kept, and importing the file again makes one copy, not two
+
+#### Scenario: A large file
+- **WHEN** Sam imports a file of 500 cards
+- **THEN** it is made whole, well within the time a request is given
