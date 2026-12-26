@@ -1,6 +1,6 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { OperationOwner, type SaveOutcome } from "@/lib/form-operations/operation-owner";
+import { OperationOwner, type SaveOutcome } from "../../../lib/form-operations/operation-owner";
 
 const mocks = vi.hoisted(() => ({
   values: [] as unknown[],

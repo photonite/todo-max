@@ -4,17 +4,17 @@ import { useEffect, useRef } from "react";
 import { iconButton } from "@/app/_components/ui/buttons";
 import { useTranslations } from "next-intl";
 
-import { signOut } from "../actions";
-import { forgetDriveAccess } from "@/lib/google-drive/picker";
+import { signOut } from "../../actions";
+import { forgetDriveAccess } from "../../../lib/google-drive/picker";
 import { Avatar } from "@/app/_components/ui/avatar";
 import { clearFilters } from "@/app/_components/board/filters";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
 import { Rich } from "@/app/_components/ui/rich";
-import { ExportButton } from "./export-panel";
-import { ImportButton } from "./import-panel";
+import { ExportButton } from "@/app/_components/export-panel";
+import { ImportButton } from "@/app/_components/import-panel";
 import { AccountTransitionForm } from "./account-transition-form";
-import * as LineArt from "./art/line";
+import * as LineArt from "@/app/_components/art/line";
 
 export function AccountMenu({ name, email, avatar }: { name: string; email: string; avatar: string | null }) {
   const t = useTranslations("account");

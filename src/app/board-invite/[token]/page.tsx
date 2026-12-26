@@ -10,7 +10,7 @@ import { Rich } from "@/app/_components/ui/rich";
 import { Footer } from "@/app/_components/ui/footer";
 import { Wordmark } from "@/app/_components/ui/wordmark";
 import { Intro } from "@/app/login/intro";
-import { AccountTransitionForm } from "@/app/_components/account-transition-form";
+import { AccountTransitionForm } from "@/app/_components/account/account-transition-form";
 import { Respond } from "@/app/s/[token]/respond";
 import { switchBoardAccount } from "./actions";
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FetchActivityProvider } from "@/app/_components/saving/fetch-activity";
 import { Kalam, Lemonada } from "next/font/google";
-import { IntlProvider } from "./_components/intl-provider";
+import { IntlProvider } from "@/app/_components/account/intl-provider";
 import { OperationProvider } from "@/app/_components/saving/operation-provider";
 import { OperationStatus } from "@/app/_components/saving/operation-status";
 import { PendingNotesProvider } from "@/app/_components/card/pending-notes";

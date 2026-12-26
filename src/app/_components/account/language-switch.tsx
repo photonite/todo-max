@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { applyLocale, LOCALES, LOCALE_NAMES, type Locale } from "@/i18n/locales";
-import { postTrackedSave } from "@/lib/form-operations/client-request";
+import { applyLocale, LOCALES, LOCALE_NAMES, type Locale } from "../../../i18n/locales";
+import { postTrackedSave } from "../../../lib/form-operations/client-request";
 import { useTrackedRouter } from "@/app/_components/saving/fetch-activity";
 import { useBackgroundSave } from "@/app/_components/saving/use-background-save";
 import { fieldError } from "@/app/_components/ui/form-field-styles";

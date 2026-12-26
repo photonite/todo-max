@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import * as LineArt from "./art/line";
+import * as LineArt from "@/app/_components/art/line";
 
 const MODES = ["system", "light", "dark"] as const;
 type Mode = (typeof MODES)[number];

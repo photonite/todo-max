@@ -14,7 +14,7 @@ import { Wordmark } from "@/app/_components/ui/wordmark";
 import { Footer } from "@/app/_components/ui/footer";
 import { Intro } from "@/app/login/intro";
 import { Rich } from "@/app/_components/ui/rich";
-import { AccountTransitionForm } from "@/app/_components/account-transition-form";
+import { AccountTransitionForm } from "@/app/_components/account/account-transition-form";
 
 // The token is in the URL: keep it out of Referer headers and search indexes.
 export const metadata: Metadata = { referrer: "no-referrer", robots: { index: false, follow: false } };
