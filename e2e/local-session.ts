@@ -1,6 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { createBrowserClient } from "@supabase/ssr";
+import { expect, type Page } from "@playwright/test";
+
+/** The app under test, as playwright.config.ts serves it. */
+export const appBase = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 
 export function localAccessToken(url: string, userId: string, email: string, expiresIn = 3600) {
   const parsed = new URL(url);
@@ -32,4 +36,9 @@ export async function localSessionCookies(url: string, publicKey: string, userId
   const session = await client.auth.setSession({ access_token: accessToken, refresh_token: "local-e2e-test" });
   if (session.error) throw new Error(`Could not create a local test session: ${session.error.message}`);
   return cookies;
+}
+
+/** While a board first loads, its header can be on the page twice for a moment; wait until there is one. */
+export async function waitForSingleHeader(page: Page) {
+  await expect(page.getByTestId("board-title")).toHaveCount(1);
 }

@@ -39,6 +39,9 @@ jobs:
           SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci
           SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci
         run: npx supabase start < /dev/null
+      - name: Load other people's data
+        # The database tests must pass beside data that is not theirs, as on a developer's machine.
+        run: npm run test:db:noise
       - run: npm run test:db < /dev/null
 
   migrate:

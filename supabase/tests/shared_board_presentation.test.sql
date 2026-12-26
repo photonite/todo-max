@@ -21,7 +21,8 @@ insert into public.todos (id, owner_id, title) values
   ('af050000-0000-0000-0000-000000000022', 'af050000-0000-0000-0000-000000000001', 'Second'),
   ('af050000-0000-0000-0000-000000000023', 'af050000-0000-0000-0000-000000000001', 'Third');
 insert into public.todo_boards (user_id, todo_id, board_id)
-  select 'af050000-0000-0000-0000-000000000001', id, 'af050000-0000-0000-0000-000000000011' from public.todos;
+  select 'af050000-0000-0000-0000-000000000001', id, 'af050000-0000-0000-0000-000000000011' from public.todos
+  where owner_id = 'af050000-0000-0000-0000-000000000001';
 select pg_temp.act('af050000-0000-0000-0000-000000000001');
 select public.share_board('af050000-0000-0000-0000-000000000011');
 reset role;
@@ -75,7 +76,7 @@ select is((select frame from public.todo_frames where user_id = 'af050000-0000-0
 
 select pg_temp.act('af050000-0000-0000-0000-000000000001');
 select lives_ok($$select public.set_board_sharing('af050000-0000-0000-0000-000000000011', false, false)$$, 'the owner turns both off');
-select is((select count(*)::int from public.board_cards where shared_pinned or shared_position is not null or shared_frame is not null or shared_size is not null), 0, 'the shared values are cleared');
+select is((select count(*)::int from public.board_cards where board_id = 'af050000-0000-0000-0000-000000000011' and (shared_pinned or shared_position is not null or shared_frame is not null or shared_size is not null)), 0, 'the shared values are cleared');
 select is((select count(*)::int from public.todo_pins where user_id = 'af050000-0000-0000-0000-000000000001'), 1, 'the owner personal pin is still there');
 select is((select count(*)::int from public.todo_positions where user_id = 'af050000-0000-0000-0000-000000000001'), 2, 'the owner personal order is still there');
 select pg_temp.act('af050000-0000-0000-0000-000000000002');
@@ -86,12 +87,12 @@ select pg_temp.act('af050000-0000-0000-0000-000000000001');
 select public.set_board_sharing('af050000-0000-0000-0000-000000000011', null, true);
 select pg_temp.act('af050000-0000-0000-0000-000000000002');
 select public.create_board_card('af050000-0000-0000-0000-000000000011', 'Made here', '', null, 'yellow', 'plain', 'note', 'stars');
-select is((select shared_frame from public.board_cards where todo_id = (select id from public.todos where title = 'Made here')), 'stars', 'a new note keeps its frame for everyone');
+select is((select shared_frame from public.board_cards where todo_id = (select id from public.todos where title = 'Made here' and owner_id::text like 'af050000-%')), 'stars', 'a new note keeps its frame for everyone');
 select pg_temp.act('af050000-0000-0000-0000-000000000001');
 select public.set_board_sharing('af050000-0000-0000-0000-000000000011', null, false);
 select pg_temp.act('af050000-0000-0000-0000-000000000002');
 select public.create_board_card('af050000-0000-0000-0000-000000000011', 'Made again', '', null, 'yellow', 'plain', 'note', 'stars');
-select is((select shared_frame from public.board_cards where todo_id = (select id from public.todos where title = 'Made again')), null, 'without shared styling the frame stays its maker''s');
+select is((select shared_frame from public.board_cards where todo_id = (select id from public.todos where title = 'Made again' and owner_id::text like 'af050000-%')), null, 'without shared styling the frame stays its maker''s');
 
 -- Pinning for everyone is on the card's activity, once per change.
 select pg_temp.act('af050000-0000-0000-0000-000000000001');

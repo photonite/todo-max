@@ -85,7 +85,6 @@ test("searching narrows the board as you type, and the search belongs to its boa
     // The words are marked where they are: "tent" in the done card's title and in the subtask.
     const marked = () => page.evaluate(() => [...(CSS.highlights.get("board-search") ?? [])].map((r) => r.toString()));
     await expect.poll(marked).toEqual(expect.arrayContaining(["tent", "Tent"]));
-    await page.screenshot({ path: "/private/tmp/claude-501/s/915873106026/scratchpad/shots/highlight.png" });
 
     // A deep subtask, by its description, gets a line of its own.
     await field.fill("red");
@@ -139,11 +138,11 @@ test("searching narrows the board as you type, and the search belongs to its boa
     await expect(toggle).toHaveAttribute("data-scope", "all");
     await expect(page.getByTestId("search-result").filter({ hasText: "Buy gas" })).toHaveCount(1);
     await expect(card(page, "Pack the bags")).toBeHidden();
-    await page.screenshot({ path: "/private/tmp/claude-501/s/915873106026/scratchpad/shots/all-on.png" });
     await expect(page.locator("[data-testid=search-field][data-kept]")).toHaveValue("gas");
     await expect(todo()).toHaveAttribute("aria-pressed", "true");
     // A card changed elsewhere refreshes the board from the server; the header stays and every board is still searched.
     await add("Gas can");
+    // Time for the live refresh to arrive; nothing on the page marks it, and the point is what survives it.
     await page.waitForTimeout(2500);
     await expect(page).toHaveURL(/\/search\?q=gas&scope=all&from=default$/);
     await expect(page.locator("[data-testid=search-field][data-kept]")).toHaveValue("gas");
@@ -154,7 +153,6 @@ test("searching narrows the board as you type, and the search belongs to its boa
     await expect(toggle).toHaveAttribute("data-scope", "board");
     await expect(page.locator("[data-testid=search-field][data-kept]")).toHaveValue("gas");
     await expect(card(page, "Buy gas")).toBeVisible();
-    await page.screenshot({ path: "/private/tmp/claude-501/s/915873106026/scratchpad/shots/all-off.png" });
     await expect(todo()).toHaveAttribute("aria-pressed", "true");
     await toggle.click();
     await expect(page).toHaveURL(/scope=all/);

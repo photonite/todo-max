@@ -3,7 +3,7 @@ import { readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
-import { localAccessToken } from "./local-session";
+import { localAccessToken, appBase } from "./local-session";
 
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
 
@@ -22,7 +22,7 @@ test("every tracked save route rejects unauthenticated and cross-origin requests
   expect(paths.length).toBeGreaterThan(0);
   for (const path of paths) {
     const unauthenticated = await request.post(path, {
-      headers: { origin: "http://localhost:3100", "x-form-locale": "en", cookie: "sb-127-auth-token=invalid" },
+      headers: { origin: appBase, "x-form-locale": "en", cookie: "sb-127-auth-token=invalid" },
       multipart: { confirm: "yes" },
     });
     expect(unauthenticated.status(), `${path}: missing bearer token`).toBe(401);
@@ -60,7 +60,7 @@ test("tracked saves verify bearer tokens and never refresh cookies", async ({ re
     if (error || !data.session) throw error ?? new Error("Could not create a local test session.");
 
     const headers = {
-      origin: "http://localhost:3100",
+      origin: appBase,
       authorization: `Bearer ${data.session.access_token}`,
       "x-form-locale": "en",
       cookie: "sb-127-auth-token=invalid",

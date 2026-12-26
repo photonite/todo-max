@@ -25,10 +25,12 @@ create function pg_temp.fresh() returns text language plpgsql security definer a
 declare r text; m bigint;
 begin
   select coalesce(string_agg(
-           case right(n.user_id::text, 2) when 'f1' then 'alice' when 'f2' then 'sam' else 'mia' end
+           case right(n.user_id::text, 2) when 'f1' then 'alice' when 'f2' then 'sam' when 'f3' then 'mia' end
            || ' ' || n.kind || case when n.email_due_at is null then '' else ' +email' end, ', ' order by n.user_id), 'nothing'),
          max(n.id) into r, m
-  from public.notifications n where n.id > (select id from seen);
+  -- Only this test's people: other data may be in the database.
+  from public.notifications n where n.id > (select id from seen)
+    and n.user_id in ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000f3');
   if m is not null then update seen set id = m; end if;
   return r;
 end; $$;
@@ -96,7 +98,8 @@ select throws_ok('select * from public.claim_due_emails()', '42501', null, 'anon
 -- Emails
 select pg_temp.act_system();
 select is(
-  (select count(*)::int from public.notifications where email_due_at is not null and email_due_at <> created_at + interval '30 seconds'),
+  (select count(*)::int from public.notifications where email_due_at is not null and email_due_at <> created_at + interval '30 seconds'
+     and user_id::text like '00000000-0000-0000-0000-0000000000f%'),
   0, 'emails are due 30 seconds after the event');
 update public.todos set status = 'accepted' where id = pg_temp.t();
 delete from public.notifications;
