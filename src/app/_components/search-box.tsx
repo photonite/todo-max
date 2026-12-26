@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { isBoardId } from "@/lib/todos/boards";
 import { useTranslations } from "next-intl";
 import { iconButton } from "@/app/_components/ui/buttons";
-import { useFiltering } from "./filters";
+import { useFiltering } from "@/app/_components/board/filters";
 import { useBoardSearch } from "./board-search";
 import { AllBoardsGlyph, BackGlyph, CloseGlyph, OneBoardGlyph, SearchGlyph } from "@/app/_components/ui/glyphs";
 import * as HeaderArt from "./art/header";

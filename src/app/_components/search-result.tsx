@@ -6,7 +6,7 @@ import { tilt, type Frame } from "@/lib/todos/notes";
 import { pieces, type Hit, type Range, type SearchBoard } from "@/lib/todos/search";
 import { PeopleGlyph } from "@/app/_components/ui/glyphs";
 import { Checkbox } from "@/app/_components/ui/checkbox";
-import { Fit } from "./fit-title";
+import { Fit } from "@/app/_components/board/fit-title";
 import { FrameMark } from "./frame";
 
 

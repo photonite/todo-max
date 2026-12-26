@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { boardHref, UNSORTED } from "@/lib/todos/boards";
+import { boardHref, UNSORTED } from "../../../lib/todos/boards";
 
 /**
  * Unsorted is only there while it has cards, so an empty one takes the person to the default board. Only while they are on it: when the

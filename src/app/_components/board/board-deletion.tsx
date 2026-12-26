@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { departureScope, sendDeparture, type Departure } from "@/lib/form-operations/todo-departure-client";
+import { departureScope, sendDeparture, type Departure } from "../../../lib/form-operations/todo-departure-client";
 import { quiet } from "@/app/_components/ui/buttons";
 import { useTrackedRouter } from "@/app/_components/saving/fetch-activity";
 import { useOperationOwner } from "@/app/_components/saving/operation-provider";

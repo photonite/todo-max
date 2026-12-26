@@ -7,7 +7,7 @@ import type { Departure } from "@/lib/form-operations/todo-departure-client";
 import { LookNote } from "./frame";
 import { BrushGlyph, CheckGlyph, MinusGlyph, PlusGlyph } from "@/app/_components/ui/glyphs";
 import { LookPanel } from "./look-panel";
-import { BoardChoice } from "./board-choice";
+import { BoardChoice } from "@/app/_components/board/board-choice";
 import { iconButton } from "@/app/_components/ui/buttons";
 import { Icon } from "@/app/_components/ui/icon";
 import { Picker } from "@/app/_components/ui/picker";

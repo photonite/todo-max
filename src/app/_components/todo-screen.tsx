@@ -33,7 +33,7 @@ import { InlineText } from "./inline-field";
 import { freshSeeds } from "@/app/_components/ui/seed";
 import { DateField } from "./date-field";
 import { usePendingNotes } from "./pending-notes";
-import { Fit } from "./fit-title";
+import { Fit } from "@/app/_components/board/fit-title";
 import { Icon } from "@/app/_components/ui/icon";
 import { ExportButton } from "./export-panel";
 import { useOperationOwner } from "@/app/_components/saving/operation-provider";

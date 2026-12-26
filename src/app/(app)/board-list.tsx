@@ -9,19 +9,19 @@ import { toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos
 import type { Notification } from "@/lib/notifications/copy";
 import { buildNotices } from "./notices";
 import { AccountMenu } from "../_components/account-menu";
-import { Bricks } from "../_components/bricks";
+import { Bricks } from "@/app/_components/board/bricks";
 import { SearchBox } from "../_components/search-box";
-import { Filters, NoMatch } from "../_components/filters";
-import { BoardName, BoardPeople } from "../_components/board-name";
-import { BoardBody, BoardSurface } from "../_components/board-switch-view";
+import { Filters, NoMatch } from "@/app/_components/board/filters";
+import { BoardName, BoardPeople } from "@/app/_components/board/board-name";
+import { BoardBody, BoardSurface } from "@/app/_components/board/board-switch-view";
 import { Footer } from "@/app/_components/ui/footer";
-import { SortMenu } from "../_components/sort-menu";
+import { SortMenu } from "@/app/_components/board/sort-menu";
 import { factsOf } from "@/lib/todos/filters";
 import { boardCard, type BoardCard } from "@/lib/todos/search";
 import { BoardSearchProvider } from "../_components/board-search";
 import { EverywhereSwap } from "../_components/search-page";
 import { ScrollTop } from "@/app/_components/ui/scroll-top";
-import { LeaveEmptyUnsorted } from "../_components/leave-empty-unsorted";
+import { LeaveEmptyUnsorted } from "@/app/_components/board/leave-empty-unsorted";
 import { LiveRefresh } from "@/app/_components/saving/live-refresh";
 import { LocaleSync } from "../_components/locale-sync";
 import { NewTodo } from "../_components/new-todo";
@@ -29,7 +29,7 @@ import { EmptyBoard } from "../_components/pending-notes";
 import { NotificationsBell } from "../_components/notifications-bell";
 import { BoardBar } from "../_components/skeleton";
 import { TodoNote } from "../_components/todo-row";
-import { BoardSelectionProvider, SelectionBar, SelectToggle } from "../_components/board-selection";
+import { BoardSelectionProvider, SelectionBar, SelectToggle } from "@/app/_components/board/board-selection";
 
 /** The list of notes on one board: `null` is the default board. */
 export async function BoardList({ board }: { board: string | null }) {

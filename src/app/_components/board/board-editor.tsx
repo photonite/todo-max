@@ -1,18 +1,18 @@
 "use client";
 
 import { useTrackedRouter } from "@/app/_components/saving/fetch-activity";
-import type { MadeBoard } from "@/lib/form-operations/card-choice-client";
+import type { MadeBoard } from "../../../lib/form-operations/card-choice-client";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useBackgroundSave } from "@/app/_components/saving/use-background-save";
-import { boardDeleteScope, sendBoardDelete } from "@/lib/form-operations/board-delete-client";
-import { type Board } from "@/lib/todos/boards";
-import { boardSettingOrder, saveBoardSetting, type BoardSettingDraft } from "@/lib/form-operations/board-setting-client";
+import { boardDeleteScope, sendBoardDelete } from "../../../lib/form-operations/board-delete-client";
+import { type Board } from "../../../lib/todos/boards";
+import { boardSettingOrder, saveBoardSetting, type BoardSettingDraft } from "../../../lib/form-operations/board-setting-client";
 import { iconButton, primary, quiet, secondary } from "@/app/_components/ui/buttons";
 import { SheetCloseButton } from "@/app/_components/ui/sheet";
-import { LeaveBoard, type BoardSharingInfo } from "./board-sharing-panel";
-import { BoardExport } from "./export-panel";
-import { ImportButton } from "./import-panel";
+import { LeaveBoard, type BoardSharingInfo } from "@/app/_components/board-sharing-panel";
+import { BoardExport } from "@/app/_components/export-panel";
+import { ImportButton } from "@/app/_components/import-panel";
 import { Picker } from "@/app/_components/ui/picker";
 import { CardChoicePicker, choiceReady, startingChoice, type ChoiceValue } from "./card-choice";
 import { Avatar } from "@/app/_components/ui/avatar";

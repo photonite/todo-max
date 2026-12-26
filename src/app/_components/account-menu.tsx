@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { signOut } from "../actions";
 import { forgetDriveAccess } from "@/lib/google-drive/picker";
 import { Avatar } from "@/app/_components/ui/avatar";
-import { clearFilters } from "./filters";
+import { clearFilters } from "@/app/_components/board/filters";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
 import { Rich } from "@/app/_components/ui/rich";

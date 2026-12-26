@@ -2,14 +2,14 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from "react";
-import { directionOf } from "@/i18n/locales";
-import { boardForCards, type MadeBoard } from "@/lib/form-operations/card-choice-client";
-import { placeCardsOrder, sendPlaceCards } from "@/lib/form-operations/place-cards-client";
-import type { CardOutcome } from "@/lib/todos/boards";
-import { expectedSkips, selectionReducer, undoSteps, type BatchAction, type Here, type SelectedCard, type SkipReason } from "@/lib/todos/selection";
+import { directionOf } from "../../../i18n/locales";
+import { boardForCards, type MadeBoard } from "../../../lib/form-operations/card-choice-client";
+import { placeCardsOrder, sendPlaceCards } from "../../../lib/form-operations/place-cards-client";
+import type { CardOutcome } from "../../../lib/todos/boards";
+import { expectedSkips, selectionReducer, undoSteps, type BatchAction, type Here, type SelectedCard, type SkipReason } from "../../../lib/todos/selection";
 import { UNDO_MS, useBoardDeletion } from "./board-deletion";
 import { BoardChoice } from "./board-choice";
-import { BarGlyph } from "./glyph/bar";
+import { BarGlyph } from "@/app/_components/glyph/bar";
 import { iconButton, quiet, smallIconButton } from "@/app/_components/ui/buttons";
 import { inlineField } from "@/app/_components/ui/form-field-styles";
 import { CancelGlyph, CheckGlyph, PlusGlyph } from "@/app/_components/ui/glyphs";

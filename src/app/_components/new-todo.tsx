@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { randomColor, type Color } from "@/lib/todos/notes";
 import type { Kind } from "@/lib/todos/kinds";
 import { Sheet, useSheet } from "@/app/_components/ui/sheet";
-import { clearFilters } from "./filters";
+import { clearFilters } from "@/app/_components/board/filters";
 import { TodoForm } from "./todo-form";
 import { useTrackedRouter } from "@/app/_components/saving/fetch-activity";
 import { boardHref, todoHref } from "@/lib/todos/boards";

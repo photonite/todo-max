@@ -18,7 +18,7 @@ import { useBoardLink } from "./use-board-link";
 import { useBoardSharingChoice } from "./use-board-sharing-choice";
 import { useBoardSharingAction } from "./use-board-sharing-action";
 import { useOperationOwner, useOperations } from "@/app/_components/saving/operation-provider";
-import { CardChoicePicker, choiceReady, startingChoice, type ChoiceValue } from "./card-choice";
+import { CardChoicePicker, choiceReady, startingChoice, type ChoiceValue } from "@/app/_components/board/card-choice";
 import { boardForCards, type MadeBoard } from "@/lib/form-operations/card-choice-client";
 
 export type BoardSharingInfo = {

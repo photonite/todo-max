@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { isColor } from "@/lib/todos/notes";
 import { boardOf, buildBoards, buildPlacements, buildSharedBoards, onBoard, unsortedBoard, type Board } from "@/lib/todos/boards";
 import { orderTodos } from "@/lib/todos/order";
-import { BoardFlags } from "../_components/board-flags";
+import { BoardFlags } from "@/app/_components/board/board-flags";
 import type { BoardSharingInfo } from "../_components/board-sharing-panel";
 
 /** The board flags. They live in the layout, so they stay put while the board under them changes. */

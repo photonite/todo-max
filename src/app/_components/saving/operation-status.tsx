@@ -11,9 +11,9 @@ import { attachmentDraft } from "../../../lib/form-operations/attachment-client"
 import { boardInvitationDraft } from "../../../lib/form-operations/board-invitation-client";
 import { editNoteDraft, newNoteDraft } from "../../../lib/form-operations/note-draft";
 import { todoComposerDraft } from "../../../lib/form-operations/todo-composer-client";
-import { AddBoardDialog, boardDraft } from "@/app/_components/add-board";
+import { AddBoardDialog, boardDraft } from "@/app/_components/board/add-board";
 import { AttachmentRecovery } from "@/app/_components/attachment-recovery";
-import { BoardInvitationRecovery } from "@/app/_components/board-invitation-recovery";
+import { BoardInvitationRecovery } from "@/app/_components/board/board-invitation-recovery";
 import { EditNoteRecovery } from "@/app/_components/edit-note-recovery";
 import { NewTodoDialog } from "@/app/_components/new-todo";
 import { TodoComposerRecovery } from "@/app/_components/todo-composer-recovery";

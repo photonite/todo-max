@@ -2,7 +2,7 @@
 
 import { BoardPeople } from "./board-name";
 import { useSwitchShown, useSwitchTarget } from "./board-switch";
-import { NotesSkeleton } from "./skeleton";
+import { NotesSkeleton } from "@/app/_components/skeleton";
 
 /** The backdrop surface layer behind the board; crossfades to the target board declaratively and reverts cleanly on timeout or failure. */
 export function BoardSurface({ surface, tint, shared }: { surface: string; tint: string; shared?: boolean }) {

@@ -5,7 +5,7 @@ import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CloseTo, CloseTodo, HomeTo, RESET_TODO, SETTLE_TODO, SWITCH_BOARD } from "./close-todo";
 import { CompletionProvider } from "./completion";
-import { BoardDeletionProvider } from "./board-deletion";
+import { BoardDeletionProvider } from "@/app/_components/board/board-deletion";
 import { ConfirmNote } from "@/app/_components/ui/confirm-note";
 import { useSheet } from "@/app/_components/ui/sheet";
 import { hasUnsaved } from "@/app/_components/saving/unsaved";
@@ -13,7 +13,7 @@ import { TodoShell } from "./todo-shell";
 import type { Frame } from "@/lib/todos/notes";
 import { TodoSkeleton } from "./skeleton";
 import { freshSeeds, OPEN_FRESH } from "@/app/_components/ui/seed";
-import { setSwitchShown, setSwitchTarget, type SwitchTarget } from "./board-switch";
+import { setSwitchShown, setSwitchTarget, type SwitchTarget } from "@/app/_components/board/board-switch";
 import { useTranslations } from "next-intl";
 
 /** As long as the closing animation in globals.css. */

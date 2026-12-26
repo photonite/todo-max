@@ -1,11 +1,11 @@
 "use client";
 
-import { UNSORTED } from "@/lib/todos/boards";
+import { UNSORTED } from "../../../lib/todos/boards";
 import { useState } from "react";
-import { SORTS, type Sort } from "@/lib/todos/order";
+import { SORTS, type Sort } from "../../../lib/todos/order";
 import { useTranslations } from "next-intl";
 import { iconButton } from "@/app/_components/ui/buttons";
-import * as PaperArt from "./art/paper";
+import * as PaperArt from "@/app/_components/art/paper";
 import { useTrackedAction } from "@/app/_components/saving/use-tracked-action";
 
 /** One small drawing for each way to sort: a clock, a clock looking back, a calendar, the letters, and a grip. The same outline on the header's button and in the menus. */
