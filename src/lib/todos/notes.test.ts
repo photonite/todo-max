@@ -14,7 +14,7 @@ describe("tilt", () => {
 });
 
 describe("contrast", () => {
-  const css = readFileSync("src/app/globals.css", "utf8");
+  const css = readFileSync("src/app/styles/theme.css", "utf8");
   const from = css.indexOf(':root[data-theme="dark"] {');
   const dark = css.slice(from, css.indexOf("\n}", from));
   // Paper colors are plain values, overridden for dark. Ink is the same in both. The rest are light-dark().

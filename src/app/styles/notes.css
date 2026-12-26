@@ -1,0 +1,301 @@
+/* Sticky notes */
+.note {
+  /* Paper is light in both modes, and so is everything drawn on it. */
+  color-scheme: light;
+  /* Said again here: the build resolves light-dark() where a variable is declared. */
+  --danger: #7a0e2a;
+  --color-danger: #7a0e2a;
+  --surface: #fffdf8;
+  --color-surface: #fffdf8;
+  background-color: var(--note);
+  color: var(--ink);
+  --foreground: var(--ink);
+  --color-foreground: var(--ink);
+  border-radius: 3px;
+  box-shadow: var(--shadow-rest);
+}
+/* A note rests with a small flat shadow and, when lifted, throws a drop shadow straight down from the middle of its bottom edge: sharp close to the note and softer farther out. It is as wide as the note and a little beyond, deep and soft, as if the note is raised off the board; negative spreads keep it off the top. A dark board hides soft shadows, so --shade makes them stronger there. */
+:root {
+  --shade: 1;
+  --shadow-rest: 0 1px 2px rgb(0 0 0 / 0.12), 0 6px 14px -6px rgb(0 0 0 / 0.28);
+  --shadow-lift:
+    0 2px 2px -1px rgb(0 0 0 / calc(0.12 * var(--shade))),
+    0 10px 12px -4px rgb(0 0 0 / calc(0.12 * var(--shade))),
+    0 22px 28px -8px rgb(0 0 0 / calc(0.14 * var(--shade))),
+    0 36px 44px -14px rgb(0 0 0 / calc(0.12 * var(--shade)));
+}
+:root[data-theme="dark"] {
+  --shade: 1.9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --shade: 1.9;
+  }
+}
+/* A note on the board lifts when it is hovered or focused, and while it is carried. */
+.lifts:hover,
+.lifts:focus-within,
+.carried .note {
+  box-shadow: var(--shadow-lift);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tilt.lifts {
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+}
+[data-color="yellow"] {
+  --note: var(--note-yellow);
+}
+[data-color="pink"] {
+  --note: var(--note-pink);
+}
+[data-color="blue"] {
+  --note: var(--note-blue);
+}
+[data-color="green"] {
+  --note: var(--note-green);
+}
+[data-color="orange"] {
+  --note: var(--note-orange);
+}
+[data-color="lilac"] {
+  --note: var(--note-lilac);
+}
+.paper {
+  --note: var(--note-paper);
+}
+
+.slip {
+  --rule: 24px;
+  --cell: 22px;
+}
+/* A paper's second color comes from the note: the hue turned a third of the way round the wheel one way, and the other way for a third. */
+[data-paper],
+[data-paper] .slip {
+  --accent-a: oklch(from var(--note, #ddd) 0.66 0.19 calc(h + 125));
+  --accent-b: oklch(from var(--note, #ddd) 0.66 0.19 calc(h - 125));
+}
+/* In dark mode the second color is lighter, so it never makes the paper darker under the text. */
+:root[data-theme="dark"] [data-paper],
+:root[data-theme="dark"] [data-paper] .slip {
+  --accent-a: oklch(from var(--note, #ddd) 0.86 0.14 calc(h + 125));
+  --accent-b: oklch(from var(--note, #ddd) 0.86 0.14 calc(h - 125));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-paper],
+  :root:not([data-theme="light"]) [data-paper] .slip {
+    --accent-a: oklch(from var(--note, #ddd) 0.86 0.14 calc(h + 125));
+    --accent-b: oklch(from var(--note, #ddd) 0.86 0.14 calc(h - 125));
+  }
+}
+/* Stripes both ways, checks (the bands crossed, darker where they meet) and a beehive of hexagons. */
+[data-paper="vstripes"],
+[data-paper="vstripes"] .slip {
+  background-origin: padding-box;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 11px,
+    color-mix(in oklab, var(--accent-a) 15%, transparent) 11px 22px
+  );
+}
+[data-paper="hstripes"],
+[data-paper="hstripes"] .slip {
+  background-origin: padding-box;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 11px,
+    color-mix(in oklab, var(--accent-a) 15%, transparent) 11px 22px
+  );
+}
+[data-paper="checks"],
+[data-paper="checks"] .slip {
+  background-origin: padding-box;
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      transparent 0 12px,
+      color-mix(in oklab, var(--accent-a) 10%, transparent) 12px 24px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 12px,
+      color-mix(in oklab, var(--accent-a) 10%, transparent) 12px 24px
+    );
+}
+/* Polka dots: large soft dots, every other row shifted. */
+[data-paper="polka"],
+[data-paper="polka"] .slip {
+  background-origin: padding-box;
+  background-size: 44px 44px;
+  background-image:
+    radial-gradient(
+      circle at 11px 11px,
+      color-mix(in oklab, var(--accent-a) 18%, transparent) 3.4px,
+      transparent 4px
+    ),
+    radial-gradient(
+      circle at 33px 33px,
+      color-mix(in oklab, var(--accent-b) 18%, transparent) 3.4px,
+      transparent 4px
+    );
+}
+[data-paper="diagonal"],
+[data-paper="diagonal"] .slip {
+  background-origin: padding-box;
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 10px,
+    color-mix(in oklab, var(--accent-a) 15%, transparent) 10px 20px
+  );
+}
+/* Waves: rows of soft scallops. */
+[data-paper="waves"],
+[data-paper="waves"] .slip {
+  background-origin: padding-box;
+  background-size: 40px 14px;
+  background-image: url(/papers/waves.svg);
+}
+/* Confetti: a few small flecks and dashes, scattered. */
+[data-paper="confetti"],
+[data-paper="confetti"] .slip {
+  background-origin: padding-box;
+  background-size: 120px 120px;
+  background-image: url(/papers/confetti.svg);
+}
+/* Grain: a fine speckle, like recycled paper. */
+[data-paper="grain"],
+[data-paper="grain"] .slip {
+  background-origin: padding-box;
+  background-size: 140px 140px;
+  background-image: url(/papers/grain.svg);
+}
+/* Stars, hearts, linen, leaves and clouds. */
+[data-paper="starry"],
+[data-paper="starry"] .slip {
+  background-origin: padding-box;
+  background-size: 64px 64px;
+  background-image: url(/papers/starry.svg);
+}
+[data-paper="hearts"],
+[data-paper="hearts"] .slip {
+  background-origin: padding-box;
+  background-size: 60px 60px;
+  background-image: url(/papers/hearts.svg);
+}
+[data-paper="linen"],
+[data-paper="linen"] .slip {
+  background-origin: padding-box;
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      transparent 0 3px,
+      color-mix(in oklab, var(--accent-a) 9%, transparent) 3px 4px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 3px,
+      color-mix(in oklab, var(--accent-b) 9%, transparent) 3px 4px
+    );
+}
+[data-paper="leaves"],
+[data-paper="leaves"] .slip {
+  background-origin: padding-box;
+  background-size: 80px 80px;
+  background-image: url(/papers/leaves.svg);
+}
+[data-paper="clouds"],
+[data-paper="clouds"] .slip {
+  background-origin: padding-box;
+  background-size: 140px 90px;
+  background-image: url(/papers/clouds.svg);
+}
+/* Kraft: a warm brown cast over the note's color, with faint fibers. */
+[data-paper="kraft"],
+[data-paper="kraft"] .slip {
+  background-origin: padding-box;
+  background-image:
+    repeating-linear-gradient(
+      115deg,
+      rgb(90 60 30 / 0.03) 0 1px,
+      transparent 1px 5px
+    ),
+    repeating-linear-gradient(
+      25deg,
+      rgb(255 255 255 / 0.07) 0 1px,
+      transparent 1px 7px
+    ),
+    linear-gradient(rgb(150 105 55 / 0.07), rgb(150 105 55 / 0.07));
+}
+/* Crumpled: soft creases, a light side and a shaded side to each. */
+[data-paper="crumpled"],
+[data-paper="crumpled"] .slip {
+  background-origin: padding-box;
+  background-image:
+    linear-gradient(
+      112deg,
+      transparent 8%,
+      rgb(255 255 255 / 0.28) 12%,
+      rgb(0 0 0 / 0.03) 16%,
+      transparent 22%
+    ),
+    linear-gradient(
+      68deg,
+      transparent 40%,
+      rgb(255 255 255 / 0.22) 44%,
+      rgb(0 0 0 / 0.03) 48%,
+      transparent 55%
+    ),
+    linear-gradient(
+      135deg,
+      transparent 62%,
+      rgb(0 0 0 / 0.028) 70%,
+      rgb(255 255 255 / 0.2) 74%,
+      transparent 82%
+    ),
+    linear-gradient(
+      35deg,
+      transparent 20%,
+      rgb(255 255 255 / 0.16) 24%,
+      rgb(0 0 0 / 0.025) 28%,
+      transparent 34%
+    );
+}
+
+.note-muted {
+  color: var(--ink-muted);
+}
+.tilt {
+  transform: rotate(var(--tilt));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tilt {
+    transition: transform 180ms ease;
+  }
+  @media (hover: hover) {
+    .tilt:hover,
+    .tilt:focus-within {
+      transform: none;
+    }
+  }
+  .note-drop {
+    animation: note-drop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+  .note-lift {
+    animation: note-lift 220ms ease both;
+  }
+  .note-back {
+    animation: note-back 240ms ease both;
+  }
+  .note-crossing {
+    animation: note-cross 600ms ease both;
+  }
+  /* Closing is opening in reverse: the note settles back down and the board comes through. */
+  .detail-closing {
+    animation: detail-out 200ms ease forwards;
+    pointer-events: none;
+  }
+  .detail-closing .note-lift {
+    animation: note-lower 200ms ease forwards;
+  }
+}

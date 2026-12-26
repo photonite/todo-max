@@ -1,0 +1,272 @@
+/* The color of a surface, chosen apart from its pattern. Natural leaves each pattern its own. */
+[data-tint="natural"] { --tint: initial; }
+[data-tint="white"] { --tint: light-dark(#fbfaf6, #38383a); }
+[data-tint="amber"] { --tint: light-dark(#efe3c4, #3f3624); }
+[data-tint="sage"] { --tint: light-dark(#dfe6da, #2d362c); }
+[data-tint="teal"] { --tint: light-dark(#d6e4e2, #273737); }
+[data-tint="indigo"] { --tint: light-dark(#dadcee, #2b2c42); }
+[data-tint="rose"] { --tint: light-dark(#f1e0e0, #392d2f); }
+[data-tint="slate"] { --tint: light-dark(#a9b5c4, #3a4350); }
+/* Bamboo turns its own hues toward the tint with a filter (--bh rotates the hue, --bs scales the saturation, --bb the brightness) */
+[data-tint="white"] { --bh: 0deg; --bs: 0.08; --bb: 1.2; }
+[data-tint="amber"] { --bh: -10deg; --bs: 1; }
+[data-tint="sage"] { --bh: 77deg; --bs: 0.4; }
+[data-tint="teal"] { --bh: 120deg; --bs: 0.4; }
+[data-tint="indigo"] { --bh: 185deg; --bs: 0.4; }
+[data-tint="rose"] { --bh: -55deg; --bs: 0.4; }
+[data-tint="slate"] { --bh: 155deg; --bs: 0.2; }
+.surface-layer[data-surface="dots"][data-tint="natural"] {
+  background: none;
+}
+.surface-layer[data-surface="dots"][data-tint="natural"]:not([data-shared]) {
+  display: none;
+}
+/* Two layers can never share a view-transition-name while crossfading. */
+.surface-layer.surface-enter {
+  view-transition-name: none;
+}
+/* When crossfading back to the default dotted surface over another surface, draw it so it can fade in smoothly. */
+.surface-layer.surface-enter[data-surface="dots"][data-tint="natural"]:not([data-shared]) {
+  display: block;
+  background-color: var(--background);
+  background-image: radial-gradient(var(--page-dot) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .surface-enter {
+    animation: surface-fade-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .notes-enter {
+    animation: notes-fade-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+@keyframes surface-fade-in {
+  from { opacity: 0; }
+}
+@keyframes notes-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.surface-layer[data-surface="plain"] {
+  background: var(--tint, var(--background));
+}
+.surface-layer[data-surface="dots"] {
+  background-color: var(--tint, var(--background));
+  background-image: radial-gradient(var(--page-dot) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+.surface-layer[data-surface="cork"],
+.mini[data-surface="cork"],
+.surface-swatch[data-surface="cork"],
+.landing-board[data-surface="cork"],
+.board-card[data-surface="cork"] {
+  background-color: var(--tint, transparent);
+  background-image:
+    radial-gradient(120% 90% at 50% 30%, transparent 55%, light-dark(rgb(40 22 8 / 0.08), rgb(40 22 8 / 0.16))),
+    linear-gradient(light-dark(rgb(255 244 224 / 0.38), rgb(0 0 0 / 0.3)), light-dark(rgb(255 244 224 / 0.38), rgb(0 0 0 / 0.3))),
+    linear-gradient(color-mix(in srgb, var(--tint, light-dark(#d9b98a, #4a3522)) 35%, transparent), color-mix(in srgb, var(--tint, light-dark(#d9b98a, #4a3522)) 35%, transparent)),
+    url("/surfaces/cork.jpg");
+  background-blend-mode: normal, normal, normal, luminosity;
+}
+.surface-layer[data-surface="wood"],
+.mini[data-surface="wood"],
+.surface-swatch[data-surface="wood"],
+.landing-board[data-surface="wood"],
+.board-card[data-surface="wood"] {
+  background-color: var(--tint, light-dark(#dcbb8a, #4a3522));
+  isolation: isolate;
+}
+.surface-swatch[data-surface="wood"] { position: relative; }
+/* Wood is a pale pine photo-like tile; the tint rotates its hue with a filter, like bamboo */
+[data-surface="wood"][data-tint="white"] { --bh: 0deg; --bs: 0.08; --bb: 1.2; }
+[data-surface="wood"][data-tint="amber"] { --bh: 3deg; --bs: 0.85; }
+[data-surface="wood"][data-tint="sage"] { --bh: 102deg; --bs: 0.4; }
+[data-surface="wood"][data-tint="teal"] { --bh: 145deg; --bs: 0.4; }
+[data-surface="wood"][data-tint="indigo"] { --bh: 210deg; --bs: 0.4; }
+[data-surface="wood"][data-tint="rose"] { --bh: -30deg; --bs: 0.45; }
+[data-surface="wood"][data-tint="slate"] { --bh: 180deg; --bs: 0.2; }
+.surface-layer[data-surface="wood"]::before,
+.mini[data-surface="wood"]::before,
+.surface-swatch[data-surface="wood"]::before,
+.landing-board[data-surface="wood"]::before,
+.board-card[data-surface="wood"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(120% 90% at 50% 30%, transparent 55%, rgb(40 22 8 / 0.2)),
+    linear-gradient(light-dark(transparent, rgb(0 0 0 / 0.5)), light-dark(transparent, rgb(0 0 0 / 0.5))),
+    url("/surfaces/wood.jpg");
+  background-size: 100% 100%, 100% 100%, calc(var(--ts) * 2) calc(var(--ts) * 2);
+  filter: hue-rotate(var(--bh, 0deg)) saturate(var(--bs, 1)) brightness(var(--bb, 1));
+}
+.surface-layer[data-surface="felt"],
+.mini[data-surface="felt"],
+.surface-swatch[data-surface="felt"],
+.landing-board[data-surface="felt"],
+.board-card[data-surface="felt"] {
+  background-color: var(--tint, light-dark(#5b9c78, #2c5a42));
+  background-image:
+    radial-gradient(120% 90% at 50% 30%, transparent 55%, rgb(0 0 0 / 0.4)),
+    linear-gradient(light-dark(transparent, rgb(0 0 0 / 0.5)), light-dark(transparent, rgb(0 0 0 / 0.5))),
+    linear-gradient(color-mix(in srgb, var(--tint, light-dark(#5b9c78, #2c5a42)) 30%, transparent), color-mix(in srgb, var(--tint, light-dark(#5b9c78, #2c5a42)) 30%, transparent)),
+    url("/surfaces/felt.jpg");
+  background-blend-mode: normal, normal, normal, luminosity;
+}
+.surface-layer[data-surface="bamboo"],
+.mini[data-surface="bamboo"],
+.surface-swatch[data-surface="bamboo"],
+.landing-board[data-surface="bamboo"],
+.board-card[data-surface="bamboo"] {
+  background-color: var(--tint, light-dark(#d6c985, #4b4426));
+  isolation: isolate;
+}
+.surface-swatch[data-surface="bamboo"] { position: relative; }
+/* The pattern, its shading and the filter live on a layer behind the content */
+.surface-layer[data-surface="bamboo"]::before,
+.mini[data-surface="bamboo"]::before,
+.surface-swatch[data-surface="bamboo"]::before,
+.landing-board[data-surface="bamboo"]::before,
+.board-card[data-surface="bamboo"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(120% 90% at 50% 30%, transparent 55%, rgb(70 50 10 / 0.12)),
+    linear-gradient(light-dark(transparent, rgb(0 0 0 / 0.4)), light-dark(transparent, rgb(0 0 0 / 0.4))),
+    url("/surfaces/bamboo.jpg");
+  background-size: 100% 100%, 100% 100%, calc(var(--ts) * 2) calc(var(--ts) * 2);
+  filter: hue-rotate(var(--bh, 0deg)) saturate(var(--bs, 1)) brightness(var(--bb, 1));
+}
+.surface-layer[data-surface="glass"],
+.mini[data-surface="glass"],
+.surface-swatch[data-surface="glass"],
+.landing-board[data-surface="glass"],
+.board-card[data-surface="glass"] {
+  background-color: var(--tint, light-dark(#d9e8ee, #1f2c33));
+  background-image:
+    linear-gradient(115deg, light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.07)) 0 14%, transparent 14% 20%, light-dark(rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.045)) 20% 38%, transparent 38% 52%, light-dark(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.03)) 52% 60%, transparent 60%),
+    radial-gradient(80% 60% at 20% 15%, light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.07)), transparent 70%),
+    radial-gradient(120% 90% at 50% 30%, transparent 55%, rgb(20 60 80 / 0.18));
+}
+.surface-layer[data-surface="styrofoam"],
+.mini[data-surface="styrofoam"],
+.surface-swatch[data-surface="styrofoam"],
+.landing-board[data-surface="styrofoam"],
+.board-card[data-surface="styrofoam"] {
+  background-color: var(--tint, light-dark(#f2f1ec, #3b3b38));
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--tint, light-dark(#f2f1ec, #3b3b38)) 35%, transparent), color-mix(in srgb, var(--tint, light-dark(#f2f1ec, #3b3b38)) 35%, transparent)),
+    url("/surfaces/styrofoam-grain.svg"),
+    url("/surfaces/styrofoam-beads.svg"),
+    radial-gradient(120% 90% at 50% 30%, transparent 55%, rgb(60 60 50 / 0.14)),
+    linear-gradient(light-dark(transparent, rgb(0 0 0 / 0.5)), light-dark(transparent, rgb(0 0 0 / 0.5)));
+  background-size: 100% 100%, 90px, 180px, 100% 100%, 100% 100%;
+}
+.surface-layer[data-surface="baize"],
+.mini[data-surface="baize"],
+.surface-swatch[data-surface="baize"],
+.landing-board[data-surface="baize"],
+.board-card[data-surface="baize"] {
+  background-color: var(--tint, light-dark(#62a883, #1d4d33));
+  background-image:
+    radial-gradient(130% 100% at 50% 25%, transparent 35%, rgb(0 20 8 / 0.5)),
+    radial-gradient(60% 45% at 50% 35%, rgb(255 255 255 / 0.1), transparent),
+    linear-gradient(light-dark(transparent, rgb(0 0 0 / 0.4)), light-dark(transparent, rgb(0 0 0 / 0.4))),
+    url("/surfaces/felt.jpg");
+  background-blend-mode: normal, normal, normal, soft-light;
+  background-size: 100% 100%, 100% 100%, 100% 100%, calc(var(--ts) * 0.45) calc(var(--ts) * 0.45);
+}
+.surface-layer[data-surface="chalkboard"],
+.mini[data-surface="chalkboard"],
+.surface-swatch[data-surface="chalkboard"],
+.landing-board[data-surface="chalkboard"],
+.board-card[data-surface="chalkboard"] {
+  background-color: var(--tint, light-dark(#86a095, #2b3832));
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 calc(var(--p, 24px) * 2.5 - 1px), rgb(255 255 255 / 0.09) calc(var(--p, 24px) * 2.5 - 1px) calc(var(--p, 24px) * 2.5)),
+    repeating-linear-gradient(112deg, transparent 0 calc(var(--p, 24px) * 3), rgb(255 255 255 / 0.035) calc(var(--p, 24px) * 3) calc(var(--p, 24px) * 4.2)),
+    radial-gradient(30% 6% at 20% 24%, rgb(255 255 255 / 0.07), transparent),
+    radial-gradient(40% 7% at 70% 58%, rgb(255 255 255 / 0.06), transparent),
+    radial-gradient(25% 5% at 40% 84%, rgb(255 255 255 / 0.05), transparent),
+    url("/surfaces/chalkboard.svg"),
+    radial-gradient(120% 90% at 50% 30%, transparent 55%, rgb(0 0 0 / 0.4));
+}
+.surface-layer[data-surface="grid"],
+.mini[data-surface="grid"],
+.surface-swatch[data-surface="grid"],
+.landing-board[data-surface="grid"],
+.board-card[data-surface="grid"] {
+  background-color: var(--tint, light-dark(#f4f0e3, #23262b));
+  background-image:
+    linear-gradient(light-dark(rgb(60 100 165 / 0.3), rgb(150 185 230 / 0.2)) 1px, transparent 1px),
+    linear-gradient(90deg, light-dark(rgb(60 100 165 / 0.3), rgb(150 185 230 / 0.2)) 1px, transparent 1px),
+    linear-gradient(light-dark(rgb(70 110 170 / 0.14), rgb(150 185 230 / 0.08)) 1px, transparent 1px),
+    linear-gradient(90deg, light-dark(rgb(70 110 170 / 0.14), rgb(150 185 230 / 0.08)) 1px, transparent 1px);
+  background-size: calc(var(--p, 24px) * 5) calc(var(--p, 24px) * 5), calc(var(--p, 24px) * 5) calc(var(--p, 24px) * 5), var(--p, 24px) var(--p, 24px), var(--p, 24px) var(--p, 24px);
+}
+.surface-layer[data-surface="ruled"],
+.mini[data-surface="ruled"],
+.surface-swatch[data-surface="ruled"],
+.landing-board[data-surface="ruled"],
+.board-card[data-surface="ruled"] {
+  background-color: var(--tint, light-dark(#fbf8ee, #25272b));
+  background-image:
+    linear-gradient(90deg, transparent calc(var(--p, 24px) * 2.6), light-dark(rgb(205 70 70 / 0.45), rgb(230 120 120 / 0.3)) calc(var(--p, 24px) * 2.6) calc(var(--p, 24px) * 2.6 + 1px), transparent calc(var(--p, 24px) * 2.6 + 1px)),
+    repeating-linear-gradient(transparent 0 calc(var(--p, 24px) * 1.2 - 1px), light-dark(rgb(70 110 170 / 0.3), rgb(150 185 230 / 0.18)) calc(var(--p, 24px) * 1.2 - 1px) calc(var(--p, 24px) * 1.2));
+}
+.surface-layer[data-surface="linen"],
+.mini[data-surface="linen"],
+.surface-swatch[data-surface="linen"],
+.landing-board[data-surface="linen"],
+.board-card[data-surface="linen"] {
+  background-color: var(--tint, transparent);
+  background-image:
+    radial-gradient(120% 90% at 50% 30%, transparent 55%, var(--page-edge)),
+    linear-gradient(light-dark(transparent, rgb(0 0 0 / 0.5)), light-dark(transparent, rgb(0 0 0 / 0.5))),
+    linear-gradient(color-mix(in srgb, var(--tint, light-dark(#e9e3d6, #34322f)) 30%, transparent), color-mix(in srgb, var(--tint, light-dark(#e9e3d6, #34322f)) 30%, transparent)),
+    url("/surfaces/linen.jpg");
+  background-blend-mode: normal, normal, normal, luminosity;
+}
+.mini[data-surface="plain"],
+.surface-swatch[data-surface="plain"],
+.landing-board[data-surface="plain"],
+.board-card[data-surface="plain"] {
+  background-color: var(--tint, var(--background));
+  background-image: none;
+}
+.mini[data-surface="dots"],
+.surface-swatch[data-surface="dots"],
+.landing-board[data-surface="dots"],
+.board-card[data-surface="dots"] {
+  background-color: var(--tint, var(--background));
+  background-image: radial-gradient(var(--page-dot) 1px, transparent 1.3px);
+  background-size: 8px 8px;
+}
+/* Patterns are drawn at the size of a page, and smaller on a swatch or a miniature. */
+.mini,
+.surface-swatch {
+  --p: 8px;
+}
+/* The photographed surfaces repeat a tile: a big one on the page, a small one on a swatch or a miniature. */
+.surface-layer,
+.landing-board,
+.board-card {
+  --ts: 380px;
+}
+.mini,
+.surface-swatch {
+  --ts: 90px;
+}
+:is(.surface-layer, .landing-board, .board-card, .mini, .surface-swatch):where([data-surface="cork"], [data-surface="linen"], [data-surface="felt"]),
+.surface-layer[data-surface="cork"], .surface-layer[data-surface="linen"], .surface-layer[data-surface="felt"] {
+  background-size: 100% 100%, 100% 100%, 100% 100%, var(--ts) var(--ts);
+}
