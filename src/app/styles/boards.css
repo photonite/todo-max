@@ -396,6 +396,13 @@
   .board-title-tape {
     inset-inline-end: 0 !important;
   }
+  /* The tape stays under the name, clear of the shared mark after it. */
+  .board-title:has(.board-title-shared) .board-title-tape {
+    inset-inline-end: 1.5rem !important;
+  }
+  .board-title-shared {
+    margin-top: calc((1.45em - 1.25rem) / 2);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .board-flags {

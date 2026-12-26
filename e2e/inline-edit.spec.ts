@@ -43,6 +43,10 @@ localTest.beforeEach(async ({ testContext: { page } }) => {
   await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
   await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
   await page.locator("main").getByTestId("board-title").hover();
+  // The hover brings the boards out, and a press outside them only puts them away, so they are put away first.
+  await expect(page.getByTestId("board-flags")).toHaveAttribute("data-shown", "true");
+  await page.mouse.click(4, (page.viewportSize()?.height ?? 720) - 4);
+  await expect(page.getByTestId("board-flags")).toHaveAttribute("data-shown", "false");
 });
 
 async function openCard(page: Page, title: string, description = "") {

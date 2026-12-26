@@ -38,6 +38,13 @@ const localTest = test.extend<{ testContext: { page: Page; admin: SupabaseClient
   },
 });
 
+/** The hover in `beforeEach` brings the boards out, and a press outside them only puts them away: a test that starts on the page puts them away first. */
+async function awayBoards(page: Page) {
+  await expect(page.getByTestId("board-flags")).toHaveAttribute("data-shown", "true");
+  await page.mouse.click(4, (page.viewportSize()?.height ?? 720) - 4);
+  await expect(page.getByTestId("board-flags")).toHaveAttribute("data-shown", "false");
+}
+
 localTest.beforeEach(async ({ testContext: { page } }) => {
   await page.goto("/");
   await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
@@ -326,6 +333,7 @@ for (const item of [
   { mode: "note", path: "subtasks", input: "New note", submit: "Add note", text: "Recovered subnote" },
 ] as const) {
   localTest(`recovers a failed ${item.mode} composer after leaving`, async ({ testContext: { page } }) => {
+    await awayBoards(page);
     let release!: () => void;
     const gate = new Promise<void>((resolve) => { release = resolve; });
     let requests = 0;
@@ -371,6 +379,7 @@ for (const item of [
 }
 
 localTest("recovers both fields of a failed attachment after leaving", async ({ testContext: { page } }) => {
+  await awayBoards(page);
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
   let requests = 0;
@@ -514,6 +523,7 @@ localTest("animates picker entry and exit unless reduced motion is requested", a
 });
 
 localTest("outside clicks dismiss note style and date pickers before changing the form", async ({ testContext: { page } }) => {
+  await awayBoards(page);
   await page.getByTestId("pad").click();
   const form = page.getByTestId("note-preview");
   const note = form.getByTestId("kind-note");
@@ -562,6 +572,7 @@ localTest("outside clicks dismiss existing-note style and board pickers", async 
 });
 
 localTest("keeps the original description version while editing a note", async ({ testContext: { page, admin, userId } }) => {
+  await awayBoards(page);
   await page.getByTestId("pad").click();
   const form = page.getByTestId("note-preview");
   await form.getByRole("textbox", { name: "Title" }).fill("Versioned note");
@@ -584,6 +595,7 @@ localTest("keeps the original description version while editing a note", async (
 });
 
 localTest("recovers every new-note field after leaving a failed save", async ({ testContext: { page } }) => {
+  await awayBoards(page);
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
   let requests = 0;
@@ -635,6 +647,7 @@ localTest("recovers every new-note field after leaving a failed save", async ({ 
 });
 
 localTest("recovers a failed note edit after confirming mixed pending and draft work", async ({ testContext: { page } }) => {
+  await awayBoards(page);
   await page.getByTestId("pad").click();
   const create = page.getByTestId("note-preview");
   await create.getByRole("textbox", { name: "Title" }).fill("Original note");
@@ -682,6 +695,7 @@ localTest("recovers a failed note edit after confirming mixed pending and draft 
 });
 
 localTest("continues a note save independently after departure without duplicate submission", async ({ testContext: { page } }) => {
+  await awayBoards(page);
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
   let sent!: () => void;
@@ -717,6 +731,7 @@ localTest("continues a note save independently after departure without duplicate
 });
 
 localTest("keeps a rejected note editable and recovers its kind without resubmitting", async ({ testContext: { page } }) => {
+  await awayBoards(page);
   let requests = 0;
   await page.route("**/api/form-saves/todos", async (route) => {
     requests++;
@@ -745,6 +760,7 @@ localTest("keeps a rejected note editable and recovers its kind without resubmit
 });
 
 localTest("keeps the note screen open when an edit completes after leaving the form", async ({ testContext: { page } }) => {
+  await awayBoards(page);
   await page.getByTestId("pad").click();
   const create = page.getByTestId("note-preview");
   await create.getByRole("textbox", { name: "Title" }).fill("Before edit");
@@ -786,6 +802,7 @@ localTest("keeps the note screen open when an edit completes after leaving the f
 });
 
 localTest("does not interrupt a closing note when its edit finishes during the animation", async ({ testContext: { page } }) => {
+  await awayBoards(page);
   await page.getByTestId("pad").click();
   const create = page.getByTestId("note-preview");
   await create.getByRole("textbox", { name: "Title" }).fill("Closing note");

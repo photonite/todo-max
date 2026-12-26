@@ -79,7 +79,7 @@ export function BoardSelectionProvider({ board, children }: { board: string | nu
 
 /** The header's switch for select mode. */
 /** A pointing hand tapping inside a selection's corner marks: the header's thin outline, and no checkbox to mistake for a todo's. */
-const SelectHand = () => (
+export const SelectHand = () => (
   <svg aria-hidden className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M13 16.4V9.8a1.3 1.3 0 0 1 2.6 0v3.6M15.6 13.4a1.3 1.3 0 0 1 2.6 0v.6M18.2 14a1.2 1.2 0 0 1 2.4 0v2.2a4.8 4.8 0 0 1-4.8 4.8h-.6a4.6 4.6 0 0 1-3.5-1.6l-2.4-2.8a1.2 1.2 0 0 1 1.8-1.6L13 16.4M3.5 7V5.5a2 2 0 0 1 2-2H7M13.5 3.5H15a2 2 0 0 1 2 2V7M3.5 9.5V11a2 2 0 0 0 2 2H7"/></svg>
 );
 

@@ -9,7 +9,7 @@ import * as PaperArt from "@/components/art/paper";
 import { useTrackedAction } from "@/components/saving/use-tracked-action";
 
 /** One small drawing for each way to sort: a clock, a clock looking back, a calendar, the letters, and a grip. The same outline on the header's button and in the menus. */
-function SortIcon({ sort, className = "size-6" }: { sort: Sort; className?: string }) {
+export function SortIcon({ sort, className = "size-6" }: { sort: Sort; className?: string }) {
   const Drawing = { newest: PaperArt.SortNewest, oldest: PaperArt.SortOldest, due: PaperArt.SortDue, title: PaperArt.SortTitle, custom: PaperArt.SortCustom }[sort];
   return <Drawing className={className} />;
 }

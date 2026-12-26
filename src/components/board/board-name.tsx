@@ -33,6 +33,8 @@ export function BoardName({ id: pageId, name: pageName, color: pageColor, shared
         {/* The underline is under the name alone: the icon after it is clear of it. */}
         <span aria-hidden className="board-title-tape" style={editable ? { insetInlineEnd: "1.875rem" } : undefined} />
         <span dir="auto" className="min-w-0 truncate max-sm:whitespace-normal max-sm:break-words max-sm:[display:-webkit-box] max-sm:[-webkit-box-orient:vertical] max-sm:[-webkit-line-clamp:2] max-sm:!my-0 max-sm:!py-0"><Rich text={name} /></span>
+        {/* On a phone its people are in the "more" menu, so a mark says the board is shared. The name's label already says it. */}
+        {shared && <LineArt.PeopleGlyph aria-hidden data-testid="board-title-shared" className="board-title-shared ms-1 size-5 shrink-0 opacity-70 sm:hidden" />}
         {editable && <span data-edit data-testid="board-title-edit" aria-hidden className="board-title-edit ms-1.5 grid size-6 shrink-0 place-items-center"><LineArt.ManageGlyph className="size-6" /></span>}
       </button>
     </span>

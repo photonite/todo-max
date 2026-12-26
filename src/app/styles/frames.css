@@ -291,6 +291,16 @@
     margin-bottom: 44px;
   }
 }
+/* A finger held still on a note picks it up: let go there, and it is selected. */
+.bricks[data-bricks] > li[data-held] {
+  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.22));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bricks[data-bricks] > li[data-held] {
+    scale: 1.04;
+    transition: scale 120ms ease;
+  }
+}
 
 /* More frames: something stuck on, kept clear of the checkbox. */
 .frame[data-frame="paperclip"] {

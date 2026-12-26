@@ -14,7 +14,7 @@ const ok = <T,>(result: { data: T; error: { message: string } | null }): NonNull
 };
 
 /** A user with, on Focus: "Pack the bags" (subtasks Tent, Boots and a deep one), a done "Return the tent", and "Buy gas"; and a second board. */
-async function withBoard(browser: Browser, baseURL: string | undefined, width: number, run: (page: Page, other: string, add: (title: string) => Promise<unknown>) => Promise<void>) {
+async function withBoard(browser: Browser, baseURL: string | undefined, width: number, run: (page: Page, other: string, add: (title: string) => Promise<unknown>, notify: () => Promise<unknown>) => Promise<void>, touch = false) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const secret = process.env.SUPABASE_SECRET_KEY;
@@ -27,7 +27,7 @@ async function withBoard(browser: Browser, baseURL: string | undefined, width: n
   const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Nora" } });
   if (created.error || !created.data.user) throw new Error("Could not create a local test user.");
   const userId = created.data.user.id;
-  const context = await browser.newContext({ viewport: { width, height: 800 } });
+  const context = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: touch });
   try {
     const note = async (title: string, extra: Record<string, unknown> = {}) => {
       const id = ok(await admin.from("todos").insert({ owner_id: userId, title, kind: "todo", color: "yellow", ...extra }).select("id").single()).id as string;
@@ -50,7 +50,8 @@ async function withBoard(browser: Browser, baseURL: string | undefined, width: n
     // While the board streams in, its loading copy is still on the page beside the real one.
     await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
     await expect(page.getByTestId("todo").filter({ hasText: "Buy gas" })).toHaveCount(1);
-    await run(page, other, (title) => note(title));
+    const notify = async () => ok(await admin.from("notifications").insert({ user_id: userId, kind: "accepted", actor_name: "Rafa", todo_title: "Buy gas" }).select("id"));
+    await run(page, other, (title) => note(title), notify);
   } finally {
     await context.close();
     await admin.auth.admin.deleteUser(userId);
@@ -192,8 +193,9 @@ test("on a phone the search takes the whole bar", async ({ browser, baseURL }, t
   await withBoard(browser, baseURL, 375, async (page) => {
     const header = page.locator("[data-board-bar]");
     await expect(header.getByTestId("search-open")).toBeVisible();
-    await expect(header.getByTestId("sort")).toBeVisible();
+    await expect(header.getByTestId("more")).toBeVisible();
     await header.getByTestId("search-open").click();
+    await expect(header.getByTestId("more")).toBeHidden();
     await expect(header.getByTestId("search-close")).toBeVisible();
     await expect(header.getByTestId("filters-phone")).toBeVisible();
     await expect(header.locator('[popovertarget="notifications-menu"]')).toBeHidden();
@@ -205,4 +207,157 @@ test("on a phone the search takes the whole bar", async ({ browser, baseURL }, t
     await expect(page.getByTestId("search-field")).toBeHidden();
     await expect(card(page, "Buy gas")).toBeVisible();
   });
+});
+
+test("on a phone the header makes room for the name, and the more menu holds select, sort and notifications", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(120_000);
+  await withBoard(browser, baseURL, 375, async (page, _other, _add, notify) => {
+    const header = page.locator("[data-board-bar]");
+    const more = header.getByTestId("more");
+    const menu = page.getByTestId("more-menu");
+    for (const id of ["board-title", "search-open", "more"]) await expect(header.getByTestId(id)).toBeVisible();
+    for (const id of ["select-toggle", "sort"]) await expect(header.getByTestId(id)).toBeHidden();
+    await expect(header.locator('[popovertarget="notifications-menu"]')).toBeHidden();
+    await expect(header.getByRole("button", { name: "Account" })).toBeVisible();
+    await expect(header.getByTestId("more-unread")).toHaveCount(0);
+
+    // A personal board has no people row; Escape closes the menu and gives the focus back.
+    await more.click();
+    await expect(menu).toBeVisible();
+    await expect(menu.getByTestId("more-people")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(more).toBeFocused();
+
+    await more.click();
+    await menu.getByTestId("more-select").click();
+    await expect(menu).toBeHidden();
+    await expect(page.getByTestId("selection-bar")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("selection-bar")).toBeHidden();
+
+    // Sort opens the sort sheet in place of the menu.
+    await more.click();
+    await expect(menu.getByTestId("more-sort")).toContainText("Newest first");
+    await menu.getByTestId("more-sort").click();
+    await expect(menu).toBeHidden();
+    await page.getByTestId("sort-menu").getByRole("button", { name: "Title" }).click();
+    await expect(page.getByTestId("sort-menu")).toBeHidden();
+    await expect(async () => {
+      await more.click();
+      await expect(menu.getByTestId("more-sort")).toContainText("Title", { timeout: 1_000 });
+    }).toPass();
+    await page.keyboard.press("Escape");
+
+    // An unread notification marks the button; opening the list from the menu reads it.
+    await notify();
+    await page.reload();
+    await expect(more).toHaveAccessibleName("More, 1 unread notification");
+    await expect(header.getByTestId("more-unread")).toBeVisible();
+    await more.click();
+    await expect(menu.getByTestId("more-notifications")).toContainText("1");
+    await menu.getByTestId("more-notifications").click();
+    await expect(menu).toBeHidden();
+    await expect(page.locator("#notifications-menu")).toBeVisible();
+    await expect(page.getByTestId("notification")).toContainText("Rafa");
+    await page.keyboard.press("Escape");
+    await expect(header.getByTestId("more-unread")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});
+
+test("on a wide screen every tool keeps its own button and there is no more menu", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(120_000);
+  await withBoard(browser, baseURL, 1280, async (page) => {
+    const header = page.locator("[data-board-bar]");
+    for (const id of ["search-open", "select-toggle", "sort"]) await expect(header.getByTestId(id)).toBeVisible();
+    await expect(header.locator('[popovertarget="notifications-menu"]')).toBeVisible();
+    await expect(header.getByTestId("more")).toBeHidden();
+  });
+});
+
+for (const width of [375, 1280]) {
+  test(`at ${width}px a press outside the boards only puts them away`, async ({ browser, baseURL }, testInfo) => {
+    testInfo.setTimeout(120_000);
+    const phone = width < 640;
+    await withBoard(browser, baseURL, width, async (page) => {
+      const flags = page.getByTestId("board-flags");
+      const title = page.locator("[data-board-bar]").getByTestId("board-title");
+      const at = page.url();
+      const box = (await card(page, "Buy gas").getByTestId("note-link").boundingBox())!;
+      if (phone) await title.tap();
+      else await title.hover();
+      await expect(flags).toHaveAttribute("data-shown", "true");
+      // Pressed where a note is: on a phone it is under the dimmed page, on a wide screen beside the boards.
+      if (phone) await page.touchscreen.tap(box.x + 10, box.y + box.height / 2);
+      else await page.mouse.click(box.x + 10, box.y + box.height / 2);
+      await expect(flags).toHaveAttribute("data-shown", "false");
+      await page.waitForTimeout(500);
+      expect(page.url()).toBe(at);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }, phone);
+  });
+}
+
+/** A finger on the screen at a point, held for `ms`, moved by `by`, then lifted. */
+async function hold(page: Page, x: number, y: number, ms: number, by = { x: 0, y: 0 }) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  await page.waitForTimeout(ms);
+  for (let i = 1; i <= 10 && (by.x || by.y); i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (by.x * i) / 10, y: y + (by.y * i) / 10 }] });
+    await page.waitForTimeout(30);
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.detach();
+}
+
+test("on a phone a finger held still on a note selects it, a tap opens it, and a hold that moves drags it", async ({ browser, baseURL }, testInfo) => {
+  testInfo.setTimeout(120_000);
+  await withBoard(browser, baseURL, 375, async (page) => {
+    const at = page.url();
+    const centre = async (title: string) => {
+      const name = card(page, title).getByTestId("note-title");
+      await expect(name).toBeVisible();
+      const b = (await name.boundingBox())!;
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
+
+    // A short tap still opens the note.
+    let p = await centre("Buy gas");
+    await page.touchscreen.tap(p.x, p.y);
+    await expect(page).not.toHaveURL(at);
+    await expect(page.getByTestId("selection-bar")).toBeHidden();
+    await page.goBack();
+    await expect(page).toHaveURL(at);
+    await expect(page.getByRole("complementary")).toHaveCount(0);
+
+    // Held still: select mode, with that note selected, and it does not open.
+    p = await centre("Buy gas");
+    await hold(page, p.x, p.y, 600);
+    await expect(page.getByTestId("selection-bar")).toBeVisible();
+    await expect(card(page, "Buy gas").getByTestId("note-select")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("selection-count")).toContainText("1");
+    await page.waitForTimeout(400);
+    expect(page.url()).toBe(at);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("selection-bar")).toBeHidden();
+
+    // Held on the done checkbox: selected, and still not done.
+    const box = card(page, "Buy gas").getByRole("checkbox");
+    const b = (await box.boundingBox())!;
+    await hold(page, b.x + b.width / 2, b.y + b.height / 2, 600);
+    await expect(page.getByTestId("selection-bar")).toBeVisible();
+    await expect(card(page, "Buy gas").getByTestId("note-select")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await expect(box).not.toBeChecked();
+
+    // Held and moved: a drag, not select mode.
+    p = await centre("Buy gas");
+    const to = await centre("Pack the bags");
+    await hold(page, p.x, p.y, 500, { x: to.x - p.x, y: to.y - p.y + 10 });
+    await expect(page.getByTestId("selection-bar")).toBeHidden();
+    await expect(page.getByTestId("note-title").first()).toHaveText("Pack the bags");
+
+  }, true);
 });

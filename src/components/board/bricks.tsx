@@ -53,7 +53,7 @@ export function Bricks({ items, active, custom, pinned, leaves, board, guest = f
   const list = useRef<HTMLUListElement>(null);
   const filtering = useNarrowed();
   // In select mode a press chooses a note, so nothing is dragged.
-  const { selecting } = useBoardSelection();
+  const { selecting, start: select } = useBoardSelection();
   // What is shown while a drag is being saved. It follows the server again as soon as that sends a new order.
   const [order, setOrder] = useState(active);
   const [from, setFrom] = useState(active.join());
@@ -215,6 +215,64 @@ export function Bricks({ items, active, custom, pinned, leaves, board, guest = f
     send(next, change);
     if (change) setToast({ text: change.pinned ? t("pinned", { title }) : t("unpinned", { title }), undo: () => { setToast(null); setOrder(custom); send(custom, { id, pinned: wasPinned }); } });
   };
+
+  // On a touch screen a finger held still on a note picks it up, as for a drag; let go without moving, it is selected. Moving drags it as before.
+  useEffect(() => {
+    const ul = list.current;
+    if (!ul || selecting) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let at: { x: number; y: number; id: string; li: HTMLElement } | null = null;
+    let held = false;
+    const reset = () => {
+      clearTimeout(timer);
+      at?.li.removeAttribute("data-held");
+      at = null;
+      held = false;
+    };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== "touch" || !e.isPrimary || !(e.target instanceof Element)) return;
+      const li = e.target.closest<HTMLElement>("li[data-id]");
+      if (!li || !ul.contains(li)) return;
+      reset();
+      at = { x: e.clientX, y: e.clientY, id: li.dataset.id!, li };
+      // The same hold and tolerance as the drag, so one gesture can't be both.
+      timer = setTimeout(() => {
+        held = true;
+        li.setAttribute("data-held", "");
+        navigator.vibrate?.(10);
+      }, 350);
+    };
+    const move = (e: PointerEvent) => {
+      if (at && Math.hypot(e.clientX - at.x, e.clientY - at.y) > 8) reset();
+    };
+    const up = (e: PointerEvent) => {
+      if (!at || e.pointerType !== "touch") return;
+      const { id } = at;
+      if (held) {
+        // The tap that ends the hold must not open the note or press its buttons.
+        const stop = (c: Event) => { c.preventDefault(); c.stopPropagation(); };
+        document.addEventListener("click", stop, { capture: true, once: true });
+        setTimeout(() => document.removeEventListener("click", stop, true), 600);
+        select(id);
+      }
+      reset();
+    };
+    // A long press would also bring up the browser's own menu for the note's link.
+    const menu = (e: Event) => { if (held) e.preventDefault(); };
+    ul.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", reset);
+    ul.addEventListener("contextmenu", menu);
+    return () => {
+      reset();
+      ul.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", reset);
+      ul.removeEventListener("contextmenu", menu);
+    };
+  }, [selecting, select]);
 
   // Notes slide to their new places, from where they were, instead of jumping.
   const places = useRef(new Map<string, { x: number; y: number }>());

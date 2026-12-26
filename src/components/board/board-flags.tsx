@@ -237,22 +237,31 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [boards, current, looks, router, sharing, switching, userId]);
 
-  // On a phone they stay out until one is chosen, a touch lands outside them or Escape is pressed, and the page behind does not move.
+  // A press outside the boards only puts them away: the press and the click after it never reach what is behind them.
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!shown || !phone()) return;
-    const close = () => { clearTimeout(away.current); setShown(false); };
+    if (!shown) return;
     const outside = (e: PointerEvent) => {
-      if (e.target instanceof Element && (panel.current?.contains(e.target) || e.target.closest('[data-testid="board-title"]'))) return;
-      close();
+      // A sheet or menu opened from the boards, such as adding one, is theirs too.
+      if (e.target instanceof Element && (panel.current?.contains(e.target) || e.target.closest('[data-testid="board-title"], dialog, [popover]'))) return;
+      e.stopPropagation();
+      clearTimeout(away.current);
+      setShown(false);
+      const swallow = (c: Event) => { c.preventDefault(); c.stopPropagation(); };
+      document.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 600);
     };
-    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("pointerdown", outside, true);
+    return () => document.removeEventListener("pointerdown", outside, true);
+  }, [shown]);
+  // On a phone they stay out until one is chosen, a touch lands outside them or Escape is pressed, and the page behind does not move.
+  useEffect(() => {
+    if (!shown || !phone()) return;
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") { clearTimeout(away.current); setShown(false); } };
     document.documentElement.setAttribute("data-boards-open", "");
-    document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
     return () => {
       document.documentElement.removeAttribute("data-boards-open");
-      document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", escape);
     };
   }, [shown]);
