@@ -103,7 +103,7 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
         data-status={todo.status}
         data-dirty={patch ? "true" : undefined}
         data-testid="note"
-        className={`note tilt lifts relative flex min-h-16 flex-col ${isDragging ? "brightness-0 opacity-40 dark:opacity-30 dark:invert" : ""} ${chosen ? "outline-3 outline-offset-4 outline-foreground/70" : ""}`}
+        className={`note tilt lifts relative flex min-h-16 flex-col ${isDragging ? "brightness-0 opacity-40 dark:opacity-30 dark:invert" : ""} ${chosen ? "outline-3 outline-offset-4 outline-(--select-ring)" : ""}`}
         style={{ "--tilt": `${tilt(todo.id)}deg` } as React.CSSProperties}
       >
         <FrameMark frame={todo.frame} />

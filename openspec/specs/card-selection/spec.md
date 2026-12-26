@@ -158,7 +158,7 @@ The select toggle, the bar and the confirmation SHALL be translated into every s
 - **THEN** the action bar stays in view and every control can be tapped
 
 ### Requirement: A long press selects on a touch screen
-On a touch screen, holding a note still for a moment while not in select mode SHALL start select mode with that note selected, without opening the note or acting on its buttons. The note SHALL show that it was picked up. Holding a note and moving it SHALL drag it as before and SHALL NOT start select mode. A short tap SHALL still open the note.
+On a touch screen, holding a note still for a moment while not in select mode SHALL start select mode with that note selected, without opening the note or acting on its buttons. The note SHALL show that it was picked up, with a dashed outline where a selected note's solid one goes, in both light and dark mode. Holding a note and moving it SHALL drag it as before and SHALL NOT start select mode. A short tap SHALL still open the note.
 
 #### Scenario: Hold still to select
 - **WHEN** Sam, on a phone, holds a note on his board without moving it
@@ -175,3 +175,14 @@ On a touch screen, holding a note still for a moment while not in select mode SH
 #### Scenario: Holding a note's button
 - **WHEN** Sam holds a note's done checkbox or pin without moving
 - **THEN** the board enters select mode with that note selected, and the note's done state and pin do not change
+
+### Requirement: Selected cards out of view stay selected
+Searching or filtering while selecting SHALL NOT unselect cards it hides. While any selected card is hidden, the bar SHALL show a hidden mark with how many, named by its tooltip, and every action SHALL ask first and say how many of the cards it acts on are hidden. Select all SHALL add the cards in view and keep the hidden ones selected.
+
+#### Scenario: Searching while selecting
+- **WHEN** Lena has "Buy gas" and "Pack the bags" selected and searches for "tent", which hides "Buy gas"
+- **THEN** the bar still says 2 selected and shows a hidden mark with 1, and pressing Delete asks first and says it includes 1 card the search or filters hide
+
+#### Scenario: Clearing the search
+- **WHEN** Lena then clears the search
+- **THEN** "Buy gas" shows again, still selected, and the hidden mark goes away

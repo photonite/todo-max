@@ -8,7 +8,7 @@ import { iconButton } from "@/components/ui/buttons";
 import { MoreGlyph } from "@/components/ui/glyphs";
 import { Avatar } from "@/components/ui/avatar";
 import * as LineArt from "@/components/art/line";
-import { SHARE } from "./board-name";
+import { EDIT, SHARE } from "./board-name";
 import { SelectHand, useBoardSelection } from "./board-selection";
 import { SortIcon } from "./sort-menu";
 
@@ -22,10 +22,10 @@ function swapTo(id: string) {
 }
 
 /**
- * On a phone, the header tools that make room for the board's name: its people, select, sort and notifications, each a row
+ * On a phone, the header tools that make room for the board's name: its people, its settings, select, sort and notifications, each a row
  * that opens the panel the header uses on a wide screen. Hidden from 640px up, where every tool has its own button.
  */
-export function MoreMenu({ unread, sort, boardId, people }: { unread: number; sort: Sort; boardId: string | null; people?: { id: string; name: string; avatar: string | null; owner: boolean }[] }) {
+export function MoreMenu({ unread, sort, boardId, editable, people }: { unread: number; sort: Sort; boardId: string | null; editable: boolean; people?: { id: string; name: string; avatar: string | null; owner: boolean }[] }) {
   const t = useTranslations("boards");
   const s = useTranslations("sort");
   const n = useTranslations("notifications");
@@ -49,6 +49,12 @@ export function MoreMenu({ unread, sort, boardId, people }: { unread: number; so
             </span>
             {t("people")}
             <span aria-hidden className="ms-auto font-medium note-muted">{people.length}</span>
+          </button>
+        )}
+        {editable && (
+          <button type="button" data-testid="more-settings" onClick={() => { hide(); window.dispatchEvent(new CustomEvent(EDIT, { detail: boardId })); }} className={row}>
+            <LineArt.ManageGlyph className="size-6" />
+            {t("settingsTip")}
           </button>
         )}
         <button type="button" data-testid="more-select" onClick={() => { hide(); if (selecting) stop(); else start(); }} className={row}>

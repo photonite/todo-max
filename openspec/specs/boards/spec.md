@@ -36,15 +36,19 @@ A person SHALL be able to add a board, rename it, give it a paper color, change 
 - **THEN** it is not added and she is told the name is taken
 
 ### Requirement: Switch boards from the name in the header
-When a person has more than one board, each board SHALL be shown with its name, as a small cork board with a few of its open notes pinned on it, in the order the board shows them and without subtasks, on every screen size. On a wide screen they SHALL be out of sight until the open board's name is hovered, focused or touched, and SHALL go away shortly after the pointer leaves or when a board is chosen. On a phone they SHALL come out as a large card in the middle of the screen over a shadow that dims the page, when the name is touched, and stay until a board is chosen, the person touches outside them or presses Escape. The open board SHALL stand out. Choosing a board SHALL open it.
+When a person has more than one board, each board SHALL be shown with its name, as a small cork board with a few of its open notes pinned on it, in the order the board shows them and without subtasks, on every screen size. They SHALL be out of sight until the open board's name is pressed, and pressing it again SHALL put them away; pointing at the name SHALL NOT bring them out. On a wide screen they SHALL come down under the name. On a phone they SHALL come out as a large card in the middle of the screen over a shadow that dims the page. On every screen they SHALL stay until a board is chosen, the name is pressed again, a press lands outside them or Escape is pressed, and a press outside them SHALL only put them away, without acting on what is behind them. The open board SHALL stand out. Choosing a board SHALL open it.
 
 #### Scenario: Boards
-- **WHEN** Lena has the boards "Focus", "Home" and "Work", is on "Home" and hovers the name in the header
+- **WHEN** Lena has the boards "Focus", "Home" and "Work", is on "Home" and presses the name in the header
 - **THEN** three small cork boards come down under the name, with the names under them, and the one for "Home" stands out
 
 #### Scenario: Boards away
-- **WHEN** the pointer moves away from the boards
-- **THEN** they go out of sight again
+- **WHEN** the boards are out and Lena presses outside them, on a note
+- **THEN** they go out of sight again, and the note does not open
+
+#### Scenario: Pointing at the name
+- **WHEN** Lena, on a wide screen, points at the name without pressing it
+- **THEN** the name is lit and says that pressing it shows her boards, and the boards stay out of sight
 
 #### Scenario: Many boards
 - **WHEN** Lena has twelve boards, some with long names
@@ -63,7 +67,7 @@ When a person has more than one board, each board SHALL be shown with its name, 
 - **THEN** they stay out until he chooses a board, touches outside them or presses Escape
 
 ### Requirement: The open board is named
-The open board name SHALL always appear in the header. On phones it SHALL sit beside the logo and new-note pad, wrap to a second line when long, and truncate; it SHALL not be repeated at the bottom. On desktop its title SHALL allow up to 20rem before truncating. Hovering, focusing or touching the name SHALL reveal boards; with only the default board, the add-board tile SHALL be available.
+The open board name SHALL always appear in the header. On phones it SHALL sit beside the logo and new-note pad, wrap to a second line when long, and truncate; it SHALL not be repeated at the bottom. On desktop its title SHALL allow up to 20rem before truncating. Pressing the name SHALL reveal boards, and the name SHALL end with a chevron that says so; with only the default board, the add-board tile SHALL be available. For a board the person can manage, a settings button beside the name SHALL open the board's panel on a wide screen; on a phone the panel SHALL be a row of the header's "more" menu.
 
 #### Scenario: The name
 - **WHEN** Lena is on "Work" and has more than one board
@@ -71,7 +75,7 @@ The open board name SHALL always appear in the header. On phones it SHALL sit be
 
 #### Scenario: Only one board
 - **WHEN** Lena has only the default board
-- **THEN** "Focus" is shown in the header, and hovering or touching it shows that board and a tile for adding another
+- **THEN** "Focus" is shown in the header, and pressing it shows that board and a tile for adding another
 
 #### Scenario: Adding the second board
 - **WHEN** Lena, with only the default board, opens the boards from the name and presses the tile for adding a board
@@ -89,12 +93,16 @@ The open board name SHALL always appear in the header. On phones it SHALL sit be
 - **WHEN** Lena opens a long board name on a desktop
 - **THEN** the header title can use up to 20rem before truncating
 
+#### Scenario: Board settings
+- **WHEN** Lena, on a wide screen, presses the settings button beside the name of "Work"
+- **THEN** the panel for "Work" opens, with its info and sharing
+
 ### Requirement: Flags can be reached without a pointer
-The boards SHALL come out when the name in the header or one of them has the keyboard focus. The number keys 1 to 9 SHALL open the first nine boards, except while typing in a field.
+The boards SHALL come out when the name in the header is pressed with Enter or Space, or when one of them has the keyboard focus, and Escape SHALL put them away. The number keys 1 to 9 SHALL open the first nine boards, except while typing in a field.
 
 #### Scenario: Keyboard
-- **WHEN** Lena tabs to a flag
-- **THEN** the boards are out, with the names on them
+- **WHEN** Lena tabs to the name and presses Enter
+- **THEN** the boards are out, with the names on them, and Escape puts them away
 
 #### Scenario: Number keys
 - **WHEN** Lena presses 2 while not typing
@@ -628,7 +636,7 @@ On a phone, the "more" menu of a shared board SHALL have a People row, first in 
 - **THEN** the menu has no People row
 
 ### Requirement: The phone header keeps room for the name
-On a phone the header row SHALL hold only the new-note pad, the board name, the search button, a "more" button and the account button. Select, Sort and Notifications SHALL be rows of the "more" menu, each a glyph with a label, and the menu SHALL be a sheet at the bottom of the screen. On a wide screen every tool SHALL stay in the header row.
+On a phone the header row SHALL hold only the new-note pad, the board name, the search button, a "more" button and the account button. Board settings (for a board the person can manage), Select, Sort and Notifications SHALL be rows of the "more" menu, each a glyph with a label, and the menu SHALL be a sheet at the bottom of the screen. On a wide screen every tool SHALL stay in the header row.
 
 #### Scenario: The row on a phone
 - **WHEN** Sam opens a board on a 375px phone
@@ -636,7 +644,7 @@ On a phone the header row SHALL hold only the new-note pad, the board name, the 
 
 #### Scenario: The menu on a phone
 - **WHEN** Sam presses "more" on his personal board
-- **THEN** a sheet rises from the bottom with Select notes, Sort with the board's current sort, and Notifications with his unread count
+- **THEN** a sheet rises from the bottom with Board settings, Select notes, Sort with the board's current sort, and Notifications with his unread count
 
 #### Scenario: Wide screen unchanged
 - **WHEN** Lena opens a board on a desktop
@@ -671,3 +679,14 @@ The "more" menu SHALL close when a row's action starts, when the person touches 
 #### Scenario: Keyboard
 - **WHEN** a keyboard user opens "more", then presses Escape
 - **THEN** the menu closes and the focus is back on the "more" button
+
+### Requirement: Sort choices are named on a phone
+On a phone the sort choices SHALL be a list in which each choice shows its drawing and its name, with the current choice marked. On a wide screen they SHALL stay a row of drawings, each named by its tooltip.
+
+#### Scenario: Sorting on a phone
+- **WHEN** Sam, on a phone, opens Sort from the "more" menu
+- **THEN** he sees Newest first, Oldest first, Due date, Title and My order, each with its drawing, and Newest first is marked
+
+#### Scenario: Sorting on a wide screen
+- **WHEN** Lena presses the sort button on a desktop
+- **THEN** the choices are a row of drawings under the button, each named when pointed at

@@ -795,6 +795,8 @@
     "sharedBoard": "Tablero compartido",
     "sharedWithLabel": "Compartido con",
     "sharedBoardName": "{name}, tablero compartido",
+    "showTip": "Ver tus tableros",
+    "settingsTip": "Ajustes del tablero",
     "more": "Más",
     "moreUnread": "Más, {count, plural, one {# notificación sin leer} other {# notificaciones sin leer}}",
     "people": "Personas",
@@ -1038,6 +1040,8 @@
     "undoing": "Volviendo a poner los papelitos",
     "skipped": "{count, plural, one {# salteado} other {# salteados}}",
     "deleted": "{count, plural, one {Se eliminó # papelito} other {Se eliminaron # papelitos}}",
-    "failed": "No se pudieron mover los papelitos."
+    "failed": "No se pudieron mover los papelitos.",
+    "hidden": "{count, plural, one {# papelito elegido está oculto por la búsqueda o los filtros} other {# papelitos elegidos están ocultos por la búsqueda o los filtros}}",
+    "includesHidden": "{count, plural, one {Incluye # papelito que la búsqueda o los filtros ocultan} other {Incluye # papelitos que la búsqueda o los filtros ocultan}}"
   }
 }

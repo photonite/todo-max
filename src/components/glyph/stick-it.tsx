@@ -1,4 +1,4 @@
-/** A yellow note with a red pushpin: stick it to the board. */
+/** A yellow note taped on: stick it to the board. */
 export function StickGlyph({ className = "size-10" }: { className?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 48 48" className={className}>
@@ -10,10 +10,10 @@ export function StickGlyph({ className = "size-10" }: { className?: string }) {
       <rect x="5" y="6" width="37" height="37" rx="4" fill="#fbe59a"/>
       <path d="M12.5 27.6c6-.7 13.5-.2 21-.8M12.6 34.8c4-.5 8-.2 12.5-.6" fill="none" stroke="#262420" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
       </g>
-      <path d="M21.45 20.55 30.55 15.35" fill="none" stroke="#2a2540" strokeOpacity="0.2" strokeWidth="4.55" strokeLinecap="round"/>
-      <path d="M20.8 20.55 26 9.5" fill="none" stroke="#6b7080" strokeWidth="2.34" strokeLinecap="round"/>
-      <circle cx="26" cy="9.5" r="6.5" fill="#e5534b"/>
-      <circle cx="23.92" cy="7.42" r="1.755" fill="#ffffff" fillOpacity="0.7"/>
+      <g transform="rotate(-5 24 6)">
+      <path d="M15 2.6H33L32 4.9 33 7.2 32 9.5H15L16 7.2 15 4.9Z" fill="#2a2540" opacity="0.12" transform="translate(0.3 0.7)"/>
+      <path d="M15 2.6H33L32 4.9 33 7.2 32 9.5H15L16 7.2 15 4.9Z" fill="#a9cfe8" fillOpacity="0.85"/>
+      </g>
     </svg>
   );
 }

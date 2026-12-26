@@ -38,7 +38,7 @@ const localTest = test.extend<{ testContext: { page: Page; admin: SupabaseClient
   },
 });
 
-/** The hover in `beforeEach` brings the boards out, and a press outside them only puts them away: a test that starts on the page puts them away first. */
+/** The click in `beforeEach` brings the boards out, and a press outside them only puts them away: a test that starts on the page puts them away first. */
 async function awayBoards(page: Page) {
   await expect(page.getByTestId("board-flags")).toHaveAttribute("data-shown", "true");
   await page.mouse.click(4, (page.viewportSize()?.height ?? 720) - 4);
@@ -49,7 +49,7 @@ localTest.beforeEach(async ({ testContext: { page } }) => {
   await page.goto("/");
   await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
   await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
-  await page.locator("main").getByTestId("board-title").hover();
+  await page.locator("main").getByTestId("board-title").click();
 });
 
 localTest("reports an undelivered board invitation after leaving without retaining its link", async ({ testContext: { page } }) => {
@@ -67,7 +67,7 @@ localTest("reports an undelivered board invitation after leaving without retaini
     await add.getByTestId("board-name-input").fill("Invitation board");
     await add.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page).toHaveURL(/\/b\//);
-    await page.getByTestId("board-title").filter({ hasText: "Invitation board" }).getByTestId("board-title-edit").click();
+    await page.locator(".board-title-wrap").filter({ has: page.getByTestId("board-title").filter({ hasText: "Invitation board" }) }).getByTestId("board-title-edit").click();
     await page.getByTestId("board-tab-sharing").click();
     const panel = page.getByTestId("board-sharing");
     await panel.getByRole("combobox", { name: "Email address" }).fill("member@example.test");
@@ -105,7 +105,7 @@ localTest("recovers a failed board invitation without resubmitting automatically
     await add.getByTestId("board-name-input").fill("Recover invitation");
     await add.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page).toHaveURL(/\/b\//);
-    await page.getByTestId("board-title").filter({ hasText: "Recover invitation" }).getByTestId("board-title-edit").click();
+    await page.locator(".board-title-wrap").filter({ has: page.getByTestId("board-title").filter({ hasText: "Recover invitation" }) }).getByTestId("board-title-edit").click();
     await page.getByTestId("board-tab-sharing").click();
     const panel = page.getByTestId("board-sharing");
     await panel.getByRole("combobox", { name: "Email address" }).fill("member@example.test");
@@ -138,7 +138,7 @@ localTest("warns about an unsent invitation when its displayed link is closed", 
   await add.getByTestId("board-name-input").fill("Unsent invitation");
   await add.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page).toHaveURL(/\/b\//);
-  await page.getByTestId("board-title").filter({ hasText: "Unsent invitation" }).getByTestId("board-title-edit").click();
+  await page.locator(".board-title-wrap").filter({ has: page.getByTestId("board-title").filter({ hasText: "Unsent invitation" }) }).getByTestId("board-title-edit").click();
   await page.getByTestId("board-tab-sharing").click();
   const panel = page.getByTestId("board-sharing");
   await panel.getByRole("combobox", { name: "Email address" }).fill("member@example.test");
@@ -167,7 +167,7 @@ localTest("does not deliver a board link to a reopened sharing form", async ({ t
     await add.getByTestId("board-name-input").fill("Link board");
     await add.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page).toHaveURL(/\/b\//);
-    await page.getByTestId("board-title").filter({ hasText: "Link board" }).getByTestId("board-title-edit").click();
+    await page.locator(".board-title-wrap").filter({ has: page.getByTestId("board-title").filter({ hasText: "Link board" }) }).getByTestId("board-title-edit").click();
     await page.getByTestId("board-tab-sharing").click();
     const panel = page.getByTestId("board-sharing");
     await panel.getByRole("button", { name: "Create link" }).click();
@@ -175,7 +175,7 @@ localTest("does not deliver a board link to a reopened sharing form", async ({ t
     await expect.poll(() => requests).toBe(1);
     await panel.getByRole("button", { name: "Done" }).click();
     await expect(panel).toBeHidden();
-    await page.getByTestId("board-title").filter({ hasText: "Link board" }).getByTestId("board-title-edit").click();
+    await page.locator(".board-title-wrap").filter({ has: page.getByTestId("board-title").filter({ hasText: "Link board" }) }).getByTestId("board-title-edit").click();
     await page.getByTestId("board-tab-sharing").click();
     release();
     await expect(page.getByRole("complementary", { name: "Save activity" })).toContainText("Replace it to get a new link");
@@ -203,7 +203,7 @@ localTest("orders rapid board sharing choices while keeping the control usable",
     await expect(page).toHaveURL(/\/b\//);
     const boardId = new URL(page.url()).pathname.split("/").at(-1);
     if (!boardId) throw new Error("Missing board ID");
-    await page.getByTestId("board-title").filter({ hasText: "Together board" }).getByTestId("board-title-edit").click();
+    await page.locator(".board-title-wrap").filter({ has: page.getByTestId("board-title").filter({ hasText: "Together board" }) }).getByTestId("board-title-edit").click();
     await page.getByTestId("board-tab-sharing").click();
     const panel = page.getByTestId("board-sharing");
     await panel.getByRole("button", { name: "Create link" }).click();
@@ -242,7 +242,7 @@ localTest("warns before discarding an invitation draft while a board link is sav
     await add.getByTestId("board-name-input").fill("Mixed sharing");
     await add.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page).toHaveURL(/\/b\//);
-    await page.getByTestId("board-title").filter({ hasText: "Mixed sharing" }).getByTestId("board-title-edit").click();
+    await page.locator(".board-title-wrap").filter({ has: page.getByTestId("board-title").filter({ hasText: "Mixed sharing" }) }).getByTestId("board-title-edit").click();
     await page.getByTestId("board-tab-sharing").click();
     const panel = page.getByTestId("board-sharing");
     await panel.getByRole("button", { name: "Create link" }).click();
@@ -278,14 +278,14 @@ localTest("keeps a failed board sharing action visible after leaving", async ({ 
     await add.getByTestId("board-name-input").fill("Sharing action");
     await add.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page).toHaveURL(/\/b\//);
-    await page.getByTestId("board-title").filter({ hasText: "Sharing action" }).getByTestId("board-title-edit").click();
+    await page.locator(".board-title-wrap").filter({ has: page.getByTestId("board-title").filter({ hasText: "Sharing action" }) }).getByTestId("board-title-edit").click();
     await page.getByTestId("board-tab-sharing").click();
     let panel = page.getByTestId("board-sharing");
     await panel.getByRole("button", { name: "Create link" }).click();
     await panel.getByRole("button", { name: "Confirm" }).click();
     await expect(panel.getByRole("textbox", { name: "Board invitation link" })).toBeVisible();
     await panel.getByRole("button", { name: "Done" }).click();
-    await page.getByTestId("board-title").filter({ hasText: "Sharing action" }).getByTestId("board-title-edit").click();
+    await page.locator(".board-title-wrap").filter({ has: page.getByTestId("board-title").filter({ hasText: "Sharing action" }) }).getByTestId("board-title-edit").click();
     await page.getByTestId("board-tab-sharing").click();
     panel = page.getByTestId("board-sharing");
     await panel.getByRole("button", { name: "Turn off link" }).click();
@@ -313,7 +313,7 @@ localTest("does not automatically retry an uncertain board invitation", async ({
   await add.getByTestId("board-name-input").fill("Uncertain invitation");
   await add.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page).toHaveURL(/\/b\//);
-  await page.getByTestId("board-title").filter({ hasText: "Uncertain invitation" }).getByTestId("board-title-edit").click();
+  await page.locator(".board-title-wrap").filter({ has: page.getByTestId("board-title").filter({ hasText: "Uncertain invitation" }) }).getByTestId("board-title-edit").click();
   await page.getByTestId("board-tab-sharing").click();
   const panel = page.getByTestId("board-sharing");
   await panel.getByRole("combobox", { name: "Email address" }).fill("member@example.test");
@@ -714,7 +714,7 @@ localTest("continues a note save independently after departure without duplicate
     await form.getByRole("textbox", { name: "Title" }).fill("Background note");
     await form.getByRole("button", { name: "Stick it" }).click();
     await started;
-    await page.getByTestId("board-title").hover();
+    await page.getByTestId("board-title").click();
     await page.getByTestId("board-add").click();
     const other = page.getByTestId("add-board");
     await other.getByTestId("board-name-input").fill("Independent draft");
@@ -1075,7 +1075,7 @@ localTest("saves existing board styles immediately without entering name editing
 
   await page.reload();
   await waitForSingleHeader(page);
-  await page.getByTestId("board-title").hover();
+  await page.getByTestId("board-title").click();
   await expect(page.getByTestId("board-title")).toHaveAttribute("data-color", "green");
   const activeFlag = page.locator('[data-testid="board-flag"][aria-current="page"]');
   await expect(activeFlag.locator(".mini")).toHaveAttribute("data-surface", "cork");
@@ -1182,7 +1182,7 @@ localTest("edits a board name in its heading and keeps the style control availab
   await waitForSingleHeader(page);
   await expect(page.getByTestId("board-title")).toContainText(enteredName);
 
-  await page.getByTestId("board-title").hover();
+  await page.getByTestId("board-title").click();
   await page.getByTestId("board-edit").first().click();
   await editor.getByTestId("board-edit-info").click();
   nameInput = editor.getByTestId("board-name-input");
@@ -1216,8 +1216,7 @@ localTest("closes the board sharing tab from its heading", async ({ testContext:
   await addBoard.getByRole("textbox", { name: "New board" }).fill(name);
   await addBoard.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page).toHaveURL(/\/b\//);
-  await page.getByTestId("board-title").filter({ hasText: name }).hover();
-  await page.getByRole("button", { name: `Manage ${name}`, exact: true }).click();
+  await page.locator(".board-title-wrap").filter({ has: page.getByTestId("board-title").filter({ hasText: name }) }).getByTestId("board-title-edit").click();
   await page.getByTestId("board-tab-sharing").click();
   const sharingTab = page.locator('[role="tabpanel"][aria-labelledby="board-tab-sharing"]');
   await expect(sharingTab.getByTestId("board-sharing")).toBeVisible();

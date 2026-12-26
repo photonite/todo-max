@@ -42,13 +42,14 @@ test("shares an existing board, joins by link, and manages members", async ({ br
 
     await owner.goto("/");
     await expect(owner.locator('div[hidden][id^="S:"]')).toHaveCount(0);
-    await owner.locator("main").getByTestId("board-title").hover();
+    await owner.locator("main").getByTestId("board-title").click();
     await owner.getByTestId("board-add").click();
     const addBoard = owner.getByTestId("add-board");
     await addBoard.getByRole("textbox", { name: "New board" }).fill("Team");
     await addBoard.getByRole("button", { name: "Add", exact: true }).click();
     const titleButton = owner.locator("main").getByTestId("board-title").filter({ hasText: "Team" });
     await expect(titleButton).toBeVisible();
+    const settings = owner.locator("main .board-title-wrap").filter({ has: owner.getByTestId("board-title").filter({ hasText: "Team" }) }).getByTestId("board-title-edit");
     const boardUrl = owner.url();
     await expect(owner.getByTestId("board-people")).toHaveCount(0);
 
@@ -132,12 +133,12 @@ test("shares an existing board, joins by link, and manages members", async ({ br
 
     // Right after a navigation the page may not be hydrated yet, and a click then does nothing: retry until the dialog opens.
     await expect(async () => {
-      await titleButton.getByTestId("board-title-edit").click({ timeout: 2000 });
+      await settings.click({ timeout: 2000 });
       await expect(owner.getByTestId("manage-board")).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 20_000 });
     await expect(owner.getByTestId("manage-board").getByTestId("board-sharing")).toHaveCount(0);
     await owner.getByTestId("manage-board").getByRole("button", { name: "Done" }).click();
-    await titleButton.click();
+    await settings.click();
     await owner.getByTestId("board-tab-sharing").click();
     const sharing = owner.getByTestId("board-sharing");
     await expect(sharing).toContainText("Members can see all cards");

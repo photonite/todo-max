@@ -229,6 +229,15 @@ test("on a phone the header makes room for the name, and the more menu holds sel
     await expect(menu).toBeHidden();
     await expect(more).toBeFocused();
 
+    // The board's settings are a row too.
+    await more.click();
+    await menu.getByTestId("more-settings").click();
+    await expect(menu).toBeHidden();
+    await expect(page.getByTestId("manage-board")).toBeVisible();
+    await page.getByTestId("manage-board").getByRole("button", { name: "Done" }).click();
+    await expect(page.getByTestId("manage-board")).toHaveCount(0);
+    await expect(header.getByTestId("board-title-edit")).toBeHidden();
+
     await more.click();
     await menu.getByTestId("more-select").click();
     await expect(menu).toBeHidden();
@@ -274,6 +283,31 @@ test("on a wide screen every tool keeps its own button and there is no more menu
     await expect(header.locator('[popovertarget="notifications-menu"]')).toBeVisible();
     await expect(header.getByTestId("more")).toBeHidden();
 
+    // Pointing at the name only lights it; pressing it brings out the boards, and pressing again puts them away.
+    const title = header.getByTestId("board-title");
+    const flags = page.getByTestId("board-flags");
+    await title.hover();
+    await page.waitForTimeout(400);
+    await expect(flags).toHaveAttribute("data-shown", "false");
+    await expect(title).toHaveAttribute("aria-expanded", "false");
+    await title.click();
+    await expect(flags).toHaveAttribute("data-shown", "true");
+    await expect(title).toHaveAttribute("aria-expanded", "true");
+    await page.waitForTimeout(2200);
+    await expect(flags).toHaveAttribute("data-shown", "true");
+    await title.click();
+    await expect(flags).toHaveAttribute("data-shown", "false");
+    await title.focus();
+    await page.keyboard.press("Enter");
+    await expect(flags).toHaveAttribute("data-shown", "true");
+    await page.keyboard.press("Escape");
+    await expect(flags).toHaveAttribute("data-shown", "false");
+    // The settings button beside the name opens the board's panel.
+    await header.getByTestId("board-title-edit").click();
+    await expect(page.getByTestId("manage-board")).toBeVisible();
+    await page.getByTestId("manage-board").getByRole("button", { name: "Done" }).click();
+    await expect(page.getByTestId("manage-board")).toHaveCount(0);
+
     // From the keyboard, unselecting the only selected card ends select mode and leaves the focus on that card.
     await header.getByTestId("select-toggle").click();
     const choose = card(page, "Buy gas").getByTestId("note-select");
@@ -283,6 +317,25 @@ test("on a wide screen every tool keeps its own button and there is no more menu
     await page.keyboard.press("Space");
     await expect(page.getByTestId("selection-bar")).toBeHidden();
     await expect(card(page, "Buy gas").getByTestId("note-link")).toBeFocused();
+
+    // Selected cards the search hides stay selected, and the bar and the question say how many are out of view.
+    await header.getByTestId("select-toggle").click();
+    await card(page, "Buy gas").getByTestId("note-select").click();
+    await card(page, "Pack the bags").getByTestId("note-select").click();
+    await header.getByTestId("search-open").click();
+    await page.getByTestId("search-field").fill("tent");
+    await expect(card(page, "Buy gas")).toBeHidden();
+    const bar = page.getByTestId("selection-bar");
+    await expect(bar.getByTestId("selection-count")).toHaveText("2 selected");
+    await expect(bar.getByTestId("selection-hidden")).toHaveText("1");
+    await expect(bar.getByTestId("selection-hidden")).toHaveAttribute("aria-label", "1 selected card is hidden by the search or filters");
+    await bar.getByTestId("selection-delete").click();
+    await expect(bar.getByTestId("selection-confirm-hidden")).toHaveText("Includes 1 card the search or filters hide");
+    await bar.getByTestId("selection-cancel").click();
+    await page.getByTestId("search-field").fill("");
+    await expect(card(page, "Buy gas")).toBeVisible();
+    await expect(bar.getByTestId("selection-hidden")).toHaveCount(0);
+    await expect(bar.getByTestId("selection-count")).toHaveText("2 selected");
   });
 });
 
@@ -296,7 +349,7 @@ for (const width of [375, 1280]) {
       const at = page.url();
       const box = (await card(page, "Buy gas").getByTestId("note-link").boundingBox())!;
       if (phone) await title.tap();
-      else await title.hover();
+      else await title.click();
       await expect(flags).toHaveAttribute("data-shown", "true");
       // Pressed where a note is: on a phone it is under the dimmed page, on a wide screen beside the boards.
       if (phone) await page.touchscreen.tap(box.x + 10, box.y + box.height / 2);

@@ -24,6 +24,8 @@
   --page: #ece6d8;
   --page-dot: rgb(60 50 30 / 0.09);
   --page-edge: rgb(90 70 30 / 0.07);
+  /* Around a selected note, on the page. Plain, because notes have a color scheme of their own. */
+  --select-ring: #262420;
 }
 /* At night the paper is the same paper with the lamp turned down. */
 :root[data-theme="dark"] {
@@ -37,6 +39,7 @@
   --page: #1c1b19;
   --page-dot: rgb(255 255 255 / 0.055);
   --page-edge: rgb(0 0 0 / 0.35);
+  --select-ring: #ece8df;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -50,6 +53,7 @@
     --page: #1c1b19;
     --page-dot: rgb(255 255 255 / 0.055);
     --page-edge: rgb(0 0 0 / 0.35);
+    --select-ring: #ece8df;
   }
 }
 :root[data-theme="light"] {

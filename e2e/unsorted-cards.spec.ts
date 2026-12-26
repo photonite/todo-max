@@ -75,7 +75,7 @@ test("cards with no board are in Unsorted, and leaving or deleting a shared boar
     await expect(tiles(sam.page, `Direct ${run}`)).toHaveCount(1, { timeout: 30_000 });
     for (const title of ["Tickets", "Hotel", "Maps", "Itinerary", "Mine"]) await expect(tiles(sam.page, `${title} ${run}`)).toHaveCount(0);
     await sam.page.goto("/");
-    await sam.page.locator("main").getByTestId("board-title").hover();
+    await sam.page.locator("main").getByTestId("board-title").click();
     const flag = sam.page.locator('[data-testid="board-flag"][data-board="unsorted"]');
     await expect(flag).toBeVisible();
     await expect(flag.locator("xpath=..").getByRole("button", { name: /edit/i })).toHaveCount(0);

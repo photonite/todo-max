@@ -345,25 +345,42 @@
 .board-card .board-title {
   display: inline-flex;
 }
-/* The pencil on the name shows only when the name is pointed at or focused. */
+/* The settings button beside the name is always there, quieter than the name until it is pointed at or focused. */
 .board-title-edit {
-  opacity: 0;
+  opacity: 0.6;
   transition: opacity 120ms;
 }
-.board-title:is(:hover, :focus-visible) .board-title-edit {
+.board-title-edit:is(:hover, :focus-visible),
+.board-title-wrap:hover .board-title-edit {
   opacity: 1;
 }
-.board-title-edit:hover {
-  opacity: 1 !important;
+/* The name is a button: pointed at, it is lit like the other header buttons, and its chevron says what pressing it does. */
+@media (hover: hover) {
+  .board-title:hover {
+    border-radius: 0.6rem;
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  }
 }
-@media (hover: none) {
-  .board-title-edit {
-    opacity: 1;
+.board-title-chevron {
+  opacity: 0.55;
+}
+.board-title:hover .board-title-chevron,
+.board-title[aria-expanded="true"] .board-title-chevron {
+  opacity: 1;
+}
+.board-title[aria-expanded="true"] .board-title-chevron {
+  rotate: 180deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .board-title-chevron {
+    transition: opacity 120ms, rotate 160ms ease;
   }
 }
 .board-title-tape {
   position: absolute;
-  inset: auto 0 0.45rem;
+  /* Clear of the chevron after the name. */
+  inset-block: auto 0.45rem;
+  inset-inline: 0 1.125rem;
   height: 0.55rem;
   z-index: -1;
   border-radius: 2px;
@@ -393,15 +410,16 @@
   .board-title-edit {
     display: none;
   }
-  .board-title-tape {
-    inset-inline-end: 0 !important;
-  }
-  /* The tape stays under the name, clear of the shared mark after it. */
+  /* The tape stays under the name, clear of the shared mark and the chevron after it. */
   .board-title:has(.board-title-shared) .board-title-tape {
-    inset-inline-end: 1.5rem !important;
+    inset-inline-end: 2.625rem;
   }
+  /* Level with the name's first line. */
   .board-title-shared {
     margin-top: calc((1.45em - 1.25rem) / 2);
+  }
+  .board-title-chevron {
+    margin-top: calc((1.45em - 1rem) / 2);
   }
 }
 @media (prefers-reduced-motion: no-preference) {

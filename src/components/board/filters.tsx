@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { isActive, matches, none, NOBODY, STATUS_GROUPS, type Facts, type Selection, type StatusGroup } from "@/lib/todos/filters";
 import type { Person } from "@/lib/todos/view";
 import { Avatar } from "@/components/ui/avatar";
@@ -59,6 +59,14 @@ export function useNarrowed() {
   const filtering = useFiltering();
   return useBoardSearch().hits !== null || filtering;
 }
+/** The notes the filters and the search hide on the open board, for the selection bar to count. */
+let hiddenNow: ReadonlySet<string> = new Set();
+const hiddenListeners = new Set<() => void>();
+const publishHidden = (ids: ReadonlySet<string>) => { hiddenNow = ids; hiddenListeners.forEach((f) => f()); };
+const subscribeHidden = (f: () => void) => { hiddenListeners.add(f); return () => { hiddenListeners.delete(f); }; };
+const emptyHidden: ReadonlySet<string> = new Set();
+export const useHiddenNotes = () => useSyncExternalStore(subscribeHidden, () => hiddenNow, () => emptyHidden);
+
 /** Whether a note is shown: it passes the filters, and while searching the search found it. */
 const shows = (f: Facts, selected: Selection, hits: ReturnType<typeof useBoardSearch>["hits"]) => matches(f, selected, hits !== null) && (hits === null || hits.has(f.id));
 
@@ -132,6 +140,11 @@ export function Filters({ facts, owners: boardOwners, assignees: boardAssignees 
   const hidden = facts.filter((f) => !shows(f, selected, hits));
   // The subtasks the search found are marked where their note lists them.
   const found = hits ? [...hits.values()].flatMap((h) => h.subtasks.map((s) => s.id)) : [];
+  const hiddenKey = hidden.map((f) => f.id).join(",");
+  useEffect(() => {
+    publishHidden(new Set(hiddenKey ? hiddenKey.split(",") : []));
+    return () => publishHidden(emptyHidden);
+  }, [hiddenKey]);
   if (!facts.length) return null;
   return (
     <>
