@@ -34,13 +34,12 @@ test("a slow refresh after a change shows the loading note without dimming activ
     await page.goto(`/t/${todo.data.id}`);
     await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 30_000 });
     // After hydration, which would otherwise close the style panel again.
-    await page.waitForTimeout(2500);
+    await page.waitForLoadState("networkidle");
     await page.route("**/t/**", async (route) => {
       if (route.request().headers()["rsc"] === "1") await new Promise((resolve) => setTimeout(resolve, 2500));
       await route.continue();
     });
     await page.getByRole("button", { name: "Style", exact: true }).click();
-    await page.waitForTimeout(600);
     await page.getByTestId("style").getByRole("button", { name: "pink", exact: true }).click();
     // The refresh after the save is slow: the note shows it, and the activity stays crisp.
     await expect(page.getByTestId("load-chip")).toBeVisible({ timeout: 6000 });
@@ -82,7 +81,7 @@ test("switching boards shows the loading note while the board is slow", async ({
     if (other.error) throw new Error("Could not create a second board.");
     await page.goto("/");
     await expect(page.getByTestId("board-flag").first()).toBeVisible({ timeout: 30_000 });
-    await page.waitForTimeout(2500);
+    await page.waitForLoadState("networkidle");
     await page.route("**/b/**", async (route) => {
       if (route.request().headers()["rsc"] === "1") await new Promise((resolve) => setTimeout(resolve, 2500));
       await route.continue();
@@ -123,7 +122,7 @@ test("pinning a note shows the saving note while the save is slow, and the note 
     await page.goto(`/t/${todo.data.id}`);
     await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 30_000 });
     // After hydration, which would otherwise close the style panel again.
-    await page.waitForTimeout(2500);
+    await page.waitForLoadState("networkidle");
     // Pinning is a tracked save, not a server action, so nothing waits for it.
     await page.route("**/api/form-saves/todos/*/pin", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 2500));
@@ -166,7 +165,7 @@ test("an opened note shows its card with the right colour before the page arrive
     await admin.from("todos").update({ color: "pink" }).eq("id", todo.data.id);
     await page.goto("/");
     await expect(page.getByTestId("note-link").first()).toBeVisible({ timeout: 30_000 });
-    await page.waitForTimeout(2500);
+    await page.waitForLoadState("networkidle");
     await page.route("**/t/**", async (route) => {
       if (route.request().headers()["rsc"] === "1") await new Promise((resolve) => setTimeout(resolve, 3000));
       await route.continue();

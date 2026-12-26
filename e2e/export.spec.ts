@@ -20,7 +20,12 @@ test("a card and a board are exported from their controls, in both formats, and 
     await made(`Window seat ${run}`, { parent_id: flights, kind: "note" });
     ok(await admin.from("todo_entries").insert({ todo_id: trip, author_id: sam.id, author_name: "Sam", body: `Bring the passports ${run}` }));
     ok(await admin.from("todo_focus").insert({ user_id: sam.id, todo_id: trip }));
-    const counts = async () => (await Promise.all(["todo_activity", "notifications", "todos", "todo_entries"].map(async (t) => (await admin.from(t).select("*", { count: "exact", head: true })).count))).join(",");
+    // Only Sam's rows: other suites run alongside and change the rest of the database.
+    const counts = async () => {
+      const ids = (ok(await admin.from("todos").select("id").eq("owner_id", sam.id)) as { id: string }[]).map((r) => r.id);
+      const rows = async (table: string, column: string, values: string[]) => (await admin.from(table).select("*", { count: "exact", head: true }).in(column, values)).count;
+      return [await rows("todo_activity", "todo_id", ids), await rows("notifications", "user_id", [sam.id]), ids.length, await rows("todo_entries", "todo_id", ids)].join(",");
+    };
     const before = await counts();
 
     // The card: from its own screen, as JSON with everything, and read back from the file the browser saved.

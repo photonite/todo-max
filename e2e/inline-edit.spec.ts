@@ -151,6 +151,7 @@ localTest("a draft is not created by tabbing out, and creates nothing when dismi
   await form.getByRole("textbox", { name: "Title" }).fill("Tab out");
   await form.getByRole("textbox", { name: "Title" }).press("Tab");
   await form.getByRole("textbox", { name: "Description" }).fill("Still a draft");
+  // Checks that nothing is created: give a save the time it would take.
   await page.waitForTimeout(500);
   expect(await count()).toBe(0);
 
@@ -235,6 +236,7 @@ localTest("a fresh draft is left alone when an earlier card's save lands, and cl
   await title.press("Control+Enter");
   await title.fill("Half typed");
   await expect.poll(count, { timeout: 20_000 }).toBe(1);
+  // Checks that the form stays open: give it the time it would take to close.
   await page.waitForTimeout(500);
   await expect(form).toBeVisible();
   await expect(title).toHaveValue("Half typed");

@@ -36,10 +36,11 @@ select throws_ok($$insert into public.todo_sizes (todo_id, size) values ('100000
 select is_empty('delete from public.todo_sizes returning todo_id', 'and removes nobody''s sizes');
 
 reset role;
-select is((select count(*)::int from public.todo_sizes), 3, 'all three sizes are intact');
+-- Only this test's todos: other data may be in the database.
+select is((select count(*)::int from public.todo_sizes where todo_id in ('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002')), 3, 'all three sizes are intact');
 select is_empty($$select 1 from pg_publication_tables where tablename = 'todo_sizes'$$, 'sizes are not broadcast over realtime');
 delete from public.todos where id = '10000000-0000-0000-0000-000000000001';
-select is_empty('select * from public.todo_sizes', 'deleting a todo removes its sizes');
+select is_empty($$select * from public.todo_sizes where todo_id in ('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002')$$, 'deleting a todo removes its sizes');
 
 select * from finish();
 rollback;

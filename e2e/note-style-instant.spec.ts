@@ -39,12 +39,10 @@ test("styling an open note shows each choice at once and keeps the last one", as
     await page.goto(`/t/${todo.data.id}`);
     await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 30_000 });
     // After the page has finished hydrating, which would otherwise close the panel again.
-    await page.waitForTimeout(2500);
+    await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "Style", exact: true }).click();
     const panel = page.getByTestId("style");
     await expect(panel).toBeVisible();
-    // After its opening motion, so the buttons are still when they are tapped.
-    await page.waitForTimeout(600);
     for (const color of ["pink", "blue", "green"]) {
       await panel.getByRole("button", { name: color, exact: true }).click();
     }
@@ -88,11 +86,10 @@ test("an everyday sticker frame is drawn and kept", async ({ browser, baseURL },
     const page = await context.newPage();
     await page.goto(`/t/${todo.data.id}`);
     await expect(page.getByTestId("todo-screen")).toBeVisible({ timeout: 30_000 });
-    await page.waitForTimeout(2500);
+    await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "Style", exact: true }).click();
     const panel = page.getByTestId("style");
     await expect(panel).toBeVisible();
-    await page.waitForTimeout(600);
     await panel.getByRole("button", { name: "paw", exact: true }).click();
     await expect(page.getByTestId("todo-screen").getByTestId("frame")).toHaveAttribute("data-frame", "paw");
     await expect.poll(async () => (await admin.from("todo_frames").select("frame").eq("todo_id", todo.data.id).maybeSingle()).data?.frame, { timeout: 30_000 }).toBe("paw");

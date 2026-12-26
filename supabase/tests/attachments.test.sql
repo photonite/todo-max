@@ -14,8 +14,9 @@ begin
 end; $$;
 create function pg_temp.uid(p text) returns uuid language sql as
   $$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $$;
+-- Lookups by title are kept to this test's users (ids starting 00000000-0000-0000-0000-): other data may share a title.
 create function pg_temp.id(p text) returns uuid language sql security definer as
-  $$ select id from public.todos where title = p $$;
+  $$ select id from public.todos where title = p and owner_id::text like '00000000-0000-0000-0000-%' $$;
 create function pg_temp.att(p text) returns uuid language sql security definer as
   $$ select id from public.todo_attachments where name = p $$;
 create function pg_temp.sees() returns text language sql as
