@@ -23,7 +23,7 @@ select is_empty($$delete from public.todos returning id$$, 'B cannot delete A''s
 select throws_ok($$insert into public.todos (owner_id, title) values ('00000000-0000-0000-0000-00000000000a', 'planted')$$, '42501', null, 'B cannot insert a todo owned by A');
 
 reset role;
-select results_eq('select title from public.todos', array['A todo'], 'A''s todo is unchanged');
+select results_eq($$select title from public.todos where owner_id = '00000000-0000-0000-0000-00000000000a'$$, array['A todo'], 'A''s todo is unchanged');
 
 set local role anon;
 select throws_ok('select id from public.todos', '42501', null, 'anonymous role has no access');

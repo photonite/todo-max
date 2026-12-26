@@ -59,15 +59,6 @@
     "title": "Title",
     "custom": "My order"
   },
-  "pinMode": {
-    "label": "Dropping a note across the pinned ones",
-    "trigger": "Dropping across pinned notes: {mode}",
-    "tooltip": "Pinning by dropping",
-    "blocked": "not allowed",
-    "pins": "pins or unpins",
-    "blockedChoice": "Not allowed",
-    "pinsChoice": "Pins or unpins it"
-  },
   "newTodo": {
     "label": "New card",
     "submit": "Stick it"
@@ -83,7 +74,6 @@
     "doing": "Doing",
     "done": "Done",
     "note": "Notes",
-    "clear": "Clear",
     "clearAll": "Clear filters",
     "status": "Filter by status",
     "statusTip": "Status",
@@ -99,7 +89,8 @@
     "assigneeGroup": "Assignee",
     "forHeading": "For",
     "nobody": "Nobody",
-    "nothing": "Nothing matches"
+    "nothing": "Nothing matches",
+    "searchAll": "Search all boards"
   },
   "footer": {
     "privacy": "Privacy",
@@ -150,14 +141,14 @@
     "forWho": "For {names}",
     "ownerTip": "{name} (owner)",
     "inParent": "in",
-    "more": "+{count} more"
+    "more": "+{count} more",
+    "select": "Select “{title}”"
   },
   "board": {
     "arranging": "Arranging notes",
     "pinned": "Pinned “{title}”.",
     "unpinned": "Unpinned “{title}”.",
     "leftBoard": "It left the board.",
-    "blocked": "Pinned notes stay first, so it can’t go here.",
     "dropPin": "Drop here to pin this note.",
     "dropUnpin": "Drop here to unpin this note.",
     "dropLeave": "Drop here to unpin this subtask. It will leave the board.",
@@ -895,28 +886,21 @@
     "placeholder": "Search all cards",
     "placeholderBoard": "Search in “{board}”",
     "field": "Search words",
-    "scopeAll": "Searching all boards. Search only in “{board}”",
-    "scopeBoard": "Searching only in “{board}”. Search all boards",
     "hint": "Type to search every card on every board.",
-    "looking": "Looking…",
     "none": "Nothing matches “{query}”.",
-    "widen": "Search all boards",
-    "seeAll": "See all {count} results",
     "results": "{count, plural, one {# result} other {# results}}",
     "inNote": "in {note}",
     "done": "Done",
     "note": "Note",
-    "errorLoad": "Couldn't load the search. Try again.",
     "back": "Back to the board",
     "groupCount": "{count, plural, one {# card} other {# cards}}",
     "nothingFiltered": "The filters hide every result.",
     "clearFilters": "Clear filters",
-    "statusGroup": "Status",
-    "ownerGroup": "Owner",
-    "assigneeGroup": "Assigned to",
-    "nobody": "Nobody",
     "sharedBoard": "Shared board",
-    "thisBoard": "this board"
+    "close": "Close the search",
+    "clear": "Clear the words",
+    "scopeAll": "Searching all boards. Search only this board",
+    "scopeBoard": "Searching this board. Search all boards"
   },
   "cardChoice": {
     "ask": "What should happen to your {count, plural, one {# card} other {# cards}} on this board?",
@@ -1001,5 +985,55 @@
     "failed": "The import didn't happen. Nothing was kept.",
     "failedIncomplete": "The import failed and may be incomplete. Check your cards.",
     "network": "Couldn't reach the server. Try again."
+  },
+  "selection": {
+    "start": "Select cards",
+    "stop": "Stop selecting",
+    "bar": "Selected cards",
+    "count": "{count, plural, one {# selected} other {# selected}}",
+    "all": "Select all shown",
+    "clear": "Clear selection",
+    "act": {
+      "move": "Move to a board",
+      "add": "Add to a board",
+      "takeOff": "Take off this board",
+      "delete": "Delete or leave"
+    },
+    "moveTo": "Move to",
+    "addTo": "Add to",
+    "newBoard": "New board",
+    "newBoardName": "Board name",
+    "create": "Make the board",
+    "confirm": "Before going ahead",
+    "cancel": "Cancel",
+    "willDelete": "{count, plural, one {Delete # card} other {Delete # cards}}",
+    "willLeave": "{count, plural, one {leave # card} other {leave # cards}}",
+    "willTakeOff": "{count, plural, one {Take # card off this board?} other {Take # cards off this board?}} A card on no other board goes to Unsorted.",
+    "skip": {
+      "notYours": "{count, plural, one {# isn't yours to remove} other {# aren't yours to remove}}",
+      "subtask": "{count, plural, one {# is a subtask and follows its parent} other {# are subtasks and follow their parent}}"
+    },
+    "go": {
+      "move": "{count, plural, one {Move # card} other {Move # cards}}",
+      "add": "{count, plural, one {Add # card} other {Add # cards}}",
+      "takeOff": "{count, plural, one {Take off # card} other {Take off # cards}}",
+      "delete": "{count, plural, one {Go ahead with # card} other {Go ahead with # cards}}"
+    },
+    "did": {
+      "move": "{count, plural, =0 {Nothing moved} one {Moved # card} other {Moved # cards}}",
+      "add": "{count, plural, =0 {Nothing added} one {Added # card} other {Added # cards}}",
+      "takeOff": "{count, plural, =0 {Nothing taken off} one {Took off # card} other {Took off # cards}}",
+      "delete": "{count, plural, one {Deleted # card} other {Deleted # cards}}"
+    },
+    "doing": {
+      "move": "{count, plural, one {Moving # card} other {Moving # cards}}",
+      "add": "{count, plural, one {Adding # card} other {Adding # cards}}",
+      "takeOff": "{count, plural, one {Taking off # card} other {Taking off # cards}}",
+      "delete": "{count, plural, one {Deleting # card} other {Deleting # cards}}"
+    },
+    "undoing": "Putting the cards back",
+    "skipped": "{count, plural, one {# skipped} other {# skipped}}",
+    "deleted": "{count, plural, one {Deleted # card} other {Deleted # cards}}",
+    "failed": "Couldn't move the cards."
   }
 }

@@ -46,7 +46,7 @@ test("reordering notes is sent in the background, so a note can be opened at onc
     await page.goto("/");
     const tiles = page.getByTestId("todo");
     await expect(tiles).toHaveCount(3, { timeout: 30_000 });
-    await page.waitForTimeout(2500);
+    await page.waitForLoadState("networkidle");
     const from = (await tiles.nth(0).boundingBox())!;
     const to = (await tiles.nth(2).boundingBox())!;
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -100,7 +100,7 @@ test("ticking and pinning a note are sent in the background, so another note can
     await page.goto("/");
     const tiles = page.getByTestId("todo");
     await expect(tiles).toHaveCount(3, { timeout: 30_000 });
-    await page.waitForTimeout(2500);
+    await page.waitForLoadState("networkidle");
     await tiles.filter({ hasText: "First" }).getByTestId("complete").click();
     const started = Date.now();
     await tiles.filter({ hasText: "Second" }).getByTestId("note-link").click();
@@ -156,7 +156,7 @@ test("a new note and an edit are sent in the background while the board stays us
     });
     await page.goto("/");
     await expect(page.getByRole("listitem").filter({ hasText: "Old plan" }).first()).toBeVisible({ timeout: 30_000 });
-    await page.waitForTimeout(2500);
+    await page.waitForLoadState("networkidle");
 
     // A new note: the form closes at once and a tile stands in for it, while the board can still be used.
     await page.getByTestId("pad").click();

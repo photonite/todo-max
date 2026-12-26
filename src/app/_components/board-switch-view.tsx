@@ -1,6 +1,6 @@
 "use client";
 
-import { BoardPeople } from "./board-flags";
+import { BoardPeople } from "./board-name";
 import { useSwitchShown, useSwitchTarget } from "./board-switch";
 import { NotesSkeleton } from "./skeleton";
 

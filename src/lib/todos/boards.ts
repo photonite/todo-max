@@ -146,3 +146,8 @@ export function validateBoardName(name: string, others: readonly string[], t: Tr
 
 /** Where cards with no board are shown: last, with a fixed look, and nothing about it can be edited. */
 export const unsortedBoard = (name: string): Board => ({ id: UNSORTED, name, color: "yellow", sort: "newest", surface: "dots", tint: "natural", unsorted: true });
+
+/** The most cards one batch placement takes. */
+export const BATCH_LIMIT = 200;
+/** What a batch placement did to one card: took_off and put_on say what changed, so an undo puts back exactly that. */
+export type CardOutcome = { id: string; outcome: "done" | "already" | "skipped"; tookOff: boolean; putOn: boolean };

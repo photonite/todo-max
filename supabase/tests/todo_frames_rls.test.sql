@@ -42,10 +42,11 @@ select throws_ok($$insert into public.todo_frames (todo_id, frame) values ('1000
 select is_empty('delete from public.todo_frames returning todo_id', 'and removes nobody''s frames');
 
 reset role;
-select is((select count(*)::int from public.todo_frames), 3, 'all three frames are intact');
+-- Only this test's todos: other data may be in the database.
+select is((select count(*)::int from public.todo_frames where todo_id in ('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002')), 3, 'all three frames are intact');
 select is_empty($$select 1 from pg_publication_tables where tablename = 'todo_frames'$$, 'frames are not broadcast over realtime');
 delete from public.todos where id = '10000000-0000-0000-0000-000000000001';
-select is_empty('select * from public.todo_frames', 'deleting a todo removes its frames');
+select is_empty($$select * from public.todo_frames where todo_id in ('10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002')$$, 'deleting a todo removes its frames');
 
 select * from finish();
 rollback;

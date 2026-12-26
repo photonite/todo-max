@@ -13,6 +13,7 @@ import { useUnsaved } from "./unsaved";
 import { RESET_TODO } from "./close-todo";
 import { useAttachmentSave } from "./use-attachment-save";
 import { useTrackedAction } from "./use-tracked-action";
+import { fieldError } from "./form-field-styles";
 
 // Google's own mark, so it is not redrawn like the app's icons.
 // eslint-disable-next-line @next/next/no-img-element
@@ -147,8 +148,8 @@ export function AttachBox({ todoId, onDone, toggles, field, sendIcon }: { todoId
       )}
       <p className="note-muted mt-1.5 px-1 text-[11px] leading-snug">{t("note")}</p>
       {attachment.pending && <p role="status" className="mt-1 px-1 text-xs">{operationsText(attachment.uncertain ? "unknown" : "pending")}</p>}
-      {error && <p role="alert" className="mt-1 px-1 text-xs text-danger">{error}</p>}
-      {attachment.error && <p role="alert" className="mt-1 px-1 text-xs text-danger">{attachment.error}</p>}
+      {error && <p role="alert" className={fieldError}>{error}</p>}
+      {attachment.error && <p role="alert" className={fieldError}>{attachment.error}</p>}
     </form>
   );
 }

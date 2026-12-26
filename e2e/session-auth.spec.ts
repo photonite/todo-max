@@ -4,7 +4,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { hashToken } from "../src/lib/sharing/token";
-import { localAccessToken, localSessionCookies } from "./local-session";
+import { localAccessToken, localSessionCookies, appBase } from "./local-session";
 
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
 
@@ -28,7 +28,7 @@ test("keeps cookie sessions, refresh, sign-out and invitation switching working"
     }
 
     const oldCookies = await localSessionCookies(url, publicKey, ids[0], emails[0]);
-    await context.addCookies(oldCookies.map((cookie) => ({ ...cookie, url: "http://localhost:3100" })));
+    await context.addCookies(oldCookies.map((cookie) => ({ ...cookie, url: appBase })));
     const page = await context.newPage();
     const { data: board, error: boardError } = await admin.from("boards")
       .insert({ user_id: ids[2], name: "Session test", color: "yellow", position: 0 })
@@ -57,7 +57,7 @@ test("keeps cookie sessions, refresh, sign-out and invitation switching working"
 
     const oauth = await auth.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: "http://localhost:3100/auth/callback", skipBrowserRedirect: true },
+      options: { redirectTo: `${appBase}/auth/callback`, skipBrowserRedirect: true },
     });
     if (oauth.error) throw oauth.error;
     const cookieName = `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
@@ -71,7 +71,7 @@ test("keeps cookie sessions, refresh, sign-out and invitation switching working"
     const session = JSON.parse(Buffer.from(sessionCookie.value.slice(7), "base64url").toString("utf8"));
     session.expires_at = Math.floor(Date.now() / 1000) - 1;
     sessionCookie.value = `base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`;
-    await context.addCookies(sessionCookies.map((cookie) => ({ ...cookie, url: "http://localhost:3100" })));
+    await context.addCookies(sessionCookies.map((cookie) => ({ ...cookie, url: appBase })));
     await page.goto(`/board-invite/${token}`);
     await page.getByRole("button", { name: "Join board" }).click();
     await expect(page).toHaveURL(new RegExp(`/b/${board.id}`));
@@ -104,9 +104,9 @@ test("independent account transitions reject cross-origin requests and clear the
   try {
     const cookies = await localSessionCookies(url, publicKey, created.data.user.id, email);
     const page = await context.newPage();
-    const restore = async () => context.addCookies(cookies.map((cookie) => ({ ...cookie, url: "http://localhost:3100" })));
+    const restore = async () => context.addCookies(cookies.map((cookie) => ({ ...cookie, url: appBase })));
     await restore();
-    const crossOrigin = await page.request.post("http://localhost:3100/api/account/sign-out", {
+    const crossOrigin = await page.request.post(`${appBase}/api/account/sign-out`, {
       headers: { origin: "https://other.example" },
     });
 
@@ -119,16 +119,16 @@ test("independent account transitions reject cross-origin requests and clear the
       ["/api/account/switch-board", "/board-invite/test-token"],
     ]) {
       await restore();
-      const response = await page.request.post(`http://localhost:3100${path}`, {
-        headers: { origin: "http://localhost:3100" },
+      const response = await page.request.post(`${appBase}${path}`, {
+        headers: { origin: appBase },
         ...(path === "/api/account/sign-out" ? {} : { multipart: { token: "test-token" } }),
       });
       expect(response.status()).toBe(200);
       expect(await response.json()).toEqual({ destination });
       expect((await context.cookies()).some((cookie) => cookie.name.includes("auth-token") && cookie.value)).toBe(false);
     }
-    const alreadySignedOut = await page.request.post("http://localhost:3100/api/account/sign-out", {
-      headers: { origin: "http://localhost:3100" },
+    const alreadySignedOut = await page.request.post(`${appBase}/api/account/sign-out`, {
+      headers: { origin: appBase },
     });
     expect(await alreadySignedOut.json()).toEqual({ destination: "/login" });
   } finally {
@@ -160,7 +160,7 @@ test("a delayed tracked save cannot restore a session after an account change", 
     if (nextUser.error || !nextUser.data.user) throw nextUser.error ?? new Error("Could not create the next local test user.");
     users.push(nextUser.data.user.id);
     const cookies = await localSessionCookies(url, publicKey, userId, email);
-    await context.addCookies(cookies.map((cookie) => ({ ...cookie, url: "http://localhost:3100" })));
+    await context.addCookies(cookies.map((cookie) => ({ ...cookie, url: appBase })));
     const savingPage = await context.newPage();
     const accountPage = await context.newPage();
     await savingPage.goto("/privacy");
@@ -194,7 +194,7 @@ test("a delayed tracked save cannot restore a session after an account change", 
     expect((await context.cookies()).some((cookie) => cookie.name.includes("auth-token") && cookie.value)).toBe(false);
 
     const nextCookies = await localSessionCookies(url, publicKey, nextUser.data.user.id, nextEmail);
-    await context.addCookies(nextCookies.map((cookie) => ({ ...cookie, url: "http://localhost:3100" })));
+    await context.addCookies(nextCookies.map((cookie) => ({ ...cookie, url: appBase })));
     await accountPage.goto("/");
     await accountPage.getByRole("button", { name: "Account" }).click();
     await expect(accountPage.locator("main").getByText(nextEmail)).toBeVisible();

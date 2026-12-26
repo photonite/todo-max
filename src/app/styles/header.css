@@ -1,0 +1,162 @@
+/* Opening another board: the old one fades out as the new one fades in, in step, so the page behind never shows through. The rest of the page (the header) is swapped at once,
+   not crossfaded, so it does not flicker under the fading notes. */
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+/* The header and the footer have layers of their own, above the surface's, so they stay in view while the surface and the notes
+   crossfade instead of going under the surface. They are swapped at once, not faded. (Named all the time: a name given only
+   while a transition runs comes too late for the picture of the old page.) */
+[data-board-bar] {
+  view-transition-name: board-bar;
+}
+/* While the board is searched the field takes the place of the name and the sort, and on a phone of all but the filters. */
+[data-board-bar]:has([data-search-open]) [data-search-group] {
+  flex: 1;
+  min-width: 0;
+}
+[data-board-bar]:has([data-search-open]) [data-searching-hide] {
+  display: none;
+}
+@media (max-width: 39.99rem) {
+  [data-board-bar]:has([data-search-open]) [data-searching-hide-phone] {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-search-open] {
+    animation: search-open 160ms ease-out;
+  }
+}
+@keyframes search-open {
+  from {
+    opacity: 0;
+    transform: translateX(0.75rem);
+  }
+}
+/* Notes scroll under the fixed header: they are blurred there, fading out at its lower edge, so they don't show through its icons.
+   It is a layer of its own, not part of the header, which is named for the view transitions and so can't blur what is behind it. */
+.board-bar-veil {
+  display: none;
+}
+@media (min-width: 40rem) {
+  .board-bar-veil {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    height: 6.5rem;
+    z-index: 10;
+    pointer-events: none;
+    backdrop-filter: blur(14px);
+    mask-image: linear-gradient(to bottom, #000 65%, transparent);
+  }
+  /* Nothing is under the header until the page is scrolled, so the blur comes in with the first bit of scrolling. */
+  @supports (animation-timeline: scroll()) {
+    .board-bar-veil {
+      /* Off unless the page scrolls: with nothing to scroll the timeline has no range, and the animation doesn't apply. */
+      opacity: 0;
+      animation: board-bar-veil linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 3rem;
+    }
+  }
+}
+@keyframes board-bar-veil {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.site-footer {
+  view-transition-name: board-footer;
+}
+::view-transition-group(board-bar),
+::view-transition-group(board-footer),
+::view-transition-group(board-surface) {
+  animation: none;
+}
+::view-transition-old(board-bar),
+::view-transition-old(board-footer) {
+  display: none;
+}
+::view-transition-new(board-bar),
+::view-transition-new(board-footer) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(.board-swap),
+  ::view-transition-old(board-surface) {
+    animation: 220ms ease-in-out both board-fade-out;
+  }
+  ::view-transition-new(.board-swap),
+  ::view-transition-new(board-surface) {
+    animation: 220ms ease-in-out both board-fade-in;
+  }
+}
+@keyframes board-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes board-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The close button of a form that is a board is a small paper chip in its corner, with a clear cross. */
+/* The close of a board form is just a cross, with nothing round about it, on the line of the title and in its color. */
+dialog:has(.board-card) .close-chip {
+  /* The sheet's padding, the frame and the card's padding put the title at 1.5rem + 9px + 1.25rem. */
+  top: calc(1.5rem + 9px + 1.25rem);
+  inset-inline-end: calc(1.5rem + 9px + 1.25rem - 0.5rem);
+  width: 2rem;
+  height: 2rem;
+  color: var(--foreground);
+  transition: transform 120ms;
+}
+/* On a phone the tabs are above the card, so its title is lower by what they stand over it. */
+@media (max-width: 639px) {
+  dialog:has(.board-rail) .close-chip {
+    top: calc(1.5rem + 9px + 1.25rem + 36px);
+  }
+}
+dialog:has(.board-card) .close-chip:hover {
+  transform: scale(1.15);
+}
+dialog:has(.board-card) .close-chip:active {
+  transform: scale(0.95);
+}
+
+/* A sticker on a card's top right corner would cover the start of a title written right to left, so the title keeps clear of it. */
+[data-testid="note"]:has(> .frame:is([data-kind="sticker"], [data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])) [data-testid="note-link"] {
+  padding-right: 2.5rem;
+}
+
+/* On the landing page the sample board is drawn at the size of a page, like the real board. */
+.landing-board[data-surface="dots"] {
+  background-size: 22px 22px;
+}
+
+/* A board shown on its own, in a wooden frame like a pinboard's. */
+.pinboard-frame {
+  border: 0.5rem solid light-dark(#a8763e, #5a3d22);
+  border-image: linear-gradient(135deg, light-dark(#c99a5b, #74502d), light-dark(#8a5a2b, #46301a) 55%, light-dark(#b88649, #66452a)) 1;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.35),
+    inset 0 3px 8px rgb(0 0 0 / 0.35),
+    0 6px 14px rgb(0 0 0 / 0.25);
+}

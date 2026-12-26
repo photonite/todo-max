@@ -13,12 +13,13 @@ create function pg_temp.uid(p text) returns uuid language sql as
   $$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $$;
 create function pg_temp.h(p text) returns text language sql as
   $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
+-- Lookups by title are kept to this test's users (ids starting 00000000-0000-0000-0000-): other data may share a title.
 create function pg_temp.id(p text) returns uuid language sql security definer as
-  $$ select id from public.todos where title = p $$;
+  $$ select id from public.todos where title = p and owner_id::text like '00000000-0000-0000-0000-%' $$;
 create function pg_temp.kind(p text) returns text language sql security definer as
-  $$ select kind from public.todos where title = p $$;
+  $$ select kind from public.todos where title = p and owner_id::text like '00000000-0000-0000-0000-%' $$;
 create function pg_temp.status(p text) returns text language sql security definer as
-  $$ select coalesce(status, 'none') from public.todos where title = p $$;
+  $$ select coalesce(status, 'none') from public.todos where title = p and owner_id::text like '00000000-0000-0000-0000-%' $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values

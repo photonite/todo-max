@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
-import { localSessionCookies } from "./local-session";
+import { localSessionCookies, waitForSingleHeader } from "./local-session";
 
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
 
@@ -478,6 +478,7 @@ localTest("a long press outside a picker does not activate the underlying contro
   if (!bounds) throw new Error("Close button must be visible");
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   await page.mouse.down();
+  // A real long press: the hold itself is what is being tested.
   await page.waitForTimeout(1200);
   await page.mouse.up();
   await expect(form.getByTestId("board-style-panel")).toBeHidden();
@@ -1056,6 +1057,7 @@ localTest("saves existing board styles immediately without entering name editing
   }).toMatchObject({ default_color: "green", default_surface: "cork", default_surface_tint: "sage" });
 
   await page.reload();
+  await waitForSingleHeader(page);
   await page.getByTestId("board-title").hover();
   await expect(page.getByTestId("board-title")).toHaveAttribute("data-color", "green");
   const activeFlag = page.locator('[data-testid="board-flag"][aria-current="page"]');
@@ -1160,6 +1162,7 @@ localTest("edits a board name in its heading and keeps the style control availab
   await nameInput.press("Enter");
   await editor.getByTestId("board-done").click();
   await page.reload();
+  await waitForSingleHeader(page);
   await expect(page.getByTestId("board-title")).toContainText(enteredName);
 
   await page.getByTestId("board-title").hover();
@@ -1175,6 +1178,7 @@ localTest("edits a board name in its heading and keeps the style control availab
   // A press outside the open panel only closes it; the name was already saved when its field lost focus.
   await editor.getByTestId("board-done").click({ force: true });
   await page.reload();
+  await waitForSingleHeader(page);
   await expect(page.getByTestId("board-title")).toContainText(blurredName);
 });
 

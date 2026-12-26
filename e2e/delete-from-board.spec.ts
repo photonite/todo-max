@@ -46,7 +46,7 @@ test("deleting from the board asks first, can be undone, and is final once the t
       await page.getByRole("button", { name }).click();
     };
     await expect(note("Keep me")).toBeVisible({ timeout: 30_000 });
-    await page.waitForTimeout(2500);
+    await page.waitForLoadState("networkidle");
 
     // Cancelled: the note stays and nothing is sent.
     await note("Cancel me").hover();
@@ -85,7 +85,7 @@ test("deleting from the board asks first, can be undone, and is final once the t
     });
     await page2.goto("/");
     await expect(page2.getByRole("listitem").filter({ hasText: "Retry me" }).first()).toBeVisible({ timeout: 30_000 });
-    await page2.waitForTimeout(2500);
+    await page2.waitForLoadState("networkidle");
     const tile = page2.getByRole("listitem").filter({ hasText: "Retry me" }).first();
     await tile.hover();
     await tile.getByTestId("delete").click();

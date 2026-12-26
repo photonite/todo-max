@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
-import { localSessionCookies } from "./local-session";
+import { localSessionCookies, appBase } from "./local-session";
 
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
 
@@ -28,7 +28,7 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     const cookies = await localSessionCookies(url!, publicKey!, created.data.user.id, email);
     const context = await browserInstance.newContext();
     contexts.push(context);
-    await context.addCookies(cookies.map((cookie) => ({ ...cookie, url: "http://localhost:3100" })));
+    await context.addCookies(cookies.map((cookie) => ({ ...cookie, url: appBase })));
     return context.newPage();
   }
 

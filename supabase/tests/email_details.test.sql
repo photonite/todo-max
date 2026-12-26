@@ -55,7 +55,7 @@ insert into public.todo_invites (id, todo_id, invited_email, token_hash) values
   ('20000000-0000-0000-0000-0000000000d1', '10000000-0000-0000-0000-0000000000d1', 'dana@gmail.com', repeat('a', 64)),
   ('20000000-0000-0000-0000-0000000000d2', '10000000-0000-0000-0000-0000000000d1', 'new@details.test', repeat('b', 64));
 insert into public.todo_invite_assignees (todo_id, invite_id)
-  select id, '20000000-0000-0000-0000-0000000000d2' from public.todos where title = 'cake';
+  select id, '20000000-0000-0000-0000-0000000000d2' from public.todos where title = 'cake' and owner_id::text like '00000000-0000-0000-0000-%';
 select ok(public.invite_has_account('20000000-0000-0000-0000-0000000000d1'), 'an invited address with an account, dots aside');
 select ok(not public.invite_has_account('20000000-0000-0000-0000-0000000000d2'), 'an invited address without one');
 

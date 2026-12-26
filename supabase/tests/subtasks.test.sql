@@ -24,12 +24,13 @@ create function pg_temp.uid(p text) returns uuid language sql as
   $$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $$;
 create function pg_temp.h(p text) returns text language sql as
   $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
+-- Lookups by title are kept to this test's users (ids starting 00000000-0000-0000-0000-): other data may share a title.
 create function pg_temp.id(p text) returns uuid language sql security definer as
-  $$ select id from public.todos where title = p $$;
+  $$ select id from public.todos where title = p and owner_id::text like '00000000-0000-0000-0000-%' $$;
 create function pg_temp.status(p text) returns text language sql security definer as
-  $$ select status from public.todos where title = p $$;
+  $$ select status from public.todos where title = p and owner_id::text like '00000000-0000-0000-0000-%' $$;
 create function pg_temp.owner(p text) returns text language sql security definer as
-  $$ select pr.display_name from public.todos t join public.profiles pr on pr.id = t.owner_id where t.title = p $$;
+  $$ select pr.display_name from public.todos t join public.profiles pr on pr.id = t.owner_id where t.title = p and t.owner_id::text like '00000000-0000-0000-0000-%' $$;
 -- What the current user can read, by title.
 create function pg_temp.sees() returns text language sql as
   $$ select coalesce(string_agg(title, ',' order by title), '-') from public.todos $$;
@@ -44,7 +45,7 @@ create function pg_temp.parent(p text) returns text language sql as $$
 create function pg_temp.told(p_kind text, p_title text) returns text language sql security definer as $$
   select coalesce(string_agg(pr.display_name || case when n.email_due_at is null then '' else '*' end, ',' order by pr.display_name), 'nobody')
   from public.notifications n join public.profiles pr on pr.id = n.user_id
-  where n.kind = p_kind and n.todo_title = p_title;
+  where n.kind = p_kind and n.todo_title = p_title and n.user_id::text like '00000000-0000-0000-0000-%';
 $$;
 create function pg_temp.forget() returns void language sql security definer as
   $$ delete from public.notifications $$;
@@ -197,7 +198,7 @@ select is(pg_temp.told('subtask_added', 'passport'), 'Lena', 'adding a subtask t
 
 -- Status. The hotel can only be finished once what is in it is.
 select pg_temp.act_system();
-update public.todos set status = 'done' where title = 'parking';
+update public.todos set status = 'done' where title = 'parking' and owner_id::text like '00000000-0000-0000-0000-%';
 select pg_temp.act_as('e3');
 select lives_ok($$ select public.set_todo_status(pg_temp.id('hotel'), 'in_progress') $$, 'a guest can start a subtask');
 select lives_ok($$ select public.set_todo_status(pg_temp.id('hotel'), 'done') $$, 'and finish it');
@@ -210,7 +211,7 @@ select pg_temp.act_as('e5');
 select throws_ok($$ select public.set_todo_status(pg_temp.id('hotel'), 'done') $$, '42501', null, 'an outsider cannot touch it');
 
 select pg_temp.act_system();
-update public.todos set status = 'open' where title = 'parking';
+update public.todos set status = 'open' where title = 'parking' and owner_id::text like '00000000-0000-0000-0000-%';
 
 -- Completion emails: whoever added it and whoever owns the todo it is in, never the actor.
 select pg_temp.forget();
@@ -283,8 +284,8 @@ select is((select string_agg(display_name, ',') from public.todo_assignees a joi
 select pg_temp.forget();
 insert into public.notifications (user_id, kind, todo_id, actor_name, todo_title, email_due_at)
 values (pg_temp.uid('e2'), 'done_by_recipient', pg_temp.id('parking'), 'Luca', 'parking', now());
-update public.todos set status = 'done' where title = 'ticket';
-update public.todos set status = 'done' where title = 'parking';
+update public.todos set status = 'done' where title = 'ticket' and owner_id::text like '00000000-0000-0000-0000-%';
+update public.todos set status = 'done' where title = 'parking' and owner_id::text like '00000000-0000-0000-0000-%';
 select is(pg_temp.claim(), 'nothing', 'an email about a subtask is dropped after removal from higher up');
 
 -- Leaving hands over too
@@ -306,7 +307,7 @@ delete from public.todos where title = 'breakfast';
 select is((select next from public.todo_activity where todo_id = pg_temp.id('hotel') and kind = 'subtask_deleted'), 'breakfast', 'deleting a subtask is recorded on its parent');
 select lives_ok($$ delete from public.todos where title = 'trip' $$, 'deleting the top succeeds');
 select pg_temp.act_system();
-select is((select count(*)::int from public.todos where title in ('trip','flights','hotel','parking','ticket','passport','dinner')), 0, 'and takes the whole tree');
+select is((select count(*)::int from public.todos where title in ('trip','flights','hotel','parking','ticket','passport','dinner') and owner_id::text like '00000000-0000-0000-0000-%'), 0, 'and takes the whole tree');
 select is(pg_temp.told('deleted', 'parking'), 'Nora', 'someone invited to a subtask is told that it went');
 select is(pg_temp.told('deleted', 'dinner'), 'Sam', 'each by the title they know');
 
@@ -345,7 +346,7 @@ select isnt(pg_temp.status('move house'), 'done', 'and what is above it is not l
 
 select pg_temp.act_system();
 insert into public.todo_members (todo_id, user_id) values (pg_temp.id('move house'), pg_temp.uid('e2'));
-update public.todos set status = 'accepted' where title = 'move house';
+update public.todos set status = 'accepted' where title = 'move house' and owner_id::text like '00000000-0000-0000-0000-%';
 select pg_temp.act_as('e1');
 select public.set_todo_status(pg_temp.id('pack boxes'), 'done');
 select public.set_todo_status(pg_temp.id('move house'), 'done');

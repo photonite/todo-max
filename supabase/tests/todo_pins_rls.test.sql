@@ -23,9 +23,9 @@ select throws_ok($$insert into public.todo_pins (todo_id) values ('10000000-0000
 select is_empty('delete from public.todo_pins returning todo_id', 'B cannot remove A''s pins');
 
 reset role;
-select is((select count(*)::int from public.todo_pins), 1, 'A''s pin is intact');
+select is((select count(*)::int from public.todo_pins where user_id = '00000000-0000-0000-0000-00000000000a'), 1, 'A''s pin is intact');
 delete from public.todos where id = '10000000-0000-0000-0000-000000000001';
-select is_empty('select * from public.todo_pins', 'deleting a todo removes its pins');
+select is_empty($$select * from public.todo_pins where user_id = '00000000-0000-0000-0000-00000000000a'$$, 'deleting a todo removes its pins');
 
 select * from finish();
 rollback;

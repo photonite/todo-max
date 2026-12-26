@@ -59,15 +59,6 @@
     "title": "Título",
     "custom": "Mi orden"
   },
-  "pinMode": {
-    "label": "Soltar un papelito sobre los fijados",
-    "trigger": "Soltar sobre papelitos fijados: {mode}",
-    "tooltip": "Fijar al soltar",
-    "blocked": "no permitido",
-    "pins": "fija o desfija",
-    "blockedChoice": "No permitido",
-    "pinsChoice": "La fija o desfija"
-  },
   "newTodo": {
     "label": "Nuevo papelito",
     "submit": "Pegarla"
@@ -83,7 +74,6 @@
     "doing": "En curso",
     "done": "Hechas",
     "note": "Notas",
-    "clear": "Quitar",
     "clearAll": "Quitar filtros",
     "status": "Filtrar por estado",
     "statusTip": "Estado",
@@ -99,7 +89,8 @@
     "assigneeGroup": "Asignada a",
     "forHeading": "Para",
     "nobody": "Nadie",
-    "nothing": "Nada coincide"
+    "nothing": "Nada coincide",
+    "searchAll": "Buscar en todos los tableros"
   },
   "footer": {
     "privacy": "Privacidad",
@@ -150,14 +141,14 @@
     "forWho": "Para {names}",
     "ownerTip": "{name} (propietario)",
     "inParent": "en",
-    "more": "+{count} más"
+    "more": "+{count} más",
+    "select": "Elegir «{title}»"
   },
   "board": {
     "arranging": "Ordenando papelitos",
     "pinned": "Fijaste “{title}”.",
     "unpinned": "Desfijaste “{title}”.",
     "leftBoard": "Salió del tablero.",
-    "blocked": "Los papelitos fijados van primero, así que no puede ir acá.",
     "dropPin": "Soltá acá para fijar este papelito.",
     "dropUnpin": "Soltá acá para desfijar este papelito.",
     "dropLeave": "Soltá acá para desfijar esta subtarea. Saldrá del tablero.",
@@ -895,28 +886,21 @@
     "placeholder": "Buscar en todos los papelitos",
     "placeholderBoard": "Buscar en «{board}»",
     "field": "Palabras a buscar",
-    "scopeAll": "Buscando en todos los tableros. Buscar solo en «{board}»",
-    "scopeBoard": "Buscando solo en «{board}». Buscar en todos los tableros",
     "hint": "Escribí para buscar en todos los papelitos de todos los tableros.",
-    "looking": "Buscando…",
     "none": "Nada coincide con «{query}».",
-    "widen": "Buscar en todos los tableros",
-    "seeAll": "Ver los {count} resultados",
     "results": "{count, plural, one {# resultado} other {# resultados}}",
     "inNote": "en {note}",
     "done": "Hecho",
     "note": "Nota",
-    "errorLoad": "No se pudo cargar la búsqueda. Intentalo de nuevo.",
     "back": "Volver al tablero",
     "groupCount": "{count, plural, one {# papelito} other {# papelitos}}",
     "nothingFiltered": "Los filtros ocultan todos los resultados.",
     "clearFilters": "Quitar filtros",
-    "statusGroup": "Estado",
-    "ownerGroup": "Dueño",
-    "assigneeGroup": "Asignado a",
-    "nobody": "Nadie",
     "sharedBoard": "Tablero compartido",
-    "thisBoard": "este tablero"
+    "close": "Cerrar la búsqueda",
+    "clear": "Borrar las palabras",
+    "scopeAll": "Buscando en todos los tableros. Buscar solo en este",
+    "scopeBoard": "Buscando en este tablero. Buscar en todos"
   },
   "cardChoice": {
     "ask": "¿Qué querés hacer con {count, plural, one {tu # papelito} other {tus # papelitos}} de este tablero?",
@@ -1001,5 +985,55 @@
     "failed": "No se importó. No se guardó nada.",
     "failedIncomplete": "La importación falló y puede haber quedado incompleta. Revisá tus papelitos.",
     "network": "No se pudo conectar con el servidor. Probá de nuevo."
+  },
+  "selection": {
+    "start": "Elegir papelitos",
+    "stop": "Dejar de elegir",
+    "bar": "Papelitos elegidos",
+    "count": "{count, plural, one {# elegido} other {# elegidos}}",
+    "all": "Elegir todos los que se ven",
+    "clear": "Quitar la selección",
+    "act": {
+      "move": "Mover a un tablero",
+      "add": "Agregar a un tablero",
+      "takeOff": "Sacar de este tablero",
+      "delete": "Eliminar o salir"
+    },
+    "moveTo": "Mover a",
+    "addTo": "Agregar a",
+    "newBoard": "Tablero nuevo",
+    "newBoardName": "Nombre del tablero",
+    "create": "Crear el tablero",
+    "confirm": "Antes de seguir",
+    "cancel": "Cancelar",
+    "willDelete": "{count, plural, one {Eliminar # papelito} other {Eliminar # papelitos}}",
+    "willLeave": "{count, plural, one {salir de # papelito} other {salir de # papelitos}}",
+    "willTakeOff": "{count, plural, one {¿Sacar # papelito de este tablero?} other {¿Sacar # papelitos de este tablero?}} Si no está en otro tablero, queda en Sin ordenar.",
+    "skip": {
+      "notYours": "{count, plural, one {# no es tuyo para sacar} other {# no son tuyos para sacar}}",
+      "subtask": "{count, plural, one {# es una subtarea y va con su tarea} other {# son subtareas y van con su tarea}}"
+    },
+    "go": {
+      "move": "{count, plural, one {Mover # papelito} other {Mover # papelitos}}",
+      "add": "{count, plural, one {Agregar # papelito} other {Agregar # papelitos}}",
+      "takeOff": "{count, plural, one {Sacar # papelito} other {Sacar # papelitos}}",
+      "delete": "{count, plural, one {Seguir con # papelito} other {Seguir con # papelitos}}"
+    },
+    "did": {
+      "move": "{count, plural, =0 {No se movió nada} one {Se movió # papelito} other {Se movieron # papelitos}}",
+      "add": "{count, plural, =0 {No se agregó nada} one {Se agregó # papelito} other {Se agregaron # papelitos}}",
+      "takeOff": "{count, plural, =0 {No se sacó nada} one {Se sacó # papelito} other {Se sacaron # papelitos}}",
+      "delete": "{count, plural, one {Se eliminó # papelito} other {Se eliminaron # papelitos}}"
+    },
+    "doing": {
+      "move": "{count, plural, one {Moviendo # papelito} other {Moviendo # papelitos}}",
+      "add": "{count, plural, one {Agregando # papelito} other {Agregando # papelitos}}",
+      "takeOff": "{count, plural, one {Sacando # papelito} other {Sacando # papelitos}}",
+      "delete": "{count, plural, one {Eliminando # papelito} other {Eliminando # papelitos}}"
+    },
+    "undoing": "Volviendo a poner los papelitos",
+    "skipped": "{count, plural, one {# salteado} other {# salteados}}",
+    "deleted": "{count, plural, one {Se eliminó # papelito} other {Se eliminaron # papelitos}}",
+    "failed": "No se pudieron mover los papelitos."
   }
 }

@@ -1,0 +1,565 @@
+/* Frames a person draws around a note. They sit just outside it, so they cover nothing. */
+.frame {
+  /* A deeper shade of the note on the light board, a lighter one on the dark board: always visible, never the note's own color. */
+  --line: light-dark(
+    color-mix(in oklab, var(--note) 30%, #2a2118),
+    color-mix(in oklab, var(--note) 75%, #fff)
+  );
+  position: absolute;
+  inset: -4px;
+  z-index: 1;
+  pointer-events: none;
+}
+.frame[data-frame="marker"] {
+  border: 2px solid color-mix(in oklab, #c4314b 55%, var(--line));
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+.frame[data-frame="dashed"] {
+  border: 2px dashed currentColor;
+  border-radius: 6px;
+}
+.frame[data-frame="double"] {
+  border: 4px double currentColor;
+  border-radius: 6px;
+}
+/* A mid pencil grey: it has to show on the light board and on the dark one. */
+.frame:not([data-frame="tape"]) {
+  color: var(--line);
+  opacity: 1;
+}
+.frame[data-frame="tape"]::before,
+.frame[data-frame="tape"]::after {
+  content: "";
+  position: absolute;
+  width: 46px;
+  height: 14px;
+  background: url(/stickers/tape.svg) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.15));
+}
+.frame[data-frame="tape"]::before {
+  top: -3px;
+  left: -16px;
+  transform: rotate(-45deg);
+}
+.frame[data-frame="tape"]::after {
+  bottom: -3px;
+  right: -16px;
+  transform: rotate(-45deg);
+}
+/* The open todo fills the window on a phone, so there the frame is just inside its edges. */
+@media (max-width: 1023px) {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"]) > .frame {
+    inset: 3px;
+  }
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-frame="tape"] {
+    display: none;
+  }
+}
+
+.frame-sample {
+  inset: -3px !important;
+}
+.frame-sample[data-frame="marker"] {
+  border-width: 2px;
+}
+.frame-sample[data-frame="double"] {
+  border-width: 3px;
+}
+.frame-sample[data-frame="tape"]::before,
+.frame-sample[data-frame="tape"]::after {
+  width: 14px;
+  height: 5px;
+}
+.frame-sample[data-frame="tape"]::before {
+  top: 1px;
+  left: -5px;
+}
+.frame-sample[data-frame="tape"]::after {
+  bottom: 1px;
+  right: -5px;
+}
+/* The style choices: a small slip in the middle of the screen, or a sheet from the bottom on a phone. */
+.style-menu {
+  position: fixed;
+  inset: auto 0 15dvh;
+  margin: 0 auto;
+  width: fit-content;
+  border: 0;
+  border-radius: 14px;
+}
+.emoji-picker-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: fit-content;
+  border-radius: 12px;
+}
+/* At night the menu is a dark slip with light writing, not a bright one. */
+:root[data-theme="dark"] .style-menu {
+  --note-paper: #2b2926;
+  --ink: #ece6d8;
+  --ink-muted: #cfc8b8;
+  --foreground: #ece6d8;
+  --color-foreground: #ece6d8;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .style-menu {
+    --note-paper: #2b2926;
+    --ink: #ece6d8;
+    --ink-muted: #cfc8b8;
+    --foreground: #ece6d8;
+    --color-foreground: #ece6d8;
+    color-scheme: dark;
+  }
+}
+/* Where there is room, the look panel of a note being written sits beside the note instead of over it. */
+@media (min-width: 1200px) {
+  .style-menu[data-testid="look-panel"] {
+    inset: auto auto 15dvh calc(50% + 216px);
+    margin: 0;
+  }
+}
+.style-menu::backdrop {
+  background: rgb(0 0 0 / 0.2);
+}
+/* On a wide screen a menu or panel opened from a button opens by that button, below it and reaching back over the page, or above or the other way where there is no room. Where this is not supported, or on a phone, it is the slip or sheet above. */
+@media (min-width: 640px) {
+  @supports (position-area: bottom) {
+    .near-button {
+      inset: auto;
+      position-area: bottom span-left;
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+      margin: 0.375rem 0.25rem;
+      max-height: calc(100dvh - 1rem);
+      overflow-y: auto;
+    }
+  }
+}
+@media (max-width: 639px) {
+  .style-menu,
+  .emoji-picker-menu {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  .emoji-picker-menu {
+    width: 100vw;
+  }
+  .emoji-picker-menu::backdrop {
+    background: rgb(0 0 0 / 0.2);
+  }
+  .style-menu > [role="group"] {
+    justify-content: center;
+  }
+}
+
+/* A star or a flower is one sticker on the top right corner. Glitter is sparkles on two corners. */
+.frame[data-frame="stars"] {
+  --top: url(/stickers/stars-top.svg);
+}
+.frame[data-frame="flowers"] {
+  --top: url(/stickers/flowers-top.svg);
+}
+.frame[data-frame="glitter"] {
+  --top: url(/stickers/glitter-top.svg);
+  --bottom: url(/stickers/glitter-bottom.svg);
+}
+.frame:is(
+    [data-frame="stars"],
+    [data-frame="flowers"],
+    [data-frame="glitter"]
+  )::before,
+.frame:is(
+    [data-frame="stars"],
+    [data-frame="flowers"],
+    [data-frame="glitter"]
+  )::after {
+  content: "";
+  position: absolute;
+  background: center / contain no-repeat;
+}
+.frame:is(
+    [data-frame="stars"],
+    [data-frame="flowers"],
+    [data-frame="glitter"]
+  )::before {
+  width: 42px;
+  height: 42px;
+  top: -20px;
+  right: -15px;
+  background-image: var(--top);
+}
+.frame:is(
+    [data-frame="stars"],
+    [data-frame="flowers"],
+    [data-frame="glitter"]
+  )::after {
+  width: 34px;
+  height: 34px;
+  bottom: -17px;
+  left: -15px;
+  background-image: var(--bottom);
+}
+.frame.frame-sample:is(
+    [data-frame="stars"],
+    [data-frame="flowers"],
+    [data-frame="glitter"]
+  )::before {
+  width: 25px;
+  height: 25px;
+  top: -10px;
+  right: -10px;
+}
+.frame.frame-sample:is(
+    [data-frame="stars"],
+    [data-frame="flowers"],
+    [data-frame="glitter"]
+  )::after {
+  display: none;
+}
+.frame:is([data-frame="stars"], [data-frame="flowers"])::after {
+  display: none;
+}
+.frame:is([data-frame="stars"], [data-frame="flowers"])::before {
+  width: 46px;
+  height: 46px;
+  top: -18px;
+  right: -14px;
+  transform: rotate(12deg);
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.22));
+}
+.frame.frame-sample:is([data-frame="stars"], [data-frame="flowers"])::before {
+  width: 30px;
+  height: 30px;
+  top: -5px;
+  right: -7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frame[data-frame="glitter"]:not(.frame-sample)::before,
+  .frame[data-frame="glitter"]:not(.frame-sample)::after {
+    animation: flare 5s ease-in-out infinite;
+  }
+  .frame[data-frame="glitter"]:not(.frame-sample)::after {
+    animation-delay: -2.5s;
+  }
+}
+@keyframes flare {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.93);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (max-width: 1023px) {
+  /* On the open todo the top corner is where the buttons are, so only the bottom sticker shows. */
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-frame="glitter"]::before {
+    display: none;
+  }
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-frame="glitter"]::after,
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame:is([data-frame="stars"], [data-frame="flowers"])::before {
+    top: auto;
+    right: auto;
+    bottom: 5px;
+    left: 5px;
+    width: 38px;
+    height: 38px;
+  }
+}
+/* Once measured, the gap between bricks is a margin on each, counted into the rows it spans. */
+.bricks[data-bricks] {
+  grid-auto-rows: 4px;
+  /* A later note that fits moves up into a space a wider one had to leave. */
+  grid-auto-flow: row dense;
+  row-gap: 0;
+}
+.bricks[data-bricks] > li {
+  margin-bottom: 40px;
+}
+@media (min-width: 640px) {
+  .bricks[data-bricks] > li {
+    margin-bottom: 44px;
+  }
+}
+
+/* More frames: something stuck on, kept clear of the checkbox. */
+.frame[data-frame="paperclip"] {
+  --top: url(/stickers/paperclip-top.svg);
+}
+.frame:is([data-kind="sticker"], [data-kind="tape"]):not(:where([data-frame="corners"]))::before {
+  content: "";
+  position: absolute;
+  background: var(--top) center / contain no-repeat;
+}
+.frame[data-kind="sticker"]::before {
+  width: 58px;
+  height: 58px;
+  top: -26px;
+  right: -18px;
+  transform: rotate(10deg);
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.22));
+}
+.frame[data-frame="paperclip"]::before {
+  width: 26px;
+  height: 56px;
+  top: -36px;
+  right: 16px;
+  transform: rotate(8deg);
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2));
+}
+.frame[data-frame="washi"]::before {
+  width: 40%;
+  max-width: 100px;
+  height: 17px;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
+  background: url(/stickers/washi.svg) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.14));
+}
+.frame[data-frame="corners"] {
+  --c: color-mix(in oklab, var(--note) 40%, #2a2118);
+  --s: 19px;
+  background:
+    linear-gradient(135deg, var(--c) 50%, transparent 50%) top left,
+    linear-gradient(225deg, var(--c) 50%, transparent 50%) top right,
+    linear-gradient(45deg, var(--c) 50%, transparent 50%) bottom left,
+    linear-gradient(315deg, var(--c) 50%, transparent 50%) bottom right;
+  background-size: var(--s) var(--s);
+  background-repeat: no-repeat;
+  border-radius: 0;
+}
+/* On a small note the title is under the middle of the top edge, so the tape goes across the corner. */
+[data-size="small"] .frame[data-frame="washi"]::before {
+  left: auto;
+  right: -12px;
+  top: 2px;
+  width: 38px;
+  transform: rotate(45deg);
+}
+/* In a list of results the stickers are small, and only the one at the top corner is drawn: the second one, at the bottom, is left out. */
+.frame.frame-compact::after {
+  display: none !important;
+}
+.frame.frame-compact[data-kind="sticker"]::before {
+  width: 30px !important;
+  height: 30px !important;
+  top: -12px !important;
+  right: -10px !important;
+}
+.frame.frame-sample[data-frame="corners"] {
+  --s: 7px;
+}
+.frame.frame-sample[data-kind="sticker"]::before {
+  width: 32px;
+  height: 32px;
+  top: -10px;
+  right: -9px;
+}
+.frame.frame-sample[data-frame="paperclip"]::before {
+  width: 13px;
+  height: 30px;
+  top: -11px;
+  right: 3px;
+}
+.frame.frame-sample[data-frame="washi"]::before {
+  width: 22px;
+  height: 8px;
+  top: -3px;
+}
+@media (max-width: 639px) {
+  /* A note in the right column is close to the edge of the screen. */
+  :not([data-testid="todo-screen"])
+    > .frame:not(.frame-sample):is([data-kind="sticker"], [data-frame="stars"], [data-frame="glitter"], [data-frame="flowers"])::before {
+    right: -9px;
+  }
+}
+@media (max-width: 1023px) {
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame:is([data-kind="sticker"], [data-kind="tape"]) {
+    inset: 3px;
+  }
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame:is(
+      [data-frame="paperclip"],
+      [data-frame="pushpin"],
+      [data-frame="binder"],
+      [data-frame="washi"]
+    )::before {
+    display: none;
+  }
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-kind="sticker"]::before {
+    /* On the open todo the top corner is where the buttons are, so these sit in the bottom left. */
+    top: auto;
+    bottom: 5px;
+    left: 5px;
+    right: auto;
+    width: 48px;
+    height: 48px;
+  }
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-frame="corners"] {
+    --s: 12px;
+  }
+}
+
+/* A sticker frame is only its sticker: no line around the card. Some bring a second sticker that sits mostly outside the bottom left corner, clear of the text. */
+.frame[data-frame="fire"] { --top: url(/stickers/fire-top.svg); }
+.frame[data-frame="heart"] { --top: url(/stickers/heart-top.svg); }
+.frame[data-frame="seal"] { --top: url(/stickers/seal-top.svg); }
+.frame[data-frame="ribbon"] { --top: url(/stickers/ribbon-top.svg); }
+.frame[data-frame="moon"] { --top: url(/stickers/moon-top.svg); --extra: url(/frames/moon-stars.svg); }
+.frame[data-frame="sun"] { --top: url(/stickers/sun-top.svg); }
+.frame[data-frame="butterfly"] { --top: url(/stickers/butterfly-top.svg); --extra: url(/stickers/butterfly-background-after.svg); --extra-w: 96px; --extra-h: 80px; --extra-y: -12px; --extra-x: -14px; --extra-turn: none; }
+.frame[data-frame="sunflower"] { --top: url(/stickers/sunflower-top.svg); }
+.frame[data-frame="vacation"] { --top: url(/frames/vacation-gulls.svg); --extra: url(/frames/vacation-palms.svg); --extra-w: 46px; --extra-h: 66px; --extra-y: -20px; --extra-x: -26px; --extra-turn: rotate(-10deg); }
+.frame[data-frame="flight"] { --top: url(/frames/flight-top.svg); --extra: url(/stickers/flight-background-after.svg); }
+.frame[data-frame="trip"] { --top: url(/stickers/trip-top.svg); }
+.frame[data-frame="wedding"] { --top: url(/stickers/wedding-top.svg); }
+.frame[data-frame="sport"] { --top: url(/stickers/sport-top.svg); }
+.frame[data-frame="shopping"] { --top: url(/stickers/shopping-top.svg); }
+.frame[data-frame="gift"] { --top: url(/stickers/gift-top.svg); }
+.frame[data-frame="birthday"] { --top: url(/stickers/birthday-top.svg); --extra: url(/frames/birthday-hat.svg); }
+.frame[data-frame="party"] { --top: url(/stickers/party-top.svg); --extra: url(/frames/party-balloon.svg); }
+.frame[data-frame="school"] { --top: url(/frames/school-top.svg); --extra: url(/frames/school-diploma.svg); }
+.frame[data-frame="work"] { --top: url(/stickers/work-top.svg); }
+.frame[data-frame="urgent"] { --top: url(/stickers/urgent-top.svg); }
+.frame[data-frame="idea"] { --top: url(/stickers/idea-top.svg); }
+.frame[data-frame="done"] { --top: url(/stickers/done-top.svg); }
+.frame[data-frame="deadline"] { --top: url(/stickers/deadline-top.svg); }
+.frame[data-frame="home"] { --top: url(/stickers/home-top.svg); }
+.frame[data-frame="cleaning"] { --top: url(/stickers/cleaning-top.svg); }
+.frame[data-frame="plant"] { --top: url(/stickers/plant-top.svg); }
+.frame[data-frame="key"] { --top: url(/stickers/key-top.svg); }
+.frame[data-frame="paw"] { --top: url(/stickers/paw-top.svg); --extra: url(/frames/paw-bone.svg); --extra-turn: rotate(82deg); }
+.frame[data-frame="cat"] { --top: url(/stickers/cat-top.svg); --extra: url(/frames/cat-yarn.svg); }
+.frame[data-frame="piggy"] { --top: url(/stickers/piggy-top.svg); }
+.frame[data-frame="health"] { --top: url(/stickers/health-top.svg); }
+.frame[data-frame="gym"] { --top: url(/stickers/gym-top.svg); }
+.frame[data-frame="coffee"] { --top: url(/stickers/coffee-top.svg); --extra: url(/frames/coffee-medialuna.svg); }
+.frame[data-frame="pizza"] { --top: url(/stickers/pizza-top.svg); }
+.frame[data-frame="calendar"] { --top: url(/stickers/calendar-top.svg); }
+.frame[data-frame="call"] { --top: url(/stickers/call-top.svg); }
+.frame[data-frame="mail"] { --top: url(/stickers/mail-top.svg); }
+.frame[data-frame="place"] { --top: url(/stickers/place-top.svg); }
+.frame[data-frame="car"] { --top: url(/stickers/car-top.svg); }
+.frame[data-frame="shopping-cart"] { --top: url(/stickers/shopping-cart-top.svg); }
+.frame[data-frame="book"] { --top: url(/stickers/book-top.svg); }
+.frame[data-frame="movie"] { --top: url(/stickers/movie-top.svg); }
+.frame[data-frame="music"] { --top: url(/stickers/music-top.svg); --extra: url(/frames/music-record.svg); }
+.frame[data-frame="camera"] { --top: url(/stickers/camera-top.svg); }
+.frame[data-frame="trophy"] { --top: url(/stickers/trophy-top.svg); }
+.frame[data-frame="rocket"] { --top: url(/stickers/rocket-top.svg); --extra: url(/frames/rocket-planet.svg); }
+.frame[data-frame="christmas"] { --top: url(/stickers/christmas-top.svg); --extra: url(/frames/christmas-holly.svg); }
+.frame[data-frame="snow"] { --top: url(/stickers/snow-top.svg); }
+.frame[data-frame="rain"] { --top: url(/stickers/rain-top.svg); --extra: url(/frames/rain-boot.svg); }
+.frame[data-frame="rainbow-sticker"] { --top: url(/stickers/rainbow-sticker-top.svg); }
+.frame[data-kind="sticker"]:not([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
+  content: "";
+  position: absolute;
+  width: var(--extra-w, 48px);
+  height: var(--extra-h, 48px);
+  bottom: var(--extra-y, -20px);
+  left: var(--extra-x, -22px);
+  background: var(--extra, none) center / contain no-repeat;
+  transform: var(--extra-turn, rotate(-8deg));
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.22));
+}
+.frame.frame-sample::after {
+  display: none;
+}
+@media (max-width: 1023px) {
+  /* the second sticker sits next to the first one, in the bottom left */
+  :is([data-testid="todo-screen"], [data-testid="todo-card"])
+    > .frame[data-kind="sticker"]:not([data-frame="stars"], [data-frame="flowers"], [data-frame="glitter"])::after {
+    width: 48px;
+    height: 48px;
+    bottom: 5px;
+    left: 58px;
+    transform: none;
+  }
+}
+.frame[data-frame="pushpin"] {
+  --top: url(/stickers/pushpin-top.svg);
+}
+.frame[data-frame="binder"] {
+  --top: url(/stickers/binder-top.svg);
+}
+.frame[data-frame="pushpin"]::before {
+  width: 32px;
+  height: 46px;
+  top: -30px;
+  right: 26px;
+  transform: rotate(14deg);
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25));
+}
+.frame[data-frame="binder"]::before {
+  width: 46px;
+  height: 51px;
+  top: -34px;
+  right: 18px;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
+}
+/* The plain borders are one clean line each. */
+.frame[data-frame="stitched"] {
+  border: 2px dashed color-mix(in oklab, #d9534f 50%, var(--line));
+  border-radius: 8px;
+}
+.frame[data-frame="stamp"] {
+  border: 3px dotted var(--line);
+  border-radius: 2px;
+}
+.frame[data-frame="rainbow"] {
+  border: 2px solid;
+  border-image: linear-gradient(135deg, #e8505b, #f59a3d, #f2d04a, #5fb35f, #4a90d9, #9a6fd0) 1;
+}
+.frame[data-frame="polaroid"] {
+  border: 5px solid #fffdf6;
+  border-bottom-width: 13px;
+  border-radius: 2px;
+  outline: 1px solid color-mix(in oklab, var(--line) 50%, transparent);
+}
+.frame.frame-sample[data-frame="stamp"] {
+  border-width: 2px;
+}
+.frame.frame-sample[data-frame="polaroid"] {
+  inset: -3px -3px -7px !important;
+  border-width: 2px;
+  border-bottom-width: 6px;
+}
+.frame.frame-sample[data-frame="pushpin"]::before {
+  width: 15px;
+  height: 21px;
+  top: -11px;
+  right: 5px;
+}
+.frame.frame-sample[data-frame="binder"]::before {
+  width: 21px;
+  height: 23px;
+  top: -12px;
+  right: 3px;
+}
+
+/* Every frame but tape sits just inside the card: a plain border is a line there, and a sticker frame draws no line at all. */
+.frame:not([data-kind="tape"]):not(.frame-sample) {
+  inset: 2px;
+}
+.frame[data-frame="polaroid"]:not(.frame-sample) {
+  border-bottom-width: 9px;
+}
+
+/* Stickers may hang over the edge of the screen. That is not something to scroll to. */
+html {
+  overflow-x: clip;
+}

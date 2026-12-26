@@ -27,9 +27,9 @@ export function factsOf(note: Item, all: Item[]): Facts {
   return { id: note.id, status: statusGroup(note.status), owner: note.owner.id, assignees: [...assignees] };
 }
 
-/** Choices within one filter widen it, and different filters narrow each other. Done notes are only shown when asked for. */
-export function matches(facts: Facts, selection: Selection): boolean {
-  if (selection.status.length ? !selection.status.includes(facts.status) : facts.status === "done") return false;
+/** Choices within one filter widen it, and different filters narrow each other. Done notes are only shown when asked for, or while searching. */
+export function matches(facts: Facts, selection: Selection, searching = false): boolean {
+  if (selection.status.length ? !selection.status.includes(facts.status) : !searching && facts.status === "done") return false;
   if (selection.owners.length && !selection.owners.includes(facts.owner)) return false;
   if (selection.assignees.length) {
     const who = facts.assignees.length ? facts.assignees : [NOBODY];

@@ -11,22 +11,31 @@ try {
 }
 
 const storageState = process.env.PLAYWRIGHT_STORAGE_STATE;
+// E2E_PROD=1 (npm run test:e2e:full) serves the production build once and runs suites side by side; every spec makes
+// its own throwaway users, so they do not share data. Without it, the dev server and one worker, for working on one suite.
+const prod = process.env.E2E_PROD === "1";
+const port = prod ? 3200 : 3100;
+// Specs that build absolute URLs or origins read this, so they talk to the server under test.
+process.env.E2E_BASE_URL = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
-  workers: 1,
+  workers: prod ? 4 : 1,
+  // A few timing-sensitive tests (drag and drop, caret, slow-load chips) can lose a race when four workers share the
+  // machine. One retry keeps the run green; Playwright still lists them as "flaky", so they stay visible.
+  retries: prod ? 1 : 0,
   reporter: "line",
   use: {
-    baseURL: "http://localhost:3100",
+    baseURL: process.env.E2E_BASE_URL,
     trace: "on-first-retry",
     ...(storageState ? { storageState } : {}),
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "npm run dev -- -p 3100",
-    url: "http://localhost:3100",
-    reuseExistingServer: true,
+    command: prod ? `npx next start -p ${port}` : `npm run dev -- -p ${port}`,
+    url: process.env.E2E_BASE_URL,
+    reuseExistingServer: !prod, // a production server left running would serve an older build
     timeout: 120_000,
   },
 });

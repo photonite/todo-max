@@ -193,7 +193,7 @@ select is(pg_temp.claim(), 'nothing', 'access ended before it was due: no email'
 select pg_temp.act_as('d1');
 delete from public.todos where id = pg_temp.t();
 select pg_temp.act_system();
-select is((select count(*)::int from public.todo_entries), 0, 'deleting the todo deletes its comments');
+select is((select count(*)::int from public.todo_entries where todo_id = pg_temp.t()), 0, 'deleting the todo deletes its comments');
 
 select * from finish();
 rollback;

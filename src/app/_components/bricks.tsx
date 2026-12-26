@@ -2,20 +2,21 @@
 
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, DragOverlay, type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from "@dnd-kit/core";
+import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, DragOverlay, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { arrangeOrder, sendArrangement } from "@/lib/form-operations/board-arrange-client";
 import { useBackgroundSave } from "./use-background-save";
 import { sendPin, pinScope } from "@/lib/form-operations/todo-pin-client";
 import { moveNote } from "@/lib/todos/order";
 import { quiet, smallIconButton } from "./buttons";
-import { useFiltering } from "./filters";
+import { useNarrowed } from "./filters";
 import { useLocale, useTranslations } from "next-intl";
 import { directionOf } from "@/i18n/locales";
 import { Icon } from "./icon";
 import { Rich } from "./rich";
 import { PendingNoteTiles, usePendingNotes } from "./pending-notes";
 import { useOperationOwner } from "./operation-provider";
+import { useBoardSelection } from "./board-selection";
 
 // Rows this fine let a note take just the height it needs.
 const ROW = 4;
@@ -25,10 +26,10 @@ const Arranging = createContext(false);
 export const useArranging = () => useContext(Arranging);
 
 /**
- * The note being dragged while it is over the other side of the pinned line. Blocked, nothing happens when it lets go there.
- * Otherwise dropping pins it, or unpins it, and unpinning a subtask takes it off the board.
+ * The note being dragged while it is over the other side of the pinned line: dropping pins it, or unpins it, and unpinning a
+ * subtask takes it off the board.
  */
-export type Crossing = { id: string; kind: "blocked" | "pin" | "unpin" | "leave" };
+export type Crossing = { id: string; kind: "pin" | "unpin" | "leave" };
 const Over = createContext<Crossing | null>(null);
 export const useCrossing = () => useContext(Over);
 
@@ -42,7 +43,7 @@ type Item = { id: string; title: string; node: React.ReactNode };
  * A grid of notes laid like bricks: each one sits right under the one above it, whatever its neighbours' height.
  * The notes still to do can be dragged into an order of the person's own.
  */
-export function Bricks({ items, active, custom, pinned, leaves, dropPins, board, guest = false, fixed = false }: { items: Item[]; active: string[]; custom: string[]; pinned: string[]; leaves: string[]; dropPins: boolean; board: string | null; guest?: boolean; fixed?: boolean }) {
+export function Bricks({ items, active, custom, pinned, leaves, board, guest = false, fixed = false }: { items: Item[]; active: string[]; custom: string[]; pinned: string[]; leaves: string[]; board: string | null; guest?: boolean; fixed?: boolean }) {
   const t = useTranslations("board");
   const operationsText = useTranslations("formOperations");
   const save = useBackgroundSave();
@@ -50,7 +51,9 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   const operationOwner = useOperationOwner();
   const locale = useLocale();
   const list = useRef<HTMLUListElement>(null);
-  const filtering = useFiltering();
+  const filtering = useNarrowed();
+  // In select mode a press chooses a note, so nothing is dragged.
+  const { selecting } = useBoardSelection();
   // What is shown while a drag is being saved. It follows the server again as soon as that sends a new order.
   const [order, setOrder] = useState(active);
   const [from, setFrom] = useState(active.join());
@@ -74,18 +77,9 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
     }
     return set;
   }, [pinned, items, pendingNotes, board]);
-  // Over a note on the other side of the pinned line, and not allowed to go there, nothing is under the dragged note, so no note makes room for it.
-  const detect: CollisionDetection = (args) => {
-    const hits = closestCenter(args);
-    if (dropPins) return hits;
-    const over = hits[0];
-    across.current = !!over && pinnedIds.has(String(over.id)) !== pinnedIds.has(String(args.active.id));
-    return across.current ? [] : hits;
-  };
   const crossingOf = (id: string): Crossing | null => {
-    document.body.style.cursor = across.current && !dropPins ? "not-allowed" : "";
     if (!across.current) return null;
-    return { id, kind: !dropPins ? "blocked" : !pinnedIds.has(id) ? "pin" : leaves.includes(id) ? "leave" : "unpin" };
+    return { id, kind: !pinnedIds.has(id) ? "pin" : leaves.includes(id) ? "leave" : "unpin" };
   };
   useEffect(() => {
     if (!toast) return;
@@ -125,19 +119,13 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
     const from = startOrder.current;
     const id = String(dragged.id);
     if (over?.id === dragged.id) return;
-    if (!over) {
-      if (!dropPins && order.join() !== from.join()) setOrder(from);
-      if (!dropPins) swapped.current = null;
-      return;
-    }
+    if (!over) return;
     const last = swapped.current;
     if (last && Math.hypot(delta.x - last.x, delta.y - last.y) < 28) return;
     const next = arrayMove(order, order.indexOf(id), order.indexOf(String(over.id)));
     if (next.join() === order.join()) return;
-    if (dropPins) {
-      const others = from.filter((x) => x !== id && pinnedIds.has(x)).length;
-      across.current = pinnedIds.has(id) ? next.indexOf(id) > others : next.indexOf(id) < others;
-    }
+    const others = from.filter((x) => x !== id && pinnedIds.has(x)).length;
+    across.current = pinnedIds.has(id) ? next.indexOf(id) > others : next.indexOf(id) < others;
     swapped.current = { x: delta.x, y: delta.y };
     setOrder(next);
   };
@@ -200,19 +188,17 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   const done = () => {
     setCarried(null);
     across.current = false;
-    document.body.style.cursor = "";
     setCrossing(null);
   };
   const dropped = ({ active: dragged }: DragEndEvent) => {
     swallowClick(String(dragged.id));
     const was = across.current;
     done();
-    // Let go over a place it cannot go, and the note goes back where it was.
     const from = startOrder.current;
     const id = String(dragged.id);
     // The notes are already laid out as the drop will leave them, so the order shown is the order to save.
     const there = order;
-    if ((was && !dropPins) || (!was && there.join() === from.join())) {
+    if (!was && there.join() === from.join()) {
       setOrder(from);
       return;
     }
@@ -281,11 +267,11 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
   const unpinnedLeaves = new Set(leaves.filter((id) => pendingNotes.dirtyOf(id, board)?.pinned === false));
   const shown = [...order, ...items.map((i) => i.id).filter((id) => !order.includes(id))].filter((id) => !unpinnedLeaves.has(id));
   return (
-    <Arranging.Provider value={!filtering && !fixed}>
+    <Arranging.Provider value={!filtering && !fixed && !selecting}>
       <Pinning.Provider value={pin}>
       <Over.Provider value={crossing}>
-      <DndContext id={dndId} sensors={sensors} collisionDetection={detect} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={(e) => { swallowClick(String(e.active.id)); setOrder(startOrder.current); done(); }}>
-        <SortableContext items={order} strategy={() => null} disabled={filtering || fixed}>
+      <DndContext id={dndId} sensors={sensors} collisionDetection={closestCenter} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={(e) => { swallowClick(String(e.active.id)); setOrder(startOrder.current); done(); }}>
+        <SortableContext items={order} strategy={() => null} disabled={filtering || fixed || selecting}>
           <ul ref={list} className="bricks grid grid-cols-2 items-start gap-x-6 gap-y-8 pt-8 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-9 lg:grid-cols-4">
             <PendingNoteTiles board={board} />
             {shown.map((id) => byId.get(id))}
@@ -299,11 +285,10 @@ export function Bricks({ items, active, custom, pinned, leaves, dropPins, board,
       </Pinning.Provider>
       {crossing && (
         <>
-          <style>{`li[data-testid="todo"][data-pinned="${crossing.kind === "pin" ? "true" : "false"}"]${crossing.kind === "blocked" ? ":not(*)" : ""}{outline:2px dashed ${crossing.kind === "leave" ? "#d97706" : "#059669"}80;outline-offset:5px;border-radius:12px}`}</style>
-          <div role="status" dir={directionOf(locale)} data-testid="crossing-banner" data-kind={crossing.kind} className={`fixed inset-x-3 top-20 z-50 mx-auto flex w-fit max-w-md items-center gap-2.5 rounded-xl border px-4 py-2.5 text-sm font-medium shadow-lg ${crossing.kind === "blocked" ? "border-red-500/40 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-100" : crossing.kind === "leave" ? "border-amber-500/40 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100" : "border-emerald-500/40 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"}`}>
-            <Icon e={crossing.kind === "blocked" ? "🚫" : "📌"} className="text-xl" />
+          <style>{`li[data-testid="todo"][data-pinned="${crossing.kind === "pin" ? "true" : "false"}"]{outline:2px dashed ${crossing.kind === "leave" ? "#d97706" : "#059669"}80;outline-offset:5px;border-radius:12px}`}</style>
+          <div role="status" dir={directionOf(locale)} data-testid="crossing-banner" data-kind={crossing.kind} className={`fixed inset-x-3 top-20 z-50 mx-auto flex w-fit max-w-md items-center gap-2.5 rounded-xl border px-4 py-2.5 text-sm font-medium shadow-lg ${crossing.kind === "leave" ? "border-amber-500/40 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100" : "border-emerald-500/40 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"}`}>
+            <Icon e="📌" className="text-xl" />
             <span>
-              {crossing.kind === "blocked" && t("blocked")}
               {crossing.kind === "pin" && t("dropPin")}
               {crossing.kind === "unpin" && t("dropUnpin")}
               {crossing.kind === "leave" && t("dropLeave")}

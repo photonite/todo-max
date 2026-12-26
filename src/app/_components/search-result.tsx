@@ -8,10 +8,7 @@ import { PeopleGlyph } from "./glyphs";
 import { Checkbox } from "./checkbox";
 import { Fit } from "./fit-title";
 import { FrameMark } from "./frame";
-import { Icon, type IconName } from "./icon";
 
-/** What tells a card's kind and status apart in one glance: a todo shows where it is, a note shows it is only a note. */
-const STATUS_ICON: Record<"todo" | "doing" | "done" | "note", IconName> = { todo: "🗒️", doing: "✍️", done: "✅", note: "📝" };
 
 /** The board a card is opened on: the one the person is on if the card is there, else the first it is on. */
 export const boardFor = (boards: readonly (string | null)[], preferred?: string | null): string | null =>
@@ -23,42 +20,32 @@ function Marked({ text, ranges }: { text: string; ranges: Range[] }) {
   return (
     <>
       {pieces(text, ranges).map((p, i) => p.hit
-        ? <mark key={i} className="rounded-sm bg-yellow-200/80 px-px text-inherit dark:bg-yellow-500/40">{p.text}</mark>
+        ? <mark key={i} className="rounded-sm bg-orange-500/35 px-px text-inherit">{p.text}</mark>
         : p.text)}
     </>
   );
 }
 
-/** A found card: its colour, its title with the words marked, and where it is. Used by the quick search and the search page. */
-export function SearchResult({ hit, boards, preferred, active, onOpen, id, role, pinned, showBoard }: {
+/** A found card, drawn as a note as on a board: its colour, its title with the words marked, and where it is. */
+export function SearchResult({ hit, boards, preferred, showBoard }: {
   hit: Hit;
   boards: readonly SearchBoard[];
   /** The board the person is on, so a card that is there opens there. */
   preferred?: string | null;
-  active?: boolean;
-  onOpen?: () => void;
-  id?: string;
-  role?: "option";
-  /** Drawn as a note pinned on a board that is already shown around it: no board behind it and no board name. */
-  pinned?: boolean;
-  /** Put the board's name on a pinned note, on a strip of tape. */
+  /** Put the board's name on the note, on a strip of tape. */
   showBoard?: boolean;
 }) {
   const t = useTranslations("search");
   const tf = useTranslations("filters");
-  const frame = hit.card.frame as Frame | null;
   const group = hit.card.facts.status;
   const label = group === "note" ? t("note") : tf(group);
   const target = boardFor(hit.card.boards, preferred);
   const where = hit.card.boards.length ? boards.find((b) => b.id === target) : undefined;
   const done = hit.card.status === "done";
-  if (pinned) {
-    const small = hit.card.size === "small";
-    return (
+  const small = hit.card.size === "small";
+  return (
       <Link
-        id={id}
         href={resultHref(hit, target)}
-        onClick={onOpen}
         data-testid="search-result"
         data-look={JSON.stringify({ color: hit.card.color, paper: hit.card.paper, frame: hit.card.frame })}
         data-color={hit.card.color}
@@ -97,48 +84,5 @@ export function SearchResult({ hit, boards, preferred, active, onOpen, id, role,
           </span>
         </span>
       </Link>
-    );
-  }
-  return (
-    <Link
-      id={id}
-      role={role}
-      aria-selected={role ? !!active : undefined}
-      href={resultHref(hit, target)}
-      onClick={onOpen}
-      data-testid="search-result"
-      data-look={JSON.stringify({ color: hit.card.color, paper: hit.card.paper, frame: hit.card.frame })}
-      data-active={active || undefined}
-      data-surface={where?.surface ?? "dots"}
-      data-tint={where?.tint ?? "natural"}
-      className={`surface-swatch relative my-1 flex items-center gap-4 rounded-lg border border-black/20 p-2 outline-offset-2 data-[active]:outline data-[active]:outline-2 data-[active]:outline-foreground hover:brightness-95 ${done ? "opacity-80" : ""}`}
-    >
-      <LinkPending />
-      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#fffdf5] shadow-sm" role="img" aria-label={label} data-tooltip={label} data-testid="search-kind" data-kind={hit.card.kind} data-status={group}>
-        <Icon e={STATUS_ICON[group]} className="size-5" />
-      </span>
-      <span data-color={hit.card.color} data-paper={hit.card.paper} className="note relative block min-w-0 flex-1 rounded-sm text-[#1f1f1f] shadow-md"><FrameMark frame={frame} compact /><span className="slip flex items-start gap-2 rounded-sm px-2.5 py-2">
-        <span className="min-w-0 flex-1">
-        <Fit text={hit.card.title} dir="auto" className={`block break-words font-hand text-lg leading-5 ${done ? "line-through decoration-2" : ""}`}>
-          <Marked text={hit.card.title} ranges={hit.title} />
-        </Fit>
-        {hit.snippet && (
-          <span dir="auto" className="mt-0.5 block break-words text-xs opacity-70"><Marked text={hit.snippet.text} ranges={hit.snippet.ranges} /></span>
-        )}
-        {(hit.card.parentId || done) && (
-          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs opacity-80">
-            {hit.card.parentId && <span dir="auto">{t("inNote", { note: hit.card.noteTitle })}</span>}
-            {done && <span className="inline-flex items-center gap-1"><Icon e="✅" className="size-4" /><span className="sr-only">{t("done")}</span></span>}
-          </span>
-        )}
-        </span>
-      </span></span>
-      {where && (
-        <span data-color={where.color} className="flex max-w-[35%] shrink-0 items-center gap-1 rounded-sm bg-[var(--note)] px-2 py-1 text-xs text-[#1f1f1f] shadow-md">
-          {where.shared && <PeopleGlyph className="size-3.5 shrink-0" />}
-          <span dir="auto" className="truncate">{where.name}</span>
-        </span>
-      )}
-    </Link>
   );
 }

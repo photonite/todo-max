@@ -9,6 +9,7 @@ import { Checkbox } from "./checkbox";
 import { Icon } from "./icon";
 import { ExportGlyph } from "./glyphs";
 import { anchoredTo, Hosted, opening, Picker, type OpenedFrom } from "./picker";
+import { menuHeading } from "./class-names";
 
 const ROW = "flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start hover:bg-foreground/[0.07]";
 
@@ -27,7 +28,7 @@ export function ExportChoices({ scope, options, onChange, busy, problem, onExpor
   const t = useTranslations("export");
   return (
     <>
-      <p className="px-2 pb-1 font-hand text-base note-muted">{t("format")}</p>
+      <p className={menuHeading}>{t("format")}</p>
       <div role="radiogroup" aria-label={t("format")} className="flex flex-col">
         {FORMATS.map((format) => (
           <button key={format} type="button" role="radio" aria-checked={options.format === format} data-testid={`export-format-${format}`} className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${options.format === format ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => onChange({ ...options, format })}>
