@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { requireUser } from "@/lib/auth";
-import { boardOf, buildBoards, buildPlacements, buildSharedBoards, isBoardId, onBoard as isOnBoard, UNSORTED, unsortedBoard } from "@/lib/todos/boards";
+import { boardOf, buildBoards, buildPlacements, buildSharedBoards, isBoardId, MAX_BOARDS, onBoard as isOnBoard, UNSORTED, unsortedBoard } from "@/lib/todos/boards";
 import { orderTodos, splitDone } from "@/lib/todos/order";
 import { TODO_COLUMNS } from "@/lib/todos/query";
 import { toProfiles, toTodos, type OverviewRow, type TodoRow } from "@/lib/todos/view";
@@ -29,6 +29,7 @@ import { EmptyBoard } from "../_components/pending-notes";
 import { NotificationsBell } from "../_components/notifications-bell";
 import { BoardBar } from "../_components/skeleton";
 import { TodoNote } from "../_components/todo-row";
+import { BoardSelectionProvider, SelectionBar, SelectToggle } from "../_components/board-selection";
 
 /** The list of notes on one board: `null` is the default board. */
 export async function BoardList({ board }: { board: string | null }) {
@@ -146,8 +147,14 @@ export async function BoardList({ board }: { board: string | null }) {
     return found;
   });
 
+  // What the selection bar needs: where the cards are now, who may move them, and where they can go.
+  const here = { place: board === null ? "focus" : board === UNSORTED ? null : board, shared: !!current!.isShared, manages: !current!.guest || !!current!.canManage };
+  const selectable = notes.map((t) => ({ id: t.id, title: t.title, owned: t.role === "owner", subtask: !!t.parentId }));
+  const targets = boards.filter((b) => !b.unsorted && b !== current).map((b) => ({ place: b.id ?? "focus", name: b.name, color: b.color, shared: !!b.isShared }));
+
   return (
     <BoardSearchProvider board={board} cards={searchable}>
+      <BoardSelectionProvider board={board}>
       <LiveRefresh />
       {emptyUnsorted && <LeaveEmptyUnsorted />}
       <ScrollTop board={board} />
@@ -163,7 +170,7 @@ export async function BoardList({ board }: { board: string | null }) {
         </div>
         <div data-search-group className="ms-auto flex shrink-0 items-center gap-1">
           <SearchBox name={current!.name} filters={<Filters {...filters} />} />
-          <span data-searching-hide className="contents"><SortMenu sort={sort} board={sortBoard} guest={current!.guest} /></span>
+          <span data-searching-hide className="contents"><SelectToggle /><SortMenu sort={sort} board={sortBoard} guest={current!.guest} /></span>
           <span data-searching-hide-phone className="contents">
             <span aria-hidden className="mx-1 h-6 w-px bg-foreground/15 max-sm:hidden" />
             <NotificationsBell userId={user.id} unread={unread.count ?? 0} notifications={notices} />
@@ -211,7 +218,9 @@ export async function BoardList({ board }: { board: string | null }) {
       <NoMatch {...filters} />
       </EverywhereSwap>
       </BoardBody>
+      <SelectionBar here={here} cards={selectable} targets={targets} canCreate={(boardRows.data ?? []).length < MAX_BOARDS - 1} />
       <Footer />
+      </BoardSelectionProvider>
     </BoardSearchProvider>
   );
 }

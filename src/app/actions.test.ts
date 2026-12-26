@@ -41,6 +41,7 @@ import { POST as deleteTodoRequest } from "./api/form-saves/todos/[id]/delete/ro
 import { POST as leaveBoardRequest } from "./api/form-saves/boards/[id]/leave/route";
 import { POST as deleteSharedBoardRequest } from "./api/form-saves/boards/[id]/delete-shared/route";
 import { POST as placeTodoRequest } from "./api/form-saves/todos/[id]/board/route";
+import { POST as placeCardsRequest } from "./api/form-saves/boards/place-cards/route";
 
 const form = (values: Record<string, string>) => {
   const f = new FormData();
@@ -216,6 +217,22 @@ describe("create and edit", () => {
     await placeTodoRequest(saveRequest(`/api/form-saves/todos/${CARD}/board`, { from: "", to: "focus" }), params(CARD));
     expect(rpc).toHaveBeenLastCalledWith("place_todo", { p_todo_id: CARD, p_from: null, p_to: "focus" });
     expect((await placeTodoRequest(saveRequest(`/api/form-saves/todos/${CARD}/board`, { from: "unsorted", to: "" }), params(CARD))).status).toBe(400);
+  });
+
+  test("placing many cards sends them in one call and returns each card's outcome", async () => {
+    rpc.mockResolvedValue({ data: [{ todo_id: CARD, outcome: "skipped", took_off: false, put_on: false }], error: null });
+    const ids = JSON.stringify([CARD]);
+    const response = await placeCardsRequest(saveRequest("/api/form-saves/boards/place-cards", { ids, from: "focus", to: HOME }));
+    expect(rpc).toHaveBeenLastCalledWith("place_cards", { p_todo_ids: [CARD], p_from: "focus", p_to: HOME });
+    expect(await response.json()).toEqual({ cards: [{ id: CARD, outcome: "skipped", tookOff: false, putOn: false }] });
+    const status = async (values: Record<string, string>) => (await placeCardsRequest(saveRequest("/api/form-saves/boards/place-cards", values))).status;
+    expect(await status({ ids, from: "unsorted", to: HOME })).toBe(400);
+    expect(await status({ ids, from: HOME, to: HOME })).toBe(400);
+    expect(await status({ ids: JSON.stringify(Array(201).fill(CARD)), from: "", to: HOME })).toBe(400);
+    expect(await status({ ids: JSON.stringify(["nope"]), from: "", to: HOME })).toBe(400);
+    expect(await status({ ids: "[]", from: "", to: HOME })).toBe(400);
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "42501" } });
+    expect(await status({ ids, from: HOME, to: "" })).toBe(400);
   });
 
   test("a card made while Unsorted is open is made on Focus", async () => {

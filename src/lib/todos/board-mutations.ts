@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import type { Translate } from "@/i18n/translate";
 import type { requireUser } from "@/lib/auth";
 import { isUncertainMutationStatus } from "@/lib/form-operations/mutation-outcome";
-import { isBoardId, isSurface, isTint, nextColor, UNSORTED, validateBoardName } from "./boards";
+import { BATCH_LIMIT, isBoardId, isSurface, isTint, nextColor, UNSORTED, validateBoardName, type CardOutcome } from "./boards";
 import { isColor } from "./notes";
 import { isSort } from "./order";
 
@@ -120,4 +120,16 @@ export async function placeTodoMutation(todoId: string, from: Place, to: Place, 
   const { error } = await supabase.rpc("place_todo", { p_todo_id: todoId, p_from: from, p_to: to });
   if (error) throw new Error("Couldn't move the todo.");
   revalidatePath("/", "layout");
+}
+
+/** Places many cards in one call; each card the person may not move comes back as skipped while the others go. */
+export async function placeCardsMutation(todoIds: string[], from: Place, to: Place, { supabase }: Actor): Promise<CardOutcome[]> {
+  if (!todoIds.length || todoIds.length > BATCH_LIMIT || !todoIds.every(isBoardId) || !isPlace(from) || !isPlace(to) || from === to) {
+    throw new Error("That isn't a batch of cards.");
+  }
+  const { data, error } = await supabase.rpc("place_cards", { p_todo_ids: todoIds, p_from: from, p_to: to });
+  if (error) throw new Error("Couldn't move the cards.");
+  revalidatePath("/", "layout");
+  return (data as { todo_id: string; outcome: CardOutcome["outcome"]; took_off: boolean; put_on: boolean }[])
+    .map((r) => ({ id: r.todo_id, outcome: r.outcome, tookOff: r.took_off, putOn: r.put_on }));
 }

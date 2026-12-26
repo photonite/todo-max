@@ -16,6 +16,7 @@ import { Icon } from "./icon";
 import { Rich } from "./rich";
 import { PendingNoteTiles, usePendingNotes } from "./pending-notes";
 import { useOperationOwner } from "./operation-provider";
+import { useBoardSelection } from "./board-selection";
 
 // Rows this fine let a note take just the height it needs.
 const ROW = 4;
@@ -51,6 +52,8 @@ export function Bricks({ items, active, custom, pinned, leaves, board, guest = f
   const locale = useLocale();
   const list = useRef<HTMLUListElement>(null);
   const filtering = useNarrowed();
+  // In select mode a press chooses a note, so nothing is dragged.
+  const { selecting } = useBoardSelection();
   // What is shown while a drag is being saved. It follows the server again as soon as that sends a new order.
   const [order, setOrder] = useState(active);
   const [from, setFrom] = useState(active.join());
@@ -264,11 +267,11 @@ export function Bricks({ items, active, custom, pinned, leaves, board, guest = f
   const unpinnedLeaves = new Set(leaves.filter((id) => pendingNotes.dirtyOf(id, board)?.pinned === false));
   const shown = [...order, ...items.map((i) => i.id).filter((id) => !order.includes(id))].filter((id) => !unpinnedLeaves.has(id));
   return (
-    <Arranging.Provider value={!filtering && !fixed}>
+    <Arranging.Provider value={!filtering && !fixed && !selecting}>
       <Pinning.Provider value={pin}>
       <Over.Provider value={crossing}>
       <DndContext id={dndId} sensors={sensors} collisionDetection={closestCenter} onDragStart={begin} onDragMove={(e) => { hover(e); setCrossing(crossingOf(String(e.active.id))); }} onDragEnd={dropped} onDragCancel={(e) => { swallowClick(String(e.active.id)); setOrder(startOrder.current); done(); }}>
-        <SortableContext items={order} strategy={() => null} disabled={filtering || fixed}>
+        <SortableContext items={order} strategy={() => null} disabled={filtering || fixed || selecting}>
           <ul ref={list} className="bricks grid grid-cols-2 items-start gap-x-6 gap-y-8 pt-8 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-9 lg:grid-cols-4">
             <PendingNoteTiles board={board} />
             {shown.map((id) => byId.get(id))}
