@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { directionOf } from "@/i18n/locales";
-import { Footer } from "@/app/_components/ui/footer";
+import { Footer } from "@/components/ui/footer";
 import { APP_NAME } from "@/lib/brand";
 
 export async function generateMetadata(): Promise<Metadata> {

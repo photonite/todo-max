@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { DemoBoard } from "./demo-board";
-import { ThemeSwitch } from "@/app/_components/account/theme-switch";
+import { ThemeSwitch } from "@/components/account/theme-switch";
 import { LanguageLinks } from "./language-links";
 
 const notes = [

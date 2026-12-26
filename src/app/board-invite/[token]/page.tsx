@@ -5,12 +5,12 @@ import { GoogleButton } from "@/app/login/google-button";
 import { directionOf } from "@/i18n/locales";
 import { createClient } from "@/lib/supabase/server";
 import { isBoardId } from "@/lib/todos/boards";
-import { Avatar } from "@/app/_components/ui/avatar";
-import { Rich } from "@/app/_components/ui/rich";
-import { Footer } from "@/app/_components/ui/footer";
-import { Wordmark } from "@/app/_components/ui/wordmark";
+import { Avatar } from "@/components/ui/avatar";
+import { Rich } from "@/components/ui/rich";
+import { Footer } from "@/components/ui/footer";
+import { Wordmark } from "@/components/ui/wordmark";
 import { Intro } from "@/app/login/intro";
-import { AccountTransitionForm } from "@/app/_components/account/account-transition-form";
+import { AccountTransitionForm } from "@/components/account/account-transition-form";
 import { Respond } from "@/app/s/[token]/respond";
 import { switchBoardAccount } from "./actions";
 

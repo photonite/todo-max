@@ -23,6 +23,11 @@
 - [x] 4.1 Only `app-frame.tsx`, `art/`, `glyph/` and the eight folders remain at the top of `_components`. Every relative `vi.mock("./…")` in a test points at a file next to it. Verify with `ls` and a grep that checks each `vi.mock` target exists.
 - [x] 4.2 Full run before the commit: `npm run test:e2e:full` (lint, vitest, test:db, build, e2e) passes, with no new failures beyond the known flaky list.
 
+## 5. Out of the routes
+
+- [x] 5.1 Move `src/app/_components` to `src/components` with `git mv`, rewrite every specifier into or out of it to `@/...` (`./x` inside a folder), and update the paths in `scripts/import-art.mjs`. Verify: no `_components` left in `src`, `e2e` or `scripts`; tsc, lint and the unit tests pass; every `vi.mock` target exists.
+- [x] 5.2 Full run: `npm run test:e2e:full` passes, with no new failures beyond the known flaky list.
+
 ## Workflow follow-up
 
 - Commit one folder per commit, push `feature-folders` and open a PR; ask any open branch to merge first or rebase after.

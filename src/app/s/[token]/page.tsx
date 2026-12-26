@@ -4,17 +4,17 @@ import { Suspense } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { directionOf } from "@/i18n/locales";
 import { intlTag } from "@/i18n/translate";
-import { InviteSkeleton } from "@/app/_components/card/skeleton";
+import { InviteSkeleton } from "@/components/card/skeleton";
 import { GoogleButton } from "@/app/login/google-button";
 import { switchAccount } from "@/app/actions";
 import { createClient } from "@/lib/supabase/server";
 import { formatDueDate } from "@/lib/todos/order";
 import { Respond } from "./respond";
-import { Wordmark } from "@/app/_components/ui/wordmark";
-import { Footer } from "@/app/_components/ui/footer";
+import { Wordmark } from "@/components/ui/wordmark";
+import { Footer } from "@/components/ui/footer";
 import { Intro } from "@/app/login/intro";
-import { Rich } from "@/app/_components/ui/rich";
-import { AccountTransitionForm } from "@/app/_components/account/account-transition-form";
+import { Rich } from "@/components/ui/rich";
+import { AccountTransitionForm } from "@/components/account/account-transition-form";
 
 // The token is in the URL: keep it out of Referer headers and search indexes.
 export const metadata: Metadata = { referrer: "no-referrer", robots: { index: false, follow: false } };

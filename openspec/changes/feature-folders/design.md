@@ -26,6 +26,10 @@ See proposal.md for the why and the folder list. How things stand now:
 - **Imports between folders use the `@/` alias.**
   - The alternative is relative `../ui/x`, which ties every import to how deep the file sits. With the alias, a later move only changes the import of the file that moved.
   - Inside a folder, imports stay `./x`, so files that move together keep their imports unchanged.
+- **The folder lives at `src/components`, not `src/app/_components`.**
+  - Next accepts either: its docs list keeping code outside `app`, in top-level folders inside `app`, or split by route ("Organizing your project").
+  - Outside `app` matches `src/lib`, and leaves `app` for routes only. The underscore is then not needed, since nothing outside `app` is routed.
+  - Relative imports that left the folder (`../../../lib/x`) change depth with the move, so they become `@/lib/x`.
 - **`app-frame.tsx` stays at the top level.** It imports todo-shell, board-switch, completion, board-deletion and close-todo. In `ui/` it would be a shared piece that depends on every feature.
 - **`skeleton.tsx` goes in `card/`.** It draws the card's loading look from subtasks, attachments and due-date.
 - **Recovery files go with their feature, not in `saving/`.**

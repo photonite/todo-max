@@ -16,7 +16,8 @@
   - `account/`: account menu, language and theme switches, locale sync, intl provider, html lang, notifications bell, account transition form.
   - `transfer/`: the export and import panels.
   - `art/` and `glyph/` stay as they are; `app-frame.tsx` stays at the top, because it wires the whole app together.
-- Imports between folders use `@/app/_components/<folder>/<file>`. Imports inside a folder keep `./`.
+- The whole folder then moves out of the routes, from `src/app/_components` to `src/components`, beside `src/lib`.
+- Imports between folders use `@/components/<folder>/<file>`. Imports inside a folder keep `./`.
 - Tests move with the file they test.
 - Nothing changes in behaviour, look or text.
 
@@ -32,6 +33,7 @@ None. This is a refactor: no requirement changes, so this change declares no spe
 
 ## Impact
 
-- Every file in `src/app/_components` except `app-frame.tsx`, `art/` and `glyph/` moves.
+- Every file in `src/app/_components` moves to `src/components`; all but `app-frame.tsx`, `art/` and `glyph/` also move into a feature folder.
+- `scripts/import-art.mjs`, which writes into `art/`, `glyph/` and `ui/icon.tsx` by path.
 - The 12 files outside the folder that import from it: `layout.tsx`, `(app)/layout.tsx`, `(app)/flags.tsx`, `(app)/board-list.tsx`, `(app)/t/[id]/page.tsx`, `privacy/page.tsx`, `s/[token]/page.tsx`, `s/[token]/respond.tsx`, `board-invite/[token]/page.tsx`, `login/demo-board.tsx`, `login/page.tsx`, `login/intro.tsx`.
 - Every branch started before the moves will conflict on each moved file, so open branches should merge first or rebase after.

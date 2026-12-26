@@ -1,7 +1,7 @@
 // Brings the designer's art into the app:
 //   node scripts/import-art.mjs ~/Downloads/papelito-art ~/Downloads/papelito-emoji ~/Downloads/papelito-header-icons ["~/Downloads/papelito-art 2/paper/inline-icons"]
 // The optional last folder redraws the inline icons in the header's thin outline, for the paper set and the header's menus alike; the todo checkbox stays the paper one.
-// Writes the drawn components (src/app/_components/art/{paper,line,header}.tsx), the emoji, stickers and papers under public/,
+// Writes the drawn components (src/components/art/{paper,line,header}.tsx), the emoji, stickers and papers under public/,
 // the avatars, and the list of emoji the set does not draw. Rerun it whenever new art arrives.
 import fs from "node:fs";
 import path from "node:path";
@@ -124,16 +124,16 @@ const paper = components("paper");
 const line = components("line");
 const header = headerComponents();
 // The paper glyphs are the app's own drawings: they must already match, since the set was drawn from them.
-for (const f of svgs(path.join(from, "paper/glyphs"))) need(path.join(root, "src/app/_components/glyph", f.replace(/\.svg$/, ".tsx")));
+for (const f of svgs(path.join(from, "paper/glyphs"))) need(path.join(root, "src/components/glyph", f.replace(/\.svg$/, ".tsx")));
 
 if (missing.length) {
   console.error(`missing:\n  ${missing.join("\n  ")}`);
   process.exit(1);
 }
 
-write("src/app/_components/art/paper.tsx", paper);
-write("src/app/_components/art/line.tsx", line);
-write("src/app/_components/art/header.tsx", header);
+write("src/components/art/paper.tsx", paper);
+write("src/components/art/line.tsx", line);
+write("src/components/art/header.tsx", header);
 
 // Emoji: the set replaces every emoji it draws; the rest keep coming from OpenMoji. The app is told which those are,
 // a much shorter list than the drawn ones.
@@ -159,7 +159,7 @@ copyDir("paper/avatars", "public/avatars");
 
 // The app's own emoji must all be in the set.
 const own = new Set();
-for (const f of ["src/lib/emoji.ts", "src/app/_components/ui/icon.tsx"]) {
+for (const f of ["src/lib/emoji.ts", "src/components/ui/icon.tsx"]) {
   for (const m of fs.readFileSync(path.join(root, f), "utf8").matchAll(/"([0-9A-F]{4,5}(?:-[0-9A-F]{4,5})*)"/g)) own.add(m[1]);
 }
 const lost = [...own].filter((c) => !drawn.has(c));

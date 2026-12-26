@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useOperationOwner } from "@/app/_components/saving/operation-provider";
-import { useTrackedAction } from "@/app/_components/saving/use-tracked-action";
+import { useOperationOwner } from "@/components/saving/operation-provider";
+import { useTrackedAction } from "@/components/saving/use-tracked-action";
 
 const primary = "w-full rounded-lg bg-foreground px-4 py-2.5 font-medium text-background hover:opacity-90 disabled:opacity-50";
 const secondary = "w-full rounded-lg border border-foreground/20 px-4 py-2.5 font-medium hover:bg-foreground/5 disabled:opacity-50";
