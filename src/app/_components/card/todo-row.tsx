@@ -22,7 +22,7 @@ import { FrameMark } from "./frame";
 import { Rich } from "@/app/_components/ui/rich";
 import { Assignees, Count } from "./subtasks";
 import { useArranging, useCrossing, usePin } from "@/app/_components/board/bricks";
-import { SearchLine } from "@/app/_components/board-search";
+import { SearchLine } from "@/app/_components/search/board-search";
 import { Fit } from "@/app/_components/board/fit-title";
 import { Icon, type IconName } from "@/app/_components/ui/icon";
 import { useTranslations } from "next-intl";

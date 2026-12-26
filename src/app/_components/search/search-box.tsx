@@ -3,13 +3,13 @@
 import { forgetAllBoards, useEverywhere, useSwitchEverywhere, warmAllBoards } from "./search-handoff";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { isBoardId } from "@/lib/todos/boards";
+import { isBoardId } from "../../../lib/todos/boards";
 import { useTranslations } from "next-intl";
 import { iconButton } from "@/app/_components/ui/buttons";
 import { useFiltering } from "@/app/_components/board/filters";
 import { useBoardSearch } from "./board-search";
 import { AllBoardsGlyph, BackGlyph, CloseGlyph, OneBoardGlyph, SearchGlyph } from "@/app/_components/ui/glyphs";
-import * as HeaderArt from "./art/header";
+import * as HeaderArt from "@/app/_components/art/header";
 
 /**
  * The board's search, in its header: a button, or Ctrl or Cmd and K, turns the header into a field that narrows the board as

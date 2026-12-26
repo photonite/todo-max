@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { LinkPending } from "@/app/_components/saving/fetch-activity";
 import { useTranslations } from "next-intl";
-import { todoHref } from "@/lib/todos/boards";
-import { tilt, type Frame } from "@/lib/todos/notes";
-import { pieces, type Hit, type Range, type SearchBoard } from "@/lib/todos/search";
+import { todoHref } from "../../../lib/todos/boards";
+import { tilt, type Frame } from "../../../lib/todos/notes";
+import { pieces, type Hit, type Range, type SearchBoard } from "../../../lib/todos/search";
 import { PeopleGlyph } from "@/app/_components/ui/glyphs";
 import { Checkbox } from "@/app/_components/ui/checkbox";
 import { Fit } from "@/app/_components/board/fit-title";

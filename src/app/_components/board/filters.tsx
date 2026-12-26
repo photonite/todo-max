@@ -7,9 +7,9 @@ import { Avatar } from "@/app/_components/ui/avatar";
 import { iconButton, quiet } from "@/app/_components/ui/buttons";
 import { useTranslations } from "next-intl";
 import * as PaperArt from "@/app/_components/art/paper";
-import { useBoardSearch } from "@/app/_components/board-search";
-import { useAllBoards, useEverywhere, useSwitchEverywhere } from "@/app/_components/search-handoff";
-import { useEverywhereFound } from "@/app/_components/search-page";
+import { useBoardSearch } from "@/app/_components/search/board-search";
+import { useAllBoards, useEverywhere, useSwitchEverywhere } from "@/app/_components/search/search-handoff";
+import { useEverywhereFound } from "@/app/_components/search/search-page";
 
 // The selection belongs to the tab: it survives opening a todo and reloading, and a new visit starts unfiltered.
 const KEY = "todo-max:filters";

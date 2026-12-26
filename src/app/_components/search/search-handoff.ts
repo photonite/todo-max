@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSyncExternalStore, useTransition } from "react";
-import { loadAllBoards } from "../(app)/search-actions";
+import { loadAllBoards } from "../../(app)/search-actions";
 import { typedOn } from "./board-search";
 
 export type AllBoards = Awaited<ReturnType<typeof loadAllBoards>>;

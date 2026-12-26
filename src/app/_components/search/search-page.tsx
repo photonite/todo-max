@@ -2,8 +2,8 @@
 
 import { useDeferredValue, useEffect, useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { matches, none, STATUS_GROUPS } from "@/lib/todos/filters";
-import { searchCards } from "@/lib/todos/search";
+import { matches, none, STATUS_GROUPS } from "../../../lib/todos/filters";
+import { searchCards } from "../../../lib/todos/search";
 import { chooseFilters, useSelection } from "@/app/_components/board/filters";
 import { useBoardSearch } from "./board-search";
 import { useAllBoards, useEverywhere, warmAllBoards, type AllBoards } from "./search-handoff";
