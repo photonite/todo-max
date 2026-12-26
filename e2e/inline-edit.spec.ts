@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
-import { localSessionCookies } from "./local-session";
+import { localSessionCookies, waitForSingleHeader } from "./local-session";
 
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
 
@@ -123,8 +123,10 @@ localTest("editing in place keeps the same lines and puts the caret where it was
     [screen.getByRole("heading", { level: 2 }), screen.getByRole("textbox", { name: "Title" }), "title"],
     [screen.getByTestId("description"), screen.getByRole("textbox", { name: "Description" }), "description"],
   ] as const) {
-    const before = await shown.boundingBox();
-    const box = before!;
+    // Measured once it has stopped moving: while the card is still opening, a click lands where the text was a moment ago.
+    let last = "";
+    await expect.poll(async () => { const now = JSON.stringify(await shown.boundingBox()); const still = now === last; last = now; return still; }).toBe(true);
+    const box = JSON.parse(last) as { x: number; y: number; width: number; height: number };
     // Near the end of the first line: the caret must land there, not at the start or the end of everything.
     await page.mouse.click(box.x + box.width * 0.5, box.y + 8);
     await expect(field).toBeVisible();
@@ -323,6 +325,7 @@ localTest("shows the emoji button while editing a title or a description, and ke
 
 localTest("a click outside the account menu only closes it", async ({ testContext: { page } }) => {
   await page.goto("/");
+  await waitForSingleHeader(page);
   await page.getByRole("button", { name: "Account" }).click();
   const menu = page.locator("#account-menu");
   await expect(menu).toBeVisible();

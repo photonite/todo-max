@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { localSessionCookies } from "./local-session";
+import { localSessionCookies, waitForSingleHeader } from "./local-session";
 
 // Runs against a local Supabase with throwaway users, never a hosted one. The app must be pointed at the same project.
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
@@ -144,6 +144,7 @@ test("an import the database refuses keeps nothing, and one whose answer is lost
 
     // The confirmation's answer never comes back: whether it was made is not known, and the person is told to look first.
     await sam.page.goto("/");
+    await waitForSingleHeader(sam.page);
     await sam.page.locator('[popovertarget="account-menu"]').click();
     await sam.page.locator("#account-menu").getByTestId("import-button").click();
     const panel = sam.page.locator("#import-account");
@@ -181,6 +182,7 @@ test("everything exported from the user menu is imported again from it, as new b
 
     // Both are rows of the user menu, and the import takes the file from there.
     await sam.page.goto("/");
+    await waitForSingleHeader(sam.page);
     await sam.page.locator('[popovertarget="account-menu"]').click();
     await expect(sam.page.getByTestId("export-all-button")).toBeVisible();
     await sam.page.locator("#account-menu").getByTestId("import-button").click();
