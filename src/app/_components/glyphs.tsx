@@ -34,3 +34,5 @@ export { SearchGlyph } from "./glyph/search";
 export { BackGlyph } from "./glyph/back";
 export { AllBoardsGlyph } from "./glyph/all-boards";
 export { OneBoardGlyph } from "./glyph/one-board";
+export { ExportGlyph, ImportGlyph } from "./glyph/tray";
+export { MoreGlyph } from "./glyph/more";

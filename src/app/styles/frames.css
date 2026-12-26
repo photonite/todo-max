@@ -124,6 +124,19 @@
 .style-menu::backdrop {
   background: rgb(0 0 0 / 0.2);
 }
+/* On a wide screen a menu or panel opened from a button opens by that button, below it and reaching back over the page, or above or the other way where there is no room. Where this is not supported, or on a phone, it is the slip or sheet above. */
+@media (min-width: 640px) {
+  @supports (position-area: bottom) {
+    .near-button {
+      inset: auto;
+      position-area: bottom span-left;
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+      margin: 0.375rem 0.25rem;
+      max-height: calc(100dvh - 1rem);
+      overflow-y: auto;
+    }
+  }
+}
 @media (max-width: 639px) {
   .style-menu,
   .emoji-picker-menu {

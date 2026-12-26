@@ -167,3 +167,17 @@ describe("exportFile", () => {
     expect(exportFile('say "hi"', "card", now, "json").disposition).not.toContain('"hi"');
   });
 });
+
+describe("renderMarkdown of everything", () => {
+  test("each board is a heading with its cards, and Unsorted comes last, in the person's language", () => {
+    const everything = file([card({ title: "Loose" })], {
+      scope: "all", boards: [{ board: { id: null, name: "Focus", color: "yellow", sort: "newest", surface: "dots", tint: "natural" }, cards: [card({ title: "A" })] }, { board: { id: "b", name: "Work", color: "blue", sort: "newest", surface: "dots", tint: "natural" }, cards: [] }],
+    });
+    const out = renderMarkdown(everything, text());
+    expect(out.indexOf("# Focus")).toBeLessThan(out.indexOf("# Work"));
+    expect(out.indexOf("# Work")).toBeLessThan(out.indexOf("# Unsorted"));
+    expect(out).toContain("- Loose");
+    expect(renderMarkdown(everything, text("es"))).toContain("# Sin ordenar");
+    expect(renderMarkdown({ ...everything, cards: [] }, text())).not.toContain("Unsorted");
+  });
+});

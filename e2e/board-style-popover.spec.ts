@@ -438,7 +438,7 @@ localTest("closes the board style popover without closing Add Board", async ({ t
 
   await toggle.click();
   await expect(panel).toBeVisible();
-  await form.getByRole("heading", { name: "New board" }).click();
+  await form.getByRole("heading", { name: "New board" }).click({ force: true });
   await expect(panel).toBeHidden();
   await expect(form).toBeVisible();
 });
@@ -456,13 +456,13 @@ localTest("outside clicks dismiss board pickers without activating controls behi
   });
 
   await form.getByTestId("board-style-toggle").click();
-  await close.click();
+  await close.click({ force: true });
   await expect(style).toBeHidden();
   await expect(form).toBeVisible();
   for (const type of ["pointerdown", "pointerup", "click"]) await expect(close).not.toHaveAttribute(`data-received-${type}`, "true");
 
   await form.getByTestId("emoji-picker-toggle").click();
-  await close.click();
+  await close.click({ force: true });
   await expect(emoji).toBeHidden();
   await expect(form).toBeVisible();
   await close.click();
@@ -523,13 +523,13 @@ localTest("outside clicks dismiss note style and date pickers before changing th
 
   await todo.click();
   await form.getByTestId("look-toggle").click();
-  await note.click();
+  await note.click({ force: true });
   await expect(look).toBeHidden();
   await expect(todo).toHaveAttribute("aria-pressed", "true");
 
   await form.getByRole("textbox", { name: "Title" }).fill("Picker dismissal");
   await form.getByRole("button", { name: "Due date" }).click();
-  await form.getByRole("button", { name: "Stick it" }).click();
+  await form.getByRole("button", { name: "Stick it" }).click({ force: true });
   await expect(calendar).toBeHidden();
   await expect(form).toBeVisible();
   await note.click();
@@ -554,7 +554,7 @@ localTest("outside clicks dismiss existing-note style and board pickers", async 
   const kind = screen.getByTestId("kind-button");
 
   await screen.getByTestId("board-button").click();
-  await kind.click();
+  await kind.click({ force: true });
   await expect(screen.getByTestId("board-menu")).toBeHidden();
   await expect(kind).toBeVisible();
 
@@ -1175,7 +1175,8 @@ localTest("edits a board name in its heading and keeps the style control availab
   await expect(styleToggle).toBeVisible();
   await styleToggle.click();
   await expect(editor.getByTestId("board-style-panel")).toBeVisible();
-  await editor.getByTestId("board-done").click();
+  // A press outside the open panel only closes it; the name was already saved when its field lost focus.
+  await editor.getByTestId("board-done").click({ force: true });
   await page.reload();
   await waitForSingleHeader(page);
   await expect(page.getByTestId("board-title")).toContainText(blurredName);

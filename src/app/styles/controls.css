@@ -1,4 +1,11 @@
 /* A header menu: a slip of paper under its button, or up from the bottom of a phone. */
+/* While a menu or panel is open, the page behind it is out of reach: nothing under the pointer reacts, no hover and no tooltip. A press outside still lands on the page itself, which is how the menu is closed. */
+:root:has([popover="auto"]:popover-open) body {
+  pointer-events: none;
+}
+[popover="auto"]:popover-open {
+  pointer-events: auto;
+}
 .menu {
   position: fixed;
   inset: auto;

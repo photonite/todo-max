@@ -11,6 +11,8 @@ import { clearFilters } from "./filters";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
 import { Rich } from "./rich";
+import { ExportButton } from "./export-panel";
+import { ImportButton } from "./import-panel";
 import { AccountTransitionForm } from "./account-transition-form";
 import * as LineArt from "./art/line";
 
@@ -33,7 +35,7 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
   }, []);
   return (
     <>
-      <button type="button" popoverTarget="account-menu" aria-label={t("label")} data-tooltip={t("label")} className={iconButton}>
+      <button type="button" popoverTarget="account-menu" style={{ anchorName: "--account-menu" } as React.CSSProperties} aria-label={t("label")} data-tooltip={t("label")} className={iconButton}>
         <Avatar name={name} url={avatar} size={32} />
       </button>
       <div ref={menu} id="account-menu" popover="auto" className="note paper menu w-64 p-2 text-sm">
@@ -48,6 +50,10 @@ export function AccountMenu({ name, email, avatar }: { name: string; email: stri
         <ThemeSwitch />
         <div className="my-1 border-t border-dashed border-current/20" />
         <LanguageSwitch />
+        <div className="my-1 border-t border-dashed border-current/20" />
+        {/* Everything at once: all boards and cards out, and a file of boards or cards back in. */}
+        <ExportButton scope="all" id={null} panel="export-all" row from={{ menu: "account-menu", anchor: "--account-menu" }} />
+        <ImportButton panel="import-account" row from={{ menu: "account-menu", anchor: "--account-menu" }} />
         <div className="my-1 border-t border-dashed border-current/20" />
         <AccountTransitionForm
           action={signOut}

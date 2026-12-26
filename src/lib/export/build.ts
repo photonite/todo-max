@@ -3,6 +3,7 @@ import { hasDue, hasStatus } from "@/lib/todos/kinds";
 import type { CommentRow } from "@/lib/todos/timeline";
 import type { Person, Todo } from "@/lib/todos/view";
 import type { ExportOptions } from "./options";
+import type { PickedBoard } from "./board";
 import { EXPORT_VERSION, type ExportBoard, type ExportCard, type ExportFile } from "./shape";
 
 /** Comments and activity of the cards being exported, by card. Only what was asked for is there. */
@@ -103,4 +104,10 @@ export function exportCard(todos: readonly Todo[], id: string, options: ExportOp
 export function exportBoardFile(board: ExportBoard, roots: readonly Todo[], todos: readonly Todo[], options: ExportOptions, details: Details, positions: ReadonlyMap<string, number>, now: Date): ExportFile {
   const children = childrenOf(todos, !options.shared);
   return { version: EXPORT_VERSION, exportedAt: now.toISOString(), scope: "board", board, cards: roots.map((r) => buildCard(r, options, children, details, positions)) };
+}
+
+/** Everything: each board with its cards, and the cards in Unsorted. */
+export function exportEverything(picked: { boards: readonly PickedBoard[]; unsorted: PickedBoard }, options: ExportOptions, details: Details, now: Date): ExportFile {
+  const part = (p: PickedBoard) => exportBoardFile(p.board, p.roots, p.todos, options, details, p.positions, now);
+  return { version: EXPORT_VERSION, exportedAt: now.toISOString(), scope: "all", boards: picked.boards.map((p) => ({ board: p.board, cards: part(p).cards })), cards: part(picked.unsorted).cards };
 }

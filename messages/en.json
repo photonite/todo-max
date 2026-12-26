@@ -876,7 +876,8 @@
       "rose": "Rose",
       "slate": "Slate"
     },
-    "takeOff": "Remove"
+    "takeOff": "Remove",
+    "moreActions": "More actions"
   },
   "search": {
     "open": "Search and filter",
@@ -948,7 +949,42 @@
     "now": "now",
     "edited": "edited",
     "fallbackCard": "card",
-    "fallbackBoard": "board"
+    "fallbackBoard": "board",
+    "all": "Export everything",
+    "fallbackAll": "everything",
+    "unsorted": "Unsorted"
+  },
+  "import": {
+    "label": "Import",
+    "hint": "Choose a file made by Export.",
+    "choose": "Choose a file",
+    "checking": "Checking the file…",
+    "found": "This file has",
+    "cards": "{count, plural, one {# card} other {# cards}}",
+    "subcards": "{count, plural, one {# of them inside another card} other {# of them inside other cards}}",
+    "boards": "{count, plural, one {# board} other {# boards}}",
+    "leftOut": "Left out:",
+    "leftOutComments": "Comments",
+    "leftOutActivity": "Activity",
+    "leftOutPeople": "People",
+    "leftOutArrangement": "Pins and positions",
+    "copy": "It comes in as your own new copy.",
+    "confirm": "Import",
+    "cancel": "Cancel",
+    "working": "Importing…",
+    "notJson": "That isn't an export file.",
+    "notExport": "That isn't an export file.",
+    "newerVersion": "This file is from a newer version of the app.",
+    "tooLarge": "This file is too large to import.",
+    "tooMany": "This file has more cards than can be imported.",
+    "tooDeep": "The cards in this file are nested deeper than the app allows.",
+    "invalid": "Nothing was imported. “{card}” has something the app can't accept.",
+    "invalidFile": "Nothing was imported. The file has something the app can't accept.",
+    "unfinishedParts": "Nothing was imported. “{card}” is done but has unfinished tasks inside it.",
+    "tooManyBoards": "You have too many boards to import another.",
+    "failed": "The import didn't happen. Nothing was kept.",
+    "failedIncomplete": "The import failed and may be incomplete. Check your cards.",
+    "network": "Couldn't reach the server. Try again."
   },
   "selection": {
     "start": "Select cards",

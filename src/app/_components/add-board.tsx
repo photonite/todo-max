@@ -9,6 +9,7 @@ import { postTrackedSave } from "@/lib/form-operations/client-request";
 import type { RecoverySnapshot } from "@/lib/form-operations/operation-owner";
 import { primary } from "./buttons";
 import { Sheet, SheetCloseButton } from "./sheet";
+import { ImportButton } from "./import-panel";
 import { useOperationOwner } from "./operation-provider";
 import { BoardNameInput, BoardStyleControl, PreviewNotes } from "./board-style-fields";
 
@@ -116,6 +117,7 @@ function AddBoard({ taken, initial, scope, active, onSaved, onClose, onSuccess }
           <fieldset disabled={pending} className="contents">
             <BoardStyleControl color={color} surface={surface} tint={tint} onColor={setColor} onSurface={setSurface} onTint={setTint} />
           </fieldset>
+          <ImportButton panel="import-new-board" onDone={onClose} />
           <SheetCloseButton onClose={onClose} />
         </div>
       </div>

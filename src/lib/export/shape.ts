@@ -32,7 +32,9 @@ export type ExportBoard = { id: string | null; name: string; color: string; sort
 export type ExportFile = {
   version: typeof EXPORT_VERSION;
   exportedAt: string;
-  scope: "card" | "board";
+  scope: "card" | "board" | "all";
   board?: ExportBoard;
+  /** Of everything: each board with its cards. The default board is one of them, and `cards` are those in Unsorted. */
+  boards?: { board: ExportBoard; cards: ExportCard[] }[];
   cards: ExportCard[];
 };
