@@ -1,6 +1,6 @@
 "use client";
 
-import { LinkPending } from "./fetch-activity";
+import { LinkPending } from "@/app/_components/saving/fetch-activity";
 import { iconButton, secondary, smallIconButton } from "@/app/_components/ui/buttons";
 
 import Link from "next/link";
@@ -10,14 +10,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { intlTag } from "@/i18n/translate";
 import { directionOf } from "@/i18n/locales";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
-import { catchUp } from "./live-refresh";
+import { catchUp } from "@/app/_components/saving/live-refresh";
 import { createClient } from "@/lib/supabase/client";
 import { describeNotification, type Notification } from "@/lib/notifications/copy";
 import { Icon } from "@/app/_components/ui/icon";
 import { Avatar } from "@/app/_components/ui/avatar";
 import { Rich } from "@/app/_components/ui/rich";
 import { ago, groupByDay } from "@/lib/notifications/group";
-import { useTrackedAction } from "./use-tracked-action";
+import { useTrackedAction } from "@/app/_components/saving/use-tracked-action";
 import * as HeaderArt from "./art/header";
 
 function Body({ notification: n, unread, action }: { notification: Notification; unread: boolean; action?: React.ReactNode }) {

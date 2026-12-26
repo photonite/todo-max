@@ -1,6 +1,6 @@
 "use client";
 
-import { useTrackedRouter } from "./fetch-activity";
+import { useTrackedRouter } from "@/app/_components/saving/fetch-activity";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -12,14 +12,14 @@ import { LookPanel } from "./look-panel";
 import { AnotherGlyph, BrushGlyph, CancelGlyph, OpenGlyph, StickGlyph } from "@/app/_components/ui/glyphs";
 import { Icon } from "@/app/_components/ui/icon";
 import { Rich } from "@/app/_components/ui/rich";
-import { useUnsaved } from "./unsaved";
+import { useUnsaved } from "@/app/_components/saving/unsaved";
 import { hasDue, type Kind } from "@/lib/todos/kinds";
 import { randomColor, type Color, type Frame, type Paper, type Size } from "@/lib/todos/notes";
 import { inlineField } from "@/app/_components/ui/form-field-styles";
 import { Picker } from "@/app/_components/ui/picker";
 import { validateTodo } from "@/lib/todos/validation";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
-import { useOperationOwner } from "./operation-provider";
+import { useOperationOwner } from "@/app/_components/saving/operation-provider";
 import { toolDivider } from "@/app/_components/ui/class-names";
 
 /** How a new card is stuck: back to the board, to write another on the same sheet, or to open its screen. */

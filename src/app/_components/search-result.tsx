@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LinkPending } from "./fetch-activity";
+import { LinkPending } from "@/app/_components/saving/fetch-activity";
 import { useTranslations } from "next-intl";
 import { todoHref } from "@/lib/todos/boards";
 import { tilt, type Frame } from "@/lib/todos/notes";

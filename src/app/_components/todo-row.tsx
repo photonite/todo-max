@@ -1,7 +1,7 @@
 "use client";
 
 import * as PaperArt from "./art/paper";
-import { LinkPending } from "./fetch-activity";
+import { LinkPending } from "@/app/_components/saving/fetch-activity";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
-import type { SaveOutcome, StartOptions } from "@/lib/form-operations/operation-owner";
+import type { SaveOutcome, StartOptions } from "../../../lib/form-operations/operation-owner";
 import { useTrackedRouter } from "./fetch-activity";
 import { useOperationOwner } from "./operation-provider";
 

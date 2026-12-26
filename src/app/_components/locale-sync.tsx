@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useLocale } from "next-intl";
 import { isLocale, LOCALE_COOKIE } from "@/i18n/locales";
-import { useOperationOwner } from "./operation-provider";
+import { useOperationOwner } from "@/app/_components/saving/operation-provider";
 
 /** A person who chose a language on another device finds it here too: the page follows what is saved on their settings. */
 export function LocaleSync({ saved }: { saved: string | null }) {

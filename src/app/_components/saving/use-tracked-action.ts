@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import { postTrackedSave } from "@/lib/form-operations/client-request";
-import type { RecoverySnapshot } from "@/lib/form-operations/operation-owner";
+import { postTrackedSave } from "../../../lib/form-operations/client-request";
+import type { RecoverySnapshot } from "../../../lib/form-operations/operation-owner";
 import { useOperationOwner, useOperations } from "./operation-provider";
 
 export function useTrackedAction(scopePrefix: string, active: () => boolean = () => true) {

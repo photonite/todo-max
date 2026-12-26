@@ -31,7 +31,7 @@ const mocks = vi.hoisted(() => {
 
 vi.mock("react", () => ({ useEffect: (effect: () => void | (() => void)) => mocks.effects.push(effect) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
-vi.mock("@/lib/supabase/client", () => ({ createClient: () => mocks.client }));
+vi.mock("../../../lib/supabase/client", () => ({ createClient: () => mocks.client }));
 
 import { LiveRefresh } from "./live-refresh";
 

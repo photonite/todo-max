@@ -1,23 +1,23 @@
 "use client";
 
-import * as PaperArt from "./art/paper";
+import * as PaperArt from "@/app/_components/art/paper";
 import { useTracked, useTrackedRouter } from "./fetch-activity";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/app/_components/ui/icon";
-import { directionOf } from "@/i18n/locales";
-import { attachmentDraft } from "@/lib/form-operations/attachment-client";
-import { boardInvitationDraft } from "@/lib/form-operations/board-invitation-client";
-import { editNoteDraft, newNoteDraft } from "@/lib/form-operations/note-draft";
-import { todoComposerDraft } from "@/lib/form-operations/todo-composer-client";
-import { AddBoardDialog, boardDraft } from "./add-board";
-import { AttachmentRecovery } from "./attachment-recovery";
-import { BoardInvitationRecovery } from "./board-invitation-recovery";
-import { EditNoteRecovery } from "./edit-note-recovery";
-import { NewTodoDialog } from "./new-todo";
-import { TodoComposerRecovery } from "./todo-composer-recovery";
-import { CommentEditRecovery, commentEditDraft } from "./comment-edit-recovery";
+import { directionOf } from "../../../i18n/locales";
+import { attachmentDraft } from "../../../lib/form-operations/attachment-client";
+import { boardInvitationDraft } from "../../../lib/form-operations/board-invitation-client";
+import { editNoteDraft, newNoteDraft } from "../../../lib/form-operations/note-draft";
+import { todoComposerDraft } from "../../../lib/form-operations/todo-composer-client";
+import { AddBoardDialog, boardDraft } from "@/app/_components/add-board";
+import { AttachmentRecovery } from "@/app/_components/attachment-recovery";
+import { BoardInvitationRecovery } from "@/app/_components/board-invitation-recovery";
+import { EditNoteRecovery } from "@/app/_components/edit-note-recovery";
+import { NewTodoDialog } from "@/app/_components/new-todo";
+import { TodoComposerRecovery } from "@/app/_components/todo-composer-recovery";
+import { CommentEditRecovery, commentEditDraft } from "@/app/_components/comment-edit-recovery";
 import { useOperationOwner, useOperations } from "./operation-provider";
 
 export function OperationStatus() {

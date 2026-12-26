@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { boardSharingOrder, saveBoardSharing, type BoardSharingChoice } from "@/lib/form-operations/board-sharing-client";
-import { useOperationOwner, useOperations } from "./operation-provider";
+import { useOperationOwner, useOperations } from "@/app/_components/saving/operation-provider";
 
 export function useBoardSharingChoice(boardId: string, active: () => boolean) {
   const t = useTranslations("boards");

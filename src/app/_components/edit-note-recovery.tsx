@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import type { EditNoteDraft } from "@/lib/form-operations/note-draft";
 import { Sheet } from "@/app/_components/ui/sheet";
 import { TodoForm, type EditConflict } from "./todo-form";
-import { useOperationOwner } from "./operation-provider";
+import { useOperationOwner } from "@/app/_components/saving/operation-provider";
 import { usePendingNotes } from "./pending-notes";
 
 export function EditNoteRecovery({ draft, onClose, onSaved }: { draft: EditNoteDraft; onClose: () => void; onSaved: () => void }) {

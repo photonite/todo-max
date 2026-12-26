@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { FetchActivityProvider } from "./_components/fetch-activity";
+import { FetchActivityProvider } from "@/app/_components/saving/fetch-activity";
 import { Kalam, Lemonada } from "next/font/google";
 import { IntlProvider } from "./_components/intl-provider";
-import { OperationProvider } from "./_components/operation-provider";
-import { OperationStatus } from "./_components/operation-status";
+import { OperationProvider } from "@/app/_components/saving/operation-provider";
+import { OperationStatus } from "@/app/_components/saving/operation-status";
 import { PendingNotesProvider } from "./_components/pending-notes";
 import { Tooltips } from "@/app/_components/ui/tooltips";
 import "./globals.css";

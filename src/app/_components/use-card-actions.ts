@@ -1,17 +1,17 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useTrackedRouter } from "./fetch-activity";
+import { useTrackedRouter } from "@/app/_components/saving/fetch-activity";
 import type { Board } from "@/lib/todos/boards";
 import type { Kind } from "@/lib/todos/kinds";
 import type { Todo } from "@/lib/todos/view";
-import { useBackgroundSave } from "./use-background-save";
+import { useBackgroundSave } from "@/app/_components/saving/use-background-save";
 import { pinScope, sendPin } from "@/lib/form-operations/todo-pin-client";
 import { sendStatus, statusScope } from "@/lib/form-operations/todo-status-client";
 import { departureScope, sendDepartureDestination, type Departure } from "@/lib/form-operations/todo-departure-client";
 import { boardCardScope, kindScope, moveBoardScope, sendBoardCard, sendKind, sendPlace } from "@/lib/form-operations/todo-screen-client";
 import { arrangeOrder } from "@/lib/form-operations/board-arrange-client";
-import { useOperationOwner, useOperations } from "./operation-provider";
+import { useOperationOwner, useOperations } from "@/app/_components/saving/operation-provider";
 import type { usePendingNotes } from "./pending-notes";
 import type { useOptimisticCard } from "./use-optimistic-card";
 

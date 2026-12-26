@@ -5,9 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { saveTodoEdit, type DescriptionConflict } from "@/lib/form-operations/todo-edit-client";
 import { validateTodo } from "@/lib/todos/validation";
 import type { Todo } from "@/lib/todos/view";
-import { useOperationOwner } from "./operation-provider";
+import { useOperationOwner } from "@/app/_components/saving/operation-provider";
 import type { usePendingNotes } from "./pending-notes";
-import { useUnsaved } from "./unsaved";
+import { useUnsaved } from "@/app/_components/saving/unsaved";
 import type { useOptimisticCard } from "./use-optimistic-card";
 
 /** Saving the open card's title, description and due date where they are edited, with the error or conflict of each. */

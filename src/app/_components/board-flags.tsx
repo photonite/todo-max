@@ -1,9 +1,9 @@
 "use client";
 
-import { LinkPending } from "./fetch-activity";
+import { LinkPending } from "@/app/_components/saving/fetch-activity";
 import { SWITCH_BOARD } from "./close-todo";
 import { useSwitchTarget } from "./board-switch";
-import { useTrackedRouter } from "./fetch-activity";
+import { useTrackedRouter } from "@/app/_components/saving/fetch-activity";
 import Link from "next/link";
 import { warmSurface } from "./surface-images";
 import { usePathname } from "next/navigation";
@@ -11,7 +11,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
-import { useBackgroundSave } from "./use-background-save";
+import { useBackgroundSave } from "@/app/_components/saving/use-background-save";
 import { boardOrderScope, sendBoardOrder } from "@/lib/form-operations/board-order-client";
 import { boardHref, type Board } from "@/lib/todos/boards";
 import { ConfirmNote } from "@/app/_components/ui/confirm-note";
@@ -21,7 +21,7 @@ import { BoardSharingPanel, type BoardSharingInfo } from "./board-sharing-panel"
 import { Avatar } from "@/app/_components/ui/avatar";
 import { ManageGlyph } from "@/app/_components/ui/glyphs";
 import { Rich } from "@/app/_components/ui/rich";
-import { useOperationOwner } from "./operation-provider";
+import { useOperationOwner } from "@/app/_components/saving/operation-provider";
 import { AddBoardDialog } from "./add-board";
 import { BoardEditor, BoardRail, PanelTitle } from "./board-editor";
 import { EDIT, SHARE, SHOW } from "./board-name";

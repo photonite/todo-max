@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { saveBoardLink } from "@/lib/form-operations/board-link-client";
-import { useOperationOwner, useOperations } from "./operation-provider";
+import { useOperationOwner, useOperations } from "@/app/_components/saving/operation-provider";
 
 export function useBoardLink({ boardId, active, onShared }: {
   boardId: string; active: () => boolean; onShared: () => void;

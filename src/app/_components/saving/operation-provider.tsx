@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { OperationOwner, type Operation } from "@/lib/form-operations/operation-owner";
-import { createClient } from "@/lib/supabase/client";
+import { OperationOwner, type Operation } from "../../../lib/form-operations/operation-owner";
+import { createClient } from "../../../lib/supabase/client";
 
 type Token = { accountId: string; accessToken: string; expiresAt: number };
 

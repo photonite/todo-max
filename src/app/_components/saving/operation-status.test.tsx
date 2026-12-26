@@ -1,8 +1,8 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
-import type { Operation } from "@/lib/form-operations/operation-owner";
-import { translatorFor } from "@/i18n/translate";
+import type { Operation } from "../../../lib/form-operations/operation-owner";
+import { translatorFor } from "../../../i18n/translate";
 
 const mocks = vi.hoisted(() => ({
   operations: [] as Operation[],

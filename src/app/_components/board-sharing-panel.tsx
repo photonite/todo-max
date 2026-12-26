@@ -1,6 +1,6 @@
 "use client";
 
-import { useTrackedRouter, useTrackedTransition } from "./fetch-activity";
+import { useTrackedRouter, useTrackedTransition } from "@/app/_components/saving/fetch-activity";
 import { useEffect, useRef, useState } from "react";
 
 import { useLocale, useTranslations } from "next-intl";
@@ -17,7 +17,7 @@ import { useBoardInvitation } from "./use-board-invitation";
 import { useBoardLink } from "./use-board-link";
 import { useBoardSharingChoice } from "./use-board-sharing-choice";
 import { useBoardSharingAction } from "./use-board-sharing-action";
-import { useOperationOwner, useOperations } from "./operation-provider";
+import { useOperationOwner, useOperations } from "@/app/_components/saving/operation-provider";
 import { CardChoicePicker, choiceReady, startingChoice, type ChoiceValue } from "./card-choice";
 import { boardForCards, type MadeBoard } from "@/lib/form-operations/card-choice-client";
 

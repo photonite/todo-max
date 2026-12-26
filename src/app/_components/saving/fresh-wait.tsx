@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { TodoSkeleton } from "./skeleton";
+import { TodoSkeleton } from "@/app/_components/skeleton";
 
 /**
  * A card whose save has not landed yet: its seeded screen stays up and the page asks again, for as long as the page that

@@ -23,7 +23,7 @@ vi.mock("react", async (importOriginal) => ({
 }));
 vi.mock("react-dom", () => ({ createPortal: (node: ReactNode) => node }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
-vi.mock("./operation-provider", () => ({ useOperationOwner: () => mocks.owner }));
+vi.mock("@/app/_components/saving/operation-provider", () => ({ useOperationOwner: () => mocks.owner }));
 
 import { AccountTransitionForm } from "./account-transition-form";
 import { ConfirmNote } from "@/app/_components/ui/confirm-note";

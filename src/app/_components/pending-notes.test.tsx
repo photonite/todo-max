@@ -41,7 +41,7 @@ vi.mock("react", async (importOriginal) => ({
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
-vi.mock("./fetch-activity", () => ({
+vi.mock("@/app/_components/saving/fetch-activity", () => ({
   useTrackedTransition: () => [
     mocks.refreshing,
     (fn: () => void) => {
@@ -50,7 +50,7 @@ vi.mock("./fetch-activity", () => ({
     },
   ] as const,
 }));
-vi.mock("./operation-provider", () => ({
+vi.mock("@/app/_components/saving/operation-provider", () => ({
   useOperations: () => mocks.operations,
   useOperationOwner: () => ({ getAccountId: () => mocks.accountId }),
 }));

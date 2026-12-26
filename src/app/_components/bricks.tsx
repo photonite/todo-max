@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, 
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, DragOverlay, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { arrangeOrder, sendArrangement } from "@/lib/form-operations/board-arrange-client";
-import { useBackgroundSave } from "./use-background-save";
+import { useBackgroundSave } from "@/app/_components/saving/use-background-save";
 import { sendPin, pinScope } from "@/lib/form-operations/todo-pin-client";
 import { moveNote } from "@/lib/todos/order";
 import { quiet, smallIconButton } from "@/app/_components/ui/buttons";
@@ -15,7 +15,7 @@ import { directionOf } from "@/i18n/locales";
 import { Icon } from "@/app/_components/ui/icon";
 import { Rich } from "@/app/_components/ui/rich";
 import { PendingNoteTiles, usePendingNotes } from "./pending-notes";
-import { useOperationOwner } from "./operation-provider";
+import { useOperationOwner } from "@/app/_components/saving/operation-provider";
 import { useBoardSelection } from "./board-selection";
 
 // Rows this fine let a note take just the height it needs.

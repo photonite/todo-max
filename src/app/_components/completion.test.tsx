@@ -52,10 +52,10 @@ vi.mock("react", async (importOriginal) => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string) => key }));
-vi.mock("./operation-provider", () => ({
+vi.mock("@/app/_components/saving/operation-provider", () => ({
   useOperationOwner: () => ({ getAccountId: () => "alice", subscribe: () => () => {} }),
 }));
-vi.mock("./use-background-save", () => ({
+vi.mock("@/app/_components/saving/use-background-save", () => ({
   useBackgroundSave: () => (options: SavedCall) => {
     mocks.saves.push(options);
     return { id: mocks.saves.length, settled: new Promise(() => {}) };

@@ -1,10 +1,10 @@
 "use client";
 
-import { useTrackedRouter } from "./fetch-activity";
+import { useTrackedRouter } from "@/app/_components/saving/fetch-activity";
 import type { MadeBoard } from "@/lib/form-operations/card-choice-client";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useBackgroundSave } from "./use-background-save";
+import { useBackgroundSave } from "@/app/_components/saving/use-background-save";
 import { boardDeleteScope, sendBoardDelete } from "@/lib/form-operations/board-delete-client";
 import { type Board } from "@/lib/todos/boards";
 import { boardSettingOrder, saveBoardSetting, type BoardSettingDraft } from "@/lib/form-operations/board-setting-client";
@@ -19,7 +19,7 @@ import { Avatar } from "@/app/_components/ui/avatar";
 import { CrownGlyph, InfoGlyph, MoreGlyph, NoteGlyph, PeopleGlyph } from "@/app/_components/ui/glyphs";
 import { Icon } from "@/app/_components/ui/icon";
 import { Rich } from "@/app/_components/ui/rich";
-import { useOperationOwner, useOperations } from "./operation-provider";
+import { useOperationOwner, useOperations } from "@/app/_components/saving/operation-provider";
 import { BoardNameInput, BoardStyleControl, PreviewNotes } from "./board-style-fields";
 
 /** The icons down the side of the board's panel that switch between what it holds. The default board has nothing to share, so no sharing icon. */

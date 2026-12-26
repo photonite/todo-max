@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { TodoSkeleton } from "../../../_components/skeleton";
-import { FreshWait } from "../../../_components/fresh-wait";
+import { FreshWait } from "@/app/_components/saving/fresh-wait";
 import { NoCard, TodoShell } from "../../../_components/todo-shell";
 import { requireUser } from "@/lib/auth";
 import { ACTIVITY_COLUMNS, type ActivityRow } from "@/lib/todos/activity";

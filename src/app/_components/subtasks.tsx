@@ -1,6 +1,6 @@
 "use client";
 
-import { LinkPending } from "./fetch-activity";
+import { LinkPending } from "@/app/_components/saving/fetch-activity";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PeopleList, type Lookup } from "./assign";
@@ -16,7 +16,7 @@ import { DueDate } from "./due-date";
 import { Rich } from "@/app/_components/ui/rich";
 import { seedOf, type Seed } from "@/app/_components/ui/seed";
 import { Icon } from "@/app/_components/ui/icon";
-import { useTrackedAction } from "./use-tracked-action";
+import { useTrackedAction } from "@/app/_components/saving/use-tracked-action";
 import { smallCount } from "@/app/_components/ui/class-names";
 
 /** How many of a todo's direct subtasks are done. Nothing for a todo without any. */

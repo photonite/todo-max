@@ -13,7 +13,7 @@ vi.mock("react", async (importOriginal) => ({
   useState: <T,>(create: () => T) => [create(), vi.fn()],
   useEffect: (effect: () => void | (() => void)) => { mocks.effect = effect; },
 }));
-vi.mock("@/lib/supabase/client", () => ({
+vi.mock("../../../lib/supabase/client", () => ({
   createClient: () => ({
     auth: {
       onAuthStateChange: (listener: (event: string, session: Session | null) => void) => {

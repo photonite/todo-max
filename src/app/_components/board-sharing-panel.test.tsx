@@ -21,7 +21,7 @@ vi.mock("react", async (importOriginal) => ({
   },
   useTransition: () => [false, (action: () => Promise<void>) => { mocks.action = action(); }],
 }));
-vi.mock("./fetch-activity", () => ({
+vi.mock("@/app/_components/saving/fetch-activity", () => ({
   useTrackedTransition: () => [false, (action: () => Promise<void>) => { mocks.action = action(); }],
   useTrackedRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));

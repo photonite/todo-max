@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { noteLookOrder, saveNoteLook, type NoteLookSetting } from "@/lib/form-operations/note-look-client";
 import type { Color, Frame, Paper, Size } from "@/lib/todos/notes";
 import type { Todo } from "@/lib/todos/view";
-import { useOperationOwner, useOperations } from "./operation-provider";
+import { useOperationOwner, useOperations } from "@/app/_components/saving/operation-provider";
 import type { usePendingNotes } from "./pending-notes";
 
 /** The open note's colour, paper, size and frame, shown as soon as they are chosen. */

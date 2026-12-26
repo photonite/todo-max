@@ -22,7 +22,7 @@ import { BoardSearchProvider } from "../_components/board-search";
 import { EverywhereSwap } from "../_components/search-page";
 import { ScrollTop } from "@/app/_components/ui/scroll-top";
 import { LeaveEmptyUnsorted } from "../_components/leave-empty-unsorted";
-import { LiveRefresh } from "../_components/live-refresh";
+import { LiveRefresh } from "@/app/_components/saving/live-refresh";
 import { LocaleSync } from "../_components/locale-sync";
 import { NewTodo } from "../_components/new-todo";
 import { EmptyBoard } from "../_components/pending-notes";

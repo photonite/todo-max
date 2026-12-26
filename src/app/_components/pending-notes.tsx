@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Kind } from "@/lib/todos/kinds";
 import type { Color, Frame, Paper, Size } from "@/lib/todos/notes";
-import { useTrackedTransition } from "./fetch-activity";
-import { useOperationOwner, useOperations } from "./operation-provider";
+import { useTrackedTransition } from "@/app/_components/saving/fetch-activity";
+import { useOperationOwner, useOperations } from "@/app/_components/saving/operation-provider";
 import { FrameMark } from "./frame";
 import { Rich } from "@/app/_components/ui/rich";
 

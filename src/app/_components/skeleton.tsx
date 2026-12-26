@@ -19,7 +19,7 @@ import { Rich } from "@/app/_components/ui/rich";
 import { freshSeeds, type Seed } from "@/app/_components/ui/seed";
 import { APP_NAME } from "@/lib/brand";
 import { Mark } from "@/app/_components/ui/wordmark";
-import { Fetching } from "./fetch-activity";
+import { Fetching } from "@/app/_components/saving/fetch-activity";
 
 /** The board's bar, which stays on top while scrolling on a wide screen and scrolls away on a phone, where it is transparent and notes would run under it. The loaded page and its loading fallback both draw it, so nothing moves when the data arrives. */
 /** `named` is for a page whose header carries the open board's name, which takes the place of the app's name on a phone. */
