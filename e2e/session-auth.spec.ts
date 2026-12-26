@@ -4,7 +4,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { hashToken } from "../src/lib/sharing/token";
-import { localAccessToken, localSessionCookies, appBase } from "./local-session";
+import { localAccessToken, localSessionCookies, appBase, waitForSingleHeader } from "./local-session";
 
 test.skip(process.env.RUN_LOCAL_BOARD_E2E !== "1", "Requires explicitly enabled local Supabase test users.");
 
@@ -76,6 +76,7 @@ test("keeps cookie sessions, refresh, sign-out and invitation switching working"
     await page.getByRole("button", { name: "Join board" }).click();
     await expect(page).toHaveURL(new RegExp(`/b/${board.id}`));
     expect((await context.cookies()).find((cookie) => cookie.name === sessionCookie.name)?.value).not.toBe(sessionCookie.value);
+    await waitForSingleHeader(page);
     await page.getByRole("button", { name: "Account" }).click();
     await expect(page.getByText(emails[1])).toBeVisible();
     await page.getByRole("button", { name: "Sign out" }).click();
@@ -196,12 +197,14 @@ test("a delayed tracked save cannot restore a session after an account change", 
     const nextCookies = await localSessionCookies(url, publicKey, nextUser.data.user.id, nextEmail);
     await context.addCookies(nextCookies.map((cookie) => ({ ...cookie, url: appBase })));
     await accountPage.goto("/");
+    await waitForSingleHeader(accountPage);
     await accountPage.getByRole("button", { name: "Account" }).click();
     await expect(accountPage.locator("main").getByText(nextEmail)).toBeVisible();
 
     release();
     expect(await save).toMatchObject({ status: 200, result: { saved: expect.any(Number) } });
     await accountPage.reload();
+    await waitForSingleHeader(accountPage);
     await accountPage.getByRole("button", { name: "Account" }).click();
     await expect(accountPage.locator("main").getByText(nextEmail)).toBeVisible();
     const saved = await admin.from("todos").select("id").eq("owner_id", userId).eq("title", title);

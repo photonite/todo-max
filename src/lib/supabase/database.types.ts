@@ -563,6 +563,12 @@ isOneToOne: false
 "get_share_preview":
 { Args: { "p_token": string }; Returns: Json
                            },
+"import_card":
+{ Args: { "p_card": Json,"p_parent": string,"p_place": Json }; Returns: undefined
+                           },
+"import_plan":
+{ Args: { "p_plan": Json }; Returns: string
+                           },
 "invite_has_account":
 { Args: { "p_invite_id": string }; Returns: boolean
                            },

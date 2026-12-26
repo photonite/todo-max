@@ -2,10 +2,10 @@ import { revalidatePath } from "next/cache";
 import { translatorFor } from "@/i18n/translate";
 import { localeOf } from "@/lib/export/serve";
 import { createClient } from "@/lib/supabase/server";
-import { boardHref, isBoardId, MAX_BOARDS, UNSORTED } from "@/lib/todos/boards";
+import { boardHref, isBoardId, UNSORTED } from "@/lib/todos/boards";
 import { MAX_BYTES, parseImport } from "./parse";
-import { supabaseWriter } from "./supabase-writer";
-import { writePlan, type Place } from "./write";
+import { importPlan, readExisting } from "./store";
+import { importPayload, type Place } from "./write";
 
 const reply = (status: number, body: object) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -63,19 +63,19 @@ export async function serveImport(request: Request): Promise<Response> {
   const parsed = parseImport(text);
   if (!parsed.ok) return reply(400, parsed.error);
 
-  const writer = supabaseWriter({ supabase, user }, translatorFor(localeOf(request), "boards")("defaultName"));
+  const preview = params.get("preview") === "1";
   try {
-    if (params.get("preview") === "1") {
-      if (parsed.summary.boards && (await writer.boards()).count + parsed.summary.boards > MAX_BOARDS - 1) return reply(409, { error: "tooManyBoards" });
-      return reply(200, { summary: parsed.summary });
-    }
-    const made = await writePlan(writer, parsed.plan, place);
+    const existing = await readExisting(supabase, translatorFor(localeOf(request), "boards")("defaultName"));
+    const planned = importPayload(parsed.plan, existing, place);
+    if (!planned.ok) return reply(409, { error: "tooManyBoards" });
+    if (preview) return reply(200, { summary: parsed.summary });
+    const made = await importPlan(supabase, planned.payload);
+    if (!made.ok) return reply(made.reason === "tooManyBoards" ? 409 : 500, { error: made.reason });
     revalidatePath("/", "layout");
-    if (!made.ok) return reply(made.reason === "tooManyBoards" ? 409 : 500, { error: made.reason, ...(made.incomplete && { incomplete: true }) });
-    return reply(200, { where: whereTo(parsed.plan.scope, made.board, place) });
+    return reply(200, { where: whereTo(parsed.plan.scope, parsed.plan.scope === "board" ? made.board : null, place) });
   } catch (error) {
     console.error(`Import failed: ${error instanceof Error ? error.message : error}`);
-    // Past the preview, writes may have been made before this was thrown.
-    return reply(500, { error: "failed", ...(params.get("preview") !== "1" && { incomplete: true }) });
+    // The one call that writes is all or nothing; if it was sent and this was thrown after, whether it was made is not known.
+    return reply(500, { error: preview ? "failed" : "unknown" });
   }
 }
