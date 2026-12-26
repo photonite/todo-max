@@ -6,6 +6,7 @@ import type { BoardInvitationDraft } from "@/lib/form-operations/board-invitatio
 import { primary, secondary } from "./buttons";
 import { Sheet } from "./sheet";
 import { useBoardInvitation } from "./use-board-invitation";
+import { boxField } from "./form-field-styles";
 
 export function BoardInvitationRecovery({ draft, onClose, onSaved }: {
   draft: BoardInvitationDraft; onClose: () => void; onSaved: () => void;
@@ -39,14 +40,14 @@ export function BoardInvitationRecovery({ draft, onClose, onSaved }: {
       }}>
         <label className="flex flex-col gap-1">
           {t("inviteEmail")}
-          <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={invitation.pending || saved} className="rounded-md border border-current/30 bg-transparent px-2 py-1.5" />
+          <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={invitation.pending || saved} className={boxField} />
         </label>
         {invitation.pending && <p role="status">{operationsText(invitation.uncertain ? "unknown" : "pending")}</p>}
         {invitation.error && <p role="alert" className="text-danger">{invitation.error}</p>}
         {invitation.result && (
           <>
             <p role="status">{t(invitation.result.sent ? "inviteSent" : "inviteUnsent")}</p>
-            <input readOnly aria-label={t("inviteLink")} value={new URL(invitation.result.path, window.location.origin).href} onFocus={(event) => event.target.select()} className="rounded-md border border-current/30 bg-transparent px-2 py-1.5" />
+            <input readOnly aria-label={t("inviteLink")} value={new URL(invitation.result.path, window.location.origin).href} onFocus={(event) => event.target.select()} className={boxField} />
           </>
         )}
         <div className="flex justify-end gap-2">

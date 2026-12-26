@@ -20,6 +20,7 @@ import { Picker } from "./picker";
 import { validateTodo } from "@/lib/todos/validation";
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { useOperationOwner } from "./operation-provider";
+import { toolDivider } from "./class-names";
 
 /** How a new card is stuck: back to the board, to write another on the same sheet, or to open its screen. */
 export type SubmitMode = "stay" | "again" | "open";
@@ -253,7 +254,7 @@ export function TodoForm({
           )}
           {pickers && (
             <>
-              {chooseKind && <span aria-hidden className="mx-1.5 h-5 w-px bg-current/25" />}
+              {chooseKind && <span aria-hidden className={toolDivider} />}
             <button type="button" aria-label={t("styleToggle")} popoverTarget={lookId} data-tooltip={t("styleToggle")} data-testid="look-toggle" className="flex h-11 items-center gap-0.5 rounded-xl px-2 hover:bg-foreground/[0.07] aria-expanded:bg-foreground/12 aria-expanded:ring-2 aria-expanded:ring-current/30">
               <LookNote color={color} paper={paper} size={size} frame={frame} />
               <BrushGlyph className="relative -ms-3 size-7 shrink-0 translate-y-2" />

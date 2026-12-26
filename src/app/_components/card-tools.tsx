@@ -12,6 +12,7 @@ import { iconButton } from "./buttons";
 import { Icon } from "./icon";
 import { Picker } from "./picker";
 import type { useNoteLook } from "./use-note-look";
+import { menuHeading } from "./class-names";
 
 type Mode = "view" | "delete" | "leave" | "kind";
 
@@ -27,7 +28,7 @@ export function BoardMenu({ todoId, personalBoards, sharedBoards, shownPlaceIds,
         <Icon e="📌" />
       </button>
       <Picker id={`board-${todoId}`} data-testid="board-menu" className="style-menu note paper min-w-[15rem] p-2">
-        <p className="px-2 pb-1 font-hand text-base note-muted">{sharedBoards.length ? boardT("personalBoards") : boardT("moveTo")}</p>
+        <p className={menuHeading}>{sharedBoards.length ? boardT("personalBoards") : boardT("moveTo")}</p>
         {personalBoards.map((b) => {
           const here = shownPlaceIds.includes(b.id ?? "focus");
           // The menu stays open, so a card can be put on several boards in one go.

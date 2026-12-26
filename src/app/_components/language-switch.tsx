@@ -6,6 +6,7 @@ import { applyLocale, LOCALES, LOCALE_NAMES, type Locale } from "@/i18n/locales"
 import { postTrackedSave } from "@/lib/form-operations/client-request";
 import { useTrackedRouter } from "./fetch-activity";
 import { useBackgroundSave } from "./use-background-save";
+import { fieldError } from "./form-field-styles";
 
 /** The language choice. Each language is written in itself, so it can be found whatever the page is in. */
 export function LanguageSwitch() {
@@ -61,7 +62,7 @@ export function LanguageSwitch() {
           </button>
         ))}
       </div>
-      {error && <p role="alert" className="mt-1 px-1 text-xs text-danger">{error}</p>}
+      {error && <p role="alert" className={fieldError}>{error}</p>}
     </div>
   );
 }

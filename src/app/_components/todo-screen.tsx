@@ -42,6 +42,7 @@ import { useNoteLook } from "./use-note-look";
 import { useFieldEditing } from "./use-field-editing";
 import { useCardActions } from "./use-card-actions";
 import { BoardMenu, CardDeparture, StyleMenu } from "./card-tools";
+import { toolDivider } from "./class-names";
 
 // Narrower than it is tall, so all ten choices and the delete button share a line on a phone.
 
@@ -382,10 +383,10 @@ function OpenTodo({
                     <Icon e={hasStatus(todo.kind) ? "📝" : "☑️"} />
                   </button>
                 )}
-                {manages && <span aria-hidden className="mx-1.5 h-5 w-px bg-current/25" />}
+                {manages && <span aria-hidden className={toolDivider} />}
                 <StyleMenu todoId={todo.id} shown={shown} styleSaving={styleSaving} first={!(movable || manages)} recolor={owner && !parent} chooseLook={chooseLook} />
                 {/* Exporting is not editing the card: it is kept apart from the tools that do. */}
-                <span aria-hidden className="mx-1.5 h-5 w-px bg-current/25" />
+                <span aria-hidden className={toolDivider} />
                 <ExportButton scope="card" id={todo.id} board={viewingBoard} panel={`export-${todo.id}`} />
               </>
             )}

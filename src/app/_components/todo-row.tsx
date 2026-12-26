@@ -26,6 +26,7 @@ import { SearchLine } from "./board-search";
 import { Fit } from "./fit-title";
 import { Icon, type IconName } from "./icon";
 import { useTranslations } from "next-intl";
+import { smallCount } from "./class-names";
 
 const statusIcons = { accepted: "🤝", in_progress: "✍️" } as const;
 
@@ -178,13 +179,13 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
               <span data-testid="note-meta" className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <Count subtasks={todo.subtasks} />
                 {comments > 0 && (
-                  <span data-testid="note-comments" className="shrink-0 text-xs whitespace-nowrap tabular-nums" data-tooltip={t("comments", { count: comments })}>
+                  <span data-testid="note-comments" className={smallCount} data-tooltip={t("comments", { count: comments })}>
                     <span aria-hidden><Icon e="💬" /> {comments}</span>
                     <span className="sr-only">{t("comments", { count: comments })}</span>
                   </span>
                 )}
                 {todo.attachments.length > 0 && (
-                  <span data-testid="note-attachments" className="shrink-0 text-xs whitespace-nowrap tabular-nums" data-tooltip={t("attachments", { count: todo.attachments.length })}>
+                  <span data-testid="note-attachments" className={smallCount} data-tooltip={t("attachments", { count: todo.attachments.length })}>
                     <span aria-hidden><Icon e="📎" /> {todo.attachments.length}</span>
                     <span className="sr-only">{t("attachments", { count: todo.attachments.length })}</span>
                   </span>

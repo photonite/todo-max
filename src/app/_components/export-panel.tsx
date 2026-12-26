@@ -8,6 +8,7 @@ import { iconButton } from "./buttons";
 import { Checkbox } from "./checkbox";
 import { Icon } from "./icon";
 import { Picker } from "./picker";
+import { menuHeading } from "./class-names";
 
 /** What a person can leave out, by what they are exporting. Text has no way to hold how a card is arranged, so Markdown has no such choice. */
 export const detailsFor = (scope: "card" | "board", format: ExportOptions["format"]): Detail[] =>
@@ -24,7 +25,7 @@ export function ExportChoices({ scope, options, onChange, busy, problem, onExpor
   const t = useTranslations("export");
   return (
     <>
-      <p className="px-2 pb-1 font-hand text-base note-muted">{t("format")}</p>
+      <p className={menuHeading}>{t("format")}</p>
       <div role="radiogroup" aria-label={t("format")} className="flex flex-col">
         {FORMATS.map((format) => (
           <button key={format} type="button" role="radio" aria-checked={options.format === format} data-testid={`export-format-${format}`} className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-start hover:bg-foreground/[0.06] ${options.format === format ? "bg-foreground/10 ring-1 ring-current/30" : ""}`} onClick={() => onChange({ ...options, format })}>

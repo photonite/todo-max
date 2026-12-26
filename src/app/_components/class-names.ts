@@ -1,0 +1,8 @@
+// Class strings that mean the same thing wherever they are used. Layout utilities stay inline.
+
+/** A thin upright line between groups of tools. */
+export const toolDivider = "mx-1.5 h-5 w-px bg-current/25";
+/** The handwritten heading over the choices in a menu. */
+export const menuHeading = "px-2 pb-1 font-hand text-base note-muted";
+/** A small count beside a glyph: comments, attachments, subtasks. */
+export const smallCount = "shrink-0 text-xs whitespace-nowrap tabular-nums";
