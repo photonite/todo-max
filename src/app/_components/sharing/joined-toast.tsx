@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { directionOf } from "@/i18n/locales";
+import { directionOf } from "../../../i18n/locales";
 import { smallIconButton } from "@/app/_components/ui/buttons";
 import { Icon } from "@/app/_components/ui/icon";
 

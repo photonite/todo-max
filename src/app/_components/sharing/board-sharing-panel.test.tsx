@@ -27,7 +27,7 @@ vi.mock("@/app/_components/saving/fetch-activity", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
-vi.mock("../(app)/board-sharing-actions", () => ({
+vi.mock("../../(app)/board-sharing-actions", () => ({
   inviteBoardMember: mocks.invite,
   replaceBoardLink: mocks.link,
   shareBoard: mocks.share,

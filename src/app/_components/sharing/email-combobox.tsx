@@ -2,10 +2,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { postTrackedSave } from "@/lib/form-operations/client-request";
+import { postTrackedSave } from "../../../lib/form-operations/client-request";
 import { useBackgroundSave } from "@/app/_components/saving/use-background-save";
-import { AccessError, connect, hasAccess, searchContacts, type Contact } from "@/lib/google-contacts/client";
-import { mergeSuggestions, type Suggestion } from "@/lib/sharing/suggestions";
+import { AccessError, connect, hasAccess, searchContacts, type Contact } from "../../../lib/google-contacts/client";
+import { mergeSuggestions, type Suggestion } from "../../../lib/sharing/suggestions";
 import { Rich } from "@/app/_components/ui/rich";
 
 const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;

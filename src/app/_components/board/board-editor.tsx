@@ -10,7 +10,7 @@ import { type Board } from "../../../lib/todos/boards";
 import { boardSettingOrder, saveBoardSetting, type BoardSettingDraft } from "../../../lib/form-operations/board-setting-client";
 import { iconButton, primary, quiet, secondary } from "@/app/_components/ui/buttons";
 import { SheetCloseButton } from "@/app/_components/ui/sheet";
-import { LeaveBoard, type BoardSharingInfo } from "@/app/_components/board-sharing-panel";
+import { LeaveBoard, type BoardSharingInfo } from "@/app/_components/sharing/board-sharing-panel";
 import { BoardExport } from "@/app/_components/export-panel";
 import { ImportButton } from "@/app/_components/import-panel";
 import { Picker } from "@/app/_components/ui/picker";

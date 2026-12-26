@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import type { BoardInvitationDraft } from "../../../lib/form-operations/board-invitation-client";
 import { primary, secondary } from "@/app/_components/ui/buttons";
 import { Sheet } from "@/app/_components/ui/sheet";
-import { useBoardInvitation } from "@/app/_components/use-board-invitation";
+import { useBoardInvitation } from "@/app/_components/sharing/use-board-invitation";
 import { boxField } from "@/app/_components/ui/form-field-styles";
 
 export function BoardInvitationRecovery({ draft, onClose, onSaved }: {

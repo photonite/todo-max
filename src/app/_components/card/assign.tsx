@@ -8,7 +8,7 @@ import { canAssign } from "../../../lib/todos/kinds";
 import type { Todo } from "../../../lib/todos/view";
 import type { Suggestion } from "../../../lib/sharing/suggestions";
 import { postTrackedSave } from "../../../lib/form-operations/client-request";
-import { EmailCombobox } from "@/app/_components/email-combobox";
+import { EmailCombobox } from "@/app/_components/sharing/email-combobox";
 import { Avatar } from "@/app/_components/ui/avatar";
 import { CheckGlyph, CloseGlyph, UserMinusGlyph } from "@/app/_components/ui/glyphs";
 import { secondary, smallIconButton } from "@/app/_components/ui/buttons";

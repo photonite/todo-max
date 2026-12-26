@@ -17,7 +17,7 @@ import { boardHref, type Board } from "../../../lib/todos/boards";
 import { ConfirmNote } from "@/app/_components/ui/confirm-note";
 import { Sheet, SheetCloseButton, useSheet } from "@/app/_components/ui/sheet";
 import type { Suggestion } from "../../../lib/sharing/suggestions";
-import { BoardSharingPanel, type BoardSharingInfo } from "@/app/_components/board-sharing-panel";
+import { BoardSharingPanel, type BoardSharingInfo } from "@/app/_components/sharing/board-sharing-panel";
 import { Avatar } from "@/app/_components/ui/avatar";
 import { ManageGlyph } from "@/app/_components/ui/glyphs";
 import { Rich } from "@/app/_components/ui/rich";

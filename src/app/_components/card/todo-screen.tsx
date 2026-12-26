@@ -27,7 +27,7 @@ import { Avatar } from "@/app/_components/ui/avatar";
 import { iconButton } from "@/app/_components/ui/buttons";
 import { Checkbox } from "@/app/_components/ui/checkbox";
 import { useCompletion } from "./completion";
-import { PeoplePanel } from "@/app/_components/people-panel";
+import { PeoplePanel } from "@/app/_components/sharing/people-panel";
 import { useSheet } from "@/app/_components/ui/sheet";
 import { InlineText } from "./inline-field";
 import { freshSeeds } from "@/app/_components/ui/seed";

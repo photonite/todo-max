@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useUnsaved } from "@/app/_components/saving/unsaved";
-import type { Translate } from "@/i18n/translate";
+import type { Translate } from "../../../i18n/translate";
 
 import { quiet, secondary, smallIconButton } from "@/app/_components/ui/buttons";
 import { CheckGlyph, CloseGlyph, CopyGlyph, LinkGlyph, LinkOffGlyph, MailGlyph, RefreshGlyph, SendGlyph } from "@/app/_components/ui/glyphs";
@@ -10,10 +10,10 @@ import { CheckGlyph, CloseGlyph, CopyGlyph, LinkGlyph, LinkOffGlyph, MailGlyph, 
 import { useState } from "react";
 import {
   type InviteResult, type InviteState,
-} from "../actions";
-import type { Suggestion } from "@/lib/sharing/suggestions";
-import type { Todo } from "@/lib/todos/view";
-import { canAssign } from "@/lib/todos/kinds";
+} from "../../actions";
+import type { Suggestion } from "../../../lib/sharing/suggestions";
+import type { Todo } from "../../../lib/todos/view";
+import { canAssign } from "../../../lib/todos/kinds";
 import { PeopleList } from "@/app/_components/card/assign";
 import { Checkbox } from "@/app/_components/ui/checkbox";
 import { EmailCombobox } from "./email-combobox";

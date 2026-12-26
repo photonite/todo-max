@@ -4,13 +4,13 @@ import { useTrackedRouter, useTrackedTransition } from "@/app/_components/saving
 import { useEffect, useRef, useState } from "react";
 
 import { useLocale, useTranslations } from "next-intl";
-import { postTrackedSave } from "@/lib/form-operations/client-request";
+import { postTrackedSave } from "../../../lib/form-operations/client-request";
 import { primary, secondary, smallIconButton } from "@/app/_components/ui/buttons";
 import { CheckGlyph, CloseGlyph, CopyGlyph, CrownGlyph, LeaveGlyph, LinkGlyph, LinkOffGlyph, MailGlyph, PeopleGlyph, RefreshGlyph, SendGlyph, ShieldGlyph, ShieldOffGlyph, UserMinusGlyph } from "@/app/_components/ui/glyphs";
 import { Avatar } from "@/app/_components/ui/avatar";
 import { Checkbox } from "@/app/_components/ui/checkbox";
 import { EmailCombobox } from "./email-combobox";
-import type { Suggestion } from "@/lib/sharing/suggestions";
+import type { Suggestion } from "../../../lib/sharing/suggestions";
 import { Icon } from "@/app/_components/ui/icon";
 import { Rich } from "@/app/_components/ui/rich";
 import { useBoardInvitation } from "./use-board-invitation";
@@ -19,7 +19,7 @@ import { useBoardSharingChoice } from "./use-board-sharing-choice";
 import { useBoardSharingAction } from "./use-board-sharing-action";
 import { useOperationOwner, useOperations } from "@/app/_components/saving/operation-provider";
 import { CardChoicePicker, choiceReady, startingChoice, type ChoiceValue } from "@/app/_components/board/card-choice";
-import { boardForCards, type MadeBoard } from "@/lib/form-operations/card-choice-client";
+import { boardForCards, type MadeBoard } from "../../../lib/form-operations/card-choice-client";
 
 export type BoardSharingInfo = {
   members: { id: string; name: string; avatar: string | null; role: "owner" | "admin" | "member" }[];

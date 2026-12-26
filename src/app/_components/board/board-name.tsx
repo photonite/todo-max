@@ -3,7 +3,7 @@
 import { useSwitchTarget } from "./board-switch";
 import { useTranslations } from "next-intl";
 import { type Board } from "../../../lib/todos/boards";
-import { AddPeopleButton, PersonTag } from "@/app/_components/person-tag";
+import { AddPeopleButton, PersonTag } from "@/app/_components/sharing/person-tag";
 import { Rich } from "@/app/_components/ui/rich";
 import * as LineArt from "@/app/_components/art/line";
 
