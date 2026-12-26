@@ -9,9 +9,8 @@ import { Checkbox } from "./checkbox";
 import { Icon } from "./icon";
 import { ExportGlyph } from "./glyphs";
 import { anchoredTo, Hosted, opening, Picker, type OpenedFrom } from "./picker";
-import { menuHeading } from "./class-names";
+import { menuHeading, menuRow } from "./class-names";
 
-const ROW = "flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start hover:bg-foreground/[0.07]";
 
 /** What a person can leave out, by what they are exporting. Text has no way to hold how a card is arranged, so Markdown has no such choice. */
 export const detailsFor = (scope: "card" | "board" | "all", format: ExportOptions["format"]): Detail[] =>
@@ -82,7 +81,7 @@ export function ExportButton({ scope, id, panel, board = null, className = "", r
 
   return (
     <>
-      <button type="button" {...opening(panel, from)} className={row ? ROW : `${iconButton} ${className}`} aria-label={t(scope)} {...(!row && { "data-tooltip": t(scope) })} data-testid={`export-${scope}-button`}>
+      <button type="button" {...opening(panel, from)} className={row ? menuRow : `${iconButton} ${className}`} aria-label={t(scope)} {...(!row && { "data-tooltip": t(scope) })} data-testid={`export-${scope}-button`}>
         <ExportGlyph mono={row} />
         {row && t(scope)}
       </button>

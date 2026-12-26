@@ -154,6 +154,13 @@ test("everything exported from the user menu is imported again from it, as new b
     await expect(sam.page.getByTestId("export-all-button")).toBeVisible();
     await sam.page.locator("#account-menu").getByTestId("import-button").click();
     const panel = sam.page.locator("#import-account");
+    // The row is hidden with its menu: the focus goes into the panel, and back to the menu's button when the panel closes.
+    await expect(panel.getByTestId("import-choose")).toBeFocused();
+    await sam.page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(sam.page.locator('[popovertarget="account-menu"]')).toBeFocused();
+    await sam.page.locator('[popovertarget="account-menu"]').click();
+    await sam.page.locator("#account-menu").getByTestId("import-button").click();
     await panel.getByTestId("import-file").setInputFiles({ name: "everything.json", mimeType: "application/json", buffer: Buffer.from(file) });
     await expect(panel.getByTestId("import-summary")).toContainText("boards");
     await panel.getByTestId("import-confirm").click();

@@ -8,8 +8,27 @@ import styles from "./picker.module.css";
 export type OpenedFrom = { menu: string; anchor: string };
 /** What a button needs to open `panel`: by itself, or, from a menu, by closing the menu first (a panel inside a menu would close with it). */
 export const opening = (panel: string, from?: OpenedFrom) => from
-  ? { onClick: () => { document.getElementById(from.menu)?.hidePopover(); document.getElementById(panel)?.showPopover(); } }
+  ? { "aria-haspopup": "dialog" as const, onClick: () => openFromMenu(panel, from) }
   : { popoverTarget: panel };
+
+/**
+ * The row that was pressed is hidden with its menu, so the focus goes into the panel, and when the panel closes back to the button
+ * that opened the menu: where a keyboard or a screen reader was, as with a panel opened by its own button.
+ */
+function openFromMenu(panel: string, from: OpenedFrom) {
+  document.getElementById(from.menu)?.hidePopover();
+  const shown = document.getElementById(panel);
+  if (!shown) return;
+  shown.showPopover();
+  shown.querySelector<HTMLElement>("button:not(:disabled), [href], input:not([tabindex='-1']), select, textarea")?.focus();
+  const closed = (event: Event) => {
+    if ((event as ToggleEvent).newState !== "closed") return;
+    shown.removeEventListener("toggle", closed);
+    const at = document.activeElement;
+    if (!at || at === document.body || shown.contains(at)) document.querySelector<HTMLElement>(`[popovertarget="${from.menu}"]`)?.focus();
+  };
+  shown.addEventListener("toggle", closed);
+}
 export const anchoredTo = (from?: OpenedFrom) => (from ? ({ positionAnchor: from.anchor } as React.CSSProperties) : undefined);
 
 /** The panel of a row of a menu, put beside the menu, not in it: what is in a closed menu is hidden, an open panel too. */

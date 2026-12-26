@@ -10,6 +10,7 @@ import { iconButton } from "./buttons";
 import { Icon } from "./icon";
 import { ImportGlyph } from "./glyphs";
 import { anchoredTo, Hosted, opening, Picker, type OpenedFrom } from "./picker";
+import { menuRow } from "./class-names";
 
 export type Step =
   | { step: "choose" }
@@ -69,7 +70,6 @@ export function ImportChoices({ state, onChoose, onConfirm, onCancel }: { state:
   );
 }
 
-const ROW = "flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start hover:bg-foreground/[0.07]";
 
 /**
  * The control that imports an export file: an icon that opens a small panel. The file is read here, checked by the server and
@@ -115,7 +115,7 @@ export function ImportButton({ panel, into = "unsorted", className = "", row = f
 
   return (
     <>
-      <button type="button" {...opening(panel, from)} className={row ? ROW : `${iconButton} ${className}`} aria-label={t("label")} {...(!row && { "data-tooltip": t("label") })} data-testid="import-button">
+      <button type="button" {...opening(panel, from)} className={row ? menuRow : `${iconButton} ${className}`} aria-label={t("label")} {...(!row && { "data-tooltip": t("label") })} data-testid="import-button">
         <ImportGlyph mono={row} />
         {row && t("label")}
       </button>
