@@ -24,7 +24,7 @@
 
 **Non-Goals:**
 - Changing behaviour, styles or translations, even small fixes found along the way. Those get noted and done separately.
-- Splitting `globals.css`. Its size is part of `measure-and-trim-bundle`.
+- Removing unused CSS from `globals.css`. That is part of `measure-and-trim-bundle`; this change only splits the file.
 - Touching the art files (`art/line.tsx`, `glyph/*`, `email/illustrations.ts`), which are generated or drawn.
 
 ## Decisions
@@ -40,6 +40,11 @@
 
 **Move first, then tidy, in separate commits.**
 Each split commit moves code without changing it, so the diff shows as moved lines. Renames and simplifications follow in their own commits. This makes review cheap, and `git blame` keeps working with `-M`.
+
+**`globals.css` is cut into ordered pieces, not regrouped.**
+- Each piece is a run of rules that are next to each other today, imported with `@import` in the same order, so the cascade cannot change. Tailwind inlines the imports at build time.
+- Check: the CSS file the build produces is byte-identical before and after.
+- Rejected: gathering rules by feature from all over the file. Moving a rule past another one of equal specificity can change which wins.
 
 **Class-string constants only for real repeats.**
 A string goes into a named constant only when the same set of classes appears three or more times. One-off long strings stay inline. Wrapping them would only add an indirection.
