@@ -42,13 +42,14 @@ test("shares an existing board, joins by link, and manages members", async ({ br
 
     await owner.goto("/");
     await expect(owner.locator('div[hidden][id^="S:"]')).toHaveCount(0);
-    await owner.locator("main").getByTestId("board-title").hover();
+    await owner.locator("main").getByTestId("board-title").click();
     await owner.getByTestId("board-add").click();
     const addBoard = owner.getByTestId("add-board");
     await addBoard.getByRole("textbox", { name: "New board" }).fill("Team");
     await addBoard.getByRole("button", { name: "Add", exact: true }).click();
     const titleButton = owner.locator("main").getByTestId("board-title").filter({ hasText: "Team" });
     await expect(titleButton).toBeVisible();
+    const settings = owner.locator("main .board-title-wrap").filter({ has: owner.getByTestId("board-title").filter({ hasText: "Team" }) }).getByTestId("board-title-edit");
     const boardUrl = owner.url();
     await expect(owner.getByTestId("board-people")).toHaveCount(0);
 
@@ -132,12 +133,12 @@ test("shares an existing board, joins by link, and manages members", async ({ br
 
     // Right after a navigation the page may not be hydrated yet, and a click then does nothing: retry until the dialog opens.
     await expect(async () => {
-      await titleButton.getByTestId("board-title-edit").click({ timeout: 2000 });
+      await settings.click({ timeout: 2000 });
       await expect(owner.getByTestId("manage-board")).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 20_000 });
     await expect(owner.getByTestId("manage-board").getByTestId("board-sharing")).toHaveCount(0);
     await owner.getByTestId("manage-board").getByRole("button", { name: "Done" }).click();
-    await titleButton.click();
+    await settings.click();
     await owner.getByTestId("board-tab-sharing").click();
     const sharing = owner.getByTestId("board-sharing");
     await expect(sharing).toContainText("Members can see all cards");
@@ -185,8 +186,21 @@ test("shares an existing board, joins by link, and manages members", async ({ br
     await expect(memberPeople.getByTestId("board-owner").getByTestId("avatar-initials")).toBeVisible();
     await expect(memberPeople.getByRole("button", { name: "You", exact: true }).getByTestId("avatar-initials")).toBeVisible();
     await expect(ownerPeople.locator('[data-tooltip="Board Member"]')).toBeVisible();
+    // On a phone the tags make way for the notes: the people are a row of the header's "more" menu, and the name says it is shared.
     await member.setViewportSize({ width: 390, height: 844 });
+    await expect(member.locator('[data-testid="board-people"]:visible')).toHaveCount(0);
+    await expect(member.getByTestId("board-title-shared")).toBeVisible();
+    await member.locator("[data-board-bar]").getByTestId("more").click();
+    const peopleRow = member.getByTestId("more-menu").getByTestId("more-people");
+    await expect(peopleRow).toHaveAccessibleName("People, 3");
+    await peopleRow.click();
+    await expect(member.getByTestId("more-menu")).toBeHidden();
+    await expect(member.getByTestId("board-sharing")).toBeVisible();
+    await member.keyboard.press("Escape");
+    await member.setViewportSize({ width: 1280, height: 720 });
     await expect(memberPeople.locator('[data-tooltip="Board Owner (Owner)"]')).toBeVisible();
+    await expect(member.getByTestId("board-title-shared")).toBeHidden();
+    await member.setViewportSize({ width: 390, height: 844 });
     await expect(sharing.getByTestId("board-member").filter({ hasText: "Board Member" })).toBeVisible();
     await sharing.getByTestId("board-member").filter({ hasText: "Board Member" }).getByRole("button", { name: "Make admin" }).click();
     await expect(sharing.getByTestId("board-member").filter({ hasText: "Board Member" })).toContainText("Admin");
@@ -199,7 +213,8 @@ test("shares an existing board, joins by link, and manages members", async ({ br
        insert into public.todo_invites (id, todo_id, invited_email, token_hash)
        values ('${todoInvite}', '${todoId}', '${emails[1]}', '${createHash("sha256").update(randomUUID()).digest("hex")}')`]);
     await member.reload();
-    await member.getByRole("button", { name: /^Notifications/ }).click();
+    await member.locator("[data-board-bar]").getByTestId("more").click();
+    await member.getByTestId("more-notifications").click();
     const notification = member.getByTestId("notification").filter({ hasText: "Existing shared card" });
     await expect(notification.getByTestId("notification-decline")).toBeVisible();
     await notification.getByTestId("notification-decline").click();

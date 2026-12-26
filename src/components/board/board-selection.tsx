@@ -16,6 +16,7 @@ import { CancelGlyph, CheckGlyph, PlusGlyph } from "@/components/ui/glyphs";
 import { Icon } from "@/components/ui/icon";
 import { useBackgroundSave } from "@/components/saving/use-background-save";
 import { menuHeading } from "@/components/ui/class-names";
+import { useHiddenNotes } from "./filters";
 
 type Toast = { text: string; undo?: () => void };
 type Value = {
@@ -79,7 +80,7 @@ export function BoardSelectionProvider({ board, children }: { board: string | nu
 
 /** The header's switch for select mode. */
 /** A pointing hand tapping inside a selection's corner marks: the header's thin outline, and no checkbox to mistake for a todo's. */
-const SelectHand = () => (
+export const SelectHand = () => (
   <svg aria-hidden className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M13 16.4V9.8a1.3 1.3 0 0 1 2.6 0v3.6M15.6 13.4a1.3 1.3 0 0 1 2.6 0v.6M18.2 14a1.2 1.2 0 0 1 2.4 0v2.2a4.8 4.8 0 0 1-4.8 4.8h-.6a4.6 4.6 0 0 1-3.5-1.6l-2.4-2.8a1.2 1.2 0 0 1 1.8-1.6L13 16.4M3.5 7V5.5a2 2 0 0 1 2-2H7M13.5 3.5H15a2 2 0 0 1 2 2V7M3.5 9.5V11a2 2 0 0 0 2 2H7"/></svg>
 );
 
@@ -116,6 +117,9 @@ export function SelectionBar({ here, cards, targets, canCreate }: { here: Here; 
   const { selecting, selected, stop } = selection;
   const unsorted = here.place === null;
   const chosen = cards.filter((c) => selected.has(c.id));
+  // Selected cards stay selected while the search or the filters hide them, and the bar and the question say how many.
+  const hiddenNotes = useHiddenNotes();
+  const offView = chosen.filter((c) => hiddenNotes.has(c.id)).length;
   // Ending select mode, by any button, closes the boards list and the question, so the next time starts closed.
   const [wasSelecting, setWasSelecting] = useState(selecting);
   if (wasSelecting !== selecting) {
@@ -204,7 +208,7 @@ export function SelectionBar({ here, cards, targets, canCreate }: { here: Here; 
   const ask = (action: BatchAction, target: string | null = null, name?: string) => {
     const next = { action, target, name, skips: expectedSkips(chosen, action, here) };
     close();
-    if (action === "delete" || action === "takeOff" || next.skips.size) setPending(next); else go(next);
+    if (action === "delete" || action === "takeOff" || next.skips.size || offView) setPending(next); else go(next);
   };
 
   const shownIds = () => [...document.querySelectorAll<HTMLElement>('[data-testid="todo"][data-id]')].filter((li) => li.offsetHeight > 0).map((li) => li.dataset.id!);
@@ -242,6 +246,7 @@ export function SelectionBar({ here, cards, targets, canCreate }: { here: Here; 
             ].filter(Boolean).join(" · ")}</p>
           )}
           {pending.action === "takeOff" && acting.length > 0 && <p data-testid="selection-confirm-takeOff">{t("willTakeOff", { count: acting.length })}</p>}
+          {offView > 0 && <p data-testid="selection-confirm-hidden" className="flex items-center gap-1.5"><HiddenGlyph />{t("includesHidden", { count: offView })}</p>}
           {reasons.map((reason) => (
             <p key={reason} role="alert" data-testid="selection-warning" className="flex items-center gap-1.5"><Icon e="⚠️" />{t(`skip.${reason}`, { count: [...pending.skips.values()].filter((r) => r === reason).length })}</p>
           ))}
@@ -258,7 +263,12 @@ export function SelectionBar({ here, cards, targets, canCreate }: { here: Here; 
       )}
       <div className="flex items-center gap-0.5">
         <span data-testid="selection-count" aria-live="polite" className="min-w-14 px-2 text-center font-hand text-base tabular-nums">{t("count", { count: chosen.length })}</span>
-        <button type="button" data-testid="selection-all" aria-label={t("all")} data-tooltip={t("all")} onClick={() => { close(); selection.set(shownIds()); }} className={smallIconButton}><BarGlyph name="all" /></button>
+        {offView > 0 && (
+          <span data-testid="selection-hidden" role="note" aria-label={t("hidden", { count: offView })} data-tooltip={t("hidden", { count: offView })} className="flex items-center gap-0.5 pe-1 font-hand text-base tabular-nums opacity-75">
+            <HiddenGlyph />{offView}
+          </span>
+        )}
+        <button type="button" data-testid="selection-all" aria-label={t("all")} data-tooltip={t("all")} onClick={() => { close(); selection.set([...new Set([...chosen.filter((c) => hiddenNotes.has(c.id)).map((c) => c.id), ...shownIds()])]); }} className={smallIconButton}><BarGlyph name="all" /></button>
         <button type="button" data-testid="selection-clear" aria-label={t("clear")} data-tooltip={t("clear")} onClick={stop} className={smallIconButton}><BarGlyph name="clear" /></button>
         <span aria-hidden className="mx-1 h-6 w-px bg-foreground/15" />
         {!unsorted && actionButton("move", <BarGlyph name="move" />, () => { setPending(null); setNaming(null); setPicking(picking === "move" ? null : "move"); }, picking === "move")}
@@ -268,4 +278,9 @@ export function SelectionBar({ here, cards, targets, canCreate }: { here: Here; 
       </div>
     </div>
   );
+}
+
+/** An eye with a line through it: selected, but hidden by the search or the filters. */
+function HiddenGlyph() {
+  return <svg aria-hidden className="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 12c2-3.6 5-5.5 8.5-5.5s6.5 1.9 8.5 5.5c-2 3.6-5 5.5-8.5 5.5S5.5 15.6 3.5 12z"/><circle cx="12" cy="12" r="2.4"/><path d="M4.5 19.5 19.5 4.5"/></svg>;
 }

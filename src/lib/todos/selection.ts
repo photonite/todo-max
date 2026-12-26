@@ -52,7 +52,12 @@ export function selectionReducer(state: Selection, event: SelectionEvent): Selec
   switch (event.type) {
     case "start": return { ...state, selecting: true, selected: event.id ? [event.id] : [] };
     case "stop": return { ...state, selecting: false, selected: [] };
-    case "toggle": return { ...state, selected: state.selected.includes(event.id) ? state.selected.filter((id) => id !== event.id) : [...state.selected, event.id] };
+    case "toggle": {
+      if (!state.selected.includes(event.id)) return { ...state, selected: [...state.selected, event.id] };
+      const selected = state.selected.filter((id) => id !== event.id);
+      // Unselecting the last card ends select mode, as the toggle would.
+      return { ...state, selecting: selected.length > 0, selected };
+    }
     case "set": return { ...state, selected: [...event.ids] };
     case "board": return event.board === state.board ? state : { board: event.board, selecting: false, selected: [] };
   }

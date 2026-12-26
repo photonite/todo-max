@@ -3,13 +3,15 @@
 import { UNSORTED } from "@/lib/todos/boards";
 import { useState } from "react";
 import { SORTS, type Sort } from "@/lib/todos/order";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { directionOf } from "@/i18n/locales";
+import { CheckGlyph } from "@/components/ui/glyphs";
 import { iconButton } from "@/components/ui/buttons";
 import * as PaperArt from "@/components/art/paper";
 import { useTrackedAction } from "@/components/saving/use-tracked-action";
 
 /** One small drawing for each way to sort: a clock, a clock looking back, a calendar, the letters, and a grip. The same outline on the header's button and in the menus. */
-function SortIcon({ sort, className = "size-6" }: { sort: Sort; className?: string }) {
+export function SortIcon({ sort, className = "size-6" }: { sort: Sort; className?: string }) {
   const Drawing = { newest: PaperArt.SortNewest, oldest: PaperArt.SortOldest, due: PaperArt.SortDue, title: PaperArt.SortTitle, custom: PaperArt.SortCustom }[sort];
   return <Drawing className={className} />;
 }
@@ -40,14 +42,17 @@ function useSort(sort: Sort, board: string | null, guest: boolean, menu: string)
   return [chosen, choose] as const;
 }
 
-/** The ways to sort as a row of buttons. */
+/** The ways to sort: a row of buttons under the header's button, and on a phone, with no hover to show their names, a list with each one named. */
 function SortChoices({ chosen, choose, ordered = true }: { chosen: Sort; choose: (next: Sort) => void; ordered?: boolean }) {
   const t = useTranslations("sort");
+  const locale = useLocale();
   return (
-    <div role="group" aria-label={t("label")} className="flex">
+    <div role="group" aria-label={t("label")} dir={directionOf(locale)} className="flex max-sm:flex-col">
       {SORTS.filter((s) => ordered || s !== "custom").map((s) => (
-        <button key={s} type="button" aria-label={t(s)} aria-pressed={chosen === s} data-tooltip={t(s)} onClick={() => choose(s)} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-full motion-safe:transition hover:bg-foreground/[0.07] aria-pressed:bg-foreground/[0.12] aria-pressed:ring-2 aria-pressed:ring-foreground/40">
+        <button key={s} type="button" aria-label={t(s)} aria-pressed={chosen === s} data-tooltip={t(s)} onClick={() => choose(s)} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-full motion-safe:transition hover:bg-foreground/[0.07] aria-pressed:bg-foreground/[0.12] aria-pressed:ring-2 aria-pressed:ring-foreground/40 max-sm:min-h-12 max-sm:w-full max-sm:justify-start max-sm:gap-3 max-sm:rounded-lg max-sm:px-3 max-sm:text-sm max-sm:aria-pressed:ring-0">
           <SortIcon sort={s} />
+          <span aria-hidden className="sm:hidden">{t(s)}</span>
+          {chosen === s && <CheckGlyph className="ms-auto size-5 sm:hidden" />}
         </button>
       ))}
     </div>

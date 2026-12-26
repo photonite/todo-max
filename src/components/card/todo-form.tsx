@@ -9,7 +9,7 @@ import { DateField } from "./date-field";
 import { EmojiPicker } from "./emoji-picker";
 import { FrameMark, LookNote } from "./frame";
 import { LookPanel } from "./look-panel";
-import { AnotherGlyph, BrushGlyph, CancelGlyph, OpenGlyph, StickGlyph } from "@/components/ui/glyphs";
+import { AnotherGlyph, BrushGlyph, OpenGlyph, StickGlyph } from "@/components/ui/glyphs";
 import { Icon } from "@/components/ui/icon";
 import { Rich } from "@/components/ui/rich";
 import { useUnsaved } from "@/components/saving/unsaved";
@@ -322,15 +322,12 @@ export function TodoForm({
             </button>
           </>
         )}
-        {onCancel && (creating ? (
-          <button type="button" onClick={cancel} data-testid="cancel" aria-label={c("cancel")} data-tooltip={c("cancel")} className={iconButton}>
-            <CancelGlyph />
-          </button>
-        ) : (
+        {/* A new card's sheet has its own close button in the corner. */}
+        {onCancel && !creating && (
           <button type="button" onClick={cancel} className={pickers && !descriptionOnly ? quiet : secondary}>
             {c("cancel")}
           </button>
-        ))}
+        )}
       </div>
     </form>
   );

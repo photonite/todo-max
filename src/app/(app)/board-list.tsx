@@ -16,6 +16,7 @@ import { BoardName, BoardPeople } from "@/components/board/board-name";
 import { BoardBody, BoardSurface } from "@/components/board/board-switch-view";
 import { Footer } from "@/components/ui/footer";
 import { SortMenu } from "@/components/board/sort-menu";
+import { MoreMenu } from "@/components/board/more-menu";
 import { factsOf } from "@/lib/todos/filters";
 import { boardCard, type BoardCard } from "@/lib/todos/search";
 import { BoardSearchProvider } from "@/components/search/board-search";
@@ -172,6 +173,7 @@ export async function BoardList({ board }: { board: string | null }) {
           <SearchBox name={current!.name} filters={<Filters {...filters} />} />
           <span data-searching-hide className="contents"><SelectToggle /><SortMenu sort={sort} board={sortBoard} guest={current!.guest} /></span>
           <span data-searching-hide-phone className="contents">
+            <MoreMenu unread={unread.count ?? 0} sort={sort} boardId={current!.id} editable={!current!.unsorted && (!current!.guest || !!current!.canManage)} people={current!.isShared ? boardPeople : undefined} />
             <span aria-hidden className="mx-1 h-6 w-px bg-foreground/15 max-sm:hidden" />
             <NotificationsBell userId={user.id} unread={unread.count ?? 0} notifications={notices} />
             <AccountMenu name={me?.name ?? user.email ?? "?"} email={user.email ?? ""} avatar={me?.avatar ?? null} />

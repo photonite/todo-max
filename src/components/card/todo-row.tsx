@@ -103,13 +103,18 @@ export function TodoNote({ todo: rawTodo, subtasks, comments, parentTitle, userI
         data-status={todo.status}
         data-dirty={patch ? "true" : undefined}
         data-testid="note"
-        className={`note tilt lifts relative flex min-h-16 flex-col ${isDragging ? "brightness-0 opacity-40 dark:opacity-30 dark:invert" : ""} ${chosen ? "outline-3 outline-offset-4 outline-foreground/70" : ""}`}
+        className={`note tilt lifts relative flex min-h-16 flex-col ${isDragging ? "brightness-0 opacity-40 dark:opacity-30 dark:invert" : ""} ${chosen ? "outline-3 outline-offset-4 outline-(--select-ring)" : ""}`}
         style={{ "--tilt": `${tilt(todo.id)}deg` } as React.CSSProperties}
       >
         <FrameMark frame={todo.frame} />
         {/* In select mode the whole note is one switch: nothing under it opens, ticks, pins or deletes. */}
         {selecting && (
-          <button type="button" data-testid="note-select" aria-pressed={chosen} aria-label={t("select", { title: todo.title })} onClick={() => selection.toggle(todo.id)} className="absolute inset-0 z-30 cursor-pointer rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-4" />
+          <button type="button" data-testid="note-select" aria-pressed={chosen} aria-label={t("select", { title: todo.title })} onClick={() => {
+            // Unselecting the last card ends select mode and takes this button away, so the focus goes to the note's link.
+            const last = chosen && selection.selected.size === 1;
+            selection.toggle(todo.id);
+            if (last) requestAnimationFrame(() => item.current?.querySelector<HTMLElement>('[data-testid="note-link"]')?.focus());
+          }} className="absolute inset-0 z-30 cursor-pointer rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-4" />
         )}
         {patch && <SyncGlitter />}
         {dropKind && (

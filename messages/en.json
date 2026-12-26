@@ -795,6 +795,12 @@
     "sharedBoard": "Shared board",
     "sharedWithLabel": "Shared with",
     "sharedBoardName": "{name}, shared board",
+    "showTip": "Show your boards",
+    "settingsTip": "Board settings",
+    "more": "More",
+    "moreUnread": "More, {count, plural, one {# unread notification} other {# unread notifications}}",
+    "people": "People",
+    "peopleCount": "People, {count}",
     "addCard": "Add to shared board",
     "removeCard": "Remove from shared board",
     "onBoard": "On this board",
@@ -1034,6 +1040,8 @@
     "undoing": "Putting the cards back",
     "skipped": "{count, plural, one {# skipped} other {# skipped}}",
     "deleted": "{count, plural, one {Deleted # card} other {Deleted # cards}}",
-    "failed": "Couldn't move the cards."
+    "failed": "Couldn't move the cards.",
+    "hidden": "{count, plural, one {# selected card is hidden by the search or filters} other {# selected cards are hidden by the search or filters}}",
+    "includesHidden": "{count, plural, one {Includes # card the search or filters hide} other {Includes # cards the search or filters hide}}"
   }
 }

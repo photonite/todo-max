@@ -42,7 +42,6 @@ localTest.beforeEach(async ({ testContext: { page } }) => {
   await page.goto("/");
   await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
   await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
-  await page.locator("main").getByTestId("board-title").hover();
 });
 
 async function openCard(page: Page, title: string, description = "") {
@@ -187,8 +186,9 @@ localTest("Enter sticks a card and stays on the board, Ctrl+Enter writes another
   const made = async () => ((await admin.from("todos").select("title, kind").eq("owner_id", userId)).data ?? []).map((todo) => `${todo.kind}:${todo.title}`).sort();
   await page.getByTestId("pad").click();
   const form = page.getByTestId("note-preview");
-  // The bottom row is four drawn icons, named and with no words, and the old hint is gone.
-  for (const name of ["Cancel", "Open it once stuck", "Write another once stuck", "Stick it"]) {
+  // The bottom row is three drawn icons, named and with no words, and the old hint is gone. The sheet's corner button is the only close.
+  await expect(page.getByRole("dialog").getByRole("button", { name: /^(Close|Cancel)$/ })).toHaveCount(1);
+  for (const name of ["Open it once stuck", "Write another once stuck", "Stick it"]) {
     await expect(form.getByRole("button", { name, exact: true })).toBeVisible();
     await expect(form.getByRole("button", { name, exact: true })).toHaveText(/^$/);
     await expect(form.getByRole("button", { name, exact: true }).locator("svg")).toBeVisible();

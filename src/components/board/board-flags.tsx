@@ -24,7 +24,7 @@ import { Rich } from "@/components/ui/rich";
 import { useOperationOwner } from "@/components/saving/operation-provider";
 import { AddBoardDialog } from "./add-board";
 import { BoardEditor, BoardRail, PanelTitle } from "./board-editor";
-import { EDIT, SHARE, SHOW } from "./board-name";
+import { EDIT, SHARE, SHOW, SHOWN } from "./board-name";
 
 /** A small cork board with a few of the board's notes pinned on it: what the panel shows of a board on a wide screen. */
 function Mini({ look, surface, tint, people }: { look?: { colors: string[]; count: number }; surface: Board["surface"]; tint: Board["tint"]; people?: BoardSharingInfo["members"] }) {
@@ -128,7 +128,6 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
   const [shown, setShown] = useState(false);
   const away = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The touch that brings the strip out must not also press what comes out under the finger.
-  const opened = useRef(0);
   const phone = () => window.matchMedia("(max-width: 639px)").matches;
   const show = () => {
     clearTimeout(away.current);
@@ -183,22 +182,21 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
   // A new board is named on a note in the middle of the screen, like a new todo.
   const [adding, setAdding] = useSheet();
 
-  // The name in the header asks for the flags. The pointer has some way to go to reach them, so they wait a little longer.
+  // Pressing the name in the header brings the flags out, or puts them away if they are out. They stay until a board is chosen, a press lands outside them or Escape is pressed.
   useEffect(() => {
     const onShow = (e: Event) => {
-      const at = (e as CustomEvent<{ x: number; y: number; hover: boolean }>).detail;
-      // Whatever brought the boards out, the tap that did it must not also land on one of them, or on a note beneath.
-      if (!at?.hover) opened.current = Date.now();
+      if (shown) { clearTimeout(away.current); setShown(false); return; }
+      const at = (e as CustomEvent<{ x: number; y: number }>).detail;
       if (at) setAnchor({ x: Math.max(8, Math.min(at.x, window.innerWidth - 17 * 16 - 8)), y: at.y });
       show();
-      // A pointer has some way to go to reach them, so they wait a little; a finger has no pointer to leave, so they stay until it is done with them.
-      if (at?.hover || !phone()) hide(1800);
     };
     window.addEventListener(SHOW, onShow);
     return () => window.removeEventListener(SHOW, onShow);
   });
+  // The name's button says whether they are out, and its chevron turns.
+  useEffect(() => { window.dispatchEvent(new CustomEvent(SHOWN, { detail: shown })); }, [shown]);
 
-  // The pencil beside the name in the header edits the open board.
+  // The settings button beside the name in the header opens the open board's panel.
   useEffect(() => {
     const onEdit = (e: Event) => edit((e as CustomEvent<string | null>).detail ?? null);
     const onShare = (e: Event) => {
@@ -237,22 +235,31 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [boards, current, looks, router, sharing, switching, userId]);
 
-  // On a phone they stay out until one is chosen, a touch lands outside them or Escape is pressed, and the page behind does not move.
+  // A press outside the boards only puts them away: the press and the click after it never reach what is behind them.
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!shown || !phone()) return;
-    const close = () => { clearTimeout(away.current); setShown(false); };
+    if (!shown) return;
     const outside = (e: PointerEvent) => {
-      if (e.target instanceof Element && (panel.current?.contains(e.target) || e.target.closest('[data-testid="board-title"]'))) return;
-      close();
+      // A sheet or menu opened from the boards, such as adding one, is theirs too.
+      if (e.target instanceof Element && (panel.current?.contains(e.target) || e.target.closest('[data-testid="board-title"], dialog, [popover]'))) return;
+      e.stopPropagation();
+      clearTimeout(away.current);
+      setShown(false);
+      const swallow = (c: Event) => { c.preventDefault(); c.stopPropagation(); };
+      document.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 600);
     };
-    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-    document.documentElement.setAttribute("data-boards-open", "");
-    document.addEventListener("pointerdown", outside);
+    document.addEventListener("pointerdown", outside, true);
+    return () => document.removeEventListener("pointerdown", outside, true);
+  }, [shown]);
+  // Escape puts them away; on a phone the page behind does not move while they are out.
+  useEffect(() => {
+    if (!shown) return;
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") { clearTimeout(away.current); setShown(false); } };
+    if (phone()) document.documentElement.setAttribute("data-boards-open", "");
     document.addEventListener("keydown", escape);
     return () => {
       document.documentElement.removeAttribute("data-boards-open");
-      document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", escape);
     };
   }, [shown]);
@@ -268,9 +275,7 @@ export function BoardFlags({ boards, looks = {}, sharing = {}, userId, userEmail
         data-shown={shown}
         className="board-flags"
         style={anchor ? ({ "--panel-x": `${anchor.x}px`, "--panel-y": `${anchor.y}px` } as React.CSSProperties) : undefined}
-        onPointerEnter={(e) => { if (e.pointerType === "mouse") show(); }}
-        onPointerLeave={(e) => { if (e.pointerType === "mouse") hide(350); }}
-        onClickCapture={(e) => { if (!shown || Date.now() - opened.current < 600 || Date.now() - dropped.current < 400) { e.preventDefault(); e.stopPropagation(); } }}
+        onClickCapture={(e) => { if (!shown || Date.now() - dropped.current < 400) { e.preventDefault(); e.stopPropagation(); } }}
         onFocus={show}
         onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) hide(150); }}
       >

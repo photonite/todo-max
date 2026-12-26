@@ -1,4 +1,4 @@
-/** A pinned yellow note with a green one in front, and a plus: stick it and write another. */
+/** A taped yellow note with a green one in front, and a plus: stick it and write another. */
 export function AnotherGlyph({ className = "size-10" }: { className?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 48 48" className={className}>
@@ -10,10 +10,10 @@ export function AnotherGlyph({ className = "size-10" }: { className?: string }) 
       <rect x="5" y="7.2" width="25" height="25.5" rx="3.5" fill="#2a2540" stroke="#2a2540" strokeWidth="0" opacity="0.1"/>
       <rect x="4" y="5" width="27" height="27" rx="3.5" fill="#f7d970"/>
       </g>
-      <path d="M10.28 16.82 16.72 13.14" fill="none" stroke="#2a2540" strokeOpacity="0.2" strokeWidth="3.22" strokeLinecap="round"/>
-      <path d="M9.82 16.82 13.5 9" fill="none" stroke="#6b7080" strokeWidth="1.656" strokeLinecap="round"/>
-      <circle cx="13.5" cy="9" r="4.6" fill="#e5534b"/>
-      <circle cx="12.028" cy="7.528" r="1.242" fill="#ffffff" fillOpacity="0.7"/>
+      <g transform="rotate(-9 14 5)">
+      <path d="M8 2.4H20L19.3 4.1 20 5.8 19.3 7.5H8L8.7 5.8 8 4.1Z" fill="#2a2540" opacity="0.12" transform="translate(0.25 0.5)"/>
+      <path d="M8 2.4H20L19.3 4.1 20 5.8 19.3 7.5H8L8.7 5.8 8 4.1Z" fill="#a9cfe8" fillOpacity="0.85"/>
+      </g>
       <g transform="rotate(3 24 24)">
       <rect x="15" y="16.2" width="28" height="28.5" rx="3.5" fill="#2a2540" stroke="#2a2540" strokeWidth="7" opacity="0.035"/>
       <rect x="15" y="16.2" width="28" height="28.5" rx="3.5" fill="#2a2540" stroke="#2a2540" strokeWidth="4.5" opacity="0.05"/>

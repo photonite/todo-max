@@ -160,3 +160,20 @@ dialog:has(.board-card) .close-chip:active {
     inset 0 3px 8px rgb(0 0 0 / 0.35),
     0 6px 14px rgb(0 0 0 / 0.25);
 }
+
+/* On a phone the select, sort and notifications buttons make room for the board's name: they are rows of the "more" menu,
+   which opens the same menus. Only the buttons go; their menus stay, for the rows to open. From 640px up "more" goes instead. */
+@media (max-width: 39.99rem) {
+  [data-board-bar] :is([data-testid="select-toggle"], [data-testid="sort"], [popovertarget="notifications-menu"]) {
+    display: none;
+  }
+  /* The people of a shared board are in the "more" menu, so the notes start right under the header. */
+  .board-people {
+    display: none;
+  }
+}
+@media (min-width: 40rem) {
+  [data-more] > button {
+    display: none;
+  }
+}
